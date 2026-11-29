@@ -1980,3 +1980,6 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 }
 /* Letter tiles in tutorial and tip text: centered on the line of text. */
 .dp-think .dp-say-tile, .dp-think .dp-say-count { vertical-align: middle; position: relative; top: -.08em; }
+/* Guessed words fit their card like the plain words do (no extra gaps). */
+#dailyPickScreen .dp-board .dp-word .dp-card-fb { gap: 0; max-width: 100%; }
+#dailyPickScreen .dp-board .dp-word .dp-card-fb i { padding: 0 0 6px; letter-spacing: 0; font-size: calc(var(--dp-word-size, 16px) * .94) !important; }
