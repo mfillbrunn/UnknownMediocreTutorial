@@ -1983,3 +1983,6 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 /* Guessed words fit their card like the plain words do (no extra gaps). */
 #dailyPickScreen .dp-board .dp-word .dp-card-fb { gap: 0; max-width: 100%; }
 #dailyPickScreen .dp-board .dp-word .dp-card-fb i { padding: 0 0 6px; letter-spacing: 0; font-size: calc(var(--dp-word-size, 16px) * .94) !important; }
+/* The bar sits just under the letters, not a line below them. */
+#dailyPickScreen .dp-board .dp-word .dp-card-fb i { line-height: .95; padding-bottom: 6px; }
+#dailyPickScreen .dp-board .dp-word .dp-card-fb i::after { left: 50%; right: auto; width: .5em; transform: translateX(-50%); }

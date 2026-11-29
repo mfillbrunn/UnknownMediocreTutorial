@@ -2639,8 +2639,7 @@ ${statsTabs(stats, diff)}
         return { text: `<b>Yes!</b> I'll cross out the rest that can't be it.`, avoid: [lit, ...p.words.map(wordEl)] };
       case "free": {
         if (coach.quiet) return { hide: true };
-        const left = unstruck.length;
-        return { text: r.guesses.length < 2 ? `<b>Your turn!</b> ${left} words left.<br>Pick one and press <b>Guess</b>.` : `Keep going: cross out what doesn't fit,<br>then guess again.`,
+        return { text: `<b>Your turn!</b> Finish it from here.`,
           avoid: [lit, $("dpGuess"), ...unstruck.map(wordEl)] };
       }
       case "found":
