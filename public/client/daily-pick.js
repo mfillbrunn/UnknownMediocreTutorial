@@ -35,7 +35,7 @@
   const PRACTICE_WORDS = 16;
   const PUZZLE_COUNT = 3;
   // Par for the whole day's three grids, for the golf verdict at the end.
-  const DAY_PAR = 7;
+  const DAY_PAR = 8; // the typical score (median of real players)
   // How long a solved grid stays up (the feedback flip and the little
   // celebration) before the next grid or the scorecard.
   const ADVANCE_MS = 2600;
