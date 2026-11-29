@@ -2542,6 +2542,8 @@ ${statsTabs(stats, diff)}
     if (!coach) return;
     const r = round();
     coach.last = word;
+    // On their own now: once they tap a word, the bubble gets out of the way.
+    if (coach.phase === "free") { coach.quiet = true; return coachShow(); }
     if (coach.phase === "pick" || coach.phase === "guess") return coachSet(selected ? "guess" : "pick", r.struck.includes(word) ? "pickAgain" : "");
     // One right cross-out is enough: the rest go by themselves, then it's
     // the player's game.
@@ -2636,6 +2638,7 @@ ${statsTabs(stats, diff)}
       case "auto":
         return { text: `<b>Yes!</b> I'll cross out the rest that can't be it.`, avoid: [lit, ...p.words.map(wordEl)] };
       case "free": {
+        if (coach.quiet) return { hide: true };
         const left = unstruck.length;
         return { text: r.guesses.length < 2 ? `<b>Your turn!</b> ${left} words left.<br>Pick one and press <b>Guess</b>.` : `Keep going: cross out what doesn't fit,<br>then guess again.`,
           avoid: [lit, $("dpGuess"), ...unstruck.map(wordEl)] };
