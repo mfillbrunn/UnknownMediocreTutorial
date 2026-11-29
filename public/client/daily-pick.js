@@ -3129,7 +3129,7 @@ ${statsTabs(stats, diff)}
       <div id="dpHelp" class="dp-help" role="dialog" aria-modal="true" aria-labelledby="dpHelpTitle" hidden>
         <h3 id="dpHelpTitle">How to play</h3>
         <p>Find the <b>secret word</b> among the 16.</p>
-        <p><b>Tap a word twice</b> to pick it, then press <b>Guess</b>. Your guess shows how close it is. <b>Tap a word once</b> to cross it out when it can't be the secret.</p>
+        <p><b>Tap a word twice</b> to pick it, then press <b>Guess</b>. Your guess shows how close it is.<br><b>Tap a word once</b> to cross it out when it can't be the secret.</p>
         <ul class="dp-help-grids">
           <li><b>Grid 1:</b> <span class="dp-help-chip" style="background:var(--dp-hit)"></span> right spot, <span class="dp-help-chip" style="background:var(--dp-near)"></span> wrong spot, <span class="dp-help-chip" style="background:var(--dp-miss)"></span> not in the word.</li>
           <li><b>Grid 2:</b> <span class="dp-help-chip" style="background:${SPLIT_CHIP}"></span> in the word, but the spot isn't shown.</li>

@@ -2004,3 +2004,8 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
   font-size: var(--dp-word-size, 16px) !important; font-weight: 800; letter-spacing: normal; padding: 0; line-height: var(--dp-word-size, 16px);
 }
 #dailyPickScreen .dp-board .dp-word .dp-card-fb i::after { width: max(.2em, min(.36em, calc(100% - 2px))); bottom: -.3em; }
+/* Light mode, guessed words: a brighter, truer gold for wrong-spot letters,
+   and darker gray letters so they're easy to read. */
+#dailyPickScreen.dp-light:not(.dp-cb) { --dp-near-text: #a87400; }
+#dailyPickScreen.dp-light .dp-board .dp-word .dp-card-fb i.is-absent { opacity: .6; }
+#dailyPickScreen.dp-light .dp-board .dp-word .dp-card-fb i.is-present::after { background: #e0a91c; }
