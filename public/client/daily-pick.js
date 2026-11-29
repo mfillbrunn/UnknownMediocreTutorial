@@ -2696,6 +2696,8 @@ ${statsTabs(stats, diff)}
     const boxes = [...extra];
     const add = (el, weight) => { const b = el?.getBoundingClientRect?.(); if (b && b.width) boxes.push({ b, weight }); };
     add(target, 12);
+    // Room above and below the target for the trailing dots.
+    if (tb) boxes.push({ b: { left: tb.left, right: tb.right, top: tb.top - 30, bottom: tb.bottom + 30 }, weight: 6 });
     (avoid || []).forEach(el => add(el, 5));
     (soft || []).forEach(el => add(el, 1));
     const ty = tb ? tb.top + tb.height / 2 : vh / 2;
@@ -2717,6 +2719,17 @@ ${statsTabs(stats, diff)}
     say.classList.toggle("is-tail-down", !!below);
     say.classList.toggle("is-tail-up", !!above);
     if (tb) say.style.setProperty("--tail-x", `${Math.max(26, Math.min(W - 26, tb.left + tb.width / 2 - left))}px`);
+    // The dots trail into the gap and stop at the target's edge, never on it:
+    // two dots when there's room, one when it's tight, none when it touches.
+    const gap = below ? tb.top - (best.top + H) : above ? best.top - tb.bottom : 0;
+    const [d1, d2] = say.querySelectorAll(".dp-think-dot");
+    if (d1 && d2) {
+      const side = below ? "top" : "bottom", other = below ? "bottom" : "top";
+      [d1, d2].forEach(d => { d.style[other] = ""; d.style.display = ""; });
+      if (gap < 12) { d1.style.display = d2.style.display = "none"; }
+      else if (gap < 34) { d2.style.display = "none"; d1.style[side] = `calc(100% + ${Math.max(2, (gap - 16) / 2)}px)`; }
+      else { d1.style[side] = `calc(100% + ${Math.min(6, gap * .12)}px)`; d2.style[side] = `calc(100% + ${Math.min(26, gap - 13)}px)`; }
+    }
   }
 
   // ---- First time on grid 2 or 3: a short tip in a thought bubble ----------
