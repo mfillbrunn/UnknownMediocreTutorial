@@ -2452,17 +2452,17 @@ ${statsTabs(stats, diff)}
     const kept = new Set(g.split("").filter((x, i) => f[i] !== "absent"));
     for (let i = 0; i < 5; i++) {
       if (only && only !== "absent") break;
-      if (f[i] === "absent" && !kept.has(g[i]) && w.includes(g[i])) return { kind: "absent", letter: g[i], text: `${up(w)}: has ${/[aefhilmnorsx]/.test(g[i]) ? "an" : "a"} ${g[i].toUpperCase()} (gray)`, short: `${up(w)} has ${/[aefhilmnorsx]/.test(g[i]) ? "an" : "a"} ${g[i].toUpperCase()}, so it's out` };
+      if (f[i] === "absent" && !kept.has(g[i]) && w.includes(g[i])) return { kind: "absent", letter: g[i], text: `${up(w)}: has ${/[aefhilmnorsx]/.test(g[i]) ? "an" : "a"} ${g[i].toUpperCase()} (gray)`, short: `${tile(g[i], "absent")} is gray, so ${up(w)} is out` };
     }
     for (let i = 0; i < 5; i++) {
       if (only && only !== "correct") break;
-      if (f[i] === "correct" && w[i] !== g[i]) return { kind: "correct", letter: g[i], text: `${up(w)}: no ${g[i].toUpperCase()} in ${ORD[i]} (${colorName("hit")})`, short: `${up(w)} has no ${g[i].toUpperCase()} ${ORD[i]}, so it's out` };
+      if (f[i] === "correct" && w[i] !== g[i]) return { kind: "correct", letter: g[i], text: `${up(w)}: no ${g[i].toUpperCase()} in ${ORD[i]} (${colorName("hit")})`, short: `${tile(g[i], "correct")} is ${colorName("hit")} ${ORD[i]}, but ${up(w)} has no ${g[i].toUpperCase()} there` };
     }
     for (let i = 0; i < 5; i++) {
       if (only && only !== "present") break;
       if (f[i] !== "present") continue;
-      if (!w.includes(g[i])) return { kind: "present", letter: g[i], text: `${up(w)}: no ${g[i].toUpperCase()} (${colorName("near")} means it's in the word)`, short: `${up(w)} has no ${g[i].toUpperCase()}, so it's out` };
-      if (w[i] === g[i]) return { kind: "present", letter: g[i], text: `${up(w)}: ${g[i].toUpperCase()} in ${ORD[i]} (${colorName("near")} means not there)`, short: `${up(w)} has ${g[i].toUpperCase()} ${ORD[i]}, so it's out` };
+      if (!w.includes(g[i])) return { kind: "present", letter: g[i], text: `${up(w)}: no ${g[i].toUpperCase()} (${colorName("near")} means it's in the word)`, short: `${tile(g[i], "present")} is ${colorName("near")}, but ${up(w)} has no ${g[i].toUpperCase()}` };
+      if (w[i] === g[i]) return { kind: "present", letter: g[i], text: `${up(w)}: ${g[i].toUpperCase()} in ${ORD[i]} (${colorName("near")} means not there)`, short: `${tile(g[i], "present")} is ${colorName("near")} (wrong spot), but ${up(w)} has it ${ORD[i]}` };
     }
     return only ? null : { kind: "other", text: `${up(w)}: doesn't match the colors`, short: `${up(w)} doesn't match the colors` };
   }
@@ -2625,15 +2625,13 @@ ${statsTabs(stats, diff)}
       case "wait":
         return { hide: true };
       case "cross": {
-        // The colors, with the guess's own letters, and one word to cross out.
-        const key = [["correct", "right spot"], ["present", "wrong spot"], ["absent", "not in it"]]
-          .filter(([k]) => f.includes(k)).map(([k, t]) => `<span class="dp-say-key">${g.split("").filter((x, i) => f[i] === k).map(x => tile(x, k)).join("")} ${t}</span>`).join(" ");
+        // One word to cross out, and why (the feedback is right above).
         const exo = (coach.examples || []).find(x => !r.struck.includes(x.w));
         const ex = exo?.w;
         const lead = coach.msg ? `<span class="dp-say-lead">${coach.msg}</span>` : "";
         const why = ex ? (whyOut(ex, g, f, exo.kind) || whyOut(ex, g, f)) : null;
-        return { text: `${lead}<span class="dp-say-keys">${key}</span>${why ? `${why.short}: <b>tap it once</b> to cross it out.` : "Cross out a word that can't be it: <b>tap it once</b>."}`,
-          target: ex ? wordEl(ex) : null, avoid: [lit, ...coachLeft().map(wordEl)], soft: unstruck.map(wordEl) };
+        return { text: `${lead}${why ? `${why.short}.<br><b>Tap it once</b> to cross it out.` : "Cross out a word that can't be it: <b>tap it once</b>."}`,
+          target: ex ? wordEl(ex) : null, avoid: [lit, document.querySelector("#dailyPickRoot .dp-key"), ...coachLeft().map(wordEl)], soft: unstruck.map(wordEl) };
       }
       case "auto":
         return { text: `<b>Yes!</b> I'll cross out the rest that can't be it.`, avoid: [lit, ...p.words.map(wordEl)] };
