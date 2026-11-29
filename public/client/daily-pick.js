@@ -2065,6 +2065,7 @@ ${statsTabs(stats, diff)}
   function closeRule() {
     if (!ruleOpen()) return;
     $("dpRule").hidden = true;
+    delete $("dpRuleCard").dataset.tap;
     startClock();
     if (flapPending) { flapPending = false; flapIn(); }
   }
@@ -2737,10 +2738,23 @@ ${statsTabs(stats, diff)}
   // until a tap); after the first guess there, it reads that guess's own
   // feedback. Any tap sends it off, and a tap on a word still counts.
   let tip = null; // { mode, grid, stage: "start" | "wait" | "after" }
+  // Now a small card instead of a bubble: a tap anywhere sends it off.
   function tipStart(mode) {
-    tip = { mode, grid: current, stage: "start" };
+    tipClear();
     stopClock();
-    tipShow();
+    const card = $("dpRuleCard");
+    card.dataset.sure = "";
+    card.dataset.tap = "1";
+    const text = mode === "split"
+      ? `${splitTile("a")} could be either <b>${colorName("hit")}</b> (right spot) or <b>${colorName("near")}</b> (somewhere else).`
+      : `Only counts, not which letters: ${countChip(2, "correct")} right spot, ${countChip(1, "present")} wrong spot.`;
+    card.innerHTML = `<div class="dp-rule-grid">Grid ${current + 1} of ${puzzles.length}</div>
+      <p class="dp-tip-card">${text}</p>
+      <div class="dp-rule-foot"><button id="dpRuleClose" class="dp-next" type="button">Got it</button><small class="dp-tip-tap">or tap anywhere</small></div>`;
+    $("dpRule").hidden = false;
+    $("dpRuleClose").focus({ preventScroll: true });
+    card.scrollTop = 0;
+    requestAnimationFrame(updateRuleFade);
   }
   function tipClear() {
     $("dpTipSay")?.remove();
@@ -3208,6 +3222,7 @@ ${statsTabs(stats, diff)}
     $("dpRuleCard")?.addEventListener("scroll", updateRuleFade, { passive: true });
     window.addEventListener("resize", updateRuleFade);
     $("dpRule")?.addEventListener("click", event => {
+      if ($("dpRuleCard").dataset.tap) return closeRule(); // a grid's first-time card: any tap
       if (event.target.closest("#dpRuleClose")) return $("dpRuleCard").dataset.sure ? askSure() : closeRule(); // Experimental and unusual grids ask again
       if (event.target.closest("#dpRuleYes")) return closeRule();
       if (event.target.closest("#dpRuleBack")) return unaskSure();

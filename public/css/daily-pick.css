@@ -2012,3 +2012,9 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 /* Dark mode: gray letters on guessed words a little lighter, easier to read. */
 #dailyPickScreen:not(.dp-light) .dp-board .dp-word .dp-card-fb i.is-absent { opacity: .5; }
 #dailyPickScreen.dp-light:not(.dp-cb) { --dp-near-text: #b88000; }
+
+/* Grid 2/3 first-time card */
+#dpRuleCard .dp-tip-card { font-size: 16px; line-height: 1.55; text-align: center; }
+#dpRuleCard .dp-tip-card .dp-say-tile, #dpRuleCard .dp-tip-card .dp-say-count { vertical-align: middle; position: relative; top: -.08em; }
+.dp-rule-foot .dp-tip-tap { display: block; margin-top: 6px; font-size: 12px; opacity: .6; }
+#dpRule:has([data-tap]) { cursor: pointer; }
