@@ -2011,3 +2011,4 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 #dailyPickScreen.dp-light .dp-board .dp-word .dp-card-fb i.is-present::after { background: #e0a91c; }
 /* Dark mode: gray letters on guessed words a little lighter, easier to read. */
 #dailyPickScreen:not(.dp-light) .dp-board .dp-word .dp-card-fb i.is-absent { opacity: .5; }
+#dailyPickScreen.dp-light:not(.dp-cb) { --dp-near-text: #b88000; }
