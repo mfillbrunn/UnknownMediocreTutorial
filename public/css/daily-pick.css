@@ -1978,3 +1978,5 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
   #dailyPickScreen .dp-title-grid { margin-left: 4px; letter-spacing: 0; }
   #dailyPickScreen .dp-head-buttons { gap: 4px; }
 }
+/* Letter tiles in tutorial and tip text: centered on the line of text. */
+.dp-think .dp-say-tile, .dp-think .dp-say-count { vertical-align: middle; position: relative; top: -.08em; }
