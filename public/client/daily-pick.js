@@ -660,8 +660,8 @@
     pane.innerHTML = `<div class="dp-lb">
       <div class="dp-lb-title"><span>Today's top ${BOARD_SHOWN}</span><span class="dp-lb-key">guesses · time</span></div>
       ${top.length ? `<div class="dp-lb-cols${cols.length > 1 ? " is-two" : ""}">${cols.map(c => `<div class="dp-lb-col">${head}${c.map(row).join("")}</div>`).join("")}</div>` : `<div class="dp-board-note">No scores yet today.</div>`}${me}
-      <form class="dp-lb-form" id="dpLbForm"><input id="dpLbName" maxlength="16" autocomplete="nickname" placeholder="Your name (optional)" value="${esc(boardData.name || "")}"><button type="submit" class="dp-next dp-side-btn">Save</button></form>
-      <div class="dp-lb-msg" id="dpLbMsg">${boardData.name ? "" : "Without a name, your score shows without one."}</div>
+      <form class="dp-lb-form" id="dpLbForm"><input id="dpLbName" maxlength="16" autocomplete="nickname" placeholder="Your name" value="${esc(boardData.name || "")}"><button type="submit" class="dp-next dp-side-btn">Save</button></form>
+      <div class="dp-lb-msg" id="dpLbMsg">${boardData.name ? "" : "Add a name to show on the board (optional)."}</div>
     </div>`;
   }
   async function boardSaveName(event) {
@@ -929,9 +929,9 @@
       { target: ".dp-panes", text: "Down here are your stats over time: days played, your streak, averages, and more under <b>Details</b>." },
       { target: "#dpBrag", text: "Share your result with friends: it sends your score, not the words." },
       { target: "#dpSettingsBtn", tap: true, text: "And this gear up here is <b>Settings</b>. Tap it" },
-      { target: "#dpSettings .dp-setting-group:nth-of-type(1)", settings: true, text: "<b>Look</b>: dark or light." },
+      { target: "#dpSettings .dp-setting-group:nth-of-type(1)", settings: true, text: "<b>Theme</b>: dark or light." },
       { target: "#dpSettings .dp-setting-group:nth-of-type(2)", settings: true, text: "<b>Colors</b>: switch on color-blind colors if green and yellow are hard to tell apart." },
-      { target: "#dpSettings .dp-setting-group:nth-of-type(3)", settings: true, text: "<b>Feedback box</b>: under the grid, or in the middle of it." },
+      { target: "#dpSettings .dp-setting-group:nth-of-type(3)", settings: true, text: "<b>Guess box position</b>: under the grid, or in the middle of it." },
       { target: "#dpSettings .dp-setting-group:nth-of-type(4)", settings: true, leave: true, text: "<b>How to guess</b>: one tap always crosses a word out. Instead of tapping twice to pick, you can <b>drag</b> a word to the box, or <b>hold</b> it. Try it next time!" },
       { text: "I hope you had fun. Come back tomorrow for the next Unstruck!" }
     ] };
@@ -1255,16 +1255,16 @@ ${statsTabs(stats, diff)}
     const swatch = (color, label, round) =>
       `<span><i class="${round ? "is-round" : ""}" style="background:${color}"></i>${label}</span>`;
     const key = oneLetter
-      ? swatch("var(--dp-hit)", "Right spot") + swatch("var(--dp-near)", "Wrong spot") + swatch("#555b63", "Not in word")
+      ? swatch("var(--dp-hit)", "Right spot") + swatch("var(--dp-near)", "Wrong spot") + swatch("var(--dp-miss)", "Not in word")
       : paints
-      ? swatch("var(--dp-hit)", "Shares a color, this spot") + swatch("var(--dp-near)", "Another spot") + swatch("#555b63", "Not in it")
+      ? swatch("var(--dp-hit)", "Shares a color, this spot") + swatch("var(--dp-near)", "Another spot") + swatch("var(--dp-miss)", "Not in it")
       : arrows
       ? `<span><b>←</b> earlier (A side)</span><span><b>→</b> later (Z side)</span><span><b>–</b> right letter</span>`
       : pics
-      ? swatch("var(--dp-hit)", "Same color, same spot") + swatch("var(--dp-near)", "Color is elsewhere") + swatch("#555b63", "Color not in it")
+      ? swatch("var(--dp-hit)", "Same color, same spot") + swatch("var(--dp-near)", "Color is elsewhere") + swatch("var(--dp-miss)", "Color not in it")
       : {
-        full: swatch("var(--dp-hit)", "Right spot") + swatch("var(--dp-near)", "Wrong spot") + swatch("#555b63", "Not in word"),
-        split: swatch(SPLIT_TILE, "In the word (any spot)") + swatch("#555b63", "Not in word"),
+        full: swatch("var(--dp-hit)", "Right spot") + swatch("var(--dp-near)", "Wrong spot") + swatch("var(--dp-miss)", "Not in word"),
+        split: swatch(SPLIT_TILE, "In word, spot hidden") + swatch("var(--dp-miss)", "Not in word"),
         counts: swatch("var(--dp-hit)", "Count in right spot", true) + swatch("var(--dp-near)", "Count in wrong spot", true)
       }[mode];
 
@@ -1329,7 +1329,7 @@ ${statsTabs(stats, diff)}
     const tapping = (settings.input === "tap" || xMode) && !elim;
     const dropText = elim ? "<b>Tap</b> to cross out"
       : xMode ? "<b>Tap ✕</b> to cross a word out<br><b>Tap the word</b> to pick it, then press <b>Guess</b>"
-      : tapping ? (r.guesses.length || settings.firstPick !== "single" ? "<b>Tap</b> once to cross out, <b>twice</b> to pick<br>then press <b>Guess</b>" : "<b>Tap</b> a word to pick your first guess,<br>then press <b>Guess</b>")
+      : tapping ? (r.guesses.length || settings.firstPick !== "single" ? "<b>Tap</b> once to cross out, <b>twice</b> to pick,<br>then press <b>Guess</b>" : "<b>Tap</b> a word to pick your first guess,<br>then press <b>Guess</b>")
         : settings.input === "hold" ? "<b>Tap</b> to cross out<br><b>Hold</b> a word to guess it"
         : "<b>Tap</b> to cross out<br><b>Drag</b> here to guess";
     // Tapping: the Guess button always sits beside the legend under the
@@ -1539,6 +1539,8 @@ ${statsTabs(stats, diff)}
       size -= 0.5;
       words.forEach(el => el.style.setProperty("font-size", `${size}px`, "important"));
     }
+    // Guessed words' colored letters use the same size as the other words.
+    document.querySelector("#dailyPickRoot .dp-board")?.style.setProperty("--dp-word-size", `${size}px`);
   }
 
   function onWordClick(word, act = "pick") {
@@ -1772,7 +1774,7 @@ ${statsTabs(stats, diff)}
       }
     }
     const copied = await copyText(text);
-    button.textContent = copied ? "Copied! Paste it anywhere" : "Couldn't copy";
+    button.textContent = copied ? "Copied!" : "Couldn't copy";
     setTimeout(() => { button.innerHTML = label; }, 2500);
   }
 
@@ -2450,19 +2452,19 @@ ${statsTabs(stats, diff)}
     const kept = new Set(g.split("").filter((x, i) => f[i] !== "absent"));
     for (let i = 0; i < 5; i++) {
       if (only && only !== "absent") break;
-      if (f[i] === "absent" && !kept.has(g[i]) && w.includes(g[i])) return { kind: "absent", letter: g[i], text: `${up(w)}: has ${/[aefhilmnorsx]/.test(g[i]) ? "an" : "a"} ${g[i].toUpperCase()} (gray)` };
+      if (f[i] === "absent" && !kept.has(g[i]) && w.includes(g[i])) return { kind: "absent", letter: g[i], text: `${up(w)}: has ${/[aefhilmnorsx]/.test(g[i]) ? "an" : "a"} ${g[i].toUpperCase()} (gray)`, short: `${up(w)} has ${/[aefhilmnorsx]/.test(g[i]) ? "an" : "a"} ${g[i].toUpperCase()}, so it's out` };
     }
     for (let i = 0; i < 5; i++) {
       if (only && only !== "correct") break;
-      if (f[i] === "correct" && w[i] !== g[i]) return { kind: "correct", letter: g[i], text: `${up(w)}: no ${g[i].toUpperCase()} in ${ORD[i]} (${colorName("hit")})` };
+      if (f[i] === "correct" && w[i] !== g[i]) return { kind: "correct", letter: g[i], text: `${up(w)}: no ${g[i].toUpperCase()} in ${ORD[i]} (${colorName("hit")})`, short: `${up(w)} has no ${g[i].toUpperCase()} ${ORD[i]}, so it's out` };
     }
     for (let i = 0; i < 5; i++) {
       if (only && only !== "present") break;
       if (f[i] !== "present") continue;
-      if (!w.includes(g[i])) return { kind: "present", letter: g[i], text: `${up(w)}: no ${g[i].toUpperCase()} (${colorName("near")} means it's in the word)` };
-      if (w[i] === g[i]) return { kind: "present", letter: g[i], text: `${up(w)}: ${g[i].toUpperCase()} in ${ORD[i]} (${colorName("near")} means not there)` };
+      if (!w.includes(g[i])) return { kind: "present", letter: g[i], text: `${up(w)}: no ${g[i].toUpperCase()} (${colorName("near")} means it's in the word)`, short: `${up(w)} has no ${g[i].toUpperCase()}, so it's out` };
+      if (w[i] === g[i]) return { kind: "present", letter: g[i], text: `${up(w)}: ${g[i].toUpperCase()} in ${ORD[i]} (${colorName("near")} means not there)`, short: `${up(w)} has ${g[i].toUpperCase()} ${ORD[i]}, so it's out` };
     }
-    return only ? null : { kind: "other", text: `${up(w)}: doesn't match the colors` };
+    return only ? null : { kind: "other", text: `${up(w)}: doesn't match the colors`, short: `${up(w)} doesn't match the colors` };
   }
 
   // The tutorial is a handful of phases, each moved on by what the player
@@ -2506,29 +2508,23 @@ ${statsTabs(stats, diff)}
     coach.msg = msg;
     coachShow();
   }
-  const coachCanGuess = () => !coach || ["guess", "guess2", "free"].includes(coach.phase);
+  const coachCanGuess = () => !coach || ["guess", "free"].includes(coach.phase);
 
   // Before a word tap goes through: is it one the tutorial wants now?
   function coachAllows(word) {
     if (!coach) return true;
     const r = round();
     const struck = r.struck.includes(word);
-    if (coach.phase === "intro") coach.phase = "pick";
-    if (coach.phase === "colors") coach.phase = "cross";
     if (coach.phase === "pick" || coach.phase === "guess") {
       // Only one word on the go before the first guess.
       r.struck = r.struck.filter(w => w === word);
       if (selected && selected !== word) selected = "";
       return true;
     }
-    if (coach.phase === "auto") return false;
+    if (coach.phase === "auto" || coach.phase === "wait") return false;
     if (coach.phase === "cross") {
-      if (struck) return coachNo("It's already crossed out.");
-      if (!coachOut().includes(word)) return coachNo(`Not ${up(word)}: it still fits, so it could be the secret!`);
-      return true;
-    }
-    if (coach.phase === "next" || coach.phase === "guess2") {
-      if (struck && coachOut().includes(word)) return coachNo("That one's out. Pick one that still fits!");
+      if (struck) return coachNo("That one's already crossed out.");
+      if (!coachOut().includes(word)) return coachNo(`${up(word)} still fits, so it stays.`);
       return true;
     }
     return true;
@@ -2547,14 +2543,9 @@ ${statsTabs(stats, diff)}
     const r = round();
     coach.last = word;
     if (coach.phase === "pick" || coach.phase === "guess") return coachSet(selected ? "guess" : "pick", r.struck.includes(word) ? "pickAgain" : "");
-    if (coach.phase === "cross" && r.struck.includes(word)) {
-      const why = whyOut(word, firstGuess(), feedback(firstGuess(), puzzles[current].answer));
-      const yes = (coach.examples || []).some(x => x.w === word) ? "Yes!" : `Yes! ${why.text}.`;
-      if (!coachLeft().length) return coachSet("next");
-      const exLeft = (coach.examples || []).some(x => !r.struck.includes(x.w));
-      return exLeft ? coachSet("cross", yes) : coachAutoCross();
-    }
-    if (coach.phase === "next" || coach.phase === "guess2") return coachSet(selected ? "guess2" : "next", r.struck.includes(word) && !coachOut().includes(word) ? "again" : "");
+    // One right cross-out is enough: the rest go by themselves, then it's
+    // the player's game.
+    if (coach.phase === "cross" && r.struck.includes(word)) return coachLeft().length ? coachAutoCross() : coachSet("free");
   }
 
   // The lesson's learned after two examples: the rest cross themselves
@@ -2565,7 +2556,7 @@ ${statsTabs(stats, diff)}
     const step = () => {
       if (!coach || coach.phase !== "auto") return;
       const w = coachLeft()[0];
-      if (!w) return coachSet("next");
+      if (!w) return coachSet("free");
       round().struck.push(w);
       toggled = { word: w, kind: "struck" };
       render();
@@ -2589,17 +2580,14 @@ ${statsTabs(stats, diff)}
       const e2 = pickBy("correct", e1) || pickBy("present", e1);
       coach.examples = [e1 && { w: e1, kind: "absent" }, e2 && { w: e2, kind: whyOut(e2, selected, f, "correct") ? "correct" : "present" }].filter(Boolean);
       if (!coach.examples.length && out[0]) coach.examples = [{ w: out[0] }];
-      // A good next guess: fits, isn't the secret, splits the rest best.
-      const fits = p.words.filter(w => w !== selected && fbKey(selected, w) === f.join());
-      const others = fits.filter(w => w !== p.answer);
-      coach.sug = others.sort((a, b) => new Set(fits.map(x => fbKey(b, x))).size - new Set(fits.map(x => fbKey(a, x))).size)[0] || p.answer;
     }
   }
   function coachAfterGuess() {
     if (!coach) return;
     const r = round();
     if (r.solved) return coachSet("found");
-    if (coach.phase === "guess") return setTimeout(() => coach && coachSet("colors"), 650); // after the tiles flip in
+    // The bubble steps aside while the tiles flip in, then explains them.
+    if (coach.phase === "guess") { coachSet("wait"); return setTimeout(() => coach && coachSet("cross"), 650); }
     return coachSet("free");
   }
 
@@ -2608,9 +2596,6 @@ ${statsTabs(stats, diff)}
     if (tip && $("dpTipSay") && !event.target.closest?.(".dp-word")) tipHide();
     if (!coach) return;
     if (event.target.closest?.("#dpCoachSkip")) { event.stopPropagation(); track(`tutorial-skip-${coach.phase}`, `skipped at: ${coach.phase}`); coachEnd(false); endPractice(); return; }
-    if (event.target.closest?.(".dp-word, #dpGuess, button")) return;
-    if (coach.phase === "intro") coachSet("pick");
-    else if (coach.phase === "colors") coachSet("cross");
   }
 
   function coachEl(id, cls, parent = $("dailyPickScreen")) {
@@ -2629,43 +2614,34 @@ ${statsTabs(stats, diff)}
     const lit = r.guesses.length ? document.querySelector("#dpDrop") : null;
     const unstruck = p.words.filter(w => !r.struck.includes(w) && !r.guesses.includes(w));
     switch (coach.phase) {
-      case "intro":
-        return { text: `Find the <b>secret word</b> to win!<br>It's one of these 16 words.`, small: "Tap anywhere to start", avoid: unstruck.map(wordEl), board: true };
       case "pick": {
         const demo = p.words[5];
-        return { text: coach.msg === "pickAgain" ? `<b>Tap it again</b> to pick it.` : `The <b>secret word</b> is one of these 16.<br>${twice ? "<b>One tap</b> crosses a word out, <b>two taps</b> pick it." : "<b>Tap</b> a word to pick it."}<br>Pick <b>any word</b> to start, then press <b>Guess</b>.`,
-          target: coach.msg === "pickAgain" ? wordEl(coach.last) : wordEl(demo), double: twice && coach.msg !== "pickAgain", avoid: unstruck.map(wordEl) };
+        if (coach.msg === "pickAgain") return { text: `<b>Once more</b> to pick it!`, small: "(One tap crosses a word out.)", target: wordEl(coach.last), avoid: [...unstruck.map(wordEl), $("dpGuess")] };
+        return { text: `Find the <b>secret word</b>. It's one of these 16.<br>${twice ? "Tap any word <b>twice</b> to pick it." : "Tap any word to pick it."}`,
+          target: wordEl(demo), double: twice, avoid: [...unstruck.map(wordEl), $("dpGuess")] };
       }
       case "guess":
         return { text: `Now press <b>Guess</b>.`, target: $("dpGuess") };
-      case "colors": {
-        const kinds = [["correct", `<b>${cap(colorName("hit"))}</b>: right letter, right spot`], ["present", `<b>${cap(colorName("near"))}</b>: right letter, wrong spot`], ["absent", `<b>Gray</b>: not in the word`]];
-        const lines = kinds.filter(([k]) => f.includes(k)).map(([k, t]) => `<span class="dp-say-line">${g.split("").filter((x, i) => f[i] === k).map(x => tile(x, k)).join("")} ${t}</span>`).join("");
-        return { text: `<span class="dp-say-head">Your guess shows how close it is:</span>${lines}`, small: "Tap anywhere to go on", target: lit, focus: lit, noHand: true };
-      }
+      case "wait":
+        return { hide: true };
       case "cross": {
+        // The colors, with the guess's own letters, and one word to cross out.
+        const key = [["correct", "right spot"], ["present", "wrong spot"], ["absent", "not in it"]]
+          .filter(([k]) => f.includes(k)).map(([k, t]) => `<span class="dp-say-key">${g.split("").filter((x, i) => f[i] === k).map(x => tile(x, k)).join("")} ${t}</span>`).join(" ");
         const exo = (coach.examples || []).find(x => !r.struck.includes(x.w));
         const ex = exo?.w;
-        const left = coachLeft().length;
         const lead = coach.msg ? `<span class="dp-say-lead">${coach.msg}</span>` : "";
-        const ask = ex
-          ? `${r.struck.some(w => !r.guesses.includes(w)) ? "Another one: " : "Now <b>cross out</b> every word that can't be the secret: <b>tap it once</b>.<br>Like this one: "}${(whyOut(ex, g, f, exo.kind) || whyOut(ex, g, f)).text}.`
-          : `Cross out the rest that don't fit: <b style="white-space:nowrap">${left} left</b>.`;
-        // Once the examples are done: crossing out is a help, not a must.
-        return { text: lead + ask, small: ex ? "" : "In a real game you don't have to cross out everything, but it helps.", target: ex ? wordEl(ex) : null, avoid: [lit, ...coachLeft().map(wordEl)], soft: unstruck.map(wordEl) };
+        const why = ex ? (whyOut(ex, g, f, exo.kind) || whyOut(ex, g, f)) : null;
+        return { text: `${lead}<span class="dp-say-keys">${key}</span>${why ? `${why.short}: <b>tap it once</b> to cross it out.` : "Cross out a word that can't be it: <b>tap it once</b>."}`,
+          target: ex ? wordEl(ex) : null, avoid: [lit, ...coachLeft().map(wordEl)], soft: unstruck.map(wordEl) };
       }
       case "auto":
-        return { text: `<span class="dp-say-lead">Yes! You've got it.</span>I'll cross out the rest for you.`, small: "In a real game you don't have to cross out everything, but it helps.", avoid: [lit, ...p.words.map(wordEl)] };
-      case "next": {
-        if (coach.msg === "again") return { text: `<b>Tap it again</b> to pick it.`, target: wordEl(coach.last), avoid: [lit] };
-        const lead = coach.msg ? `<span class="dp-say-lead">${coach.msg}</span>` : "";
-        return { text: `${lead}All cleared! ${up(coach.sug)} fits everything:<br><b>tap it twice</b> to pick it.`,
-          target: wordEl(coach.sug), double: true, avoid: [lit, ...unstruck.map(wordEl)] };
+        return { text: `<b>Yes!</b> I'll cross out the rest that can't be it.`, avoid: [lit, ...p.words.map(wordEl)] };
+      case "free": {
+        const left = unstruck.length;
+        return { text: r.guesses.length < 2 ? `<b>Your turn!</b> ${left} words left.<br>Pick one and press <b>Guess</b>.` : `Keep going: cross out what doesn't fit,<br>then guess again.`,
+          avoid: [lit, $("dpGuess"), ...unstruck.map(wordEl)] };
       }
-      case "guess2":
-        return { text: `Press <b>Guess</b>.`, target: $("dpGuess"), avoid: [lit] };
-      case "free":
-        return { text: `<b>Your turn!</b><br>Keep crossing out and guessing until you find it.`, avoid: [lit, $("dpGuess"), ...unstruck.map(wordEl)] };
       case "found":
         return { text: `<b>Found it!</b> ${PARTY}`, avoid: [lit] };
     }
@@ -2682,13 +2658,14 @@ ${statsTabs(stats, diff)}
     const say = coachEl("dpCoachSay", "dp-coach-say dp-think");
     const hand = coachEl("dpCoachHand", "dp-coach-hand");
     if (!hand.firstChild) hand.innerHTML = HAND_HTML;
+    if (c.hide) { say.hidden = true; hand.hidden = true; return; }
     const skip = coachEl("dpCoachSkipWrap", "dp-coach-skipwrap", $("dailyPickScreen").querySelector(".dp-head") || $("dailyPickScreen"));
     if (!skip.firstChild) skip.innerHTML = `<button type="button" class="dp-coach-skip" id="dpCoachSkip">Skip tutorial</button>`;
     const html = `<span class="dp-say-text">${c.text}</span>${c.small ? `<small>${c.small}</small>` : ""}<i class="dp-think-dot is-1"></i><i class="dp-think-dot is-2"></i>`;
     if (say.dataset.html !== html) { say.innerHTML = html; say.dataset.html = html; say.classList.remove("is-pop"); void say.offsetWidth; say.classList.add("is-pop"); }
     say.hidden = false;
     // A message (no action yet) takes taps; otherwise taps go through it.
-    say.classList.toggle("is-passive", !["intro", "colors"].includes(coach.phase));
+    say.classList.add("is-passive"); // every step is a tap on the board
     c.focus?.classList.add("dp-coach-focus");
     const target = c.target || null;
     const tb = target?.getBoundingClientRect();
@@ -2701,7 +2678,8 @@ ${statsTabs(stats, diff)}
       hand.classList.toggle("is-double", !!c.double);
       handBox = { left: x - 24, right: x + 46, top: y - 6, bottom: y + 72 };
     }
-    placeThink(say, target, [...(handBox ? [{ b: handBox, weight: 12 }] : [])], c.avoid, c.soft);
+    const skipBox = $("dpCoachSkipWrap")?.getBoundingClientRect();
+    placeThink(say, target, [...(handBox ? [{ b: handBox, weight: 12 }] : []), ...(skipBox?.width ? [{ b: skipBox, weight: 12 }] : [])], c.avoid, c.soft);
   }
 
   // Where a thought bubble goes: the spot that covers the least of what
@@ -2760,11 +2738,9 @@ ${statsTabs(stats, diff)}
     $("dpTipSay").remove();
     if (tip.stage === "start") { tip.stage = "wait"; startClock(); } else tip = null;
   }
+  // One tip per grid, at its start, is enough: the first guess ends it.
   function tipAfterGuess() {
-    if (!tip || tip.stage !== "wait" || tip.grid !== current) return;
-    if (round().solved) { tip = null; return; }
-    tip.stage = "after";
-    setTimeout(() => { if (tip?.stage === "after" && tip.grid === current) tipShow(); }, 650);
+    if (tip && tip.stage === "wait") tip = null;
   }
   const countChip = (n, kind) => `<span class="dp-say-count is-${kind}">${n}</span>`;
   const splitTile = letter => `<span class="dp-say-tile" style="background:${SPLIT_FILL}">${letter.toUpperCase()}</span>`;
@@ -2773,18 +2749,10 @@ ${statsTabs(stats, diff)}
     const tap = "Tap anywhere to start";
     if (tip.stage === "start") {
       return tip.mode === "split"
-        ? { text: `<b>Grid 2</b> gives less help:<br>${splitTile("a")} in the word, but <b>the spot isn't shown</b>.<br>${tile("e", "absent")} Gray: not in the word.`, small: tap }
-        : { text: `<b>Grid 3</b> gives only counts:<br>${countChip(2, "correct")} letters in the right spot, ${countChip(1, "present")} in the wrong spot.<br>It won't say <b>which</b> letters!`, small: tap };
+        ? { text: `<b>Grid 2:</b> ${splitTile("a")} means in the word,<br>but the spot isn't shown.`, small: tap }
+        : { text: `<b>Grid 3</b> shows only counts:<br>${countChip(2, "correct")} right spot, ${countChip(1, "present")} wrong spot, not which letters.`, small: tap };
     }
-    const g = r.guesses[0], f = feedback(g, puzzles[current].answer);
-    if (tip.mode === "split") {
-      const inn = [...new Set(g.split("").filter((x, i) => f[i] !== "absent"))];
-      const out = [...new Set(g.split("").filter((x, i) => f[i] === "absent" && !inn.includes(x)))];
-      const lines = [inn.length && `${inn.map(splitTile).join("")} ${inn.length === 1 ? "is" : "are"} in the word, somewhere`, out.length && `${out.map(x => tile(x, "absent")).join("")} ${out.length === 1 ? "isn't" : "aren't"}`].filter(Boolean);
-      return { text: `${lines.join(".<br>")}.<br>Cross out the words that don't fit.`, small: "Tap anywhere to go on" };
-    }
-    const c = f.filter(x => x === "correct").length, p = f.filter(x => x === "present").length;
-    return { text: `${up(g)} has ${countChip(c, "correct")} ${c === 1 ? "letter" : "letters"} in the right spot<br>and ${countChip(p, "present")} in the wrong spot.<br>Which ones? That's for you to work out!`, small: "Tap anywhere to go on" };
+    return { text: "" };
   }
   function tipShow() {
     if (!tip || !$("dailyPickRoot")?.querySelector(".dp-board")) return;
@@ -2860,6 +2828,7 @@ ${statsTabs(stats, diff)}
     document.querySelectorAll('#dailyPickScreen input[name="dpInput"]').forEach(el => { el.checked = el.value === settings.input; });
     document.querySelectorAll('#dailyPickScreen input[name="dpFirstPick"]').forEach(el => { el.checked = el.value === settings.firstPick; });
     $("dpFirstPickGroup")?.toggleAttribute("hidden", settings.input !== "tap");
+    if ($("dpInputNote")) $("dpInputNote").innerHTML = INPUT_NOTES[settings.input] || "";
     if ($("dpSetCb")) $("dpSetCb").checked = !!settings.colorblind;
     if ($("dpSetLight")) $("dpSetLight").checked = !!settings.light;
   }
@@ -2881,6 +2850,7 @@ ${statsTabs(stats, diff)}
     if (event.target.name === "dpLayout" || event.target.name === "dpInput") {
       settings[event.target.name === "dpLayout" ? "layout" : "input"] = event.target.value;
       $("dpFirstPickGroup")?.toggleAttribute("hidden", settings.input !== "tap");
+    if ($("dpInputNote")) $("dpInputNote").innerHTML = INPUT_NOTES[settings.input] || "";
       if (settings.input === "drag") selected = "";
       saveSettings();
       return;
@@ -3068,6 +3038,13 @@ ${statsTabs(stats, diff)}
   window.addEventListener("pagehide", () => { if (state) stopClock(); });
 
   const SPLIT_CHIP = SPLIT_FILL;
+  // Settings: the note for the chosen way to guess only.
+  const INPUT_NOTES = {
+    drag: "Tap a word to cross it out; drag it to the box to guess.",
+    tap: "Tap once to cross out, twice to pick, a third time to clear. Then press <b>Guess</b>.",
+    hold: "Tap a word to cross it out; press and hold it until the circle fills to guess.",
+    xbtn: "Tap a word's red ✕ to cross it out; tap the rest of it to pick it. Then press <b>Guess</b>."
+  };
   const MARKUP = `
     <div class="menu-center dp-card">
       <div class="dp-head">
@@ -3096,7 +3073,7 @@ ${statsTabs(stats, diff)}
       <div id="dpSettings" class="dp-help dp-settings-panel" role="dialog" aria-modal="true" aria-labelledby="dpSettingsTitle" hidden>
         <h3 id="dpSettingsTitle">Settings</h3>
         <div class="dp-setting-group">
-          <div class="dp-setting-label">Look</div>
+          <div class="dp-setting-label">Theme</div>
           <div class="dp-seg" role="radiogroup" aria-label="Look">
             <label><input type="radio" name="dpTheme" value="dark"><span>Dark</span></label>
             <label><input type="radio" name="dpTheme" value="light"><span>Light</span></label>
@@ -3110,8 +3087,8 @@ ${statsTabs(stats, diff)}
           </div>
         </div>
         <div class="dp-setting-group">
-          <div class="dp-setting-label">Feedback and guessing spot</div>
-          <div class="dp-seg" role="radiogroup" aria-label="Feedback and guessing spot">
+          <div class="dp-setting-label">Guess box position</div>
+          <div class="dp-seg" role="radiogroup" aria-label="Guess box position">
             <label><input type="radio" name="dpLayout" value="middle"><span>In the middle</span></label>
             <label><input type="radio" name="dpLayout" value="bottom"><span>At the bottom</span></label>
           </div>
@@ -3124,7 +3101,7 @@ ${statsTabs(stats, diff)}
             <label><input type="radio" name="dpInput" value="hold"><span>Hold</span></label>
             <label><input type="radio" name="dpInput" value="xbtn"><span>✕ button</span></label>
           </div>
-          <p class="dp-setting-note"><b>Drag:</b> tap a word to cross it out, drag it to the box to guess.<br><b>Tap:</b> tap once to cross out, twice to pick, a third time to clear, then press <b>Guess</b>.<br><b>Hold:</b> tap a word to cross it out, press and hold it until the circle fills to guess.<br><b>✕ button:</b> tap a word's red ✕ to cross it out, tap the rest of it to pick it, then press <b>Guess</b>.</p>
+          <p class="dp-setting-note" id="dpInputNote"></p>
         </div>
         <div class="dp-setting-group" id="dpFirstPickGroup">
           <div class="dp-setting-label">First pick of a grid (Tap)</div>

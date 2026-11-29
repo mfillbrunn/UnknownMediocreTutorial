@@ -1928,3 +1928,53 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 #dailyPickScreen.dp-light .dp-lb-row.is-me.is-gold, #dailyPickScreen.dp-light .dp-lb-row.is-me.is-silver, #dailyPickScreen.dp-light .dp-lb-row.is-me.is-bronze { box-shadow: inset 0 0 0 2px #2f9449, inset 4px 0 0 #2f9449; }
 /* Stats before playing: a line, then Play where Share would be. */
 .dp-preview-lead { text-align: center; font-size: 17px; opacity: .85; margin: 6px 0 2px; }
+/* Tutorial: the colors as one compact key line above the instruction. */
+.dp-think .dp-say-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin-bottom: 7px; font-size: .9em; }
+.dp-think .dp-say-key { white-space: nowrap; }
+
+/* ---------- UI polish (review) ---------- */
+/* Results: no empty slot where "?" was hidden. */
+#dailyPickScreen.is-results #dpHelpBtn { display: none; }
+/* The grid label stays readable on small phones. */
+.dp-title-grid { font-size: max(10px, .62em); }
+/* No lone word on its own line. */
+.dp-start-pitch, .dp-preload-pitch, .dp-think .dp-say-text { text-wrap: balance; }
+/* Share and Past games: the same height; Past games an outline button. */
+#dailyPickScreen .dp-summary .dp-brag-row .dp-brag, #dailyPickScreen .dp-summary .dp-brag-row .dp-side-btn { height: 52px; min-height: 52px; padding-top: 0; padding-bottom: 0; }
+#dailyPickScreen .dp-summary .dp-brag-row .dp-side-btn { background: transparent !important; border: 1.5px solid rgba(255,255,255,.3) !important; color: inherit !important; }
+#dailyPickScreen.dp-light .dp-summary .dp-brag-row .dp-side-btn { border-color: #b9b1a2 !important; color: #2b2925 !important; }
+#dailyPickScreen .dp-summary .dp-brag { white-space: nowrap; }
+/* Settings: a little room above the chosen way's note. */
+#dpInputNote { margin-top: 8px; }
+/* Results: the "vs par" note readable in light. */
+#dailyPickScreen.dp-light .dp-score-verdict span { opacity: .85; }
+
+/* ---------- Guessed words: readable letters, not tiny chips ----------
+   The word reads as a word: green and yellow letters in their color with a
+   short bar of it underneath, gray letters dimmed. */
+#dailyPickScreen { --dp-hit-text: #8fd69c; --dp-near-text: #ecc75c; }
+#dailyPickScreen.dp-cb { --dp-hit-text: #ffab7a; --dp-near-text: #8cc4f5; }
+#dailyPickScreen.dp-light { --dp-hit-text: #2f7d43; --dp-near-text: #8a6510; }
+#dailyPickScreen.dp-light.dp-cb { --dp-hit-text: #c4561d; --dp-near-text: #1f66ad; }
+#dailyPickScreen .dp-board .dp-word .dp-card-fb { display: flex; justify-content: center; gap: 1px; width: auto; }
+#dailyPickScreen .dp-board .dp-word .dp-card-fb i {
+  flex: 0 0 auto; width: auto; min-width: 0; height: auto; aspect-ratio: auto; border-radius: 0;
+  background: transparent !important; box-shadow: none; color: inherit;
+  position: relative; padding: 0 .5px 6px; font-style: normal; font-weight: 900; letter-spacing: .02em;
+  font-size: var(--dp-word-size, clamp(12px, 3.7vw, 17px)) !important; line-height: 1.1;
+}
+#dailyPickScreen .dp-board .dp-word .dp-card-fb i::after {
+  content: ""; position: absolute; left: 1px; right: 1px; bottom: 0; height: 3px; border-radius: 2px; background: transparent;
+}
+#dailyPickScreen .dp-board .dp-word .dp-card-fb i.is-correct { color: var(--dp-hit-text); }
+#dailyPickScreen .dp-board .dp-word .dp-card-fb i.is-correct::after { background: var(--dp-hit); }
+#dailyPickScreen .dp-board .dp-word .dp-card-fb i.is-present { color: var(--dp-near-text); }
+#dailyPickScreen .dp-board .dp-word .dp-card-fb i.is-present::after { background: var(--dp-near); }
+#dailyPickScreen .dp-board .dp-word .dp-card-fb i.is-in::after { background: linear-gradient(90deg, var(--dp-hit) 0 50%, var(--dp-near) 50% 100%); }
+#dailyPickScreen .dp-board .dp-word .dp-card-fb i.is-absent { opacity: .38; }
+#dailyPickScreen .dp-board .dp-word .dp-card-fb i.is-hidden { opacity: .45; }
+@media (max-width: 360px) {
+  #dailyPickScreen #dpTitle { letter-spacing: .01em; }
+  #dailyPickScreen .dp-title-grid { margin-left: 4px; letter-spacing: 0; }
+  #dailyPickScreen .dp-head-buttons { gap: 4px; }
+}
