@@ -1986,3 +1986,6 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 /* The bar sits just under the letters, not a line below them. */
 #dailyPickScreen .dp-board .dp-word .dp-card-fb i { line-height: .95; padding-bottom: 6px; }
 #dailyPickScreen .dp-board .dp-word .dp-card-fb i::after { left: 50%; right: auto; width: .5em; transform: translateX(-50%); }
+/* Light mode: darker letter colors on guessed words, so they read on cream. */
+#dailyPickScreen.dp-light { --dp-hit-text: #256535; --dp-near-text: #6b4c00; }
+#dailyPickScreen.dp-light.dp-cb { --dp-hit-text: #a3420f; --dp-near-text: #18528c; }
