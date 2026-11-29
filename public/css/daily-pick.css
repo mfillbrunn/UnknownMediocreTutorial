@@ -1993,3 +1993,14 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
    below without taking room), and a clear gap between bars, even after an I. */
 #dailyPickScreen .dp-board .dp-word .dp-card-fb i { padding: 0 .045em; line-height: inherit; font-size: calc(var(--dp-word-size, 16px) * .92) !important; }
 #dailyPickScreen .dp-board .dp-word .dp-card-fb i::after { bottom: -.32em; width: .36em; }
+
+/* One word, four states (normal, crossed out, picked, guessed): the card
+   stays put and the letters keep the same size, weight and position.
+   Only colors change. */
+#dailyPickScreen .dp-board .dp-word.is-selected { transform: none; }
+.dp-word.just-selected { animation: dp-pick-pop .2s ease-out; }
+@keyframes dp-pick-pop { 0% { transform: scale(.96); } 60% { transform: scale(1.02); } 100% { transform: none; } }
+#dailyPickScreen .dp-board .dp-word .dp-card-fb i {
+  font-size: var(--dp-word-size, 16px) !important; font-weight: 800; letter-spacing: normal; padding: 0; line-height: var(--dp-word-size, 16px);
+}
+#dailyPickScreen .dp-board .dp-word .dp-card-fb i::after { width: max(.2em, min(.36em, calc(100% - 2px))); bottom: -.3em; }
