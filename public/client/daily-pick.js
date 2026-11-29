@@ -2639,7 +2639,7 @@ ${statsTabs(stats, diff)}
         return { text: `<b>Yes!</b> I'll cross out the rest that can't be it.`, avoid: [lit, ...p.words.map(wordEl)] };
       case "free": {
         if (coach.quiet) return { hide: true };
-        return { text: `<b>Your turn!</b> Finish it from here.`,
+        return { text: `<b>Your turn!</b> Now pick your next word,<br>and finish it from here.`,
           avoid: [lit, $("dpGuess"), ...unstruck.map(wordEl)] };
       }
       case "found":
