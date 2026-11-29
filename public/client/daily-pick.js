@@ -2750,7 +2750,7 @@ ${statsTabs(stats, diff)}
     const tap = "Tap anywhere to start";
     if (tip.stage === "start") {
       return tip.mode === "split"
-        ? { text: `<b>Grid 2:</b> ${splitTile("a")} means in the word,<br>but the spot isn't shown.`, small: tap }
+        ? { text: `<b>Grid 2:</b> ${splitTile("a")} could be either<br><b>${colorName("hit")}</b> (right spot) or <b>${colorName("near")}</b> (somewhere else).`, small: tap }
         : { text: `<b>Grid 3</b> shows only counts:<br>${countChip(2, "correct")} right spot, ${countChip(1, "present")} wrong spot, not which letters.`, small: tap };
     }
     return { text: "" };
