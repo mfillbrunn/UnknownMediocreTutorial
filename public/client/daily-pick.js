@@ -2346,7 +2346,7 @@ ${statsTabs(stats, diff)}
   function openSplash() {
     const n = G().number(state.date);
     const streak = computeStats().current;
-    const started = totalGuesses() > 0 || (state.elapsed || 0) > 0;
+    const started = totalGuesses() > 0;
     const day = new Date(`${state.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
     const isNew = !introSeen() && !Object.keys(loadHistory()).length;
     const label = started ? `Continue Unstruck #${n}` : streak ? `Continue your ${streak}-day streak` : isNew ? "Play" : `Play Unstruck #${n}`;
@@ -2633,7 +2633,7 @@ ${statsTabs(stats, diff)}
         return { text: `Find the <b>secret word</b> to win!<br>It's one of these 16 words.`, small: "Tap anywhere to start", avoid: unstruck.map(wordEl), board: true };
       case "pick": {
         const demo = p.words[5];
-        return { text: coach.msg === "pickAgain" ? `<b>Tap it again</b> to pick it.` : `The <b>secret word</b> is one of these 16.<br>Pick <b>any word</b> to start: ${twice ? "<b>tap it twice</b>" : "<b>tap it</b>"},<br>then press <b>Guess</b>.`,
+        return { text: coach.msg === "pickAgain" ? `<b>Tap it again</b> to pick it.` : `The <b>secret word</b> is one of these 16.<br>${twice ? "<b>One tap</b> crosses a word out, <b>two taps</b> pick it." : "<b>Tap</b> a word to pick it."}<br>Pick <b>any word</b> to start, then press <b>Guess</b>.`,
           target: coach.msg === "pickAgain" ? wordEl(coach.last) : wordEl(demo), double: twice && coach.msg !== "pickAgain", avoid: unstruck.map(wordEl) };
       }
       case "guess":
