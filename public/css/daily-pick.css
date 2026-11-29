@@ -1989,3 +1989,7 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 /* Light mode: darker letter colors on guessed words, so they read on cream. */
 #dailyPickScreen.dp-light { --dp-hit-text: #256535; --dp-near-text: #6b4c00; }
 #dailyPickScreen.dp-light.dp-cb { --dp-hit-text: #a3420f; --dp-near-text: #18528c; }
+/* Guessed words: letters on the same line as the other words (the bar hangs
+   below without taking room), and a clear gap between bars, even after an I. */
+#dailyPickScreen .dp-board .dp-word .dp-card-fb i { padding: 0 .045em; line-height: inherit; font-size: calc(var(--dp-word-size, 16px) * .92) !important; }
+#dailyPickScreen .dp-board .dp-word .dp-card-fb i::after { bottom: -.32em; width: .36em; }
