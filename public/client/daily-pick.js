@@ -1985,27 +1985,76 @@ ${statsTabs(stats, diff)}
     oneletter: () => `One letter per guess: 1st, 2nd, 3rd…`,
     arrows: () => `Arrows: <b>←</b> earlier <b>→</b> later <b>–</b> right letter`
   };
+  // Grids 1-3 of the Daily, for players who've seen their rule before: a
+  // small card over the middle of the grid with an example guess (game
+  // words, a different one each day), which then shrinks into the
+  // GRID n/3 label up top.
+  const BANNER_EXAMPLES = {
+    full: [["guess", "acbcc"], ["clues", "bacbc"], ["words", "cbacb"], ["cross", "bcaba"], ["grids", "cabcb"]],
+    split: [["solve", "cscss"], ["tiles", "scsco"], ["clues", "scsso"], ["words", "csscs"], ["guess", "ssccs"]],
+    counts: [["words", "21"], ["guess", "12"], ["cross", "11"], ["grids", "20"], ["tiles", "02"]]
+  };
+  const BANNER_TEXT = {
+    full: () => `Green right spot, yellow wrong spot`,
+    split: () => `Green or yellow, you don't know which`,
+    counts: ex => `${ex[1][0]} right spot, ${ex[1][1]} wrong spot. Not which letters.`
+  };
+  function bannerExample(mode) {
+    const list = BANNER_EXAMPLES[mode];
+    const ex = list[hash(`${state?.date}:${current}`) % list.length];
+    const kind = { a: "correct", b: "present", c: "absent" };
+    const tiles = mode === "counts"
+      ? [...ex[0]].map(l => `<span class="dp-say-tile is-absent">${l.toUpperCase()}</span>`).join("") + `<span class="dp-ban-gap"></span>${countChip(ex[1][0], "correct")}${countChip(ex[1][1], "present")}`
+      : [...ex[0]].map((l, i) => ex[1][i] === "s" ? `<span class="dp-say-tile" style="background:${SPLIT_FILL}">${l.toUpperCase()}</span>` : `<span class="dp-say-tile is-${ex[1][i] === "o" ? "absent" : kind[ex[1][i]]}">${l.toUpperCase()}</span>`).join("");
+    return `<b class="dp-ban-h">Grid ${current + 1} of ${puzzles.length}</b><span class="dp-ban-row">${tiles}</span><span class="dp-ban-r">${BANNER_TEXT[mode](ex)}</span>`;
+  }
   let bannerTimer = null;
   function showBanner() {
     const banner = $("dpBanner");
     if (!banner) return;
-    banner.innerHTML = `<b>Grid ${current + 1}</b><span>${BANNER_LINES[puzzles[current].mode]()}</span>`;
+    const mode = puzzles[current].mode;
+    const example = game === "daily" && BANNER_EXAMPLES[mode];
+    banner.classList.remove("is-showing", "is-leaving", "is-ex", "is-fly");
+    banner.style.transform = banner.style.opacity = "";
+    banner.innerHTML = example ? bannerExample(mode) : `<b>Grid ${current + 1}</b><span>${BANNER_LINES[mode]()}</span>`;
     banner.hidden = false;
-    const drop = $("dpDrop")?.getBoundingClientRect(), box = banner.offsetParent?.getBoundingClientRect();
-    if (drop && box) banner.style.top = `${Math.round(drop.top - box.top + drop.height / 2 - banner.offsetHeight / 2)}px`;
-    banner.classList.remove("is-showing");
+    banner.classList.toggle("is-ex", !!example);
+    // Over the middle of the grid (the drop zone for the older banner).
+    const target = (example ? document.querySelector("#dailyPickRoot .dp-board") : null) || $("dpDrop");
+    const t = target?.getBoundingClientRect(), box = banner.offsetParent?.getBoundingClientRect();
+    if (t && box) banner.style.top = `${Math.round(t.top - box.top + t.height / 2 - banner.offsetHeight / 2)}px`;
     void banner.offsetWidth;
     banner.classList.add("is-showing");
+    $("dailyPickScreen")?.classList.toggle("is-bannered", !!example);
     clearTimeout(bannerTimer);
-    bannerTimer = setTimeout(hideBanner, 2200);
+    bannerTimer = setTimeout(() => example ? flyBanner() : hideBanner(), example ? 1900 : 2200);
+  }
+  // Shrinks into the GRID n/3 label, which lights up as it lands.
+  function flyBanner() {
+    const banner = $("dpBanner"), label = document.querySelector("#dpTitle .dp-title-grid");
+    clearTimeout(bannerTimer);
+    $("dailyPickScreen")?.classList.remove("is-bannered");
+    if (!banner || banner.hidden) return;
+    if (!label || matchMedia("(prefers-reduced-motion: reduce)").matches) return hideBanner(true);
+    const b = banner.getBoundingClientRect(), l = label.getBoundingClientRect();
+    const dx = l.left + l.width / 2 - (b.left + b.width / 2), dy = l.top + l.height / 2 - (b.top + b.height / 2);
+    banner.classList.remove("is-showing");
+    banner.style.transform = "translateX(-50%)";
+    void banner.offsetWidth;
+    banner.classList.add("is-fly");
+    banner.style.transform = `translate(${dx}px, ${dy}px) translateX(-50%) scale(.1)`;
+    banner.style.opacity = "0";
+    setTimeout(() => { label.classList.add("is-lit"); setTimeout(() => label.classList.remove("is-lit"), 650); }, 360);
+    bannerTimer = setTimeout(hideBanner, 560);
   }
 
   // A tap on the banner sends it off early.
   function hideBanner(quick) {
     const banner = $("dpBanner");
     clearTimeout(bannerTimer);
+    $("dailyPickScreen")?.classList.remove("is-bannered");
     if (!banner || banner.hidden) return;
-    if (!quick) { banner.hidden = true; banner.classList.remove("is-showing", "is-leaving"); return; }
+    if (!quick) { banner.hidden = true; banner.classList.remove("is-showing", "is-leaving", "is-fly"); banner.style.transform = banner.style.opacity = ""; return; }
     banner.classList.add("is-leaving");
     bannerTimer = setTimeout(hideBanner, 180);
   }
@@ -3238,7 +3287,7 @@ ${statsTabs(stats, diff)}
       if (event.target.closest("#dpRuleYes")) return closeRule();
       if (event.target.closest("#dpRuleBack")) return unaskSure();
     });
-    $("dpBanner")?.addEventListener("click", () => hideBanner(true));
+    $("dpBanner")?.addEventListener("click", () => $("dpBanner").classList.contains("is-ex") && !$("dpBanner").classList.contains("is-fly") ? flyBanner() : hideBanner(true));
     $("dpChoose")?.addEventListener("click", event => {
       if (event.target.closest("#dpChooseClose") || event.target === $("dpChoose")) closeChooser();
       else if (event.target.closest("#dpRateOpen")) openRatings();

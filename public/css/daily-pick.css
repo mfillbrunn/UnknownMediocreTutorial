@@ -2020,3 +2020,23 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 #dpRule:has([data-tap]) { cursor: pointer; }
 /* Guess sits centered beside the legend, however tall the legend gets. */
 #dailyPickScreen .dp-center .dp-key-row #dpGuess { align-self: center; }
+
+/* Returning player's grid card: an example guess over the grid's middle,
+   then it shrinks into the GRID n/3 label. */
+.dp-banner.is-ex { gap: 7px; padding: 12px 18px 13px; border-radius: 16px; background: #262421; z-index: 6; }
+.dp-banner.is-ex .dp-ban-h { font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; opacity: .65; }
+.dp-banner.is-ex .dp-ban-row { display: flex; gap: 4px; align-items: center; font-size: 20px; opacity: 1; }
+.dp-banner.is-ex .dp-ban-row .dp-say-tile { width: 1.5em; height: 1.5em; display: inline-grid; place-items: center; border-radius: .26em; font-size: 1em; font-weight: 900; color: #fff; margin: 0; top: 0; }
+.dp-banner.is-ex .dp-ban-row .dp-say-count { font-size: .8em; margin: 0 0 0 2px; }
+.dp-banner.is-ex .dp-ban-gap { width: 6px; }
+.dp-banner.is-ex .dp-ban-r { font-size: 13px; opacity: .85; }
+.dp-banner.is-ex.is-showing { animation: dp-ban-in .35s cubic-bezier(.2,.9,.3,1.2) both; }
+@keyframes dp-ban-in { from { opacity: 0; transform: translateX(-50%) scale(.86); } }
+.dp-banner.is-fly { animation: none; transition: transform .55s cubic-bezier(.6,0,.3,1), opacity .55s ease-in; pointer-events: none; }
+#dailyPickScreen .dp-board .dp-word { transition: opacity .3s; }
+#dailyPickScreen.is-bannered .dp-board .dp-word { opacity: .4; }
+.dp-title-grid { transition: background .3s, color .3s, opacity .3s; border-radius: 6px; }
+.dp-title-grid.is-lit { opacity: 1 !important; color: #fff; text-shadow: 0 0 10px rgba(255,255,255,.55); }
+#dailyPickScreen.dp-light .dp-banner.is-ex { background: #fff; }
+#dailyPickScreen.dp-light .dp-title-grid.is-lit { color: #000; text-shadow: 0 0 10px rgba(0,0,0,.2); }
+@media (prefers-reduced-motion: reduce) { .dp-banner.is-ex.is-showing { animation-duration: .01s; } }
