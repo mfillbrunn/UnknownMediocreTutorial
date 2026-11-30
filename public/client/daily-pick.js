@@ -1782,12 +1782,15 @@ ${statsTabs(stats, diff)}
   // there is one; otherwise the result is copied for pasting anywhere.
   async function share(button) {
     track("shared");
-    if (game === "daily" && playMode === "daily" && !speedPassOwn()) {
+    const sent = await shareOut(shareText(), button, SHARE_LABEL);
+    // Only a share that went through (or a copied link, where the phone
+    // has no share sheet) unlocks Speed; closing the sheet doesn't.
+    if (sent && game === "daily" && playMode === "daily" && !speedPassOwn()) {
       store.set(SPEED_PASS_KEY, weekStart(today()));
       track("speed-unlock-share");
-      setTimeout(() => { const slot = $("dpBonusSlot"); if (slot) { slot.innerHTML = bonusCard(); slot.firstElementChild?.classList.add("is-new"); } }, 400);
+      const slot = $("dpBonusSlot");
+      if (slot) { slot.innerHTML = bonusCard(); slot.firstElementChild?.classList.add("is-new"); }
     }
-    shareOut(shareText(), button, SHARE_LABEL);
   }
 
   // Under Share on the Daily's results: the Speed round, locked or open.
@@ -1796,11 +1799,11 @@ ${statsTabs(stats, diff)}
     if (game !== "daily") return "";
     const played = playedNote("speed");
     if (speedPassOwn()) return `<button type="button" class="dp-bonus is-open" data-game="speed"><span class="dp-bonus-ic">${BOLT}</span>
-      <span class="dp-bonus-txt"><b>Speed is unlocked</b><span>${played || `${SPEED_GRIDS} quick grids, 3 minutes`} · new set every day this week</span></span><span class="dp-bonus-go">Play</span></button>`;
+      <span class="dp-bonus-txt"><b>Speed unlocked</b><span>${played || "New grids daily, all week"}</span></span><span class="dp-bonus-go">Play</span></button>`;
     if (speedGift()) return `<button type="button" class="dp-bonus is-open" data-game="speed"><span class="dp-bonus-ic">${BOLT}</span>
-      <span class="dp-bonus-txt"><b>A friend unlocked Speed for you</b><span>${played || "Today only"} · share your score to keep it all week</span></span><span class="dp-bonus-go">Play</span></button>`;
+      <span class="dp-bonus-txt"><b>Free Speed from a friend</b><span>${played || "Today only. Share to keep it."}</span></span><span class="dp-bonus-go">Play</span></button>`;
     return `<button type="button" class="dp-bonus is-locked" data-bonus-share><span class="dp-bonus-ic">${BOLT}</span>
-      <span class="dp-bonus-txt"><b>Unlock Speed</b><span>Share your score to play the bonus round all week. Friends who open your link get a free round.</span></span><span class="dp-bonus-lock" aria-hidden="true">🔒</span></button>`;
+      <span class="dp-bonus-txt"><b>Unlock Speed</b><span>Share your score to play all week.</span></span><span class="dp-bonus-lock" aria-hidden="true">🔒</span></button>`;
   }
 
   // The phone's share sheet, else the clipboard; the button says which.
@@ -1808,14 +1811,15 @@ ${statsTabs(stats, diff)}
     if (navigator.share) {
       try {
         await navigator.share({ text });
-        return;
+        return true;
       } catch (e) {
-        if (e && e.name === "AbortError") return; // closed the share sheet
+        if (e && e.name === "AbortError") return false; // closed the share sheet
       }
     }
     const copied = await copyText(text);
     button.textContent = copied ? "Copied!" : "Couldn't copy";
     setTimeout(() => { button.innerHTML = label; }, 2500);
+    return copied;
   }
 
   async function copyText(text) {
@@ -2445,7 +2449,7 @@ ${statsTabs(stats, diff)}
     const isNew = !introSeen() && !Object.keys(loadHistory()).length;
     const label = started ? `Continue Unstruck #${n}` : streak ? `Continue your ${streak}-day streak` : isNew ? "Play" : `Play Unstruck #${n}`;
     const sub = started ? `Grid ${current + 1} of ${puzzles.length}${firstGame() ? "" : ` · ${formatTime(elapsed())}`}` : streak ? `Play Unstruck #${n}` : isNew ? "Starts with a quick 1-minute tutorial" : "";
-    const friend = FRIEND && FRIEND.day === n && !started ? `<div class="dp-start-friend">A friend scored <b>${FRIEND.score}</b> today. Can you beat it?<br><span>Plus a free Speed round after.</span></div>` : "";
+    const friend = FRIEND && FRIEND.day === n && !started ? `<div class="dp-start-friend">A friend scored <b>${FRIEND.score}</b> today. Can you beat it?<br><span>Plus a free Speed round.</span></div>` : "";
     $("dpStartCard").innerHTML = `${HERO_SVG}<div class="dp-start-title">Unstruck</div>
       <div class="dp-start-date">#${n} · ${day}</div>
       ${started ? "" : `<div class="dp-start-pitch">Find the secret word among 16.<br>Three grids, about 3 minutes.</div>`}
