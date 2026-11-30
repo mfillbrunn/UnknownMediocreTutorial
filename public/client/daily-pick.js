@@ -2173,6 +2173,7 @@ ${statsTabs(stats, diff)}
   }
 
   async function open(which = game) {
+    if (typeof which !== "string" || !GAMES[which]) which = "daily"; // e.g. a click event passed straight in
     if ((!WEEKLY_ENABLED && which === "weekly") || (!SPEED_ENABLED && which === "speed") || (!TWISTS_ENABLED && which === "twists") || (!MINI_ENABLED && which === "mini")) which = "daily";
     if (playMode === "practice") leavePractice();
     tipClear();
@@ -2410,7 +2411,7 @@ ${statsTabs(stats, diff)}
     const n = G().number(state.date);
     const streak = computeStats().current;
     const started = totalGuesses() > 0;
-    const day = new Date(`${state.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+    const day = new Date(`${DEMO && game === "daily" ? today() : state.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
     const isNew = !introSeen() && !Object.keys(loadHistory()).length;
     const label = started ? `Continue Unstruck #${n}` : streak ? `Continue your ${streak}-day streak` : isNew ? "Play" : `Play Unstruck #${n}`;
     const sub = started ? `Grid ${current + 1} of ${puzzles.length}${firstGame() ? "" : ` · ${formatTime(elapsed())}`}` : streak ? `Play Unstruck #${n}` : isNew ? "Starts with a quick 1-minute tutorial" : "";
@@ -3245,7 +3246,7 @@ ${statsTabs(stats, diff)}
       else endPractice();
     });
     const standalone = "unstruckStandalone" in document.body.dataset;
-    $("hubDailyPickBtn")?.addEventListener("click", open);
+    $("hubDailyPickBtn")?.addEventListener("click", () => open("daily"));
     $("dpBackBtn")?.addEventListener("click", close);
     $("dpHelpBtn")?.addEventListener("click", () => ($("dpHelp") && !$("dpHelp").hidden ? closeHelp() : openHelp()));
     $("dpSettingsBtn")?.addEventListener("click", () => (settingsOpen() ? closeSettings() : openSettings()));
