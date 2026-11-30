@@ -1990,9 +1990,9 @@ ${statsTabs(stats, diff)}
   // words, a different one each day), which then shrinks into the
   // GRID n/3 label up top.
   const BANNER_EXAMPLES = {
-    full: [["guess", "acbcc"], ["clues", "bacbc"], ["words", "cbacb"], ["cross", "bcaba"], ["grids", "cabcb"]],
-    split: [["solve", "cscss"], ["tiles", "scsco"], ["clues", "scsso"], ["words", "csscs"], ["guess", "ssccs"]],
-    counts: [["words", "21"], ["guess", "12"], ["cross", "11"], ["grids", "20"], ["tiles", "02"]]
+    full: [["grids", "cabcb"]],
+    split: [["grids", "cscss"]],
+    counts: [["grids", "11"]]
   };
   const BANNER_TEXT = {
     full: () => `Green right spot, yellow wrong spot`,
