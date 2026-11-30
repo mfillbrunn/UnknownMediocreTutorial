@@ -2040,3 +2040,4 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 #dailyPickScreen.dp-light .dp-banner.is-ex { background: #fff; }
 #dailyPickScreen.dp-light .dp-title-grid.is-lit { color: #000; text-shadow: 0 0 10px rgba(0,0,0,.2); }
 @media (prefers-reduced-motion: reduce) { .dp-banner.is-ex.is-showing { animation-duration: .01s; } }
+.dp-banner.is-ex .dp-ban-n { font-size: 1em; font-weight: 900; margin-left: 8px; letter-spacing: .02em; }
