@@ -160,6 +160,8 @@
   // Whole days between two YYYY-MM-DD dates.
   const dayIndex = date => Math.round(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / 86400000);
   const addDays = (date, n) => new Date((dayIndex(date) + n) * 86400000).toISOString().slice(0, 10);
+  const DEMO = (() => { try { return new URLSearchParams(location.search).has("demo"); } catch (e) { return false; } })();
+  const DEMO_DATE = addDays("2090-01-01", Math.floor(Math.random() * 3650));
   const puzzleNumber = date => dayIndex(date) - dayIndex(LAUNCH_DATE) + 1;
   // The Monday that starts the week a date is in (Eastern time, like the day).
   const weekStart = date => addDays(date, -((new Date(dayIndex(date) * 86400000).getUTCDay() + 6) % 7));
@@ -226,6 +228,14 @@
       next: () => msUntilNextDay(), nextLabel: "Next Speed in"
     }
   };
+  // ?demo in the address: a throwaway Daily for recording videos. Fresh
+  // grids on every load (a made-up far-future day, never a real one), its own
+  // storage, and nothing sent to the leaderboard or the analytics.
+  if (DEMO) {
+    Object.assign(GAMES.daily, { storeKey: "umt.unstruck.demo", historyKey: "umt.unstruck.demoHistory",
+      period: () => DEMO_DATE, number: () => puzzleNumber(today()) });
+    try { localStorage.removeItem("umt.unstruck.demo"); } catch (e) { /* none */ }
+  }
   const G = () => GAMES[game];
   const dailyLike = () => game === "daily" || game === "archive" || game === "mini";
 
@@ -564,6 +574,7 @@
   // A handful of anonymous moments (no personal data), sent to GoatCounter when
   // its script is on the page (see unstruck/index.html); otherwise nothing.
   function track(name, title) {
+    if (DEMO) return;
     try { window.goatcounter?.count?.({ path: `unstruck-${game === "daily" ? "" : `${game}-`}${name}`, title: title || name, event: true }); } catch (e) { /* never break the game */ }
   }
 
@@ -605,7 +616,7 @@
   // No sign-up: a random id for this browser, the first finish of the day,
   // and a name if the player gives one. Only on Unstruck's own site, where
   // the server (worker/leaderboard.js) answers /api/.
-  const boardOn = () => "unstruckStandalone" in (document.body?.dataset || {});
+  const boardOn = () => !DEMO && "unstruckStandalone" in (document.body?.dataset || {});
   const BOARD_SHOWN = 10;
   let boardData = null;
   function boardDevice() {
@@ -1050,7 +1061,7 @@
         <div class="dp-score-verdict ${diff <= 0 ? "is-good" : "is-over"}">${golfTerm(diff)} <span>${diff === 0 ? `(even with par ${G().par})` : `(${relToPar(diff)} vs par ${G().par})`}</span></div>
       </div>
       <div class="dp-grid-scores">${grids}</div>
-      <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" && pastDays().length ? `<button type="button" class="dp-next dp-side-btn" id="dpPast" data-past>Past games</button>` : ""}${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>
+      <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" && DEMO ? `<button type="button" class="dp-next dp-side-btn" data-demo-new>New game</button>` : game === "daily" && pastDays().length ? `<button type="button" class="dp-next dp-side-btn" id="dpPast" data-past>Past games</button>` : ""}${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>
 ${statsTabs(stats, diff)}
       <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}
@@ -3266,6 +3277,7 @@ ${statsTabs(stats, diff)}
       const day = event.target.closest?.("[data-archive-day]");
       if (day) return playArchive(day.dataset.archiveDay);
       if (event.target.closest?.("[data-archive-list]")) return showArchive();
+      if (event.target.closest?.("[data-demo-new]")) return location.reload();
       if (event.target.closest?.("[data-preview-play]")) { track("preview-play"); return closeStatsPreview(); }
       const retry = event.target.closest?.("[data-retry]");
       if (retry) return open(retry.dataset.retry);
