@@ -2044,3 +2044,7 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 /* The banner's own span layout mustn't knock its tiles and count chips off center. */
 .dp-banner .dp-say-count, .dp-banner .dp-say-tile { display: inline-flex; justify-content: center; align-items: center; gap: 0; line-height: 1; }
 .dp-banner .dp-say-count { width: 1.45em; min-width: 0; padding: 0; font-variant-numeric: tabular-nums; }
+/* Grid 3's card: the word plain (as in the guess row), then its count chips. */
+.dp-banner.is-ex .dp-ban-word { display: inline-block; font-weight: 900; letter-spacing: .14em; margin-right: 4px; line-height: 1.5; }
+.dp-banner.is-ex .dp-ban-row .dp-say-count { width: 1.6em; height: 1.6em; font-size: .85em; }
+.dp-banner.is-ex .dp-ban-row .dp-ban-word { font-size: 1em; opacity: 1; }

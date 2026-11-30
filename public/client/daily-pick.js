@@ -2004,7 +2004,7 @@ ${statsTabs(stats, diff)}
     const ex = list[hash(`${state?.date}:${current}`) % list.length];
     const kind = { a: "correct", b: "present", c: "absent" };
     const tiles = mode === "counts"
-      ? [...ex[0]].map(l => `<span class="dp-say-tile is-absent">${l.toUpperCase()}</span>`).join("") + `<span class="dp-ban-gap"></span>${countChip(ex[1][0], "correct")}${countChip(ex[1][1], "present")}`
+      ? `<span class="dp-ban-word">${ex[0].toUpperCase()}</span>${countChip(ex[1][0], "correct")}${countChip(ex[1][1], "present")}`
       : [...ex[0]].map((l, i) => ex[1][i] === "s" ? `<span class="dp-say-tile" style="background:${SPLIT_FILL}">${l.toUpperCase()}</span>` : `<span class="dp-say-tile is-${ex[1][i] === "o" ? "absent" : kind[ex[1][i]]}">${l.toUpperCase()}</span>`).join("");
     return `<span class="dp-ban-row">${tiles}<span class="dp-ban-n">${current + 1}/${puzzles.length}</span></span><span class="dp-ban-r">${BANNER_TEXT[mode](ex)}</span>`;
   }
