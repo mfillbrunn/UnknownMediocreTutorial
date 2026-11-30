@@ -2619,7 +2619,7 @@ ${statsTabs(stats, diff)}
     switch (coach.phase) {
       case "pick": {
         const demo = p.words[5];
-        if (coach.msg === "pickAgain") return { text: `<b>Once more</b> to pick it!`, small: "(One tap crosses a word out.)", target: wordEl(coach.last), avoid: [...unstruck.map(wordEl), $("dpGuess")] };
+        if (coach.msg === "pickAgain") return { text: `<b>Once more</b> to pick it!`, target: wordEl(coach.last), avoid: [...unstruck.map(wordEl), $("dpGuess")] };
         return { text: `Find the <b>secret word</b>. It's one of these 16.<br>${twice ? "Tap any word <b>twice</b> to pick it." : "Tap any word to pick it."}`,
           target: wordEl(demo), double: twice, avoid: [...unstruck.map(wordEl), $("dpGuess")] };
       }
