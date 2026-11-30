@@ -2018,3 +2018,5 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 #dpRuleCard .dp-tip-card .dp-say-tile, #dpRuleCard .dp-tip-card .dp-say-count { vertical-align: middle; position: relative; top: -.08em; }
 .dp-rule-foot .dp-tip-tap { display: block; margin-top: 6px; font-size: 12px; opacity: .6; }
 #dpRule:has([data-tap]) { cursor: pointer; }
+/* Guess sits centered beside the legend, however tall the legend gets. */
+#dailyPickScreen .dp-center .dp-key-row #dpGuess { align-self: center; }
