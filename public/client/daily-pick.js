@@ -173,7 +173,9 @@
   const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
   const speedPassOwn = () => store.get(SPEED_PASS_KEY) === weekStart(today());
   const speedGift = () => store.get(SPEED_GIFT_KEY) === today();
-  const speedUnlocked = () => speedPassOwn() || speedGift();
+  // On test: the Vowel Play site only for now, not Unstruck's own page.
+  const passOn = () => !("unstruckStandalone" in (document.body?.dataset || {}));
+  const speedUnlocked = () => passOn() && (speedPassOwn() || speedGift());
   const weekStart = date => addDays(date, -((new Date(dayIndex(date) * 86400000).getUTCDay() + 6) % 7));
   const weekNumber = date => Math.round((dayIndex(date) - dayIndex(WEEKLY_LAUNCH)) / 7) + 1;
 
@@ -1785,7 +1787,7 @@ ${statsTabs(stats, diff)}
     const sent = await shareOut(shareText(), button, SHARE_LABEL);
     // Only a share that went through (or a copied link, where the phone
     // has no share sheet) unlocks Speed; closing the sheet doesn't.
-    if (sent && game === "daily" && playMode === "daily" && !speedPassOwn()) {
+    if (sent && passOn() && game === "daily" && playMode === "daily" && !speedPassOwn()) {
       store.set(SPEED_PASS_KEY, weekStart(today()));
       track("speed-unlock-share");
       const slot = $("dpBonusSlot");
@@ -1796,7 +1798,7 @@ ${statsTabs(stats, diff)}
   // Under Share on the Daily's results: the Speed round, locked or open.
   const BOLT = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.6z"/></svg>`;
   function bonusCard() {
-    if (game !== "daily") return "";
+    if (game !== "daily" || !passOn()) return "";
     const played = playedNote("speed");
     if (speedPassOwn()) return `<button type="button" class="dp-bonus is-open" data-game="speed"><span class="dp-bonus-ic">${BOLT}</span>
       <span class="dp-bonus-txt"><b>Speed unlocked</b><span>${played || "New grids daily, all week"}</span></span><span class="dp-bonus-go">Play</span></button>`;
@@ -2449,7 +2451,7 @@ ${statsTabs(stats, diff)}
     const isNew = !introSeen() && !Object.keys(loadHistory()).length;
     const label = started ? `Continue Unstruck #${n}` : streak ? `Continue your ${streak}-day streak` : isNew ? "Play" : `Play Unstruck #${n}`;
     const sub = started ? `Grid ${current + 1} of ${puzzles.length}${firstGame() ? "" : ` · ${formatTime(elapsed())}`}` : streak ? `Play Unstruck #${n}` : isNew ? "Starts with a quick 1-minute tutorial" : "";
-    const friend = FRIEND && FRIEND.day === n && !started ? `<div class="dp-start-friend">A friend scored <b>${FRIEND.score}</b> today. Can you beat it?<br><span>Plus a free Speed round.</span></div>` : "";
+    const friend = FRIEND && FRIEND.day === n && !started ? `<div class="dp-start-friend">A friend scored <b>${FRIEND.score}</b> today. Can you beat it?${passOn() ? `<br><span>Plus a free Speed round.</span>` : ""}</div>` : "";
     $("dpStartCard").innerHTML = `${HERO_SVG}<div class="dp-start-title">Unstruck</div>
       <div class="dp-start-date">#${n} · ${day}</div>
       ${started ? "" : `<div class="dp-start-pitch">Find the secret word among 16.<br>Three grids, about 3 minutes.</div>`}
@@ -3379,7 +3381,7 @@ ${statsTabs(stats, diff)}
       }
     });
     // From a friend's shared link: today's Speed round is on the house.
-    if (ARRIVED_SHARED && !speedPassOwn() && !speedGift()) { store.set(SPEED_GIFT_KEY, today()); track("speed-gift"); }
+    if (ARRIVED_SHARED && passOn() && !speedPassOwn() && !speedGift()) { store.set(SPEED_GIFT_KEY, today()); track("speed-gift"); }
     // ?reset in the address starts this device's current day (and week) over:
     // saved progress and the current period's results, for every game.
     if (new URLSearchParams(location.search).has("reset")) {
@@ -3391,6 +3393,8 @@ ${statsTabs(stats, diff)}
           const hist = JSON.parse(localStorage.getItem(g.historyKey) || "null");
           if (hist && hist[g.period()]) { delete hist[g.period()]; localStorage.setItem(g.historyKey, JSON.stringify(hist)); }
         }
+        localStorage.removeItem(SPEED_PASS_KEY);
+        localStorage.removeItem(SPEED_GIFT_KEY);
         window.history.replaceState(null, "", location.pathname + location.hash);
       } catch (e) { /* storage blocked */ }
     }
