@@ -2747,7 +2747,7 @@ ${statsTabs(stats, diff)}
     card.dataset.tap = "1";
     const text = mode === "split"
       ? `${splitTile("a")} could be either <b>${colorName("hit")}</b> (right spot) or <b>${colorName("near")}</b> (somewhere else).`
-      : `Only counts, not which letters: ${countChip(2, "correct")} right spot, ${countChip(1, "present")} wrong spot.`;
+      : `Only counts, not which letters: ${countChip("X", "correct")} right spot, ${countChip("Y", "present")} wrong spot.`;
     card.innerHTML = `<div class="dp-rule-grid">Grid ${current + 1} of ${puzzles.length}</div>
       <p class="dp-tip-card">${text}</p>
       <div class="dp-rule-foot"><button id="dpRuleClose" class="dp-next" type="button">Got it</button><small class="dp-tip-tap">or tap anywhere</small></div>`;
@@ -2777,7 +2777,7 @@ ${statsTabs(stats, diff)}
     if (tip.stage === "start") {
       return tip.mode === "split"
         ? { text: `<b>Grid 2:</b> ${splitTile("a")} could be either<br><b>${colorName("hit")}</b> (right spot) or <b>${colorName("near")}</b> (somewhere else).`, small: tap }
-        : { text: `<b>Grid 3</b> shows only counts:<br>${countChip(2, "correct")} right spot, ${countChip(1, "present")} wrong spot, not which letters.`, small: tap };
+        : { text: `<b>Grid 3</b> shows only counts:<br>${countChip("X", "correct")} right spot, ${countChip("Y", "present")} wrong spot, not which letters.`, small: tap };
     }
     return { text: "" };
   }
