@@ -164,6 +164,16 @@
   const DEMO_DATE = addDays("2090-01-01", Math.floor(Math.random() * 3650));
   const puzzleNumber = date => dayIndex(date) - dayIndex(LAUNCH_DATE) + 1;
   // The Monday that starts the week a date is in (Eastern time, like the day).
+  // ---- The Speed pass: sharing your Daily score unlocks Speed (a fresh
+  // set every day) until the week turns over on Monday; a friend who comes
+  // in from a shared link gets that day's Speed free, as a taste.
+  const SPEED_PASS_KEY = "umt.unstruck.speedPass";
+  const SPEED_GIFT_KEY = "umt.unstruck.speedGift";
+  const ARRIVED_SHARED = (() => { try { return new URLSearchParams(location.search).get("ref") === "share"; } catch (e) { return false; } })();
+  const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
+  const speedPassOwn = () => store.get(SPEED_PASS_KEY) === weekStart(today());
+  const speedGift = () => store.get(SPEED_GIFT_KEY) === today();
+  const speedUnlocked = () => speedPassOwn() || speedGift();
   const weekStart = date => addDays(date, -((new Date(dayIndex(date) * 86400000).getUTCDay() + 6) % 7));
   const weekNumber = date => Math.round((dayIndex(date) - dayIndex(WEEKLY_LAUNCH)) / 7) + 1;
 
@@ -1062,6 +1072,7 @@
       </div>
       <div class="dp-grid-scores">${grids}</div>
       <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" && DEMO ? `<button type="button" class="dp-next dp-side-btn" data-demo-new>New game</button>` : game === "daily" && pastDays().length ? `<button type="button" class="dp-next dp-side-btn" id="dpPast" data-past>Past games</button>` : ""}${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>
+${game === "daily" ? `<div id="dpBonusSlot">${bonusCard()}</div>` : ""}
 ${statsTabs(stats, diff)}
       <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}
@@ -1771,7 +1782,25 @@ ${statsTabs(stats, diff)}
   // there is one; otherwise the result is copied for pasting anywhere.
   async function share(button) {
     track("shared");
+    if (game === "daily" && playMode === "daily" && !speedPassOwn()) {
+      store.set(SPEED_PASS_KEY, weekStart(today()));
+      track("speed-unlock-share");
+      setTimeout(() => { const slot = $("dpBonusSlot"); if (slot) { slot.innerHTML = bonusCard(); slot.firstElementChild?.classList.add("is-new"); } }, 400);
+    }
     shareOut(shareText(), button, SHARE_LABEL);
+  }
+
+  // Under Share on the Daily's results: the Speed round, locked or open.
+  const BOLT = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.6z"/></svg>`;
+  function bonusCard() {
+    if (game !== "daily") return "";
+    const played = playedNote("speed");
+    if (speedPassOwn()) return `<button type="button" class="dp-bonus is-open" data-game="speed"><span class="dp-bonus-ic">${BOLT}</span>
+      <span class="dp-bonus-txt"><b>Speed is unlocked</b><span>${played || `${SPEED_GRIDS} quick grids, 3 minutes`} · new set every day this week</span></span><span class="dp-bonus-go">Play</span></button>`;
+    if (speedGift()) return `<button type="button" class="dp-bonus is-open" data-game="speed"><span class="dp-bonus-ic">${BOLT}</span>
+      <span class="dp-bonus-txt"><b>A friend unlocked Speed for you</b><span>${played || "Today only"} · share your score to keep it all week</span></span><span class="dp-bonus-go">Play</span></button>`;
+    return `<button type="button" class="dp-bonus is-locked" data-bonus-share><span class="dp-bonus-ic">${BOLT}</span>
+      <span class="dp-bonus-txt"><b>Unlock Speed</b><span>Share your score to play the bonus round all week. Friends who open your link get a free round.</span></span><span class="dp-bonus-lock" aria-hidden="true">🔒</span></button>`;
   }
 
   // The phone's share sheet, else the clipboard; the button says which.
@@ -2174,6 +2203,7 @@ ${statsTabs(stats, diff)}
 
   async function open(which = game) {
     if (typeof which !== "string" || !GAMES[which]) which = "daily"; // e.g. a click event passed straight in
+    if (which === "speed" && !speedUnlocked()) which = "daily";
     if ((!WEEKLY_ENABLED && which === "weekly") || (!SPEED_ENABLED && which === "speed") || (!TWISTS_ENABLED && which === "twists") || (!MINI_ENABLED && which === "mini")) which = "daily";
     if (playMode === "practice") leavePractice();
     tipClear();
@@ -2415,7 +2445,7 @@ ${statsTabs(stats, diff)}
     const isNew = !introSeen() && !Object.keys(loadHistory()).length;
     const label = started ? `Continue Unstruck #${n}` : streak ? `Continue your ${streak}-day streak` : isNew ? "Play" : `Play Unstruck #${n}`;
     const sub = started ? `Grid ${current + 1} of ${puzzles.length}${firstGame() ? "" : ` · ${formatTime(elapsed())}`}` : streak ? `Play Unstruck #${n}` : isNew ? "Starts with a quick 1-minute tutorial" : "";
-    const friend = FRIEND && FRIEND.day === n && !started ? `<div class="dp-start-friend">A friend scored <b>${FRIEND.score}</b> today. Can you beat it?</div>` : "";
+    const friend = FRIEND && FRIEND.day === n && !started ? `<div class="dp-start-friend">A friend scored <b>${FRIEND.score}</b> today. Can you beat it?<br><span>Plus a free Speed round after.</span></div>` : "";
     $("dpStartCard").innerHTML = `${HERO_SVG}<div class="dp-start-title">Unstruck</div>
       <div class="dp-start-date">#${n} · ${day}</div>
       ${started ? "" : `<div class="dp-start-pitch">Find the secret word among 16.<br>Three grids, about 3 minutes.</div>`}
@@ -3323,6 +3353,7 @@ ${statsTabs(stats, diff)}
       if (event.target.closest?.(".dp-board")) return;
       const shareButton = event.target.closest?.("#dpBrag");
       if (shareButton) share(shareButton);
+      if (event.target.closest?.("[data-bonus-share]")) { track("speed-locked-tap"); share($("dpBrag") || event.target.closest("[data-bonus-share]")); }
       if (event.target.closest?.("#dpExperimental")) openChooser();
       const day = event.target.closest?.("[data-archive-day]");
       if (day) return playArchive(day.dataset.archiveDay);
@@ -3343,6 +3374,8 @@ ${statsTabs(stats, diff)}
         if (summaryView === "board") { track("board-open"); boardRender(); boardLoad(); }
       }
     });
+    // From a friend's shared link: today's Speed round is on the house.
+    if (ARRIVED_SHARED && !speedPassOwn() && !speedGift()) { store.set(SPEED_GIFT_KEY, today()); track("speed-gift"); }
     // ?reset in the address starts this device's current day (and week) over:
     // saved progress and the current period's results, for every game.
     if (new URLSearchParams(location.search).has("reset")) {

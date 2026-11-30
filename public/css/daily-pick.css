@@ -2048,3 +2048,26 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 .dp-banner.is-ex .dp-ban-word { display: inline-block; font-weight: 900; letter-spacing: .14em; margin-right: 4px; line-height: 1.5; }
 .dp-banner.is-ex .dp-ban-row .dp-say-count { width: 1.6em; height: 1.6em; font-size: .85em; }
 .dp-banner.is-ex .dp-ban-row .dp-ban-word { font-size: 1em; opacity: 1; }
+
+/* The Speed pass card under Share on the Daily's results. */
+.dp-bonus {
+  display: flex; align-items: center; gap: 12px; width: 100%; margin: 10px 0 2px; padding: 11px 14px;
+  border-radius: 14px; border: 1.5px dashed rgba(255,255,255,.22); background: transparent; color: inherit;
+  font: inherit; text-align: left; cursor: pointer;
+}
+.dp-bonus-ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.08); color: var(--dp-near); }
+.dp-bonus-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dp-bonus-txt b { font-size: 15px; font-weight: 800; }
+.dp-bonus-txt span { font-size: 12.5px; opacity: .7; line-height: 1.3; }
+.dp-bonus-lock { flex: none; font-size: 16px; opacity: .7; }
+.dp-bonus.is-open { border-style: solid; border-color: transparent; background: color-mix(in srgb, var(--dp-near) 16%, transparent); }
+.dp-bonus.is-open .dp-bonus-ic { background: var(--dp-near); color: #1c1b19; }
+.dp-bonus-go { flex: none; font-weight: 800; font-size: 14px; padding: 8px 14px; border-radius: 10px; background: var(--dp-near); color: #1c1b19; }
+.dp-bonus.is-new { animation: dp-bonus-pop .5s cubic-bezier(.2,.9,.3,1.3); }
+@keyframes dp-bonus-pop { 0% { transform: scale(.94); opacity: .4; } 100% { transform: none; opacity: 1; } }
+#dailyPickScreen.dp-light .dp-bonus { border-color: rgba(43,41,37,.22); }
+#dailyPickScreen.dp-light .dp-bonus-ic { background: rgba(43,41,37,.07); color: #a87a10; }
+#dailyPickScreen.dp-light .dp-bonus.is-open { border-color: transparent; }
+#dailyPickScreen.dp-light .dp-bonus.is-open .dp-bonus-ic, #dailyPickScreen.dp-light .dp-bonus-go { background: #e0a91c; color: #2b2925; }
+.dp-start-friend span { font-size: .88em; opacity: .75; }
+@media (prefers-reduced-motion: reduce) { .dp-bonus.is-new { animation: none; } }
