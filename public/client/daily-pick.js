@@ -1113,8 +1113,9 @@
         <div class="dp-score-verdict ${diff <= 0 ? "is-good" : "is-over"}">${golfTerm(diff)} <span>${diff === 0 ? `(even with par ${G().par})` : `(${relToPar(diff)} vs par ${G().par})`}</span></div>
       </div>
       <div class="dp-grid-scores">${grids}</div>
-      <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" && DEMO ? `<button type="button" class="dp-next dp-side-btn" data-demo-new>New game</button>` : game === "daily" && pastDays().length ? `<button type="button" class="dp-next dp-side-btn" id="dpPast" data-past>Past games</button>` : ""}${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>
+      <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>
 ${game === "daily" ? `<div id="dpBonusSlot">${bonusCard()}</div>` : ""}
+${game === "daily" && DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : game === "daily" && pastDays().length ? `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games →</button>` : ""}
 ${statsTabs(stats, diff)}
       <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}

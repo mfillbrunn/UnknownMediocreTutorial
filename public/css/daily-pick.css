@@ -2086,3 +2086,5 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 .dp-bonus-txt b .dp-bonus-wk { display: inline; font-size: inherit; font-weight: 600; opacity: .65; line-height: inherit; }
 /* The button beside Share (Past games, New game): same type as Share, just the quieter outline. */
 #dailyPickScreen .dp-summary .dp-brag-row .dp-side-btn { font-size: 18px !important; font-weight: 800; letter-spacing: 0; }
+/* Share on its own line; past games as a small link under the Speed card. */
+.dp-past-link { display: block; margin: 8px auto 2px; font-size: 14px; }
