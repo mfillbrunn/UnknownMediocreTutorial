@@ -81,12 +81,18 @@ let archive = html
 if (!archive.includes("data-archive")) throw new Error("build-unstruck: couldn't make the archive page");
 fs.writeFileSync(path.join(root, "dist", "archive.html"), archive);
 
+// The current build, which an open tab checks now and then (see "New
+// version" in client/daily-pick.js) to reload itself onto a newer one.
+fs.writeFileSync(path.join(out, "version.json"), JSON.stringify({ game: version["game.js"], css: version["game.css"] }));
+
 // Cache: the page itself always fresh, everything else (versioned) for a year.
 fs.writeFileSync(path.join(out, "_headers"), [
   "/",
   "  Cache-Control: no-cache",
   "/index.html",
   "  Cache-Control: no-cache",
+  "/version.json",
+  "  Cache-Control: no-store",
   "/*.js",
   "  Cache-Control: public, max-age=31536000",
   "/*.css",

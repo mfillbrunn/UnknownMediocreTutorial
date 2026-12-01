@@ -3195,6 +3195,29 @@ ${statsTabs(stats, diff)}
     startClock();
   }
 
+  // ---- New version: a tab left open (phones keep them for days) checks
+  // whether the site has been updated, and reloads onto the new version at a
+  // safe moment: on coming back to the tab (progress is saved when it's left)
+  // or while the start screen or the results are showing. Never mid-tutorial.
+  const MY_BUILD = (() => { try { return (document.currentScript?.src || "").match(/game\.js\?v=([0-9a-f]+)/)?.[1] || ""; } catch (e) { return ""; } })();
+  let newBuild = false, lastBuildCheck = 0;
+  async function checkBuild() {
+    if (!MY_BUILD || newBuild || Date.now() - lastBuildCheck < 60000) return newBuild;
+    lastBuildCheck = Date.now();
+    try {
+      const v = await (await fetch("version.json", { cache: "no-store" })).json();
+      newBuild = !!v.game && v.game !== MY_BUILD;
+    } catch (e) { /* offline: try later */ }
+    return newBuild;
+  }
+  const reloadSafe = () => playMode !== "practice" && !coach && !tour && !helpOpen() && !settingsOpen();
+  function reloadIfNew(anywhere) {
+    if (!newBuild || !reloadSafe()) return;
+    if (anywhere || !state || over() || splashOpen()) { if (state && runningSince) stopClock(); location.reload(); }
+  }
+  setInterval(async () => { if (!document.hidden && await checkBuild()) reloadIfNew(false); }, 10 * 60 * 1000);
+  document.addEventListener("visibilitychange", async () => { if (!document.hidden && await checkBuild()) reloadIfNew(true); });
+
   // Switching apps or tabs pauses the clock; coming back resumes it.
   document.addEventListener("visibilitychange", () => {
     if (!state) return;
