@@ -171,12 +171,16 @@
   const SPEED_GIFT_KEY = "umt.unstruck.speedGift";
   const ARRIVED_SHARED = (() => { try { return new URLSearchParams(location.search).get("ref") === "share"; } catch (e) { return false; } })();
   const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
-  const speedPassOwn = () => store.get(SPEED_PASS_KEY) === weekStart(today());
+  const speedPassOwn = () => store.get(SPEED_PASS_KEY) === speedWeek(today());
   const speedGift = () => store.get(SPEED_GIFT_KEY) === today();
   // On everywhere (it was tried on the Vowel Play site first).
   const passOn = () => true;
   const speedUnlocked = () => passOn() && (speedPassOwn() || speedGift());
-  const SPEED_LAUNCH_WEEK = "2026-11-30"; // Speed #1
+  // Speed's week runs Sunday to Saturday (it turns over at midnight New
+  // York time going into Sunday). Its first week, Speed #1, began Nov 29.
+  const SPEED_LAUNCH_WEEK = "2026-11-29";
+  const speedWeek = date => addDays(date, -new Date(dayIndex(date) * 86400000).getUTCDay());
+  const msUntilNextSpeed = () => msUntilNextDay() + (6 - new Date(dayIndex(today()) * 86400000).getUTCDay()) * 86400000;
   const speedNumber = week => Math.max(1, Math.floor((dayIndex(week) - dayIndex(SPEED_LAUNCH_WEEK)) / 7) + 1);
   const weekStart = date => addDays(date, -((new Date(dayIndex(date) * 86400000).getUTCDay() + 6) % 7));
   const weekNumber = date => Math.round((dayIndex(date) - dayIndex(WEEKLY_LAUNCH)) / 7) + 1;
@@ -239,8 +243,8 @@
     speed: {
       // Weekly: one set of grids from Monday to Sunday, numbered from #1.
       storeKey: "umt.unstruck.speed.w1", historyKey: "umt.unstruck.speedHistoryW", par: 0, step: 7,
-      period: () => weekStart(today()), number: speedNumber, title: "Unstruck Speed", unit: "week", scoreLabel: "grids solved",
-      next: () => msUntilNextWeek(), nextLabel: "Next Speed in"
+      period: () => speedWeek(today()), number: speedNumber, title: "Unstruck Speed", unit: "week", scoreLabel: "grids solved",
+      next: () => msUntilNextSpeed(), nextLabel: "Next Speed in"
     }
   };
   // ?demo in the address: a throwaway Daily for recording videos. Fresh
@@ -687,7 +691,7 @@
   }
   async function boardFetch(kind) {
     try {
-      const day = kind === "speed" ? (game === "speed" ? state.date : weekStart(today())) : state.date;
+      const day = kind === "speed" ? (game === "speed" ? state.date : speedWeek(today())) : state.date;
       const res = await fetch(`${API()}/api/board?${kind === "speed" ? "game=speed&" : ""}day=${day}&device=${boardDevice()}`);
       boardCache[kind] = { ...(await res.json()), kind, day };
     } catch (e) { boardCache[kind] = boardCache[kind]?.top ? boardCache[kind] : { error: true, kind, day: undefined }; }
@@ -697,7 +701,7 @@
   function boardRender() {
     const pane = document.querySelector('#dailyPickRoot [data-pane="board"]');
     if (!pane) return;
-    const want = boardKind() === "speed" ? (game === "speed" ? state.date : weekStart(today())) : state.date;
+    const want = boardKind() === "speed" ? (game === "speed" ? state.date : speedWeek(today())) : state.date;
     boardData = boardCache[boardKind()]?.day === want || boardCache[boardKind()]?.error ? boardCache[boardKind()] : null;
     // Switching boards keeps the pane at least as tall as before, so the page doesn't jump.
     const held = pane.offsetHeight;
@@ -716,7 +720,7 @@
     const head = speed ? `<div class="dp-lb-head"><span></span><span></span><span>Grids</span><span>Guesses</span></div>` : `<div class="dp-lb-head"><span></span><span></span><span>Guesses</span><span>Time</span></div>`;
     const cols = [top];
     pane.innerHTML = `<div class="dp-lb">${boardPick()}
-      <div class="dp-lb-title"><span>${speed ? `Speed #${speedNumber(game === "speed" ? state.date : weekStart(today()))} (weekly) · top ${BOARD_SHOWN}` : `Today's top ${BOARD_SHOWN}`}</span><span class="dp-lb-key">${speed ? "grids · fewest guesses" : "guesses · time"}</span></div>
+      <div class="dp-lb-title"><span>${speed ? `Speed #${speedNumber(game === "speed" ? state.date : speedWeek(today()))} (weekly) · top ${BOARD_SHOWN}` : `Today's top ${BOARD_SHOWN}`}</span><span class="dp-lb-key">${speed ? "grids · fewest guesses" : "guesses · time"}</span></div>
       ${top.length ? `<div class="dp-lb-cols${cols.length > 1 ? " is-two" : ""}">${cols.map(c => `<div class="dp-lb-col">${head}${c.map(row).join("")}</div>`).join("")}</div>` : `<div class="dp-board-note">No scores yet ${speed ? "this week" : "today"}.</div>`}${me}
       <form class="dp-lb-form" id="dpLbForm"><input id="dpLbName" maxlength="16" autocomplete="nickname" placeholder="Your name" value="${esc(boardData.name || "")}"><button type="submit" class="dp-next dp-side-btn">Save</button></form>
       <div class="dp-lb-msg" id="dpLbMsg">${boardData.name ? "" : "Add a name to show on the board (optional)."}</div>
@@ -1825,7 +1829,7 @@ ${statsTabs(stats, diff)}
     // Only a share that went through (or a copied link, where the phone
     // has no share sheet) unlocks Speed; closing the sheet doesn't.
     if (sent && passOn() && game === "daily" && playMode === "daily" && !speedPassOwn()) {
-      store.set(SPEED_PASS_KEY, weekStart(today()));
+      store.set(SPEED_PASS_KEY, speedWeek(today()));
       track("speed-unlock-share");
       const slot = $("dpBonusSlot");
       if (slot) { slot.innerHTML = bonusCard(); slot.firstElementChild?.classList.add("is-new"); }
@@ -1839,7 +1843,7 @@ ${statsTabs(stats, diff)}
     if (game !== "daily" || !passOn()) return "";
     const played = playedNote("speed");
     if (speedPassOwn()) return `<button type="button" class="dp-bonus is-open" data-game="speed"><span class="dp-bonus-ic">${BOLT}</span>
-      <span class="dp-bonus-txt"><b>Speed #${speedNumber(weekStart(today()))} <span class="dp-bonus-wk">(weekly)</span> unlocked</b><span>${played || "New grids every week"}</span></span><span class="dp-bonus-go">${played ? "Results" : "Play"}</span></button>`;
+      <span class="dp-bonus-txt"><b>Speed #${speedNumber(speedWeek(today()))} <span class="dp-bonus-wk">(weekly)</span> unlocked</b><span>${played || "New grids every week"}</span></span><span class="dp-bonus-go">${played ? "Results" : "Play"}</span></button>`;
     if (speedGift()) return `<button type="button" class="dp-bonus is-open" data-game="speed"><span class="dp-bonus-ic">${BOLT}</span>
       <span class="dp-bonus-txt"><b>Free Speed from a friend</b><span>${played || "Today only. Share to keep it."}</span></span><span class="dp-bonus-go">${played ? "Results" : "Play"}</span></button>`;
     return `<button type="button" class="dp-bonus is-locked" data-bonus-share><span class="dp-bonus-ic">${BOLT}</span>
@@ -3420,6 +3424,17 @@ ${statsTabs(stats, diff)}
         if (summaryView === "board") { track("board-open"); boardRender(); boardLoad(); }
       }
     });
+    // Speed's week moved from Monday to Sunday during week #1: carry that
+    // week's pass, run and result over to the new key.
+    try {
+      const OLD = "2026-11-30", NEW = "2026-11-29";
+      if (store.get(SPEED_PASS_KEY) === OLD) store.set(SPEED_PASS_KEY, NEW);
+      const run = JSON.parse(localStorage.getItem(GAMES.speed.storeKey) || "null");
+      if (run && run.date === OLD) { run.date = NEW; localStorage.setItem(GAMES.speed.storeKey, JSON.stringify(run)); }
+      const hist = JSON.parse(localStorage.getItem(GAMES.speed.historyKey) || "null");
+      if (hist && hist[OLD]) { hist[NEW] = hist[OLD]; delete hist[OLD]; localStorage.setItem(GAMES.speed.historyKey, JSON.stringify(hist)); }
+      if (localStorage.getItem(`umt.unstruck.speedSent.${OLD}`)) localStorage.setItem(`umt.unstruck.speedSent.${NEW}`, "1");
+    } catch (e) { /* storage blocked */ }
     // From a friend's shared link: today's Speed round is on the house.
     if (ARRIVED_SHARED && passOn() && !speedPassOwn() && !speedGift()) { store.set(SPEED_GIFT_KEY, today()); track("speed-gift"); }
     // ?reset in the address starts this device's current day (and week) over:

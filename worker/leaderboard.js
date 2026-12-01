@@ -25,11 +25,11 @@ export function easternDate(offsetDays = 0) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
 
-// Monday of the week, in US Eastern time (Speed runs Monday to Sunday).
+// Sunday of the week, in US Eastern time (Speed runs Sunday to Saturday).
 export function easternWeek(offsetWeeks = 0) {
   const day = easternDate(offsetWeeks * 7);
   const d = new Date(`${day}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  d.setUTCDate(d.getUTCDate() - d.getUTCDay());
   return d.toISOString().slice(0, 10);
 }
 const SPEED_GRIDS = 10;
@@ -82,6 +82,8 @@ export class Leaderboard extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS speed (
       week TEXT NOT NULL, device TEXT NOT NULL, solved INTEGER NOT NULL, guesses INTEGER NOT NULL, time_ms INTEGER NOT NULL,
       ip TEXT NOT NULL, at INTEGER NOT NULL, ranked INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (week, device))`);
+    // Week #1 was first keyed by its Monday; the week now starts on Sunday.
+    this.sql.exec(`UPDATE OR IGNORE speed SET week = '2026-11-29' WHERE week = '2026-11-30'`);
   }
 
   submitSpeed({ week, device, solved, guesses, timeMs }, ip) {
