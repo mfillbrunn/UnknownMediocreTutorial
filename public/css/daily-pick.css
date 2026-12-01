@@ -2088,3 +2088,6 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 #dailyPickScreen .dp-summary .dp-brag-row .dp-side-btn { font-size: 18px !important; font-weight: 800; letter-spacing: 0; }
 /* Share on its own line; past games as a small link under the Speed card. */
 .dp-past-link { display: block; margin: 8px auto 2px; font-size: 14px; }
+/* Results: the same 12px between score cards, Share, the Speed card, the past-games link and the tabs. */
+.dp-summary .dp-bonus { margin: 0; }
+.dp-summary .dp-past-link { margin: 4px auto 2px; }
