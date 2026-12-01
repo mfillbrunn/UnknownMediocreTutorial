@@ -69,7 +69,8 @@
     try {
       const q = new URLSearchParams(location.search);
       const g = +q.get("g"), n = +q.get("n");
-      return g >= 3 && g <= 48 && n > 0 ? { score: g, day: n } : null;
+      // n (the puzzle number) was in older links; newer ones leave it out.
+      return g >= 3 && g <= 48 ? { score: g, day: n > 0 ? n : null } : null;
     } catch (e) { return null; }
   })();
   // Shows the Experimental button (Speed, Flags / Colors / Arrows) on the
@@ -1741,7 +1742,7 @@ ${statsTabs(stats, diff)}
       ...(streak >= 5 && game !== "archive" ? [`🔥 ${streak}-${unit} streak`] : []),
       // The Daily's link carries the score, so a friend's start screen can say
       // "A friend scored 8. Can you beat it?" (ref=share: counted apart).
-      game === "daily" ? `${link}?ref=share&g=${totalGuesses()}&n=${G().number(state.date)}` : link
+      game === "daily" ? `${link}?ref=share&g=${totalGuesses()}` : link
     ].join("\n");
   }
 
@@ -2493,7 +2494,7 @@ ${statsTabs(stats, diff)}
     const isNew = !introSeen() && !Object.keys(loadHistory()).length;
     const label = started ? `Continue Unstruck #${n}` : streak ? `Continue your ${streak}-day streak` : isNew ? "Play" : `Play Unstruck #${n}`;
     const sub = started ? `Grid ${current + 1} of ${puzzles.length}${firstGame() ? "" : ` · ${formatTime(elapsed())}`}` : streak ? `Play Unstruck #${n}` : isNew ? "Starts with a quick 1-minute tutorial" : "";
-    const friend = FRIEND && FRIEND.day === n && !started ? `<div class="dp-start-friend">A friend scored <b>${FRIEND.score}</b> today. Can you beat it?${passOn() ? `<br><span>Plus a free Speed round.</span>` : ""}</div>` : "";
+    const friend = FRIEND && (FRIEND.day === null || FRIEND.day === n) && !started ? `<div class="dp-start-friend">A friend scored <b>${FRIEND.score}</b> today. Can you beat it?${passOn() ? `<br><span>Plus a free Speed round.</span>` : ""}</div>` : "";
     $("dpStartCard").innerHTML = `${HERO_SVG}<div class="dp-start-title">Unstruck</div>
       <div class="dp-start-date">#${n} · ${day}</div>
       ${started ? "" : `<div class="dp-start-pitch">Find the secret word among 16.<br>Three grids, about 3 minutes.</div>`}
