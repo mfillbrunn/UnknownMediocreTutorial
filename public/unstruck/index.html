@@ -26,6 +26,44 @@
   <meta name="twitter:description" content="Find the secret word among 16. Three new grids every day.">
   <meta name="twitter:image" content="og-image.png">
 
+  <!-- Moving to playunstruck.com. Each address keeps its own saved games, so
+       the old one hands them over: once the new address answers, a visit to
+       the old one goes there with this browser's Unstruck data in the link
+       (#move=...), and the new one keeps whatever it doesn't already have. -->
+  <script>
+  (function () {
+    var NEW = "playunstruck.com";
+    var enc = function (t) { return btoa(unescape(encodeURIComponent(t))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+    var dec = function (t) { t = t.replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; return decodeURIComponent(escape(atob(t))); };
+    try {
+      var m = location.hash.match(/^#move=([A-Za-z0-9_-]+)$/);
+      if (m && location.hostname.replace(/^www\./, "") === NEW) {
+        var data = JSON.parse(dec(m[1]));
+        Object.keys(data).forEach(function (k) {
+          if (/^umt\./.test(k) && typeof data[k] === "string" && data[k].length < 200000 && localStorage.getItem(k) === null) localStorage.setItem(k, data[k]);
+        });
+        history.replaceState(null, "", location.pathname + location.search);
+      }
+    } catch (e) { /* a broken hand-off: start fresh */ }
+    if (location.hostname === "www." + NEW) { location.replace("https://" + NEW + location.pathname + location.search + location.hash); return; }
+    if (!/\.workers\.dev$/.test(location.hostname)) return;
+    // The old address: go only if the new one answers quickly.
+    var go = function () {
+      var out = {};
+      try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^umt\./.test(k)) out[k] = localStorage.getItem(k); } } catch (e) { /* none */ }
+      var hash = Object.keys(out).length ? "#move=" + enc(JSON.stringify(out)) : "";
+      location.replace("https://" + NEW + location.pathname + location.search + hash);
+    };
+    try {
+      var ctl = window.AbortController ? new AbortController() : null;
+      var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 1500);
+      fetch("https://" + NEW + "/api/live", { cache: "no-store", signal: ctl && ctl.signal })
+        .then(function (r) { clearTimeout(timer); return r.ok ? r.json() : null; })
+        .then(function (j) { if (j && j.live) go(); })
+        .catch(function () { /* not live yet: stay here */ });
+    } catch (e) { /* stay */ }
+  })();
+  </script>
   <link rel="stylesheet" href="unstruck.css?v=7">
   <link rel="stylesheet" href="../css/daily-pick.css?v=183">
 </head>

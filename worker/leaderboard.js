@@ -212,7 +212,8 @@ export async function netTag(ip) {
 
 // ---- The API: /api/board, /api/score, /api/name ---------------------------
 // The Vowel Play site (on Railway) and local testing call this from another origin.
-const corsOk = origin => /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.up\.railway\.app$/.test(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin);
+const corsOk = origin => /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.up\.railway\.app$/.test(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin)
+  || /^https:\/\/(www\.)?playunstruck\.com$/.test(origin) || origin === "https://play.unstruck.workers.dev";
 let corsOrigin = "";
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store",
@@ -228,6 +229,8 @@ export async function handleApi(request, env) {
     return new Response(null, { status: corsOrigin ? 204 : 403, headers: corsOrigin ? {
       "Access-Control-Allow-Origin": corsOrigin, "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400", "Vary": "Origin" } : {} });
   }
+  // The old address asks this before sending players here (see unstruck/index.html).
+  if (url.pathname === "/api/live") return json({ live: true });
   const stub = env.LEADERBOARD.get(env.LEADERBOARD.idFromName("global"));
   const ip = await netTag(request.headers.get("CF-Connecting-IP") || "local");
   try {
