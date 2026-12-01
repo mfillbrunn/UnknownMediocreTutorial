@@ -2071,3 +2071,15 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 #dailyPickScreen.dp-light .dp-bonus.is-open .dp-bonus-ic, #dailyPickScreen.dp-light .dp-bonus-go { background: #e0a91c; color: #2b2925; }
 .dp-start-friend span { font-size: .88em; opacity: .75; }
 @media (prefers-reduced-motion: reduce) { .dp-bonus.is-new { animation: none; } }
+
+/* Leaderboard: Daily | Speed switch, and Speed's board on its results. */
+.dp-lb-pick { display: flex; gap: 4px; padding: 3px; margin: 0 0 10px; border-radius: 10px; background: rgba(255,255,255,.06); }
+.dp-lb-pick button { flex: 1; font: inherit; font-size: 13px; font-weight: 800; padding: 6px 0; border: 0; border-radius: 8px; background: transparent; color: inherit; opacity: .6; cursor: pointer; }
+.dp-lb-pick button.is-on { background: rgba(255,255,255,.14); opacity: 1; }
+#dailyPickScreen.dp-light .dp-lb-pick { background: rgba(43,41,37,.06); }
+#dailyPickScreen.dp-light .dp-lb-pick button.is-on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.dp-speed-board { margin-top: 12px; padding: 12px; border-radius: 14px; background: rgba(0,0,0,.16); }
+#dailyPickScreen.dp-light .dp-speed-board { background: rgba(43,41,37,.05); }
+.dp-bonus-lock { display: grid; place-items: center; opacity: .75; }
+.dp-bonus-lock svg { --dp-lock-hole: #262421; }
+#dailyPickScreen.dp-light .dp-bonus-lock svg { --dp-lock-hole: #fffdf8; }

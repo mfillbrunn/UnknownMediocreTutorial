@@ -176,6 +176,8 @@
   // On test: the Vowel Play site only for now, not Unstruck's own page.
   const passOn = () => !("unstruckStandalone" in (document.body?.dataset || {}));
   const speedUnlocked = () => passOn() && (speedPassOwn() || speedGift());
+  const SPEED_LAUNCH_WEEK = "2026-11-30"; // Speed #1
+  const speedNumber = week => Math.max(1, Math.floor((dayIndex(week) - dayIndex(SPEED_LAUNCH_WEEK)) / 7) + 1);
   const weekStart = date => addDays(date, -((new Date(dayIndex(date) * 86400000).getUTCDay() + 6) % 7));
   const weekNumber = date => Math.round((dayIndex(date) - dayIndex(WEEKLY_LAUNCH)) / 7) + 1;
 
@@ -235,9 +237,10 @@
       next: () => 0, nextLabel: ""
     },
     speed: {
-      storeKey: "umt.unstruck.speed.v1", historyKey: "umt.unstruck.speedHistory", par: 0, step: 1,
-      period: () => today(), number: puzzleNumber, title: "Unstruck Speed", unit: "day", scoreLabel: "grids solved",
-      next: () => msUntilNextDay(), nextLabel: "Next Speed in"
+      // Weekly: one set of grids from Monday to Sunday, numbered from #1.
+      storeKey: "umt.unstruck.speed.w1", historyKey: "umt.unstruck.speedHistoryW", par: 0, step: 7,
+      period: () => weekStart(today()), number: speedNumber, title: "Unstruck Speed", unit: "week", scoreLabel: "grids solved",
+      next: () => msUntilNextWeek(), nextLabel: "Next Speed in"
     }
   };
   // ?demo in the address: a throwaway Daily for recording videos. Fresh
@@ -628,7 +631,12 @@
   // No sign-up: a random id for this browser, the first finish of the day,
   // and a name if the player gives one. Only on Unstruck's own site, where
   // the server (worker/leaderboard.js) answers /api/.
-  const boardOn = () => !DEMO && "unstruckStandalone" in (document.body?.dataset || {});
+  // On Unstruck's own page the server is right there; the Vowel Play site
+  // reaches the same board on Unstruck's server.
+  const standalonePage = () => "unstruckStandalone" in (document.body?.dataset || {});
+  const boardOn = () => !DEMO;
+  const API = () => (standalonePage() ? "" : "https://play.unstruck.workers.dev");
+  let boardGame = "daily"; // which board the Leaderboard tab shows: daily | speed
   const BOARD_SHOWN = 10;
   let boardData = null;
   function boardDevice() {
@@ -642,7 +650,7 @@
     } catch (e) { return ""; }
   }
   async function boardPost(path, body) {
-    const res = await fetch(`/api/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const res = await fetch(`${API()}/api/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     return res.json().catch(() => ({ error: "Something went wrong." }));
   }
   async function boardSubmit() {
@@ -655,34 +663,50 @@
       if (res.ok || res.error) localStorage.setItem(key, "1"); // sent, or refused for good
     } catch (e) { /* offline: tried again when the board opens */ }
   }
+  // Speed's run for the week: grids solved, then guesses (fewer is better).
+  async function speedSubmit() {
+    if (!boardOn() || game !== "speed" || !boardDevice() || !over()) return;
+    const key = `umt.unstruck.speedSent.${state.date}`;
+    try { if (localStorage.getItem(key)) return; } catch (e) { return; }
+    try {
+      const res = await boardPost("score", { game: "speed", week: state.date, device: boardDevice(), solved: solvedCount(), guesses: totalGuesses(), timeMs: Math.round(Math.min(elapsed(), SPEED_MS + 10000)) });
+      if (res.ok || res.error) localStorage.setItem(key, "1");
+    } catch (e) { /* offline: tried again next time */ }
+  }
+  const boardKind = () => (game === "speed" ? "speed" : boardGame);
   async function boardLoad() {
     const pane = document.querySelector('#dailyPickRoot [data-pane="board"]');
     if (!pane) return;
-    await boardSubmit();
+    const kind = boardKind();
+    if (kind === "speed") await speedSubmit(); else await boardSubmit();
     try {
-      const res = await fetch(`/api/board?day=${state.date}&device=${boardDevice()}`);
-      boardData = await res.json();
-    } catch (e) { boardData = { error: true }; }
-    boardRender();
+      const day = kind === "speed" ? (game === "speed" ? state.date : weekStart(today())) : state.date;
+      const res = await fetch(`${API()}/api/board?${kind === "speed" ? "game=speed&" : ""}day=${day}&device=${boardDevice()}`);
+      boardData = { ...(await res.json()), kind };
+    } catch (e) { boardData = { error: true, kind }; }
+    if (boardKind() === kind) boardRender();
   }
+  // The Daily's results can switch to Speed's board (Speed's own results show only its board).
+  const boardPick = () => (game === "daily" ? `<div class="dp-lb-pick" role="tablist">${[["daily", "Daily"], ["speed", "Speed"]].map(([k, l]) => `<button type="button" role="tab" data-board="${k}" class="${boardGame === k ? "is-on" : ""}">${l}</button>`).join("")}</div>` : "");
   function boardRender() {
     const pane = document.querySelector('#dailyPickRoot [data-pane="board"]');
     if (!pane) return;
-    if (!boardData) { pane.innerHTML = `<div class="dp-board-note">Loading…</div>`; return; }
-    if (boardData.error || !boardData.top) { pane.innerHTML = `<div class="dp-board-note">Couldn't load the leaderboard. Try again in a bit.</div>`; return; }
+    if (!boardData || boardData.kind !== boardKind()) { pane.innerHTML = `${boardPick()}<div class="dp-board-note">Loading…</div>`; return; }
+    if (boardData.error || !boardData.top) { pane.innerHTML = `${boardPick()}<div class="dp-board-note">Couldn't load the leaderboard. Try again in a bit.</div>`; return; }
     const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const medal = rank => (rank === 1 ? " is-gold" : rank === 2 ? " is-silver" : rank === 3 ? " is-bronze" : "");
+    const speed = boardKind() === "speed";
     const row = r => `<div class="dp-lb-row${r.me ? " is-me" : ""}${medal(r.rank)}"><span class="dp-lb-rank">${r.rank}</span>
       <span class="dp-lb-name">${r.name ? esc(r.name) : `<span class="dp-lb-anon">—</span>`}${r.me ? ` <em>you</em>` : ""}</span>
-      <span class="dp-lb-score">${r.guesses}</span><span class="dp-lb-time">${formatTime(r.timeMs)}</span></div>`;
+      ${speed ? `<span class="dp-lb-score">${r.solved}</span><span class="dp-lb-time">${r.guesses}</span>` : `<span class="dp-lb-score">${r.guesses}</span><span class="dp-lb-time">${formatTime(r.timeMs)}</span>`}</div>`;
     const top = boardData.top.slice(0, BOARD_SHOWN);
     const me = boardData.me && !top.some(r => r.me) ? `<div class="dp-lb-gap">⋯</div>${row(boardData.me)}` : "";
     // One column: a ranking reads straight down, and names fit.
-    const head = `<div class="dp-lb-head"><span></span><span></span><span>Guesses</span><span>Time</span></div>`;
+    const head = speed ? `<div class="dp-lb-head"><span></span><span></span><span>Grids</span><span>Guesses</span></div>` : `<div class="dp-lb-head"><span></span><span></span><span>Guesses</span><span>Time</span></div>`;
     const cols = [top];
-    pane.innerHTML = `<div class="dp-lb">
-      <div class="dp-lb-title"><span>Today's top ${BOARD_SHOWN}</span><span class="dp-lb-key">guesses · time</span></div>
-      ${top.length ? `<div class="dp-lb-cols${cols.length > 1 ? " is-two" : ""}">${cols.map(c => `<div class="dp-lb-col">${head}${c.map(row).join("")}</div>`).join("")}</div>` : `<div class="dp-board-note">No scores yet today.</div>`}${me}
+    pane.innerHTML = `<div class="dp-lb">${boardPick()}
+      <div class="dp-lb-title"><span>${speed ? `Speed #${speedNumber(game === "speed" ? state.date : weekStart(today()))} · top ${BOARD_SHOWN}` : `Today's top ${BOARD_SHOWN}`}</span><span class="dp-lb-key">${speed ? "grids · fewest guesses" : "guesses · time"}</span></div>
+      ${top.length ? `<div class="dp-lb-cols${cols.length > 1 ? " is-two" : ""}">${cols.map(c => `<div class="dp-lb-col">${head}${c.map(row).join("")}</div>`).join("")}</div>` : `<div class="dp-board-note">No scores yet ${speed ? "this week" : "today"}.</div>`}${me}
       <form class="dp-lb-form" id="dpLbForm"><input id="dpLbName" maxlength="16" autocomplete="nickname" placeholder="Your name" value="${esc(boardData.name || "")}"><button type="submit" class="dp-next dp-side-btn">Save</button></form>
       <div class="dp-lb-msg" id="dpLbMsg">${boardData.name ? "" : "Add a name to show on the board (optional)."}</div>
     </div>`;
@@ -1154,11 +1178,13 @@ ${statsTabs(stats, diff)}
         ${stat(best, "Best")}
         ${stat(stats.average ? stats.average.toFixed(1) : "–", "Average")}
       </div>
+      ${boardOn() ? `<div class="dp-pane dp-pane-board dp-speed-board" data-pane="board"></div>` : ""}
       <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
       <button type="button" class="dp-link" data-game="daily">Back to today's Daily →</button>
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.</div></div>`;
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
+    if (boardOn()) { boardRender(); boardLoad(); }
   }
 
   // Counts down on the scorecard; at midnight Eastern the new day loads.
@@ -1796,16 +1822,17 @@ ${statsTabs(stats, diff)}
   }
 
   // Under Share on the Daily's results: the Speed round, locked or open.
-  const BOLT = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.6z"/></svg>`;
+  const BOLT = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M13.6 2.5 4.8 13.2c-.3.4 0 .9.5.9h5.4l-1.4 7.1c-.1.6.6.9 1 .4l8.8-10.7c.3-.4 0-.9-.5-.9h-5.4l1.4-7.1c.1-.6-.6-.9-1-.4z"/></svg>`;
+  const LOCK = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.6" fill="currentColor"/><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15.3" r="1.6" fill="var(--dp-lock-hole, #262421)"/></svg>`;
   function bonusCard() {
     if (game !== "daily" || !passOn()) return "";
     const played = playedNote("speed");
     if (speedPassOwn()) return `<button type="button" class="dp-bonus is-open" data-game="speed"><span class="dp-bonus-ic">${BOLT}</span>
-      <span class="dp-bonus-txt"><b>Speed unlocked</b><span>${played || "New grids daily, all week"}</span></span><span class="dp-bonus-go">Play</span></button>`;
+      <span class="dp-bonus-txt"><b>Speed #${speedNumber(weekStart(today()))} unlocked</b><span>${played || "New grids every week"}</span></span><span class="dp-bonus-go">${played ? "Results" : "Play"}</span></button>`;
     if (speedGift()) return `<button type="button" class="dp-bonus is-open" data-game="speed"><span class="dp-bonus-ic">${BOLT}</span>
-      <span class="dp-bonus-txt"><b>Free Speed from a friend</b><span>${played || "Today only. Share to keep it."}</span></span><span class="dp-bonus-go">Play</span></button>`;
+      <span class="dp-bonus-txt"><b>Free Speed from a friend</b><span>${played || "Today only. Share to keep it."}</span></span><span class="dp-bonus-go">${played ? "Results" : "Play"}</span></button>`;
     return `<button type="button" class="dp-bonus is-locked" data-bonus-share><span class="dp-bonus-ic">${BOLT}</span>
-      <span class="dp-bonus-txt"><b>Unlock Speed</b><span>Share your score to play all week.</span></span><span class="dp-bonus-lock" aria-hidden="true">🔒</span></button>`;
+      <span class="dp-bonus-txt"><b>Unlock Speed</b><span>Share your score to play this week's round.</span></span><span class="dp-bonus-lock">${LOCK}</span></button>`;
   }
 
   // The phone's share sheet, else the clipboard; the button says which.
@@ -1897,7 +1924,7 @@ ${statsTabs(stats, diff)}
     split: () => `Letters in the word show <span class="dp-help-chip" style="background:${SPLIT_FILL}"></span> half ${colorName("hit")}, half ${colorName("near")} &ndash; you won't know if they're in the right spot. Gray means not in the word.`,
     counts: () => `You only see <i class="dp-rule-count is-correct">2</i> how many letters are in the right spot and <i class="dp-rule-count is-present">1</i> how many are in the wrong spot &ndash; not which ones.`
   };
-  const SPEED_RULE = `You have <b>3 minutes</b> to solve as many of today's ${SPEED_GRIDS} grids as you can. Every grid has full feedback, like grid 1.</p>
+  const SPEED_RULE = `You have <b>3 minutes</b> to solve as many of this week's ${SPEED_GRIDS} grids as you can. Every grid has full feedback, like grid 1.</p>
       <p>Every guess costs <b>2 seconds</b>, right or wrong. The clock starts when you press Start.`;
   const ruleOpen = () => !!$("dpRule") && !$("dpRule").hidden;
 
@@ -2268,14 +2295,14 @@ ${statsTabs(stats, diff)}
     let done = null;
     try { done = (JSON.parse(localStorage.getItem(g.historyKey)) || {})[g.period()]; } catch (e) { /* none */ }
     if (!done) return "";
-    return which === "speed" ? `Today: ${done.score} of ${SPEED_GRIDS} grids ✓` : `This week: ${done.score} guesses ✓`;
+    return which === "speed" ? `This week: ${done.score} of ${SPEED_GRIDS} grids ✓` : `This week: ${done.score} guesses ✓`;
   }
 
   function openChooser() {
     const option = (which, title, text) => `<button type="button" class="dp-choice" data-game="${which}">
       <b>${title}</b><span>${text}</span>${playedNote(which) ? `<em>${playedNote(which)}</em>` : ""}</button>`;
     $("dpChooseCard").innerHTML = `<div class="dp-rule-grid">Experimental</div>
-      ${SPEED_ENABLED ? option("speed", "Speed", `3 minutes to solve as many of today's ${SPEED_GRIDS} grids as you can`) : ""}
+      ${SPEED_ENABLED ? option("speed", "Speed", `3 minutes to solve as many of this week's ${SPEED_GRIDS} grids as you can`) : ""}
       ${WEEKLY_ENABLED ? option("weekly", "Flags · Colors · Arrows", "Three new kinds of grid, new every Monday") : ""}
       ${TWISTS_ENABLED ? option("twists", "One letter · Autopilot · Pick two", "Word grids with a twist: one letter of feedback at a time, guesses made for you, or a choice of two. New every Monday") : ""}
       ${MINI_ENABLED ? option("mini", "Unstruck 12", "Today's three kinds of grid, with 12 words instead of 16") : ""}
@@ -3365,6 +3392,8 @@ ${statsTabs(stats, diff)}
       if (day) return playArchive(day.dataset.archiveDay);
       if (event.target.closest?.("[data-archive-list]")) return showArchive();
       if (event.target.closest?.("[data-demo-new]")) return location.reload();
+      const pickBoard = event.target.closest?.("[data-board]");
+      if (pickBoard) { boardGame = pickBoard.dataset.board; track(`board-${boardGame}`); boardRender(); boardLoad(); return; }
       if (event.target.closest?.("[data-preview-play]")) { track("preview-play"); return closeStatsPreview(); }
       const retry = event.target.closest?.("[data-retry]");
       if (retry) return open(retry.dataset.retry);

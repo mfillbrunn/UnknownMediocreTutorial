@@ -25,6 +25,16 @@ export function easternDate(offsetDays = 0) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
 
+// Monday of the week, in US Eastern time (Speed runs Monday to Sunday).
+export function easternWeek(offsetWeeks = 0) {
+  const day = easternDate(offsetWeeks * 7);
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+const SPEED_GRIDS = 10;
+const SPEED_MAX_MS = 3 * 60 * 1000 + 15000; // the 3 minutes, plus a little slack
+
 // ---- Names: short, plain, and nothing rude ---------------------------------
 // Matched anywhere in the name (no innocent word contains these)...
 const ANYWHERE = [
@@ -68,6 +78,48 @@ export class Leaderboard extends DurableObject {
     // ranked = 0: saved (the player sees it) but kept off the public board.
     try { this.sql.exec(`ALTER TABLE scores ADD COLUMN ranked INTEGER NOT NULL DEFAULT 1`); } catch (e) { /* already there */ }
     this.sql.exec(`CREATE TABLE IF NOT EXISTS names (device TEXT PRIMARY KEY, name TEXT NOT NULL)`);
+    // Speed: one run per device per week; most grids solved, then fewest guesses.
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS speed (
+      week TEXT NOT NULL, device TEXT NOT NULL, solved INTEGER NOT NULL, guesses INTEGER NOT NULL, time_ms INTEGER NOT NULL,
+      ip TEXT NOT NULL, at INTEGER NOT NULL, ranked INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (week, device))`);
+  }
+
+  submitSpeed({ week, device, solved, guesses, timeMs }, ip) {
+    if (week !== easternWeek() && week !== easternWeek(-1)) return { error: "That week isn't open." };
+    if (!Number.isInteger(solved) || solved < 0 || solved > SPEED_GRIDS) return { error: "Bad score." };
+    if (!Number.isInteger(guesses) || guesses < solved || guesses > SPEED_GRIDS * 16) return { error: "Bad score." };
+    if (!Number.isInteger(timeMs) || timeMs < solved * 3000 || timeMs > SPEED_MAX_MS) return { error: "Bad time." };
+    const have = this.sql.exec(`SELECT 1 FROM speed WHERE week = ? AND device = ?`, week, device).toArray();
+    if (have.length) return { ok: true, already: true };
+    const fromIp = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ip = ?`, week, ip).one().n;
+    if (fromIp >= MAX_PER_IP_PER_DAY) return { error: "Too many scores from here this week." };
+    const soon = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ip = ? AND device != ? AND at > ?`,
+      week, ip, device, Date.now() - SAME_NETWORK_GAP_MS).one().n;
+    this.sql.exec(`INSERT INTO speed (week, device, solved, guesses, time_ms, ip, at, ranked) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      week, device, solved, guesses, timeMs, ip, Date.now(), soon ? 0 : 1);
+    this.sql.exec(`DELETE FROM speed WHERE week < ?`, easternWeek(-8));
+    return { ok: true };
+  }
+
+  speedBoard(week, device) {
+    const order = `s.solved DESC, s.guesses, s.time_ms, s.at`;
+    const rows = this.sql.exec(`SELECT s.device, s.solved, s.guesses, s.time_ms AS timeMs, n.name FROM speed s
+      LEFT JOIN names n ON n.device = s.device WHERE s.week = ? AND s.ranked = 1 ORDER BY ${order} LIMIT ?`, week, TOP).toArray();
+    const total = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ranked = 1`, week).one().n;
+    const strip = (r, rank) => ({ rank, name: r.name || "", solved: r.solved, guesses: r.guesses, timeMs: r.timeMs, me: r.device === device });
+    const top = rows.map((r, i) => strip(r, i + 1));
+    let me = top.find(r => r.me) || null;
+    if (!me && device) {
+      const mine = this.sql.exec(`SELECT s.device, s.solved, s.guesses, s.time_ms AS timeMs, s.at, n.name FROM speed s
+        LEFT JOIN names n ON n.device = s.device WHERE s.week = ? AND s.device = ?`, week, device).toArray()[0];
+      if (mine) {
+        const ahead = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ranked = 1 AND (solved > ? OR (solved = ? AND (guesses < ? OR (guesses = ? AND (time_ms < ? OR (time_ms = ? AND at < ?))))))`,
+          week, mine.solved, mine.solved, mine.guesses, mine.guesses, mine.timeMs, mine.timeMs, mine.at).one().n;
+        me = strip(mine, ahead + 1);
+      }
+    }
+    const nameRow = device ? this.sql.exec(`SELECT name FROM names WHERE device = ?`, device).toArray()[0] : null;
+    return { week, total, top, me, name: nameRow?.name || "" };
   }
 
   submit({ day, device, grids, timeMs }, ip) {
@@ -145,28 +197,40 @@ export async function netTag(ip) {
 }
 
 // ---- The API: /api/board, /api/score, /api/name ---------------------------
+// The Vowel Play site (on Railway) and local testing call this from another origin.
+const corsOk = origin => /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.up\.railway\.app$/.test(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin);
+let corsOrigin = "";
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
-  status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
+  status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store",
+    ...(corsOrigin ? { "Access-Control-Allow-Origin": corsOrigin, "Vary": "Origin" } : {}) }
 });
 const deviceOk = d => typeof d === "string" && /^[a-z0-9]{16,40}$/.test(d);
 
 export async function handleApi(request, env) {
   const url = new URL(request.url);
+  const origin = request.headers.get("Origin") || "";
+  corsOrigin = corsOk(origin) ? origin : "";
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: corsOrigin ? 204 : 403, headers: corsOrigin ? {
+      "Access-Control-Allow-Origin": corsOrigin, "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400", "Vary": "Origin" } : {} });
+  }
   const stub = env.LEADERBOARD.get(env.LEADERBOARD.idFromName("global"));
   const ip = await netTag(request.headers.get("CF-Connecting-IP") || "local");
   try {
     if (url.pathname === "/api/board" && request.method === "GET") {
-      const day = url.searchParams.get("day") || easternDate();
+      const speed = url.searchParams.get("game") === "speed";
+      const day = url.searchParams.get("day") || (speed ? easternWeek() : easternDate());
       const device = url.searchParams.get("device") || "";
       if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return json({ error: "Bad day." }, 400);
-      return json(await stub.board(day, deviceOk(device) ? device : ""));
+      const who = deviceOk(device) ? device : "";
+      return json(await (speed ? stub.speedBoard(day, who) : stub.board(day, who)));
     }
     if (request.method !== "POST") return json({ error: "Not found." }, 404);
     if ((request.headers.get("Content-Length") || 0) > 2000) return json({ error: "Too big." }, 413);
     const body = await request.json().catch(() => null);
     if (!body || !deviceOk(body.device)) return json({ error: "Bad request." }, 400);
     if (url.pathname === "/api/score") {
-      const res = await stub.submit(body, ip);
+      const res = await (body.game === "speed" ? stub.submitSpeed(body, ip) : stub.submit(body, ip));
       return json(res, res.error ? 400 : 200);
     }
     if (url.pathname === "/api/name") {
