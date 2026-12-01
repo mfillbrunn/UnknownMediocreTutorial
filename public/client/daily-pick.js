@@ -639,6 +639,7 @@
   let boardGame = "daily"; // which board the Leaderboard tab shows: daily | speed
   const BOARD_SHOWN = 10;
   let boardData = null;
+  const boardCache = {}; // daily | speed -> the last board loaded, so switching shows it at once
   function boardDevice() {
     try {
       let id = localStorage.getItem("umt.unstruck.device");
@@ -679,19 +680,29 @@
     if (!pane) return;
     const kind = boardKind();
     if (kind === "speed") await speedSubmit(); else await boardSubmit();
+    await boardFetch(kind);
+    if (boardKind() === kind) boardRender();
+    // The Daily's results also fetch the other board, so the switch never waits.
+    if (game === "daily") { const other = kind === "speed" ? "daily" : "speed"; if (!boardCache[other]) boardFetch(other); }
+  }
+  async function boardFetch(kind) {
     try {
       const day = kind === "speed" ? (game === "speed" ? state.date : weekStart(today())) : state.date;
       const res = await fetch(`${API()}/api/board?${kind === "speed" ? "game=speed&" : ""}day=${day}&device=${boardDevice()}`);
-      boardData = { ...(await res.json()), kind };
-    } catch (e) { boardData = { error: true, kind }; }
-    if (boardKind() === kind) boardRender();
+      boardCache[kind] = { ...(await res.json()), kind, day };
+    } catch (e) { boardCache[kind] = boardCache[kind]?.top ? boardCache[kind] : { error: true, kind, day: undefined }; }
   }
   // The Daily's results can switch to Speed's board (Speed's own results show only its board).
   const boardPick = () => (game === "daily" ? `<div class="dp-lb-pick" role="tablist">${[["daily", "Daily"], ["speed", "Speed"]].map(([k, l]) => `<button type="button" role="tab" data-board="${k}" class="${boardGame === k ? "is-on" : ""}">${l}</button>`).join("")}</div>` : "");
   function boardRender() {
     const pane = document.querySelector('#dailyPickRoot [data-pane="board"]');
     if (!pane) return;
-    if (!boardData || boardData.kind !== boardKind()) { pane.innerHTML = `${boardPick()}<div class="dp-board-note">Loading…</div>`; return; }
+    const want = boardKind() === "speed" ? (game === "speed" ? state.date : weekStart(today())) : state.date;
+    boardData = boardCache[boardKind()]?.day === want || boardCache[boardKind()]?.error ? boardCache[boardKind()] : null;
+    // Switching boards keeps the pane at least as tall as before, so the page doesn't jump.
+    const held = pane.offsetHeight;
+    if (held) pane.style.minHeight = `${Math.max(held, parseFloat(pane.style.minHeight) || 0)}px`;
+    if (!boardData) { pane.innerHTML = `${boardPick()}<div class="dp-board-note">Loading…</div>`; return; }
     if (boardData.error || !boardData.top) { pane.innerHTML = `${boardPick()}<div class="dp-board-note">Couldn't load the leaderboard. Try again in a bit.</div>`; return; }
     const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const medal = rank => (rank === 1 ? " is-gold" : rank === 2 ? " is-silver" : rank === 3 ? " is-bronze" : "");

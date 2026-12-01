@@ -152,6 +152,18 @@ export class Leaderboard extends DurableObject {
     }
     return out;
   }
+  adminSpeed(weeks) {
+    const out = {};
+    for (const week of weeks) {
+      out[week] = this.sql.exec(`SELECT s.device, s.solved, s.guesses, s.time_ms AS timeMs, s.ip, s.at, s.ranked, n.name FROM speed s
+        LEFT JOIN names n ON n.device = s.device WHERE s.week = ? ORDER BY s.solved DESC, s.guesses, s.time_ms, s.at`, week).toArray();
+    }
+    return out;
+  }
+  adminRemoveSpeed(week, device) {
+    this.sql.exec(`DELETE FROM speed WHERE week = ? AND device = ?`, week, device);
+    return { ok: true };
+  }
   adminRemove(day, device) {
     this.sql.exec(`DELETE FROM scores WHERE day = ? AND device = ?`, day, device);
     return { ok: true };
