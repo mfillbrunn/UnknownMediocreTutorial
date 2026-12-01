@@ -173,8 +173,8 @@
   const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
   const speedPassOwn = () => store.get(SPEED_PASS_KEY) === weekStart(today());
   const speedGift = () => store.get(SPEED_GIFT_KEY) === today();
-  // On test: the Vowel Play site only for now, not Unstruck's own page.
-  const passOn = () => !("unstruckStandalone" in (document.body?.dataset || {}));
+  // On everywhere (it was tried on the Vowel Play site first).
+  const passOn = () => true;
   const speedUnlocked = () => passOn() && (speedPassOwn() || speedGift());
   const SPEED_LAUNCH_WEEK = "2026-11-30"; // Speed #1
   const speedNumber = week => Math.max(1, Math.floor((dayIndex(week) - dayIndex(SPEED_LAUNCH_WEEK)) / 7) + 1);
