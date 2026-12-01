@@ -2083,3 +2083,4 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 .dp-bonus-lock { display: grid; place-items: center; opacity: .75; }
 .dp-bonus-lock svg { --dp-lock-hole: #262421; }
 #dailyPickScreen.dp-light .dp-bonus-lock svg { --dp-lock-hole: #fffdf8; }
+.dp-bonus-txt b .dp-bonus-wk { display: inline; font-size: inherit; font-weight: 600; opacity: .65; line-height: inherit; }

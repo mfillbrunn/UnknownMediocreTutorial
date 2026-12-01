@@ -693,7 +693,7 @@
     } catch (e) { boardCache[kind] = boardCache[kind]?.top ? boardCache[kind] : { error: true, kind, day: undefined }; }
   }
   // The Daily's results can switch to Speed's board (Speed's own results show only its board).
-  const boardPick = () => (game === "daily" ? `<div class="dp-lb-pick" role="tablist">${[["daily", "Daily"], ["speed", "Speed"]].map(([k, l]) => `<button type="button" role="tab" data-board="${k}" class="${boardGame === k ? "is-on" : ""}">${l}</button>`).join("")}</div>` : "");
+  const boardPick = () => (game === "daily" ? `<div class="dp-lb-pick" role="tablist">${[["daily", "Daily"], ["speed", "Speed (weekly)"]].map(([k, l]) => `<button type="button" role="tab" data-board="${k}" class="${boardGame === k ? "is-on" : ""}">${l}</button>`).join("")}</div>` : "");
   function boardRender() {
     const pane = document.querySelector('#dailyPickRoot [data-pane="board"]');
     if (!pane) return;
@@ -716,7 +716,7 @@
     const head = speed ? `<div class="dp-lb-head"><span></span><span></span><span>Grids</span><span>Guesses</span></div>` : `<div class="dp-lb-head"><span></span><span></span><span>Guesses</span><span>Time</span></div>`;
     const cols = [top];
     pane.innerHTML = `<div class="dp-lb">${boardPick()}
-      <div class="dp-lb-title"><span>${speed ? `Speed #${speedNumber(game === "speed" ? state.date : weekStart(today()))} · top ${BOARD_SHOWN}` : `Today's top ${BOARD_SHOWN}`}</span><span class="dp-lb-key">${speed ? "grids · fewest guesses" : "guesses · time"}</span></div>
+      <div class="dp-lb-title"><span>${speed ? `Speed #${speedNumber(game === "speed" ? state.date : weekStart(today()))} (weekly) · top ${BOARD_SHOWN}` : `Today's top ${BOARD_SHOWN}`}</span><span class="dp-lb-key">${speed ? "grids · fewest guesses" : "guesses · time"}</span></div>
       ${top.length ? `<div class="dp-lb-cols${cols.length > 1 ? " is-two" : ""}">${cols.map(c => `<div class="dp-lb-col">${head}${c.map(row).join("")}</div>`).join("")}</div>` : `<div class="dp-board-note">No scores yet ${speed ? "this week" : "today"}.</div>`}${me}
       <form class="dp-lb-form" id="dpLbForm"><input id="dpLbName" maxlength="16" autocomplete="nickname" placeholder="Your name" value="${esc(boardData.name || "")}"><button type="submit" class="dp-next dp-side-btn">Save</button></form>
       <div class="dp-lb-msg" id="dpLbMsg">${boardData.name ? "" : "Add a name to show on the board (optional)."}</div>
@@ -1839,11 +1839,11 @@ ${statsTabs(stats, diff)}
     if (game !== "daily" || !passOn()) return "";
     const played = playedNote("speed");
     if (speedPassOwn()) return `<button type="button" class="dp-bonus is-open" data-game="speed"><span class="dp-bonus-ic">${BOLT}</span>
-      <span class="dp-bonus-txt"><b>Speed #${speedNumber(weekStart(today()))} unlocked</b><span>${played || "New grids every week"}</span></span><span class="dp-bonus-go">${played ? "Results" : "Play"}</span></button>`;
+      <span class="dp-bonus-txt"><b>Speed #${speedNumber(weekStart(today()))} <span class="dp-bonus-wk">(weekly)</span> unlocked</b><span>${played || "New grids every week"}</span></span><span class="dp-bonus-go">${played ? "Results" : "Play"}</span></button>`;
     if (speedGift()) return `<button type="button" class="dp-bonus is-open" data-game="speed"><span class="dp-bonus-ic">${BOLT}</span>
       <span class="dp-bonus-txt"><b>Free Speed from a friend</b><span>${played || "Today only. Share to keep it."}</span></span><span class="dp-bonus-go">${played ? "Results" : "Play"}</span></button>`;
     return `<button type="button" class="dp-bonus is-locked" data-bonus-share><span class="dp-bonus-ic">${BOLT}</span>
-      <span class="dp-bonus-txt"><b>Unlock Speed</b><span>Share your score to play this week's round.</span></span><span class="dp-bonus-lock">${LOCK}</span></button>`;
+      <span class="dp-bonus-txt"><b>Unlock Speed <span class="dp-bonus-wk">(weekly)</span></b><span>Share your score to play this week's round.</span></span><span class="dp-bonus-lock">${LOCK}</span></button>`;
   }
 
   // The phone's share sheet, else the clipboard; the button says which.
