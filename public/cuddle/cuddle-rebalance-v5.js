@@ -71,19 +71,19 @@
     Object.freeze({
       id: IDS.encore, key: IDS.encore, icon: "\uD83C\uDFAC",
       title: "Encore", name: "Encore",
-      description: "Every third stage you solve pays a 25-point encore bonus. Level 2: 40 points. Level 3: 55 points.",
+      description: "Every third stage you solve pays a 35-point encore bonus. Level 2: 50 points. Level 3: 70 points.",
       maxLevel: 3, maxCount: 3, kind: "upgrade"
     }),
     Object.freeze({
       id: IDS.vowelBounty, key: IDS.vowelBounty, icon: "\uD83C\uDD70\uFE0F",
       title: "Vowel Bounty", name: "Vowel Bounty",
-      description: "Every vowel in a word you solve pays 4 points. Level 2: 6 points. Level 3: 10 points.",
+      description: "Every vowel in a word you solve pays 6 points. Level 2: 9 points. Level 3: 10 points and $1.",
       maxLevel: 3, maxCount: 3, kind: "upgrade"
     }),
     Object.freeze({
       id: IDS.doubleDown, key: IDS.doubleDown, icon: "\uD83C\uDFB2",
       title: "Double Down", name: "Double Down",
-      description: "Each stage names a lucky guess, from the 3rd to the 7th. Solve the word on exactly that guess for +35 points, even if that's past your bonus window. Level 2: +50 points. Level 3: +75 points.",
+      description: "Each stage names a lucky guess, from the 3rd to the 7th. Solve the word on exactly that guess for +35 points, even if that's an extra guess. Level 2: +50 points. Level 3: +75 points.",
       maxLevel: 3, maxCount: 3, kind: "upgrade"
     }),
     // Insight rewards: clues about the answer at the start of a stage,
@@ -104,7 +104,7 @@
     Object.freeze({
       id: IDS.treasureHunter, key: IDS.treasureHunter, icon: "\uD83D\uDC8E",
       title: "Treasure Hunter", name: "Treasure Hunter",
-      description: "About one stage in three hides a treasure word: solve it before guess 5 (4 in world 2, 3 in world 3) for +$30. Level 2: +$40. Level 3: +$60, in every other stage.",
+      description: "About one stage in three hides a treasure word: solve it before guess 5 (4 in world 2, 3 in world 3) for +$35. Level 2: +$50. Level 3: +$70, in every other stage.",
       maxLevel: 3, maxCount: 3, kind: "upgrade"
     }),
     Object.freeze({
@@ -123,7 +123,7 @@
     Object.freeze({
       id: IDS.mistakeShield, key: IDS.mistakeShield, icon: "\uD83D\uDEE1\uFE0F",
       title: "Mistake Shield", name: "Mistake Shield",
-      description: "In a boss or a strict stage, the first guess with no green or yellow gives you an extra guess back. Level 2: on every stage. Level 3: a second all-grey guess is covered too.",
+      description: "In a boss or a stage with a guess limit, the first guess with no green or yellow gives you an extra guess back. Level 2: on every stage. Level 3: a second all-grey guess is covered too.",
       maxLevel: 3, maxCount: 3, kind: "upgrade"
     }),
     Object.freeze({
@@ -2776,7 +2776,7 @@
   // summed too ("6 green tiles doubled").
   const PAYOUT_COUNT_LABELS = Object.freeze({
     umtJackpot: (n) => `${n} green tile${n === 1 ? "" : "s"} doubled`,
-    umtVowelBounty: (n) => `${n} vowel${n === 1 ? "" : "s"} in the secret`
+    umtVowelBounty: (n) => `${n} vowel${n === 1 ? "" : "s"} in the answer`
   });
   // These count something the player HOLDS at the end (rows left, Jokers in
   // hand), so a second line for them carries the up-to-date count rather
@@ -3486,7 +3486,7 @@
         // 6, 9, then 10 a vowel at level 3, which also pays $1 a vowel.
         const perVowel = [0, 6, 9, 10][Math.max(0, Math.min(3, Math.floor(vowelLevel)))];
         addScoreBonus(game, vowels * perVowel, "umtVowelBounty",
-          `${vowels} vowel${vowels === 1 ? "" : "s"} in the secret`);
+          `${vowels} vowel${vowels === 1 ? "" : "s"} in the answer`);
         if (vowelLevel >= 3) {
           const vowelState = stateOf(game);
           if (vowelState) {
@@ -4226,7 +4226,7 @@
     hiddenMargins: { title: "Hidden Tiles", description: "Two marked tiles hide their colour on this guess.", shape: "hiddenTiles" },
     chimera: { title: "Chimera", description: "A mixed boss: each guess of its window carries a different constraint.", shape: "storm" },
     rareWord: { title: "Rare Word", description: "The answer may be a rare, unusual word.", shape: "gem" },
-    blueMode: { title: "Blue Mode", description: "On the marked tiles green and yellow both show as blue, so you learn the letter is in the secret but not whether it is placed right. Every other tile in the row shows its real colour.", shape: "blueTile" },
+    blueMode: { title: "Blue Mode", description: "On the marked tiles green and yellow both show as blue, so you learn the letter is in the answer but not whether it is placed right. Every other tile in the row shows its real colour.", shape: "blueTile" },
     arrowMode: { title: "Arrow Signs", description: "The marked tiles show no colour, only an arrow: whether the answer's letter there comes earlier or later in the alphabet. A dash means it's green.", shape: "arrows" },
     arrowSigns: { title: "Arrow Signs", description: "The marked tiles show no colour, only an arrow: whether the answer's letter there comes earlier or later in the alphabet. A dash means it's green.", shape: "arrows" },
     fakeFeedback: { title: "Fake Feedback", description: "The marked tiles show a colour that is deliberately wrong. Every other tile in the row shows its real colour.", shape: "mask" },

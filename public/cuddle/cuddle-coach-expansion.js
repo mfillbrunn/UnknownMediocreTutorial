@@ -114,7 +114,7 @@
       id: "secondCup",
       icon: "☕",
       title: "Second Cup",
-      description: "Once per run, when you would run out of guesses in a boss or strict stage, you get one extra guess."
+      description: "Once per run, when you would run out of guesses in a boss or a stage with a guess limit, you get one extra guess."
     }
     // Golden Thread was removed: toggling letters in and out of a full
     // draft read off exactly which letters were in the answer.
@@ -1057,13 +1057,13 @@
     if (unusedRows > 0) {
       payload.rows.push({
         index: "unused",
-        word: "BONUS",
+        word: "SPARE",
         feedback: ["green", "green", "green", "green", "green"],
         timedOut: false,
         amount: Math.round(perRow * unusedRows),
         bonusRow: true,
         bonusCount: unusedRows,
-        breakdown: [{ label: unusedRows + " unused guess" + (unusedRows === 1 ? "" : "es"), detail: Math.round(perRow) + " points each", amount: Math.round(perRow * unusedRows) }]
+        breakdown: [{ label: unusedRows + " spare guess" + (unusedRows === 1 ? "" : "es"), detail: Math.round(perRow) + " points each", amount: Math.round(perRow * unusedRows) }]
       });
     }
     payload.to = Math.round(finite(game.state.score, 0));
@@ -1116,7 +1116,7 @@
     coach.lastUnusedRows = unusedRows;
     coach.lastUnusedRowMoney = desired;
     if (unusedRows > 0) {
-      game.state.lastMessage = ((game.state.lastMessage || "") + " " + unusedRows + " unused row" + (unusedRows === 1 ? "" : "s") + " paid " + desired + " points (" + perRow + " each).").trim();
+      game.state.lastMessage = ((game.state.lastMessage || "") + " " + unusedRows + " spare guess" + (unusedRows === 1 ? "" : "es") + ": +" + desired + " points (" + perRow + " each).").trim();
     }
     rebuildPendingPayout(game, unusedRows, perRow);
   }

@@ -34,7 +34,7 @@
     { id: "signUp", group: "account", icon: "🔑", title: "Signed Up", text: "Create a free account. Cuddle never needs one, but here's a coin for it." },
     { id: "winMedium", group: "wins", icon: "🏆", title: "Standard Win", text: "Win a Standard run." },
     { id: "winHard", group: "wins", icon: "🏆", title: "Hard Win", text: "Win a run on Hard." },
-    { id: "flawless", group: "wins", icon: "⭐", title: "Flawless", text: "Win a run without ever guessing past the guess window." },
+    { id: "flawless", group: "wins", icon: "⭐", title: "Flawless", text: "Win a run without ever needing an extra guess." },
     { id: "firstBoss", group: "run", icon: "💀", title: "Boss Down", text: "Defeat your first boss." },
     { id: "points500", group: "run", icon: "📈", title: "500 Club", text: "Reach 500 points in a run." },
     { id: "points1000", group: "run", icon: "📈", title: "1,000 Club", text: "Reach 1,000 points in a run." },

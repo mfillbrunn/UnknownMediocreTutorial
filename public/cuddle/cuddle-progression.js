@@ -351,7 +351,8 @@
     // every level held (a level-1 rare gives +2, at level 2 +4).
     const weight = (tree.TIER_WEIGHT && tree.TIER_WEIGHT[node.tier]) || 1;
     const cap = Number.isFinite(node.maxLevel) && node.maxLevel > 0 ? node.maxLevel : 3;
-    return `${school.label} +${weight * Math.min(cap, Math.max(1, num(node.level) || 1))}`;
+    const points = weight * Math.min(cap, Math.max(1, num(node.level) || 1));
+    return `+${points} ${school.label} school point${points === 1 ? "" : "s"}`;
   }
 
   function cardMarkup(model, node) {

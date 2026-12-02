@@ -122,7 +122,7 @@
     var gained = typeof this.mulliganGain === "function" ? this.mulliganGain(WASH_MULLIGANS) : WASH_MULLIGANS;
     state.mulligansLeft = num(state.mulligansLeft) + gained;
     var drawn = this.drawToHandLimit();
-    state.lastMessage = "Washed out: new consonants, +" + gained + " mulligans." + (dead.length ? " Dead cards cleared." : "") + (penalty ? " Late guess: -" + penalty + " points." : "");
+    state.lastMessage = "Washed out: new consonants, +" + gained + " mulligans." + (dead.length ? " Dead cards cleared." : "") + (penalty ? " Extra guess: -" + penalty + " points." : "");
     if (typeof this._ensureQuestForNextGuess === "function") this._ensureQuestForNextGuess();
     if (window.CuddleDeckFx && typeof window.CuddleDeckFx.shuffle === "function") window.CuddleDeckFx.shuffle();
     if (typeof this.save === "function") this.save();

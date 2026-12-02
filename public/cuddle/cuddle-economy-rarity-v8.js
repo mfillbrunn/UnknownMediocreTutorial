@@ -54,6 +54,7 @@
     ["reward refresh", TIERS.COMMON],
     ["quest value", TIERS.COMMON],
     ["second guess quest", TIERS.COMMON],
+    ["quest reroll", TIERS.COMMON],
     ["bigger mulligan", TIERS.COMMON],
     // Pruning Shears took over Cull Letters (once Epic) and is Rare.
     ["pruning shears", TIERS.RARE],
@@ -169,7 +170,7 @@
   const LEGENDARY_PICKS = Object.freeze([
     legendaryPick("doubleMulligans", "🔁", "Double Mulligans", "Permanently doubles every mulligan you get: each stage's starting mulligans and every one you gain along the way.",
       (state) => !(Number(state.upgrades?.doubleMulligans) > 0)),
-    legendaryPick("cullRare", "✂️", "Deep Cull", "Remove three rare letters from the deck and from every future secret.",
+    legendaryPick("cullRare", "✂️", "Deep Cull", "Remove three rare letters from the deck and from every future answer.",
       (state) => Number(state.megaState?.deepCulls || 0) < 2 && ownedHistoryCount(state, "cullRare") < 2),
     legendaryPick("freeVowelSweep", "🅰️", "Free Vowel Sweep", "Each stage opens with two random vowels tested for free: you learn whether they're in the answer, not where.",
       (state) => Number(state.upgrades?.freeVowelSweep || 0) < 2),
@@ -181,14 +182,14 @@
       (state) => !state.upgrades?.questDoublePick),
     legendaryPick("questPersistReward", "⏳", "Lasting Quests", "A quest you don't finish stays open for the rest of the stage, beside the next quest: up to two at once (tap 1 or 2 to see each).",
       (state) => !state.megaState?.questPersistsForRound),
-    legendaryPick("secondCup", "☕", "Second Cup", "Once per run, when you would run out of guesses in a boss or strict stage, you get one extra guess.",
+    legendaryPick("secondCup", "☕", "Second Cup", "Once per run, when you would run out of guesses in a boss or a stage with a guess limit, you get one extra guess.",
       (state) => Number(state.cuddleCoachExpansion?.secondCupLevel || (coachOwns(state, "secondCup") ? 1 : 0)) < 2),
     legendaryPick("umtAllThemes", "🔮", "All-Seeing Atlas", "Reveal every available theme at the start of every Cuddle.",
       (state) => !state.cuddleRebalanceV5?.allThemesUnlocked && !coachOwns(state, "umtAllThemes"))
   ]);
 
   const KNOWN_ORDINARY_NAMES = new Set([
-    "second thoughts", "reward refresh", "quest value", "second guess quest",
+    "second thoughts", "reward refresh", "quest value", "second guess quest", "quest reroll",
     "bigger mulligan", "cull x & y", "pruning shears", "cull letters", "bonus squares", "money point squares",
     "opening verse", "quest ink", "wide margins", "grey matters", "gray matters",
     "bigger hand", "mulligan dividend", "early finish", "colour surge", "color surge",
@@ -1556,9 +1557,9 @@
     if (REMOVED_REWARDS.has(name)) return [];
     rememberOriginal(def);
 
-    if (name === "second guess quest") {
-      setDescription(def, "Once per stage, reroll the current quest for free. The reroll resets when a new stage begins.");
-      setMaxStack(def, 1);
+    if (name === "second guess quest" || name === "quest reroll") {
+      setDescription(def, "Once a stage, swap your quest for a new one for free. Level 2: twice a stage. Level 3: 3 times.");
+      setMaxStack(def, 3);
       replaceHandlers(def, "quest-reroll-stage");
     } else if (name === "colour surge" || name === "color surge") {
       setDescription(def, "Green tiles pay 0.5 more points. Level 2: 1 more. Level 3: 2 more.");
@@ -2814,7 +2815,7 @@
     const note = after > before
       ? `Takes ${school.label} to rank ${["", "I", "II", "III"][after]}: ${school.perks[after - 1]}`
       : school.ranks[before]
-        ? `+${weight} ${school.label}: ${have + weight} of ${school.ranks[before]} for rank ${["", "I", "II", "III"][before + 1]}`
+        ? `+${weight} ${school.label} school point${weight === 1 ? "" : "s"} (a rarer badge gives more): ${have + weight} of ${school.ranks[before]} for rank ${["", "I", "II", "III"][before + 1]}`
         : `${school.label}: top rank`;
     if (after > before) {
       line.classList.add("is-rank-up");

@@ -71,7 +71,7 @@
     var hints = ownedOfTypes(game, ["clues", "safety"]);
     if (stats && stats.stages >= 2) {
       var average = stats.guesses / Math.max(1, stats.stages);
-      if (stats.inWindow < stats.stages) return "Some of your solves came after the guess window: a hint badge helps you solve sooner.";
+      if (stats.inWindow < stats.stages) return "Some of your solves needed extra guesses: a hint badge helps you solve sooner.";
       if (average >= 4.5) return "Your solves take " + average.toFixed(1) + " guesses on average: a hint badge helps you solve sooner.";
     }
     if (hints < 2) return "You have " + (hints ? "only one hint badge" : "no hint badges") + " yet: hints make every stage easier to solve.";

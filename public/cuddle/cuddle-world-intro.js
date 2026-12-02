@@ -73,10 +73,11 @@
   function costLine(game, window) {
     var first = game._lateGuessPenalty(window + 1);
     var second = game._lateGuessPenalty(window + 2);
-    if (first === second && first <= 0) return "Guesses after that are <b>free</b> here; they just miss the quick-solve bonus.";
-    if (first === second) return "Every guess after that costs <b>" + first + " points</b>.";
-    return "Guesses after that cost <b>" + first + "</b>, then <b>" + second + "</b>, <b>"
-      + game._lateGuessPenalty(window + 3) + "</b>&hellip; points, more each time.";
+    if (first === second && first <= 0) return "Extra guesses after them cost <b>nothing</b> here; they just miss the spare-guess bonus.";
+    if (first === second) return "Every extra guess after them costs <b>" + first + " points</b>.";
+    var third = game._lateGuessPenalty(window + 3);
+    return "Extra guesses after them cost <b>" + first + "</b>, then <b>" + second + "</b>, then <b>"
+      + third + "</b> points" + (third > second ? ", more each time." : " each after that.");
   }
 
   function dialogHtml(game, index) {
@@ -105,10 +106,10 @@
       + '<h2 class="umt-wi-world">' + escapeHtml(name || "World " + (index + 1)) + "</h2>"
       + (identity && identity.tagline ? '<p class="umt-wi-tagline">' + escapeHtml(identity.tagline) + "</p>" : "")
       + traitHtml
-      + '<h3 id="umtWiTitle">Solve within ' + window + " guesses</h3>"
+      + '<h3 id="umtWiTitle">' + window + " free guesses</h3>"
       + '<div class="umt-wi-slots" aria-hidden="true">' + slots + "</div>"
       + "<p>" + costLine(game, window) + "</p>"
-      + (index > 0 ? '<p class="umt-wi-note">The window is tighter than last world&rsquo;s.</p>' : "")
+      + (index > 0 ? '<p class="umt-wi-note">One free guess fewer than last world.</p>' : "")
       + '<button type="button" class="cuddle-btn cuddle-btn-primary" data-umt-world-intro="close">Got it</button>'
       + "</section>";
   }

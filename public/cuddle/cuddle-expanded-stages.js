@@ -1779,7 +1779,7 @@
       let secret = "";
       try { secret = typeof game._pickSecret === "function" ? game._pickSecret() : ""; }
       catch (_error) { secret = game.secrets[Math.floor(randomFor(game) * game.secrets.length)] || ""; }
-      if (!secret) return { ok: false, error: "No Duel secret was available." };
+      if (!secret) return { ok: false, error: "No Duel word was available." };
       if (!Array.isArray(game.state.usedSecrets)) game.state.usedSecrets = [];
       game.state.usedSecrets.push(secret);
       map.expandedDuel = {

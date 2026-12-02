@@ -25,7 +25,7 @@
  *                            $50, on top of the pick.
  *   Treasure Chest (legendary) opens a free pack: Small, then Medium and
  *                             Large as it levels; no other power.
- *   Insert Coin (epic, 2)    out of guesses in a boss or strict stage: pay
+ *   Insert Coin (epic, 2)    out of guesses in a boss or a stage with a guess limit: pay
  *                            $100 ($75) for 1 more guess.
  *   Golden Ledger (epic, 2)  money counts toward a boss's points gate,
  *                            $1 = 0.5 points (1 point); it isn't spent.

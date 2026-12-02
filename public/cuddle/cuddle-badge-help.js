@@ -70,7 +70,7 @@
     echoFinder: ["Shown in the clues above the board from the start of every stage: whether the answer uses a letter twice (like the two Os in BOOTY).", ["clues"]],
     treasureHunter: ["Some stages hide a treasure word: a gold chest marks its last paying guess, and that row sparkles gold. Solve it by then and it pays this money.", ["themes", "header"]],
     patternLens: ["From your 2nd guess, the clues above the board show the answer's shape: which spots are vowels (V) and which are consonants (C).", ["clues"]],
-    mistakeShield: ["Bosses and strict stages end the run when you run out of guesses. If your first guess there is all grey, this badge gives that guess back, so a bad opener doesn't cost you a guess.", ["board", "map"]],
+    mistakeShield: ["Bosses and stages with a guess limit end the run when you run out of guesses. If your first guess there is all grey, this badge gives that guess back, so a bad opener doesn't cost you a guess.", ["board", "map"]],
     autopilot: ["The AI plays some of your guesses for you: every 3rd guess, always. It picks the best word from what the board and your hints show (never from tiles hidden from you). At level 1 it plays with your own cards; from level 2 it can use any letters; at level 3 the points its guess earns are doubled. In a Duel it takes your own turns (the rival AI keeps its own), and its rows show a robot. If no word fits, or a stage's rule turns its word down, that guess is yours instead.", ["board", "hand"]],
     lastLight: ["After your 2nd guess, the answer's last letter is placed in its spot for you, as if you had found it green.", ["board"]],
     yellowHint: ["After your 1st guess, a letter of the answer you haven't found yet is marked for you: at level 1 it turns yellow (it's in the word), at level 2 green (its exact spot).", ["board", "hand"]],
@@ -84,9 +84,9 @@
     coachMeterReward: ["The Cuddle Meter (the heart at the top) fills with every grey or yellow tile and, when full, gives a free mulligan. This badge adds to that reward: a tested consonant, then a Joker card, then a yellow hint.", ["meter", "jokerCard"]],
     momentum: ["Every guess that shows more greens than your previous guess pays these points. Steady progress pays.", ["board", "cashout"]],
     bigOpener: ["Your first guess pays these points for every green or yellow it shows. A good opening word earns a lot.", ["board", "cashout"]],
-    lastStand: ["Each world has a guess window (6 guesses, then 5, then 4). Solve on the very last guess inside it and you get this bonus.", ["board", "cashout"]],
+    lastStand: ["Each world gives you free guesses (6, then 5, then 4); guesses after them are extra guesses and cost points. Solve on your very last free guess and you get this bonus.", ["board", "cashout"]],
     pickpocket: ["Every yellow tile your guesses show pays this much money.", ["board", "header"]],
-    gracePeriod: ["Each world has a guess window (6 guesses, then 5, then 4); every guess after it costs points. This badge makes your first late guesses free.", ["board", "cashout"]],
+    gracePeriod: ["Each world gives you free guesses (6, then 5, then 4); every extra guess after them costs points. This badge makes your first extra guesses cost nothing.", ["board", "cashout"]],
     boldOpener: ["Normally every guess must be a real word. With this badge your first guess can be any five letters, so you can test exactly the letters you want.", ["board"]],
     ideaTiles: ["An idea card goes into your deck every stage. It has no letter; mulligan it away for a hint. Level 1: a yellow letter you've found goes to its spot and turns green (with no yellow yet, you get a new yellow). Level 2: a new letter of the answer turns yellow. Level 3: a new letter turns green in its spot (the card is green then).", ["ideaCard", "mulligan"]],
     waveTiles: ["Wave cards go into your deck. When you draw one, it washes away every consonant card in your hand (and any dead cards), deals you new ones and gives you a mulligan. Idea cards it washes away still give their hint.", ["wave", "deadCard"]],
@@ -109,7 +109,7 @@
     questScout: ["When a quest appears, a word you could play from your hand that would finish it is found, and some of its letters are placed in your word for you.", ["quest"]],
     blackMarket: ["On every reward screen you can also buy a random badge for $50, on top of the one you pick.", ["reward", "header"]],
     treasureChest: ["Opens a free Small Pack of badges straight away. Level 2 opens a free Medium Pack, level 3 a free Large Pack. It has no other effect, but it counts toward the Money school's ranks.", ["reward"]],
-    insertCoin: ["Bosses and strict stages end the run when you run out of guesses. With this badge you can pay money for one more guess instead.", ["header", "map"]],
+    insertCoin: ["Bosses and stages with a guess limit end the run when you run out of guesses. With this badge you can pay money for one more guess instead.", ["header", "map"]],
     goldenLedger: ["A boss needs a number of points before you can challenge it. With this badge your money counts toward that target too (it isn't spent).", ["map", "header"]],
     fastLane: ["Bosses, challenges and curses change the rules on some guesses. This badge pushes all of that back: your first guesses are normal, and the tricky ones come later.", ["map", "board"]],
     goldenOpener: ["After your first guess, every yellow letter in it is moved to its right spot and turns green. Level 2 does the same for your second guess, level 3 for your third.", ["board"]],
@@ -122,7 +122,7 @@
     questCadence: ["Quests normally come on guesses 2 and 5. This badge adds guess 3, then guess 1, then guess 4, so you get more quests every stage.", ["quest"]],
     questPersistReward: ["Normally a quest you miss is gone. With this badge it stays open for the rest of the stage, and new quests still come on their guesses, so you can have two at once. The quest bar then shows tabs 1 and 2: tap one to see that quest. Your guesses count for both.", ["quest"]],
     allThemesBoss: ["Every stage starts with all of the answer's themes shown in the theme line.", ["themes"]],
-    secondCup: ["Once in the whole run: when a boss or strict stage is about to end because you're out of guesses, you get one more guess.", ["board", "map"]]
+    secondCup: ["Once in the whole run: when a boss or a stage with a guess limit is about to end because you're out of guesses, you get one more guess.", ["board", "map"]]
   };
 
   var TIER_NAME = { common: "Common", rare: "Rare", epic: "Epic", legendary: "Legendary" };

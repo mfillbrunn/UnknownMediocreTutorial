@@ -1680,7 +1680,7 @@
     } else if (kind === "boss" || kind === "final") {
       brief.title = kind === "final" ? "Final Boss" : node.gate === "before-7" ? "Boss II" : "Boss I";
       if (kind === "final") {
-        brief.summary = "The last secret. Beat it to win the run.";
+        brief.summary = "The last stage. Beat it to win the run.";
       } else {
         brief.summary = "Choose one of two bosses. Beat it to pick a legendary reward.";
         brief.gets.push({ type: "perk", text: "Pick 1 of 3 legendary rewards" });

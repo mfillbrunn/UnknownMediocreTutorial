@@ -40,7 +40,7 @@
     Object.freeze({ level: 1, id: "frayedNerves", name: "Frayed Nerves", text: "One fewer mulligan every stage." }),
     Object.freeze({ level: 2, id: "slimPickings", name: "Slim Pickings", text: "Reward screens offer one card fewer." }),
     Object.freeze({ level: 3, id: "deadWeight", name: "Dead Weight", text: "A dead card sits in your deck all run. Mulligan it away." }),
-    Object.freeze({ level: 4, id: "heavyToll", name: "Heavy Toll", text: "Each late guess costs 7 more points." }),
+    Object.freeze({ level: 4, id: "heavyToll", name: "Heavy Toll", text: "Each extra guess costs 7 more points." }),
     Object.freeze({ level: 5, id: "tightWindow", name: "Tight Window", text: "The solve window is one guess shorter." }),
     Object.freeze({ level: 6, id: "gauntlet", name: "Gauntlet", text: "No plain Cuddles: every Cuddle stop has a challenge." }),
     Object.freeze({ level: 7, id: "steepGates", name: "Steep Gates", text: "Boss point targets are 20% higher." }),

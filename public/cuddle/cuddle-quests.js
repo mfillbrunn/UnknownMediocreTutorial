@@ -377,7 +377,7 @@
     { id: "noMulligans", icon: "✋", title: "Steady Hand", kind: "rule", boss: true, challenge: true, mix: true, curse: true, reward: 23, weight: 1.5,
       text: "at most one mulligan per guess." },
     { id: "questEndurance", icon: "🏃", title: "Endurance Trial", kind: "rule", boss: true, challenge: true, mix: true, curse: true, reward: 26,
-      text: "a quest each guess; miss one, lose 1 hand size." },
+      text: "a quest each guess; miss one, hold 1 fewer letter for the rest of the fight." },
     { id: "perfectOpener", icon: "🧩", title: "Perfect Opener", kind: "rule", boss: false, challenge: true, mix: true, curse: false, reward: 22,
       text: "five different letters." },
     { id: "consonantCrunch", icon: "🥨", title: "Consonant Crunch", kind: "rule", boss: false, challenge: true, mix: true, curse: false, reward: 25,
@@ -479,7 +479,7 @@
       id: "blueMode",
       icon: "🔵",
       title: "Blue Mode",
-      description: "For the first four guesses, a hit on a marked tile shows as blue. You learn the letter is in the secret, but not whether it is in the right place. The rest of the row reports normally.",
+      description: "For the first four guesses, a hit on a marked tile shows as blue. You learn the letter is in the answer, but not whether it is in the right place. The rest of the row reports normally.",
       turns: 4,
       rewardId: "questCadence"
     },
@@ -585,7 +585,7 @@
       id: "cullRare",
       icon: "✂️",
       title: "Deep Cull",
-      description: "Remove three rare letters from the deck and from every future secret."
+      description: "Remove three rare letters from the deck and from every future answer."
     },
     {
       id: "doubleMulligans",

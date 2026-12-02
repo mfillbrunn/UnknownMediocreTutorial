@@ -871,8 +871,8 @@
         + `</span>`,
       boss
         ? row("Guesses left", String(Math.max(0, (state.maxGuesses || window.CuddleEngine?.MAX_GUESSES || 6) - state.guessesUsed)))
-        : row("Bonus window", `solve within ${bonusWindow} guesses`),
-      boss || !game._lateGuessPenalty || (typeof game.lateGuessesFree === "function" && game.lateGuessesFree()) ? "" : row(`Each guess past ${bonusWindow}`, `-${latePenaltyAmounts(bonusWindow).replace(/, /g, ", -")} pts`, "is-penalty"),
+        : row("Free guesses", `${bonusWindow} (later ones are extra guesses)`),
+      boss || !game._lateGuessPenalty || (typeof game.lateGuessesFree === "function" && game.lateGuessesFree()) ? "" : row(`Each extra guess`, `-${latePenaltyAmounts(bonusWindow).replace(/, /g, ", -")} pts`, "is-penalty"),
       row("Each spare guess", `${signed(perSpare)} pts`),
       row("Each unused mulligan", `${signed(rules.mulliganPoints)} pts`),
       rules.questPoints > 0 ? row("Each quest", `${signed(rules.questPoints)} pts`) : ""
@@ -904,6 +904,19 @@
     hint: { glyph: "?", title: "Oracle square: a yellow or green here reveals a letter and its position" },
     devil: { glyph: "♆", title: "Devil square: a letter here that's not in the answer tests every consonant left in your hand; the ones not in the answer are thrown out" }
   });
+
+  // A reward card's text: the badge page's own words for the level it
+  // gives (one source for both), else the card's saved description.
+  function choiceText(choice) {
+    const tree = window.CuddleSkillTree;
+    let text = "";
+    try {
+      if (tree && typeof tree.pickText === "function") text = tree.pickText(game, choice.key) || tree.pickText(game, choice.title) || "";
+    } catch (_error) {
+      text = "";
+    }
+    return text || choice.description || "";
+  }
 
   // Tapping a special square (empty, or already played) says what it is in
   // a small bubble above it; a tap anywhere else, or a scroll, puts it away.
@@ -1138,7 +1151,7 @@
           : history
             ? `<span class="cuddle-row-score ${history.scoreDelta < 0 ? "is-negative" : ""}">${history.scoreDelta >= 0 ? "+" : ""}${history.scoreDelta}${rowBonus ? `<small> +${rowBonus}</small>` : ""}${rowPenalty ? `<small class="is-negative"> -${rowPenalty}</small>` : ""}</span>`
             : lateRow && isDraft
-              ? `<span class="cuddle-row-score is-late" title="This guess is past the ${lateWindow}-guess window">-${game._lateGuessPenalty(row + 1)}</span>`
+              ? `<span class="cuddle-row-score is-late" title="An extra guess: past your ${lateWindow} free guesses, so it costs points">-${game._lateGuessPenalty(row + 1)}</span>`
               : `<span class="cuddle-row-score">${row + 1}</span>`;
       // The active row is tagged so a short screen, where the board scrolls
       // inside its own column, can keep it in view after every render.
@@ -1347,7 +1360,7 @@
       : [];
     const statusLabel = status === "unknown" ? "unknown · result withheld"
       : status === "green" ? (positions.length ? `green · position${positions.length > 1 ? "s" : ""} ${positions.join(" and ")}` : "green")
-        : status === "blue" ? "blue · in the secret, placement unknown"
+        : status === "blue" ? "blue · in the answer, placement unknown"
           : status === "yellow" ? "yellow"
             : status === "red" ? "red · not in the secret"
               : "grey · unused";
@@ -2083,7 +2096,7 @@
                 ${index >= wideFrom ? `<span class="umt-wide-tag">Wide Margins</span>` : ""}
                 <span class="cuddle-choice-icon">${escapeHtml(choice.icon || "⬆️")}</span>
                 <strong>${escapeHtml(choice.title)}</strong>
-                <small>${goldenMoney(escapeHtml(choice.description))}</small>
+                <small>${goldenMoney(escapeHtml(choiceText(choice)))}</small>
                 ${interactionBonusBadge(choice.key || choice.id)}
                 ${interactionBonusDetail(choice.key || choice.id)}
               </button>`).join("")}
@@ -2424,7 +2437,7 @@
     return `<div class="cuddle-end-stats cuddle-run-stats">
             <div><span>Guesses taken</span><strong>${stats.guesses.toLocaleString()}</strong></div>
             <div><span>Letters tested</span><strong>${stats.letters.toLocaleString()}</strong></div>
-            <div><span>Solved in the guess window</span><strong>${stats.inWindow} <small>of ${stats.stages}</small></strong></div>
+            <div><span>Solved within the free guesses</span><strong>${stats.inWindow} <small>of ${stats.stages}</small></strong></div>
             <div><span>Skulls collected</span><strong>${skull}${stats.skulls}</strong></div>
           </div>`;
   }
@@ -2461,7 +2474,7 @@
           ${window.CuddleEasyMode && window.CuddleEasyMode.isEasy(game) ? "" : seedChip(state)}
           ${renderRunStats(state)}
           ${renderEndBadges()}
-          <p class="cuddle-share-help">Share the final round grid without revealing the secret word.</p>
+          <p class="cuddle-share-help">Share the final round grid without revealing the answer.</p>
           <p id="cuddleShareStatus" class="cuddle-share-status" role="status" aria-live="polite"></p>
           <div class="cuddle-modal-actions">
             <button class="cuddle-btn cuddle-btn-primary" data-action="share-run">Share round</button>
@@ -2497,7 +2510,7 @@
           <div class="cuddle-rules-grid">
             <article><strong>Guess the word</strong><p>Each stage hides a five-letter word. Build guesses from your tiles. ${tile("green", "Green")} right spot, ${tile("yellow", "Yellow")} wrong spot, ${tile("grey", "Grey")} not in the word.</p></article>
             <article><strong>Your tiles</strong><p>Any card in your hand can be used as many times as you like in a word. After a guess, vowels stay in your hand (they turn ${tile("red", "red")} once ruled out), and so do letters found in the answer; other consonants you guessed with are used up and redrawn from your deck. A mulligan (${rules.mulligans} per stage) swaps consonants you can't use. Out of luck? Tap your deck to wash out: new consonants and +2 mulligans, for a guess.</p></article>
-            <article><strong>Points</strong><p>Every tile pays: grey ${rules.greyPoints}, yellow ${rules.yellowPoints}, green ${rules.greenPoints}. Unused rows and mulligans pay a bonus. Solve within the world's guess window (6, then 5, then 4) or each extra guess costs points.</p></article>
+            <article><strong>Points</strong><p>Every tile pays: grey ${rules.greyPoints}, yellow ${rules.yellowPoints}, green ${rules.greenPoints}. Unused rows and mulligans pay a bonus. Each world gives you free guesses (6, then 5, then 4); every extra guess after them costs points.</p></article>
             <article><strong>Money</strong><p>Clearing a stage pays $10, and challenges pay more. Spend it in shops, on packs, at events and on reward refreshes.</p></article>
             <article><strong>The map</strong><p>Pick a stop on each row: Cuddle stages (some with a challenge, skulls show how hard), events, trials and duels. Before each boss: a shop, a new badge, or level-ups.</p></article>
             <article><strong>Badges</strong><p>After each stage, take a new badge or level up ones you hold; they last the whole run. Common, Rare or Epic; Legendary only after a boss. Quests pop up every few guesses and pay a bonus pick.</p></article>
