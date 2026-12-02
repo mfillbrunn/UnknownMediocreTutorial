@@ -393,7 +393,7 @@
     { id: "wordChain", icon: "🔗", title: "Word Chain", kind: "rule", boss: true, challenge: true, mix: false, curse: false, reward: 24,
       text: "start your word with one of the last two consonants of your guess before (Y doesn't count)." },
     { id: "lockedIn", icon: "🔒", title: "Locked In", kind: "rule", boss: true, challenge: true, mix: true, curse: false, reward: 22,
-      text: "keep every green letter in its place and use every yellow one (Hard Mode)." },
+      text: "keep every green letter in its place and use every yellow one." },
     { id: "shortHand", icon: "✂️", title: "Short Hand", kind: "round", boss: true, challenge: false, mix: false, curse: true, reward: 0,
       text: "one consonant fewer in your hand (two on Hard); only 5 guesses." },
     // Preset Trial is a stage of its own now (cuddle-curses.js), not a boss.
@@ -551,7 +551,7 @@
       id: "lockedIn",
       icon: "🔒",
       title: "Locked In",
-      description: "Hard Mode on the boss's marked guesses: keep every green letter in its place and use every yellow one.",
+      description: "On the boss's marked guesses: keep every green letter in its place and use every yellow one.",
       turns: 3,
       rewardId: "freeVowelSweep"
     },

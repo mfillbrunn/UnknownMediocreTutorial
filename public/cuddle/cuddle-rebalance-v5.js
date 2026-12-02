@@ -904,6 +904,14 @@
     return Math.max(0, stagePay(tier) - STAGE_MONEY_CUT);
   }
 
+  // What the map promises a stop pays: the same tier-based pay the stage
+  // really gives (stagePay / stageMoney), not the old per-challenge reward.
+  function paySuffix(variant) {
+    const tier = stageTier(variant);
+    const money = stageMoney(tier);
+    return `Pays +${stagePay(tier)} points${money > 0 ? ` and $${money}` : ""}.`;
+  }
+
   function variantChallengeIds(variant) {
     if (!variant || variant.kind !== "mandatoryChallenge") return [];
     if (Array.isArray(variant.challengeIds) && variant.challengeIds.length) return variant.challengeIds.slice();
@@ -1047,10 +1055,9 @@
       icon: challenges[0].icon,
       title: [parts.ease ? EASE_PARTS[parts.ease].title : null].concat(challenges.map((challenge) => challenge.title)).filter(Boolean).join(" + ")
     };
-    const reward = stackedReward(variant);
-    variant.rewardSuffix = `Pays $${reward}.`;
-    variant.description = `${stackedDescription(game, variant)} ${variant.rewardSuffix}`;
     variant.difficulty = stagePartDifficulty(variant);
+    variant.rewardSuffix = paySuffix(variant);
+    variant.description = `${stackedDescription(game, variant)} ${variant.rewardSuffix}`;
     return variant;
   }
 
@@ -1175,9 +1182,11 @@
         // shown text against the LIVE guess-count cap at render time
         // instead of whatever it was the moment this node's variant first
         // got rolled (see challengeDisplayDescription).
-        description: `${challengeDisplayDescription(game, challenge)} Pays $${challenge.reward}.`,
-        rewardSuffix: `Pays $${challenge.reward}.`
+        description: challengeDisplayDescription(game, challenge),
+        rewardSuffix: ""
       };
+      variant.rewardSuffix = paySuffix(variant);
+      variant.description = `${variant.description} ${variant.rewardSuffix}`;
     }
     node.cuddleVariant = variant;
     return variant;
@@ -1233,9 +1242,11 @@
           challengeId: challenge.id,
           icon: challenge.icon,
           title: challenge.title,
-          description: `${challengeDisplayDescription(game, challenge)} Mandatory; pays a $${challenge.reward} completion bonus.`,
-          rewardSuffix: `Mandatory; pays a $${challenge.reward} completion bonus.`
+          description: challengeDisplayDescription(game, challenge),
+          rewardSuffix: ""
         };
+        node.cuddleVariant.rewardSuffix = paySuffix(node.cuddleVariant);
+        node.cuddleVariant.description = `${node.cuddleVariant.description} ${node.cuddleVariant.rewardSuffix}`;
         node.type = "challenge";
         changed = true;
       }
@@ -1276,9 +1287,11 @@
         challengeId: rare.id,
         icon: rare.icon,
         title: rare.title,
-        description: `${challengeDisplayDescription(game, rare)} Pays $${rare.reward}.`,
-        rewardSuffix: `Pays $${rare.reward}.`
+        description: challengeDisplayDescription(game, rare),
+        rewardSuffix: ""
       };
+      node.cuddleVariant.rewardSuffix = paySuffix(node.cuddleVariant);
+      node.cuddleVariant.description = `${node.cuddleVariant.description} ${node.cuddleVariant.rewardSuffix}`;
       node.type = "challenge";
       changed = true;
     }
@@ -2869,7 +2882,7 @@
       const tier = variant.umtRuleBroken ? Math.min(0, stageTier(variant)) : stageTier(variant);
       const pay = stagePay(tier);
       const money = stageMoney(tier);
-      const label = variant.umtRuleBroken ? "Stage cleared (challenge broken)" : tier < 0 ? "Easy stage cleared" : tier === 0 ? "Stage cleared"
+      const label = variant.umtRuleBroken ? "Stage cleared (challenge broken)" : tier < 0 ? "Helped stage cleared" : tier === 0 ? "Stage cleared"
         : `${tier}-skull stage cleared`;
       const paidPoints = pay > 0 ? addScoreBonus(game, pay, "umtStagePay", label, entry) : 0;
       const paidState = paidPoints > 0 ? stateOf(game) : null;
@@ -4095,7 +4108,7 @@
       // once that boss clears, overstating) how many guesses it actually
       // affects by the time the player reaches it.
       const displayDescription = variant.kind === "mandatoryChallenge" && variant.challengeId
-        ? `${stackedDescription(game, variant)} ${variant.rewardSuffix || ""}`.trim()
+        ? `${stackedDescription(game, variant)} ${paySuffix(variant)}`.trim()
         : variant.description;
       // Written only when they change: this runs on every UI pass, and
       // rewriting identical values kept the map churning under the
@@ -4205,7 +4218,7 @@
     letterDemand: { title: "Letter Demand", description: "This word must use the letter shown above the board. If you hold no card of it, you're handed one.", shape: "demand" },
     letterBan: { title: "Banned Letter", description: "This word may not use the letter shown above the board. A new letter is banned every guess.", shape: "ban" },
     wordChain: { title: "Word Chain", description: "This word must start with one of the last two consonants of your guess before (Y doesn't count). If you hold no card of either, you're handed one.", shape: "chain" },
-    lockedIn: { title: "Locked In", description: "Hard Mode: this word must keep every green letter in its place and use every yellow one.", shape: "lock" },
+    lockedIn: { title: "Locked In", description: "This word must keep every green letter in its place and use every yellow one.", shape: "lock" },
     shroudedEdges: { title: "Shrouded Edges", description: "The same marked positions remain hidden on every affected guess.", shape: "hiddenTiles" },
     countOnly: { title: "Count Only", description: "The marked tiles report only how many of them are green and how many yellow, never which is which. Every other tile in the row shows its real colour.", shape: "count", multiplayerId: "countOnly" },
     delayedFeedback: { title: "Delayed Feedback", description: "The marked tiles hold back their colours for one guess: each row's hidden tiles are revealed when you submit the next guess. Every other tile in the row shows its real colour immediately.", shape: "clock" },

@@ -2,13 +2,13 @@
  *
  * Minimalist -- grow stronger by taking less:
  *   - Skipping: an ordinary "round cleared" reward screen can be skipped
- *     for +40 points or +$15 (the player picks). Boss/legendary picks,
+ *     for +40 points or +$25 (the player picks). Boss/legendary picks,
  *     starting rewards and Free Upgrade / event picks can't be skipped.
  *   - Lean Build (rare, 3 levels): every solved stage pays a flat 20 / 35
  *     / 60 points (world 1 / 2 / 3), minus 5 for every badge you own outside
  *     Restraint. Level 2: Common badges don't count; level 3: Rare ones
  *     don't either.
- *   - Monk's Vow (rare, one-time): a skip pays both, +40 points and +$15.
+ *   - Monk's Vow (rare, one-time): a skip pays both, +40 points and +$25.
  *
  * Eliminator -- score by ruling letters out:
  *   - Strike-Through (rare, 3 levels): every consonant ruled out during a
@@ -46,11 +46,11 @@
   proto.__cuddleStrategies = true;
 
   var SKIP_POINTS = 40;
-  var SKIP_MONEY = 15;
+  var SKIP_MONEY = 25;
   // Skipping a level-up screen (cuddle-reward-rhythm.js) pays less than
   // skipping a new badge.
   var LEVEL_SKIP_POINTS = 25;
-  var LEVEL_SKIP_MONEY = 10;
+  var LEVEL_SKIP_MONEY = 15;
   // Monk's Vow pays both, x1, x1.25 or x1.5 by its level.
   var VOW_SCALE = [1, 1.25, 1.5];
 
@@ -77,16 +77,16 @@
   // world, and what each badge outside Restraint takes off it, in percent.
   // Its levels let cheaper badges off: level 2 Commons, level 3 Rares too
   // (LEAN_FREE_TIERS).
-  var LEAN_BY_WORLD = [20, 35, 60];
+  var LEAN_BY_WORLD = [20, 30, 45];
   var LEAN_PER_BADGE = 5;
   var LEAN_FREE_TIERS = [[], ["common"], ["common", "rare"]];
   var STRIKE_POINTS = [0, 1, 2, 3];
   var HIGH_ROLLER_BET = [0, 10, 20, 40];
   // A won bet pays more than it risks: twice the stake.
-  var HIGH_ROLLER_WIN = [0, 25, 50, 100];
+  var HIGH_ROLLER_WIN = [0, 20, 40, 70];
   // The guess a High Roller bet must be won by, per world.
   var HIGH_ROLLER_BY = [5, 4, 4];
-  var HARD_MODE_POINTS = [0, 45, 75, 120];
+  var HARD_MODE_POINTS = [0, 25, 40, 60];
   // What a hard-mode solve pays without the badge.
   var HARD_MODE_BASE = 15;
   var TIER_UP = { common: "rare", rare: "epic", epic: "legendary" };
@@ -195,7 +195,7 @@
   };
 
   // -- Lean Build -----------------------------------------------------------
-  var LEAN_FREE_BADGES = 3;
+  var LEAN_FREE_BADGES = 5;
   function worldIndex(game) {
     var worlds = window.CuddleWorlds;
     try {
@@ -255,7 +255,10 @@
     if (!state || !entry || levelOf(game, "leanBuild") <= 0) return;
     if (entry.umtLeanBuild) return;
     var percent = leanPayout(game);
-    var total = num(state.roundScore);
+    // The Restraint bonuses add up rather than multiply: Lean Build's
+    // percentage is of the stage's own points, not of Ascetic's extra or
+    // the Clue Keeper bonus that came before it.
+    var total = num(state.roundScore) - num(entry.umtAscetic) - num(entry.umtHardMode);
     if (percent <= 0 || total <= 0) return;
     var bonus = Math.round(total * percent / 100);
     if (bonus > 0 && stageBonus(game, bonus, "umtLeanBuild", "Lean Build +" + percent + "%") > 0) {
@@ -590,8 +593,8 @@
         // Everyone gets the base from the second guess on; the badge adds
         // its level's points on top (and pays on a first-guess solve too).
         var hardPay = (history.length >= 2 ? HARD_MODE_BASE : 0) + (hard > 0 ? HARD_MODE_POINTS[hard] : 0);
-        if (hardPay > 0 && stageBonus(this, hardPay, "umtHardMode", "Hard mode") > 0) {
-          note(this, "Hard mode: +" + hardPay + " points.");
+        if (hardPay > 0 && stageBonus(this, hardPay, "umtHardMode", "Clues kept") > 0) {
+          note(this, "Clues kept (every guess followed the clues): +" + hardPay + " points.");
         }
       }
       save(this);

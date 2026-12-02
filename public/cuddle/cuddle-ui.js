@@ -1749,7 +1749,7 @@
       </div>`;
   }
 
-  // Skipping an ordinary reward (cuddle-strategies.js): +40 points or +$15,
+  // Skipping an ordinary reward (cuddle-strategies.js): +40 points or +$25,
   // or both with Monk's Vow.
   // Black Market (cuddle-new-badges.js): $50 for a random badge, once a
   // reward screen, on top of the pick.

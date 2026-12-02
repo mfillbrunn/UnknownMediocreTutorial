@@ -133,7 +133,7 @@
   // A guess past the round's "quick solve" window (_solveGuessThreshold(),
   // 6/5/4 as boss gates clear) costs points (see _lateGuessPenalty): a
   // flat 7 each in world one, a flat 13 each in world two, and in world
-  // three 20 for the first, then 7 more for every guess after it --
+  // three 20 for the first, then 24, then 28 for each later one --
   // separate from EARLY_GUESS_POINTS above, which only ever pays out on
   // the guesses a solve never needed. A late guess still scores like any
   // other; the penalty comes on top. (A third lower than the 10/20/30 it
@@ -145,7 +145,10 @@
   const CULL_CAP = 8;
   // Deep Cull (legendary) takes this many letters at once.
   const DEEP_CULL_LETTERS = 3;
-  const LATE_GUESS_STEP_WORLD_THREE = 7;
+  // World three: 20, then 24, then 28 for every later late guess (it used
+  // to climb by 7 without end, and a long stage there could net nothing).
+  const LATE_GUESS_STEP_WORLD_THREE = 4;
+  const LATE_GUESS_MAX_WORLD_THREE = 28;
   // Easy: a flat, gentler cost per late guess -- free in world one, then 3
   // and 7 points (no extra step in world three).
   const EASY_LATE_GUESS_PENALTIES = [0, 3, 7];
@@ -638,7 +641,9 @@
       const difficulty = String(this.state?.megaState?.difficulty || this.state?.mega?.difficulty || "");
       if (difficulty === "easy") return EASY_LATE_GUESS_PENALTIES[world];
       const base = LATE_GUESS_PENALTIES[world];
-      return world === LATE_GUESS_PENALTIES.length - 1 ? base + (over - 1) * LATE_GUESS_STEP_WORLD_THREE : base;
+      return world === LATE_GUESS_PENALTIES.length - 1
+        ? Math.min(LATE_GUESS_MAX_WORLD_THREE, base + (over - 1) * LATE_GUESS_STEP_WORLD_THREE)
+        : base;
     }
 
     // The guess count a stage must be solved within, or Infinity. Ordinary
