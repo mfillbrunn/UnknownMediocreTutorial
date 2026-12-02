@@ -1164,6 +1164,7 @@ ${statsTabs(stats, diff)}
     track("splash-stats");
     $("dpStart").hidden = true;
     $("dailyPickScreen").classList.remove("is-splash");
+    splashFrame().style.minHeight = "";
     statsPreview = true;
     stopClock();
     render();
@@ -2518,20 +2519,32 @@ ${statsTabs(stats, diff)}
     const started = totalGuesses() > 0;
     const day = new Date(`${DEMO && game === "daily" ? today() : state.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
     const isNew = !introSeen() && !Object.keys(loadHistory()).length;
-    const label = started ? `Continue Unstruck #${n}` : streak ? `Continue your ${streak}-day streak` : isNew ? "Play" : `Play Unstruck #${n}`;
-    const sub = started ? `Grid ${current + 1} of ${puzzles.length}${firstGame() ? "" : ` · ${formatTime(elapsed())}`}` : streak ? `Play Unstruck #${n}` : isNew ? "Starts with a quick 1-minute tutorial" : "";
+    // A streak only reads as one from 2 days on.
+    const label = started ? `Continue Unstruck #${n}` : streak >= 2 ? `Continue your ${streak}-day streak` : isNew ? "Play today's puzzle" : `Play Unstruck #${n}`;
+    const sub = started ? `Grid ${current + 1} of ${puzzles.length}${firstGame() ? "" : ` · ${formatTime(elapsed())}`}` : streak >= 2 ? `Play Unstruck #${n}` : isNew ? "Starts with a 1-minute walkthrough.<br>No sign-up." : "";
     const friend = FRIEND && (FRIEND.day === null || FRIEND.day === n) && !started ? `<div class="dp-start-friend">A friend scored <b>${FRIEND.score}</b> today. Can you beat it?${passOn() ? `<br><span>Plus a free Speed round.</span>` : ""}</div>` : "";
     $("dpStartCard").innerHTML = `${HERO_SVG}<div class="dp-start-title">Unstruck</div>
-      <div class="dp-start-date">#${n} · ${day}</div>
+      ${isNew ? "" : `<div class="dp-start-date">#${n} · ${day}</div>`}
       ${started ? "" : `<div class="dp-start-pitch">Find the secret word among 16.<br>Three grids, about 3 minutes.</div>`}
       ${friend}
       <button type="button" class="dp-next dp-start-play" id="dpStartPlay">${label}</button>
       ${sub ? `<div class="dp-start-sub">${sub}</div>` : ""}
-      <button type="button" class="dp-link" id="dpStartHelp">How to play</button>
-      ${Object.keys(loadHistory()).length || boardOn() ? `<button type="button" class="dp-link" id="dpStartStats">Stats &amp; leaderboard</button>` : ""}`;
+      ${isNew ? `<button type="button" class="dp-link dp-start-rules" id="dpStartHelp">Rules</button>` : `<button type="button" class="dp-link" id="dpStartHelp">How to play</button>
+      <button type="button" class="dp-link" id="dpStartStats">Stats &amp; leaderboard</button>`}`;
     $("dailyPickScreen").classList.add("is-splash");
     $("dpStart").hidden = false;
     setTitle(0);
+    fitSplash();
+  }
+  // The start card floats over the (hidden) grid; when it's taller than the
+  // grid (a friend's score, a short phone), the frame grows to hold it.
+  const splashFrame = () => $("dpStart")?.closest(".dp-card") || $("dailyPickScreen");
+  function fitSplash() {
+    const frame = splashFrame(), card = $("dpStartCard");
+    if (!frame || !card) return;
+    frame.style.minHeight = "";
+    const need = card.getBoundingClientRect().bottom - frame.getBoundingClientRect().top + 16;
+    if (need > frame.offsetHeight) frame.style.minHeight = `${Math.ceil(need)}px`;
   }
 
   // Help or the tutorial opened from the start screen: it steps aside while
@@ -2554,7 +2567,9 @@ ${statsTabs(stats, diff)}
   function closeSplash() {
     if (!splashOpen()) return;
     $("dpStart").hidden = true;
+    splashFrame().style.minHeight = "";
     $("dailyPickScreen").classList.remove("is-splash");
+    splashFrame().style.minHeight = "";
     setTitle(current + 1);
     flapIn();
     beginPlay();
@@ -2964,6 +2979,7 @@ ${statsTabs(stats, diff)}
     setSplashAside();
     splashAside = false;
     $("dailyPickScreen").classList.remove("is-splash");
+    splashFrame().style.minHeight = "";
     closeIntro();
     closeHelp();
     closeRule();

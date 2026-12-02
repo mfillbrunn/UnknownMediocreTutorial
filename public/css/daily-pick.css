@@ -2091,3 +2091,12 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 /* Results: the same 12px between score cards, Share, the Speed card, the past-games link and the tabs. */
 .dp-summary .dp-bonus { margin: 0; }
 .dp-summary .dp-past-link { margin: 4px auto 2px; }
+
+/* Start screen: the card carries the title, so the bar above shows only
+   the buttons (no doubled title, nothing cut off on small phones). */
+#dailyPickScreen.is-splash #dpTitle { visibility: hidden; }
+/* The divider before GRID n/3 is a straight line, not a curve. */
+.dp-title-grid { border-radius: 0; }
+.dp-start-rules { font-size: 14px; opacity: .75; }
+.dp-start-pitch { text-wrap: balance; }
+@media (max-width: 360px) { #dailyPickScreen .dp-start-pitch { font-size: 14px; } }
