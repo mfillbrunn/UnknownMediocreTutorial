@@ -3618,6 +3618,7 @@ ${statsTabs(stats, diff)}
         }
         localStorage.removeItem(SPEED_PASS_KEY);
         localStorage.removeItem(SPEED_GIFT_KEY);
+        localStorage.removeItem(HOME_KEY); // the Home Screen hint shows again
         window.history.replaceState(null, "", location.pathname + location.hash);
       } catch (e) { /* storage blocked */ }
     }
