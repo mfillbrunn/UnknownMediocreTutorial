@@ -63,7 +63,7 @@
       { t: "stat", label: "Tiles to fill the Cuddle Meter", before: "12", after: "9" }],
     coachMeterReward: ["A full Cuddle Meter gives a free mulligan.", "A full meter also tests a consonant, then gives a Joker card, then a yellow hint (by level).",
       { t: "text", before: "Full meter: +1 mulligan", after: "Full meter: +1 mulligan, and a tested letter" }],
-    combine: ["Your badges keep their rarity.", "One of your playstyle badges turns into a random badge one rarity higher.",
+    combine: ["Your badges keep their rarity.", "One of your playstyle badges turns into a new badge one rarity higher, at the same level.",
       { t: "text", before: "A Common badge", after: "A random Rare badge" }],
     cleanSlate: ["Skipping a reward just pays its skip bonus.", "Skipping a reward also levels up one of your badges at random.",
       { t: "text", before: "Skip: +40 points", after: "Skip: +40 points, and a badge levels up" }],

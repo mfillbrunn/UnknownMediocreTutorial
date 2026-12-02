@@ -360,10 +360,22 @@
   }
 
   // The badges one of your badges could turn into: the next rarity up, not
-  // Improve itself, not the badge being raised.
-  function improveTargets(catalog, fromId, wanted) {
+  // Improve itself, not the badge being raised, and never one you already
+  // hold (a level-up card of a held badge would cost you a whole badge).
+  function heldLevel(game, card) {
+    var tree = registry();
+    if (!tree || !card) return 0;
+    try {
+      var node = tree.findNode(card.id) || (typeof tree.findNodeByName === "function" ? tree.findNodeByName(card.title || card.name) : null);
+      return node ? num(tree.level(game, node)) : 0;
+    } catch (_error) {
+      return 0;
+    }
+  }
+  function improveTargets(catalog, fromId, wanted, game) {
     return (catalog || []).filter(function candidate(card) {
-      return card && card.id !== "combine" && card.id !== fromId && tierOf(card) === wanted;
+      return card && card.id !== "combine" && card.id !== fromId && tierOf(card) === wanted
+        && !(game && heldLevel(game, card) > 0);
     });
   }
 
@@ -382,7 +394,7 @@
       if (id === "combine" || num(levels[id]) <= 0) return false;
       var node = tree && tree.findNode(id);
       if (!node || !node.school || !TIER_UP[String(node.tier)]) return false;
-      return improveTargets(catalog, id, TIER_UP[String(node.tier)]).length > 0;
+      return improveTargets(catalog, id, TIER_UP[String(node.tier)], game).length > 0;
     });
   }
 
@@ -402,9 +414,12 @@
     game._combineProbing = true;
     var catalog;
     try { catalog = game._upgradeCatalog() || []; } finally { game._combineProbing = false; }
-    var options = improveTargets(catalog, fromId, wanted);
+    var options = improveTargets(catalog, fromId, wanted, game);
     if (!options.length) return { ok: false, error: "No " + wanted + " badge is left to combine into." };
     var target = options[Math.floor(random() * options.length)];
+    // The level the old badge had, which the new one keeps.
+    var keepLevel = 1;
+    try { keepLevel = Math.max(1, num(tree.level(game, from))); } catch (_error) { keepLevel = 1; }
     var kept = powersLevels(state)[fromId];
     delete powersLevels(state)[fromId];
     // The reward ledger counts picks as levels too (cuddle-skill-tree.js
@@ -427,7 +442,21 @@
       });
       return { ok: false, error: "Improve couldn't finish: " + ((granted && granted.error) || "unknown error") };
     }
-    return { ok: true, from: from.title, fromId: fromId, to: target.title || target.name, toId: target.id, toIcon: target.icon, tier: wanted };
+    // The new badge starts at the old one's level (up to its own top level):
+    // a level 2 badge becomes a level 2 badge one rarity higher.
+    var toNode = tree.findNode(target.id) || (typeof tree.findNodeByName === "function" ? tree.findNodeByName(target.title || target.name) : null);
+    var cap = toNode ? Math.max(1, num(toNode.maxLevel) || 1) : 1;
+    var goal = Math.min(keepLevel, cap);
+    for (var step = 0; step < 3 && heldLevel(game, target) < goal; step += 1) {
+      var before = heldLevel(game, target);
+      game._combineProbing = true;
+      var again;
+      try { again = (game._upgradeCatalog() || []).find(function same(card) { return card && card.id === target.id; }); } finally { game._combineProbing = false; }
+      var more;
+      try { more = game._grantUpgradeChoice(Object.assign({}, again || target, { key: (again || target).key || target.id })); } catch (_error) { more = null; }
+      if (!more || more.ok === false || heldLevel(game, target) <= before) break;
+    }
+    return { ok: true, level: heldLevel(game, target) || 1, from: from.title, fromId: fromId, to: target.title || target.name, toId: target.id, toIcon: target.icon, tier: wanted };
   }
 
   var CULL_IDS = ["umtCullOne", "umtCullTwo", "cullOne", "cullTwo"];
@@ -456,7 +485,7 @@
     var result = combine(this);
     if (!result.ok) return result;
     state = this.state;
-    state.lastMessage = "Improve: " + result.from + " became " + result.to + " (" + result.tier + ").";
+    state.lastMessage = "Improve: " + result.from + " became " + result.to + " (" + result.tier + (result.level > 1 ? ", level " + result.level : "") + ")."; 
     playCombineFx(result);
     state.upgradeChoices = [];
     state.upgradePhase = null;

@@ -293,7 +293,7 @@
           levels: ["Solve in hard mode: +45 points on top of the usual +15. (Every guess keeps your greens in place, uses your yellows, and never puts a letter back where it already showed yellow or grey.)", "Solve in hard mode: +75 points on top of the usual +15.", "Solve in hard mode: +120 points on top of the usual +15."],
           level: g => powerLevel(g, "hardMode") },
         { id: "combine", icon: "🧩", title: "Improve", tier: "rare", type: "letters", maxLevel: 1,
-          description: "Turns one of your playstyle badges into a random badge one rarity higher.",
+          description: "Turns one of your playstyle badges into a random new badge one rarity higher, at the same level.",
           level: () => 0 },
         { id: "luckyClover", icon: "🍀", title: "Lucky Clover", tier: "rare", type: "points", maxLevel: 3,
           levels: ["1 lucky card goes in your deck. Have it in your hand when you solve: +10 points (mulligan it: +2 points).", "2 lucky cards: +14 points each when you solve.", "4 lucky cards: +20 points each when you solve, +1 more each for every badge you hold."],

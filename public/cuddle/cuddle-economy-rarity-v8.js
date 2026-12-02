@@ -1826,6 +1826,33 @@
     return [...unique.values()];
   }
 
+  // The shop's and packs' pool: the candidates above, minus any reward-screen
+  // badge the game's live list has switched off right now (Improve with
+  // nothing to raise, culls past the cap...). The cache above only ever
+  // grows, so without this the shop sold badges that did nothing.
+  let readingLive = false;
+  function liveCandidates(game, state) {
+    const pool = allOrdinaryCandidates(game, state);
+    // Asked again from inside the live list itself: the plain pool.
+    if (readingLive) return pool;
+    let live = null;
+    readingLive = true;
+    try {
+      if (game && typeof game._upgradeCatalog === "function") {
+        live = new Set((game._upgradeCatalog() || []).map((def) => norm(getName(def))));
+      }
+    } catch (_error) {
+      live = null;
+    } finally {
+      readingLive = false;
+    }
+    if (!live || !live.size) return pool;
+    return pool.filter((def) => {
+      const name = norm(getName(def));
+      return live.has(name) || !catalog.ordinary.has(name);
+    });
+  }
+
   // Surprise Assignment was folded into Quest Cadence: not offered any more
   // (a run that holds it has its copies turned into Quest Cadence levels).
   const RETIRED_NAMES = new Set(["surprise assignment"]);
@@ -1834,7 +1861,7 @@
   const FAVOURED = Object.freeze({ "money point squares": 2, "bonus squares": 2 });
 
   function chooseSameTier(count, context, state, seed = null) {
-    const pool = allOrdinaryCandidates(context, state);
+    const pool = liveCandidates(context, state);
     const grouped = {
       common: pool.filter((def) => def.__cuddleV8Tier === TIERS.COMMON),
       rare: pool.filter((def) => def.__cuddleV8Tier === TIERS.RARE),
@@ -2069,7 +2096,7 @@
   }
 
   function permanentShopItems(template, context, state, count = 3) {
-    const pool = allOrdinaryCandidates(context, state);
+    const pool = liveCandidates(context, state);
     const grouped = {
       common: pool.filter((def) => def.__cuddleV8Tier === TIERS.COMMON),
       rare: pool.filter((def) => def.__cuddleV8Tier === TIERS.RARE),
@@ -3072,7 +3099,7 @@
     if (!target) return choices;
     const used = new Set(choices.map((choice) => norm(getName(choice))));
     (avoid || []).forEach((name) => used.add(norm(name)));
-    const spares = shuffle(allOrdinaryCandidates(game, game.state)
+    const spares = shuffle(liveCandidates(game, game.state)
       .filter((def) => def.__cuddleV8Tier === target && !used.has(norm(getName(def)))),
     `${seedKey(game.state)}:${stageIdentity(game.state)}:same-tier:${offerSalt(game)}`);
     const out = [];
@@ -3141,7 +3168,7 @@
         primeCatalog(game);
         const state = game && game.state;
         if (!state) return [];
-        const pool = allOrdinaryCandidates(game, state)
+        const pool = liveCandidates(game, state)
           .filter((def) => TIER_ORDER.includes(def.__cuddleV8Tier) && def.__cuddleV8Tier !== TIERS.LEGENDARY);
         return shuffle(pool, String(seedText || "shop")).slice(0, count).map((def) => {
           const tier = def.__cuddleV8Tier;
@@ -3168,7 +3195,7 @@
         const state = game && game.state;
         if (!state) return [];
         const seed = String(seedText || "pack");
-        const pool = allOrdinaryCandidates(game, state);
+        const pool = liveCandidates(game, state);
         const plain = (def, tier) => {
           const id = getId(def);
           return {

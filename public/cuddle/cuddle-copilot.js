@@ -179,6 +179,22 @@
       if (game) doubleAutopilotPoints(game, entry);
     }
   }
+  // When Autopilot's guess solves the stage, its ×2 goes in as the stage
+  // closes, before anything settles the stage's points: the branch map's
+  // "no points this stage" (it wraps this further in) and Lean Build's
+  // percentage (paid after the submit) both see it, rather than it landing
+  // after the stage was already closed.
+  var baseResolve = proto._resolvePendingRoundEnd;
+  if (typeof baseResolve === "function") {
+    proto._resolvePendingRoundEnd = function resolveWithAutopilotDouble() {
+      if (this._autopilotPlaying && this.state && Array.isArray(this.state.history)) {
+        var last = this.state.history[this.state.history.length - 1];
+        try { doubleAutopilotPoints(this, last); } catch (error) { console.warn("Cuddle autopilot: doubling failed.", error); }
+      }
+      return baseResolve.apply(this, arguments);
+    };
+  }
+
   // Autopilot level 3: the points its guess earned are paid a second time
   // (the row's points: tiles, colours and squares; money isn't doubled).
   function doubleAutopilotPoints(game, entry) {
