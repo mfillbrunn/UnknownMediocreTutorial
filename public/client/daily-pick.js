@@ -1157,6 +1157,7 @@
       <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>
 ${game === "daily" ? `<div id="dpBonusSlot">${bonusCard()}</div>` : ""}
 ${game === "daily" && DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : game === "daily" && pastDays().length ? `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games →</button>` : ""}
+${homeHint()}
 ${statsTabs(stats, diff)}
       <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}
@@ -1880,6 +1881,34 @@ ${statsTabs(stats, diff)}
     }
   }
 
+  // ---- "Add to Home Screen" hint ------------------------------------------------
+  // Once a player has finished on 2+ days, on their phone's own browser: a
+  // small card with their phone's steps. Shown on at most 2 days; "Got it"
+  // ends it for good, and so does opening Unstruck from the home screen.
+  const HOME_KEY = "umt.unstruck.homeHint";
+  const FROM_HOME = (() => { try { return new URLSearchParams(location.search).get("ref") === "homescreen"; } catch (e) { return false; } })();
+  const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isAndroid = () => /Android/.test(navigator.userAgent);
+  const inAppBrowser = () => /FBAN|FBAV|Instagram|Reddit|Snapchat|Line\/|TikTok|musical_ly|Twitter|LinkedIn|GSA\//i.test(navigator.userAgent);
+  const SHARE_GLYPH = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  function homeHint() {
+    if (game !== "daily" || playMode !== "daily" || DEMO || !standalonePage() || !over()) return "";
+    if (!(isIOS() || isAndroid()) || inAppBrowser()) return "";
+    if (Object.keys(loadHistory()).length < 2) return "";
+    let h;
+    try { h = JSON.parse(localStorage.getItem(HOME_KEY) || "{}"); } catch (e) { return ""; }
+    if (h.done) return "";
+    h.days = h.days || [];
+    if (!h.days.includes(today())) {
+      if (h.days.length >= 2) return "";
+      h.days.push(today());
+      try { localStorage.setItem(HOME_KEY, JSON.stringify(h)); } catch (e) { return ""; }
+      track("homescreen-hint-shown");
+    }
+    const steps = isIOS() ? `In Safari, tap <b>Share</b> ${SHARE_GLYPH} then <b>Add to Home Screen</b>.` : `Tap <b>⋮</b> in the browser, then <b>Add to Home screen</b>.`;
+    return `<div class="dp-home-hint"><div><b>Playing daily?</b> Put Unstruck on your Home Screen.<br><span>${steps}</span></div><button type="button" class="dp-link" data-home-hint>Got it</button></div>`;
+  }
+
   // Under Share on the Daily's results: the Speed round, locked or open.
   const BOLT = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M13.6 2.5 4.8 13.2c-.3.4 0 .9.5.9h5.4l-1.4 7.1c-.1.6.6.9 1 .4l8.8-10.7c.3-.4 0-.9-.5-.9h-5.4l1.4-7.1c.1-.6-.6-.9-1-.4z"/></svg>`;
   const LOCK = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.6" fill="currentColor"/><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15.3" r="1.6" fill="var(--dp-lock-hole, #262421)"/></svg>`;
@@ -2329,6 +2358,10 @@ ${statsTabs(stats, diff)}
       const kind = !introSeen() && !Object.keys(loadHistory()).length ? "new" : over() ? "finished" : totalGuesses() > 0 || (state.elapsed || 0) > 0 ? "inprogress" : "unplayed";
       track(`load-${kind}`);
       if (FRIEND) track("arrive-friend", `friend scored ${FRIEND.score}`);
+      if (FROM_HOME) {
+        track("arrive-homescreen");
+        try { localStorage.setItem(HOME_KEY, JSON.stringify({ done: true, home: true })); } catch (e) { /* storage blocked */ }
+      }
       if (AD_SOURCE) {
         // First time from this ad today: remember it, so the later steps count.
         let campaign = "";
@@ -3530,6 +3563,12 @@ ${statsTabs(stats, diff)}
       if (day) return playArchive(day.dataset.archiveDay);
       if (event.target.closest?.("[data-archive-list]")) return showArchive();
       if (event.target.closest?.("[data-demo-new]")) return location.reload();
+      if (event.target.closest?.("[data-home-hint]")) {
+        try { localStorage.setItem(HOME_KEY, JSON.stringify({ done: true })); } catch (e) { /* storage blocked */ }
+        track("homescreen-hint-dismiss");
+        event.target.closest(".dp-home-hint")?.remove();
+        return;
+      }
       const pickBoard = event.target.closest?.("[data-board]");
       if (pickBoard) { boardGame = pickBoard.dataset.board; track(`board-${boardGame}`); boardRender(); boardLoad(); return; }
       if (event.target.closest?.("[data-preview-play]")) { track("preview-play"); return closeStatsPreview(); }

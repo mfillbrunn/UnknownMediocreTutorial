@@ -2119,3 +2119,10 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 .dp-lb-avg-cells b { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .dp-lb-avg-cells .is-total b { color: var(--dp-hit-text, #6fcf86); }
 #dailyPickScreen.dp-light .dp-lb-avg { background: rgba(43,41,37,.05); }
+
+/* "Add to Home Screen" hint on the results (returning players, once). */
+.dp-summary .dp-home-hint { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); font-size: 14px; line-height: 1.35; text-align: left; }
+.dp-home-hint > div { flex: 1; min-width: 0; }
+.dp-home-hint span { font-size: 13px; opacity: .75; }
+.dp-summary .dp-home-hint .dp-link { flex: none; margin: 0; font-size: 13px; }
+#dailyPickScreen.dp-light .dp-home-hint { border-color: rgba(43,41,37,.15); }

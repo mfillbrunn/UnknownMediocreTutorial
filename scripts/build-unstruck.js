@@ -27,7 +27,10 @@ const files = [
   ["wordlists/daily-pick-words.txt", "words.txt"],
   ["assets/unstruck/unstruck-logo.svg", "logo.svg"],
   ["unstruck/og-image.png", "og-image.png"],
-  ["unstruck/apple-touch-icon.png", "apple-touch-icon.png"]
+  ["unstruck/apple-touch-icon.png", "apple-touch-icon.png"],
+  ["unstruck/icon-192.png", "icon-192.png"],
+  ["unstruck/icon-512.png", "icon-512.png"],
+  ["unstruck/manifest.json", "manifest.json"]
 ];
 
 fs.rmSync(out, { recursive: true, force: true });
