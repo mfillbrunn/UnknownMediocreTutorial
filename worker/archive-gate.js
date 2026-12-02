@@ -175,6 +175,7 @@ svg{display:block;width:100%;height:auto}svg text{fill:var(--muted);font-size:11
 .tip{position:absolute;pointer-events:none;background:#0f0e0d;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;white-space:nowrap;display:none;z-index:2}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:600}
 .wrap{overflow-x:auto}
+.days{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.days button{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-weight:600;font-size:12px}.days button i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px;opacity:.35}.days button.on{color:var(--text);border-color:var(--muted)}.days button.on i{opacity:1}.days button:disabled{opacity:.35}
 </style></head><body>
 <div class="tabs"><a href="/admin">Scores</a><a class="on" href="/admin?view=stats">Stats</a></div>
 <h1>Unstruck players</h1>
@@ -187,6 +188,10 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 6px;b
 <h2>When people finish (New York time, 15-minute steps)</h2>
 <div class="card"><div class="ctl"><select id="histDay"></select><span class="seg" id="histMode"><button class="on" data-m="n">Number</button><button data-m="p">Percent</button></span></div>
 <div id="hist"></div><div class="tip" id="tip1"></div></div>
+<h2>Compare days (4-hour blocks, New York time)</h2>
+<div class="card"><div class="ctl"><span class="seg" id="cmpMode"><button class="on" data-m="n">Number</button><button data-m="p">Percent of the day</button></span></div>
+<div class="days" id="cmpDays"></div><div id="cmp"></div><div class="tip" id="tip3"></div>
+<p class="muted" style="margin:6px 0 0">Pick up to 7 days. Each weekday keeps its own color, so two of the same weekday can't be picked together. Percent: the share of that day's finishes in each block.</p></div>
 <h2>Finishes per day</h2>
 <div class="card"><div class="legend"><span><i style="background:var(--ret)"></i>Returning players</span><span><i style="background:var(--new)"></i>First-day players</span></div>
 <div id="daily"></div><div class="tip" id="tip2"></div></div>
@@ -245,6 +250,45 @@ function drawHist() {
 $("histDay").onchange = drawHist;
 $("histMode").onclick = e => { const b = e.target.closest("button"); if (!b) return; mode = b.dataset.m; $("histMode").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); drawHist(); };
 drawHist();
+// ---- compare days in 4-hour blocks ----------------------------------------
+// One color per weekday (Sun..Sat), so a day keeps its color whatever else is picked.
+const WEEKDAY = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef"];
+const dow = d => new Date(d + "T12:00:00Z").getUTCDay();
+const blocks = ["12–4 AM", "4–8 AM", "8 AM–12", "12–4 PM", "4–8 PM", "8 PM–12"];
+const blockCounts = d => [0, 1, 2, 3, 4, 5].map(b => d.bins.slice(b * 16, b * 16 + 16).reduce((a, v) => a + v, 0));
+let picked = days.slice(-4).map(d => d.day), cmpMode = "n";
+function drawCmp() {
+  $("cmpDays").innerHTML = days.slice().reverse().map(d => {
+    const on = picked.includes(d.day), clash = !on && (picked.length >= 7 || picked.some(p => dow(p) === dow(d.day)));
+    return '<button data-day="' + d.day + '" class="' + (on ? "on" : "") + '"' + (clash ? " disabled" : "") + '><i style="background:' + WEEKDAY[dow(d.day)] + '"></i>' + wk(d.day) + " " + short(d.day) + "</button>";
+  }).join("");
+  const sel = days.filter(d => picked.includes(d.day));
+  const el = $("cmp");
+  if (!sel.length) { el.innerHTML = '<p class="muted">Pick a day above.</p>'; return; }
+  const W = 960, H = 260, L = 38, R = 8, T = 10, B = 26;
+  const vals = sel.map(d => { const c = blockCounts(d), t = c.reduce((a, b) => a + b, 0) || 1; return { d, c, v: cmpMode === "p" ? c.map(x => x / t * 100) : c }; });
+  let max = Math.max(1, ...vals.flatMap(x => x.v)); const step = cmpMode === "p" ? (max > 50 ? 20 : 10) : max <= 5 ? 1 : max <= 10 ? 2 : Math.ceil(max / 5 / 5) * 5; max = Math.ceil(max / step) * step;
+  const y = v => T + (H - T - B) * (1 - v / max), gw = (W - L - R) / 6, inner = gw * .8, bw = inner / sel.length;
+  let g = "";
+  for (let v = 0; v <= max; v += step) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--grid)"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + v + (cmpMode === "p" ? "%" : "") + "</text>";
+  let m = "";
+  vals.forEach((x, k) => x.v.forEach((v, b) => {
+    const bx = L + b * gw + (gw - inner) / 2 + k * bw, w = Math.max(1, bw - 2), top = y(v);
+    if (v > 0) m += '<rect x="' + bx + '" y="' + top + '" width="' + w + '" height="' + Math.max(1, y(0) - top) + '" rx="' + Math.min(4, w / 2) + '" fill="' + WEEKDAY[dow(x.d.day)] + '"/>';
+    m += '<rect class="hit" data-k="' + k + '" data-b="' + b + '" x="' + bx + '" y="' + T + '" width="' + bw + '" height="' + (H - T - B) + '" fill="transparent"/>';
+  }));
+  const tk = blocks.map((t, b) => '<text x="' + (L + b * gw + gw / 2) + '" y="' + (H - 7) + '" text-anchor="middle">' + t + "</text>").join("");
+  el.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Finishes by 4-hour block, compared across days">' + g + m + tk + "</svg>";
+  el.querySelectorAll(".hit").forEach(r => {
+    r.addEventListener("mousemove", e => { const x = vals[+r.dataset.k], b = +r.dataset.b, t = x.c.reduce((a, c) => a + c, 0) || 1, box = el.parentElement.getBoundingClientRect(), tip = $("tip3");
+      tip.innerHTML = "<b>" + wk(x.d.day) + " " + short(x.d.day) + " · " + blocks[b] + "</b><br>" + x.c[b] + " finished · " + (x.c[b] / t * 100).toFixed(0) + "% of the day";
+      tip.style.display = "block"; tip.style.left = Math.min(box.width - tip.offsetWidth - 8, e.clientX - box.left + 12) + "px"; tip.style.top = (e.clientY - box.top - 10) + "px"; r.setAttribute("fill", "rgba(255,255,255,.06)"); });
+    r.addEventListener("mouseleave", () => { $("tip3").style.display = "none"; r.setAttribute("fill", "transparent"); });
+  });
+}
+$("cmpDays").onclick = e => { const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset.day; picked = picked.includes(d) ? picked.filter(x => x !== d) : [...picked, d]; drawCmp(); };
+$("cmpMode").onclick = e => { const b = e.target.closest("button"); if (!b) return; cmpMode = b.dataset.m; $("cmpMode").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); drawCmp(); };
+drawCmp();
 // ---- finishes per day -----------------------------------------------------
 const every = Math.ceil(days.length / 10);
 bars($("daily"), $("tip2"), [{ values: days.map(d => d.finished - d.newFinishers), color: "var(--ret)" }, { values: days.map(d => d.newFinishers), color: "var(--new)" }],
