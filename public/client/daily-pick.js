@@ -144,7 +144,7 @@
   // the Guess button in that spot).
   // firstPick (Tap mode): a grid's first guess picked with "double" taps like
   // every other pick (once crosses out, twice picks), or a "single" tap.
-  let settings = { colorblind: false, light: false, layout: "bottom", input: "tap", firstPick: "double" };
+  let settings = { colorblind: false, light: false, layout: "bottom", input: "tap", firstPick: "double", boardGrids: false, boardAvg: false };
   try { settings = { ...settings, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)) }; } catch (e) { /* defaults */ }
   const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* private mode */ } };
   // Color-blind mode swaps green/yellow for orange/blue (as Wordle's high
@@ -730,15 +730,22 @@
     const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const medal = rank => (rank === 1 ? " is-gold" : rank === 2 ? " is-silver" : rank === 3 ? " is-bronze" : "");
     const speed = boardKind() === "speed";
+    const perGrid = !speed && settings.boardGrids;
+    const gridCells = r => (r.grids || []).slice(0, 3).map(n => `<span class="dp-lb-g">${n}</span>`).join("");
     const row = r => `<div class="dp-lb-row${r.me ? " is-me" : ""}${medal(r.rank)}"><span class="dp-lb-rank">${r.rank}</span>
       <span class="dp-lb-name">${r.name ? esc(r.name) : `<span class="dp-lb-anon">—</span>`}${r.me ? ` <em>you</em>` : ""}</span>
-      ${speed ? `<span class="dp-lb-score">${r.solved}</span><span class="dp-lb-time">${r.guesses}</span>` : `<span class="dp-lb-score">${r.guesses}</span><span class="dp-lb-time">${formatTime(r.timeMs)}</span>`}</div>`;
+      ${speed ? `<span class="dp-lb-score">${r.solved}</span><span class="dp-lb-time">${r.guesses}</span>` : `${perGrid ? gridCells(r) : ""}<span class="dp-lb-score">${r.guesses}</span><span class="dp-lb-time">${formatTime(r.timeMs)}</span>`}</div>`;
+    // Today's averages over everyone on the board (from the server), above it.
+    const avg = !speed && settings.boardAvg && boardData.avg?.n ? `<div class="dp-lb-avg"><span class="dp-lb-avg-label">Average · ${boardData.avg.n} ${boardData.avg.n === 1 ? "player" : "players"}</span>
+      <div class="dp-lb-avg-cells">${boardData.avg.grids.map((g, i) => `<span><small>Grid ${i + 1}</small><b>${g.toFixed(1)}</b></span>`).join("")}<span class="is-total"><small>Total</small><b>${boardData.avg.total.toFixed(1)}</b></span></div></div>` : "";
     const top = boardData.top.slice(0, BOARD_SHOWN);
     const me = boardData.me && !top.some(r => r.me) ? `<div class="dp-lb-gap">⋯</div>${row(boardData.me)}` : "";
     // One column: a ranking reads straight down, and names fit.
-    const head = speed ? `<div class="dp-lb-head"><span></span><span></span><span>Grids</span><span>Guesses</span></div>` : `<div class="dp-lb-head"><span></span><span></span><span>Guesses</span><span>Time</span></div>`;
+    const head = speed ? `<div class="dp-lb-head"><span></span><span></span><span>Grids</span><span>Guesses</span></div>`
+      : perGrid ? `<div class="dp-lb-head"><span></span><span></span><span>1</span><span>2</span><span>3</span><span>Total</span><span>Time</span></div>`
+      : `<div class="dp-lb-head"><span></span><span></span><span>Guesses</span><span>Time</span></div>`;
     const cols = [top];
-    pane.innerHTML = `<div class="dp-lb">${boardPick()}
+    pane.innerHTML = `<div class="dp-lb${perGrid ? " is-grids" : ""}">${boardPick()}${avg}
       <div class="dp-lb-title"><span>${speed ? `Speed #${speedNumber(game === "speed" ? state.date : speedWeek(today()))} (weekly) · top ${BOARD_SHOWN}` : `Today's top ${BOARD_SHOWN}`}</span><span class="dp-lb-key">${speed ? "grids · fewest guesses" : "guesses · time"}</span></div>
       ${top.length ? `<div class="dp-lb-cols${cols.length > 1 ? " is-two" : ""}">${cols.map(c => `<div class="dp-lb-col">${head}${c.map(row).join("")}</div>`).join("")}</div>` : `<div class="dp-board-note">No scores yet ${speed ? "this week" : "today"}.</div>`}${me}
       <form class="dp-lb-form" id="dpLbForm"><input id="dpLbName" maxlength="16" autocomplete="nickname" placeholder="Your name" value="${esc(boardData.name || "")}"><button type="submit" class="dp-next dp-side-btn">Save</button></form>
@@ -3036,6 +3043,8 @@ ${statsTabs(stats, diff)}
     document.querySelectorAll('#dailyPickScreen input[name="dpLayout"]').forEach(el => { el.checked = el.value === settings.layout; });
     document.querySelectorAll('#dailyPickScreen input[name="dpInput"]').forEach(el => { el.checked = el.value === settings.input; });
     document.querySelectorAll('#dailyPickScreen input[name="dpFirstPick"]').forEach(el => { el.checked = el.value === settings.firstPick; });
+    document.querySelectorAll('#dailyPickScreen input[name="dpBoardGrids"]').forEach(el => { el.checked = el.value === (settings.boardGrids ? "on" : "off"); });
+    document.querySelectorAll('#dailyPickScreen input[name="dpBoardAvg"]').forEach(el => { el.checked = el.value === (settings.boardAvg ? "on" : "off"); });
     $("dpFirstPickGroup")?.toggleAttribute("hidden", settings.input !== "tap");
     if ($("dpInputNote")) $("dpInputNote").innerHTML = INPUT_NOTES[settings.input] || "";
     if ($("dpSetCb")) $("dpSetCb").checked = !!settings.colorblind;
@@ -3048,6 +3057,13 @@ ${statsTabs(stats, diff)}
       else settings.colorblind = event.target.value === "colorblind";
       saveSettings();
       applyColors();
+      return;
+    }
+    if (event.target.name === "dpBoardGrids" || event.target.name === "dpBoardAvg") {
+      settings[event.target.name === "dpBoardGrids" ? "boardGrids" : "boardAvg"] = event.target.value === "on";
+      track(`setting-${event.target.name === "dpBoardGrids" ? "board-grids" : "board-avg"}-${event.target.value}`);
+      saveSettings();
+      boardRender();
       return;
     }
     if (event.target.name === "dpFirstPick") {
@@ -3342,6 +3358,22 @@ ${statsTabs(stats, diff)}
             <label><input type="radio" name="dpFirstPick" value="single"><span>One tap</span></label>
           </div>
           <p class="dp-setting-note"><b>Two taps:</b> the first word works like every other: once crosses out, twice picks.<br><b>One tap:</b> before your first guess, a single tap picks a word.</p>
+        </div>
+        <div class="dp-setting-group">
+          <div class="dp-setting-label">Leaderboard: guesses per grid</div>
+          <div class="dp-seg" role="radiogroup" aria-label="Leaderboard: guesses per grid">
+            <label><input type="radio" name="dpBoardGrids" value="off"><span>Off</span></label>
+            <label><input type="radio" name="dpBoardGrids" value="on"><span>On</span></label>
+          </div>
+          <p class="dp-setting-note">Shows each player's grid 1, 2 and 3, then the total.</p>
+        </div>
+        <div class="dp-setting-group">
+          <div class="dp-setting-label">Leaderboard: today's averages</div>
+          <div class="dp-seg" role="radiogroup" aria-label="Leaderboard: today's averages">
+            <label><input type="radio" name="dpBoardAvg" value="off"><span>Off</span></label>
+            <label><input type="radio" name="dpBoardAvg" value="on"><span>On</span></label>
+          </div>
+          <p class="dp-setting-note">Everyone's average for each grid and in total, above the board.</p>
         </div>
         <button id="dpSettingsClose" class="dp-next" type="button">Done</button>
       </div>

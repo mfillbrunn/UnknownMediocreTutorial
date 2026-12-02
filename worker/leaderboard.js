@@ -197,7 +197,11 @@ export class Leaderboard extends DurableObject {
       }
     }
     const nameRow = device ? this.sql.exec(`SELECT name FROM names WHERE device = ?`, device).toArray()[0] : null;
-    return { day, total, top, me, name: nameRow?.name || "" };
+    // Everyone's average today (ranked scores), per grid and in total.
+    const all = this.sql.exec(`SELECT grids FROM scores WHERE day = ? AND ranked = 1`, day).toArray().map(r => r.grids.split(",").map(Number));
+    const sum = all.reduce((acc, g) => acc.map((v, i) => v + (g[i] || 0)), [0, 0, 0]);
+    const avg = all.length ? { n: all.length, grids: sum.map(v => v / all.length), total: sum.reduce((a, b) => a + b, 0) / all.length } : { n: 0 };
+    return { day, total, top, me, name: nameRow?.name || "", avg };
   }
 }
 
