@@ -2100,3 +2100,8 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 .dp-start-rules { font-size: 14px; opacity: .75; }
 .dp-start-pitch { text-wrap: balance; }
 @media (max-width: 360px) { #dailyPickScreen .dp-start-pitch { font-size: 14px; } }
+
+/* Crossed-out words step back further, and their strike line no longer glows. */
+.dp-word.is-struck:not(.is-guessed) { color: rgba(255,255,255,.26); }
+.dp-word.is-struck::after { box-shadow: none; background: rgba(229,72,77,.85); }
+#dailyPickScreen.dp-light .dp-word.is-struck:not(.is-guessed) { color: rgba(43,41,37,.28); }

@@ -216,7 +216,7 @@
     daily: {
       storeKey: STORE_KEY, historyKey: HISTORY_KEY, par: DAY_PAR, step: 1,
       period: () => today(), number: puzzleNumber, title: "Unstruck", unit: "day", scoreLabel: "guesses today",
-      next: () => msUntilNextDay(), nextLabel: "Next Unstruck in"
+      next: () => msUntilNextDay(), nextLabel: "Next puzzle in"
     },
     weekly: {
       storeKey: "umt.unstruck.weekly.v4", historyKey: "umt.unstruck.weeklyHistory", par: DAY_PAR, step: 7,
@@ -853,7 +853,11 @@
   }
 
   // Days too, once it's more than a day away (the Weekly).
-  const formatCountdown = ms => (ms >= 86400000 ? `${Math.floor(ms / 86400000)}d ${formatTime(ms % 86400000)}` : formatTime(ms));
+  // With units, so it can't be misread: "4d 3h", "9h 42m", "57m 13s".
+  const formatCountdown = ms => {
+    const t = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), sec = t % 60;
+    return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m ${sec}s`;
+  };
 
   function showClock() {
     const clock = $("dpClock");
@@ -1009,11 +1013,7 @@
       { target: ".dp-grid-scores", text: `Here's each grid:<br>${each}` },
       { target: ".dp-panes", text: "Down here are your stats over time: days played, your streak, averages, and more under <b>Details</b>." },
       { target: "#dpBrag", text: "Share your result with friends: it sends your score, not the words." },
-      { target: "#dpSettingsBtn", tap: true, text: "And this gear up here is <b>Settings</b>. Tap it" },
-      { target: "#dpSettings .dp-setting-group:nth-of-type(1)", settings: true, text: "<b>Theme</b>: dark or light." },
-      { target: "#dpSettings .dp-setting-group:nth-of-type(2)", settings: true, text: "<b>Colors</b>: switch on color-blind colors if green and yellow are hard to tell apart." },
-      { target: "#dpSettings .dp-setting-group:nth-of-type(3)", settings: true, text: "<b>Guess box position</b>: under the grid, or in the middle of it." },
-      { target: "#dpSettings .dp-setting-group:nth-of-type(4)", settings: true, leave: true, text: "<b>How to guess</b>: one tap always crosses a word out. Instead of tapping twice to pick, you can <b>drag</b> a word to the box, or <b>hold</b> it. Try it next time!" },
+      { target: "#dpSettingsBtn", text: "The gear up here is <b>Settings</b>: light mode, color-blind colors, and other ways to pick a word (drag or hold)." },
       { text: "I hope you had fun. Come back tomorrow for the next Unstruck!" }
     ] };
     setTimeout(tourShow, 500);
@@ -2521,11 +2521,11 @@ ${statsTabs(stats, diff)}
     const isNew = !introSeen() && !Object.keys(loadHistory()).length;
     // A streak only reads as one from 2 days on.
     const label = started ? `Continue Unstruck #${n}` : streak >= 2 ? `Continue your ${streak}-day streak` : isNew ? "Play today's puzzle" : `Play Unstruck #${n}`;
-    const sub = started ? `Grid ${current + 1} of ${puzzles.length}${firstGame() ? "" : ` · ${formatTime(elapsed())}`}` : streak >= 2 ? `Play Unstruck #${n}` : isNew ? "Starts with a 1-minute walkthrough.<br>No sign-up." : "";
+    const sub = started ? `Grid ${current + 1} of ${puzzles.length}${firstGame() ? "" : ` · ${formatTime(elapsed())}`}` : streak >= 2 ? `Play Unstruck #${n}` : isNew ? "1-minute tutorial. No sign-up." : "";
     const friend = FRIEND && (FRIEND.day === null || FRIEND.day === n) && !started ? `<div class="dp-start-friend">A friend scored <b>${FRIEND.score}</b> today. Can you beat it?${passOn() ? `<br><span>Plus a free Speed round.</span>` : ""}</div>` : "";
     $("dpStartCard").innerHTML = `${HERO_SVG}<div class="dp-start-title">Unstruck</div>
       ${isNew ? "" : `<div class="dp-start-date">#${n} · ${day}</div>`}
-      ${started ? "" : `<div class="dp-start-pitch">Find the secret word among 16.<br>Three grids, about 3 minutes.</div>`}
+      ${started ? "" : `<div class="dp-start-pitch">16 words. One is the answer.<br>Three grids, about 3 minutes.</div>`}
       ${friend}
       <button type="button" class="dp-next dp-start-play" id="dpStartPlay">${label}</button>
       ${sub ? `<div class="dp-start-sub">${sub}</div>` : ""}
@@ -2927,8 +2927,8 @@ ${statsTabs(stats, diff)}
     card.dataset.sure = "";
     card.dataset.tap = "1";
     const text = mode === "split"
-      ? `${splitTile("a")} could be either <b>${colorName("hit")}</b> (right spot) or <b>${colorName("near")}</b> (somewhere else).`
-      : `Only counts, not which letters: ${countChip("X", "correct")} right spot, ${countChip("Y", "present")} wrong spot.`;
+      ? `You see which letters are in the word ${splitTile("a")}, not whether they're in the right spot.`
+      : `You see how many letters are in the ${countChip("X", "correct")} right spot and ${countChip("Y", "present")} wrong spot, not which ones.`;
     card.innerHTML = `<div class="dp-rule-grid">Grid ${current + 1} of ${puzzles.length}</div>
       <p class="dp-tip-card">${text}</p>
       <div class="dp-rule-foot"><button id="dpRuleClose" class="dp-next" type="button">Got it</button><small class="dp-tip-tap">or tap anywhere</small></div>`;
