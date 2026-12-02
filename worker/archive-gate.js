@@ -195,6 +195,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 6px;b
 <h2>Finishes per day</h2>
 <div class="card"><div class="legend"><span><i style="background:var(--ret)"></i>Returning players</span><span><i style="background:var(--new)"></i>First-day players</span></div>
 <div id="daily"></div><div class="tip" id="tip2"></div></div>
+<h2>Do new players come back?</h2>
+<div class="card wrap"><table id="ret"></table><p class="muted" style="margin:6px 0 0">Players grouped by the day they were first seen. "Came back": opened the game or finished it on a later day. A gray number is still counting (that window isn't over yet).</p></div>
 <h2>Ads</h2>
 <div class="card wrap"><table id="ads"></table><p class="muted" style="margin:6px 0 0">Visitors whose link had utm_content (the ad's name), over the range above. Counted from when this was added.</p></div>
 <h2>Each day</h2>
@@ -301,6 +303,15 @@ const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
 $("ads").innerHTML = D.ads && D.ads.length ? "<tr><th>Ad</th><th>Visitors</th><th>New</th><th>Pressed Play</th><th>Play rate</th><th>Finished</th><th>Finish rate</th></tr>" +
   D.ads.map(a => "<tr><td>" + a.ad.replace(/[<>&"]/g, "") + "</td><td>" + a.visitors + "</td><td>" + a.newPeople + "</td><td>" + a.played + "</td><td>" + pct(a.played, a.visitors) + "</td><td>" + a.finished + "</td><td>" + pct(a.finished, a.visitors) + "</td></tr>").join("")
   : '<tr><td class="muted">No ad visitors in this range yet.</td></tr>';
+{
+  const R = D.retention || [], sum = k => R.reduce((a, r) => a + (r[k] || 0), 0);
+  const cell = (n, size, done) => n == null || !size ? "<td>–</td>" : '<td' + (done ? "" : ' style="color:var(--muted)"') + ">" + Math.round(n / size * 100) + "% <span class='muted'>(" + n + ")</span></td>";
+  const full = k => R.filter(r => r[k + "Done"] && r.size);
+  const avg = k => { const rs = full(k), sz = rs.reduce((a, r) => a + r.size, 0); return sz ? Math.round(rs.reduce((a, r) => a + r[k], 0) / sz * 100) + "%" : "–"; };
+  $("ret").innerHTML = "<tr><th>First day</th><th>New players</th><th>Next day</th><th>Within 7 days</th><th>Within 14 days</th></tr>" +
+    "<tr><td><b>All finished windows</b></td><td><b>" + sum("size") + "</b></td><td><b>" + avg("d1") + "</b></td><td><b>" + avg("d7") + "</b></td><td><b>" + avg("d14") + "</b></td></tr>" +
+    R.slice().reverse().map(r => "<tr><td>" + wk(r.day) + " " + short(r.day) + "</td><td>" + r.size + "</td>" + cell(r.d1, r.size, r.d1Done) + cell(r.d7, r.size, r.d7Done) + cell(r.d14, r.size, r.d14Done) + "</tr>").join("");
+}
 const vs = d => d.visitors ? Math.round(d.finished / d.visitors * 100) + "%" : "–";
 $("tbl").innerHTML = "<tr><th>Day</th><th>Visitors</th><th>Pressed Play</th><th>Finished</th><th>Finished / visitors</th><th>New players</th><th>Avg score</th><th>Avg time</th></tr>" +
   days.slice().reverse().map(d => "<tr><td>" + wk(d.day) + " " + short(d.day) + "</td><td>" + (d.visitors || "–") + "</td><td>" + (d.played || "–") + "</td><td>" + d.finished + "</td><td>" + vs(d) + "</td><td>" + d.newPeople + "</td><td>" + n1(d.avgGuesses) + "</td><td>" + fmtT(d.avgTime) + "</td></tr>").join("");

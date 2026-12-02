@@ -211,6 +211,28 @@ export class Leaderboard extends DurableObject {
       avgGuesses: scores.length ? scores.reduce((a, r) => a + r.guesses, 0) / scores.length : null,
       medianTime: times.length ? times[Math.floor(times.length / 2)] : null,
       visitsStart: this.sql.exec(`SELECT MIN(day) AS d FROM visits`).one().d,
+      // Retention: of the players first seen on a day, how many came back
+      // (opened the game or finished) the next day, within 7 and within 14 days.
+      retention: (() => {
+        const addDays = (d, n) => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+        const until = addDays(to, 14), today = easternDate();
+        const active = new Set([
+          ...this.sql.exec(`SELECT day, device FROM scores WHERE day >= ? AND day <= ?`, from, until).toArray(),
+          ...this.sql.exec(`SELECT day, device FROM visits WHERE day >= ? AND day <= ?`, from, until).toArray()
+        ].map(r => r.day + "|" + r.device));
+        const cohorts = {};
+        for (const [device, day] of Object.entries(first)) if (day >= from && day <= to) (cohorts[day] ||= []).push(device);
+        const back = (devs, d0, a, b) => devs.filter(dev => { for (let k = a; k <= b; k++) if (active.has(addDays(d0, k) + "|" + dev)) return true; return false; }).length;
+        return days.map(day => {
+          const devs = cohorts[day] || [];
+          const ready = n => addDays(day, n) <= today; // that window has started
+          const done = n => addDays(day, n) < today;   // and is over
+          return { day, size: devs.length,
+            d1: devs.length && ready(1) ? back(devs, day, 1, 1) : null, d1Done: done(1),
+            d7: devs.length && ready(1) ? back(devs, day, 1, 7) : null, d7Done: done(7),
+            d14: devs.length && ready(1) ? back(devs, day, 1, 14) : null, d14Done: done(14) };
+        });
+      })(),
       // Each ad: its visitors that day, how many pressed Play, how many finished.
       ads: (() => {
         const done = new Set(scores.map(r => r.day + "|" + r.device)), out = {};
