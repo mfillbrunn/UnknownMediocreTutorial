@@ -219,6 +219,28 @@
       || String(a.title).localeCompare(String(b.title)));
   }
 
+  // Rarest first (legendary, epic, rare, common), then by school.
+  function sortByRarity(nodes) {
+    const tree = window.CuddleSkillTree;
+    const order = tree && Array.isArray(tree.SCHOOL_ORDER) ? tree.SCHOOL_ORDER : [];
+    const school = (node) => {
+      const index = order.indexOf(node.school);
+      return index === -1 ? order.length : index;
+    };
+    return nodes.slice().sort((a, b) => (TIER_RANK[a.tier] ?? 4) - (TIER_RANK[b.tier] ?? 4)
+      || school(a) - school(b)
+      || String(a.title).localeCompare(String(b.title)));
+  }
+
+  // The badge page's order, remembered per player: "school" or "rarity".
+  const SORT_KEY = "umt-cuddle-badge-sort";
+  function badgeSort() {
+    try { return window.localStorage.getItem(SORT_KEY) === "rarity" ? "rarity" : "school"; } catch (_error) { return "school"; }
+  }
+  function setBadgeSort(value) {
+    try { window.localStorage.setItem(SORT_KEY, value === "rarity" ? "rarity" : "school"); } catch (_error) { /* not kept */ }
+  }
+
   // The catalogue gives every reward its name, icon and wording; the run's
   // pick ledger says which ones this run has and in what order.
   function buildModel(game) {
@@ -268,7 +290,7 @@
     });
     // Sorted by school (so by colour), then rarity, then name.
     const collected = [...nodes.values()].filter((n) => n.kind !== "combo" && n.level > 0).sort((a, b) => a.first - b.first);
-    const badges = sortBySchool(collected);
+    const badges = badgeSort() === "rarity" ? sortByRarity(collected) : sortBySchool(collected);
     // A combo is earned once both of its halves are; it joins the list at
     // the moment the second half arrived.
     const synergies = window.CuddleSynergies;
@@ -455,7 +477,12 @@
       + `<span class="umt-pt-count">${model.badges.length}<small> badge${model.badges.length === 1 ? "" : "s"}</small></span>`
       + `<button type="button" class="umt-pt-close" data-umt-pt-close aria-label="Close badges">×</button></header>`
       + `<div class="umt-bd-body${side ? " has-combos" : ""}">`
-      + `<section class="umt-bd-main" aria-label="Badges, sorted by school">${grid}</section>`
+      + `<section class="umt-bd-main" aria-label="Badges, sorted by ${badgeSort()}">`
+      + (model.badges.length > 1 ? `<div class="umt-bd-sort" role="group" aria-label="Sort badges"><span>Sort</span>`
+        + ["school", "rarity"].map((key) => `<button type="button" data-umt-sort="${key}" aria-pressed="${badgeSort() === key ? "true" : "false"}"`
+          + ` class="${badgeSort() === key ? "is-on" : ""}">${key === "school" ? "By school" : "By rarity"}</button>`).join("")
+        + `</div>` : "")
+      + `${grid}</section>`
       + side
       + `</div>`
       + (reveal ? `<footer class="umt-pt-foot"><button type="button" class="umt-pt-continue" data-umt-pt-close>Continue</button></footer>` : "")
@@ -1044,6 +1071,14 @@
       if (target.closest("[data-umt-pt-close]")) {
         event.preventDefault();
         closeTree();
+        return;
+      }
+      // Sort the badges by school or by rarity.
+      const sort = target.closest(".umt-pt-layer [data-umt-sort]");
+      if (sort) {
+        event.preventDefault();
+        setBadgeSort(sort.dataset.umtSort);
+        renderOverlay();
         return;
       }
       // Tap a school to see what its ranks give (again to fold it).

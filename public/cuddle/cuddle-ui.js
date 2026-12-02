@@ -3029,7 +3029,7 @@
     showInfoNote(heart, {
       tone: "meter",
       title: "Cuddle Meter",
-      lines: ["Every grey or yellow tile your guesses show fills it.", `${heart.getAttribute("title") || ""}.`]
+      lines: ["Not lives: it fills up. Every grey or yellow tile your guesses show adds 1; when it's full you get its reward and it starts again.", `${heart.getAttribute("title") || ""}.`]
     }, "meter");
   });
   window.addEventListener("scroll", hideSpecialCardInfo, true);

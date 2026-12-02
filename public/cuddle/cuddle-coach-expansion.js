@@ -427,12 +427,22 @@
     if (!coach) return "";
     var threshold = meterThreshold(coach);
     var remaining = Math.max(0, threshold - Math.max(0, integer(coach.cuddleProgress, 0)));
-    var title = remaining + " more grey or yellow tile" + (remaining === 1 ? "" : "s") + " for " + meterRewardName(coach).toLowerCase();
+    var progress = Math.max(0, threshold - remaining);
+    var title = "Cuddle Meter " + progress + "/" + threshold + ": " + remaining + " more grey or yellow tile" + (remaining === 1 ? "" : "s") + " for " + meterRewardName(coach).toLowerCase();
+    // The meter FILLS: the heart fills from the bottom as tiles come in and
+    // reads "4/10". (It used to count down from 10 like lives, so a good
+    // guess looked like it had cost something.)
+    var heart = "M12 20.6 3.6 12.2A5.2 5.2 0 0 1 12 5.5a5.2 5.2 0 0 1 8.4 6.7z";
+    var top = 22 - Math.round(22 * (threshold > 0 ? progress / threshold : 0) * 10) / 10;
+    var clip = "umtMeterClip" + (renderHeartBadge.count = (renderHeartBadge.count || 0) + 1);
 
-    return "<div class=\"cuddle-heart-badge\" title=\"" + escapeHtml(title) + "\">"
+    return "<div class=\"cuddle-heart-badge is-meter\" title=\"" + escapeHtml(title) + "\">"
       + "<span class=\"cuddle-heart-chip\" role=\"img\" aria-label=\"" + escapeHtml(title) + "\">"
-      + "<svg viewBox=\"0 0 24 22\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 20.6 3.6 12.2A5.2 5.2 0 0 1 12 5.5a5.2 5.2 0 0 1 8.4 6.7z\"/></svg>"
-      + "<b>" + remaining + "</b></span>"
+      + "<svg viewBox=\"0 0 24 22\" aria-hidden=\"true\" focusable=\"false\">"
+      + "<defs><clipPath id=\"" + clip + "\"><rect x=\"0\" y=\"" + top + "\" width=\"24\" height=\"22\"/></clipPath></defs>"
+      + "<path class=\"umt-meter-shell\" d=\"" + heart + "\"/>"
+      + "<path class=\"umt-meter-fill\" d=\"" + heart + "\" clip-path=\"url(#" + clip + ")\"/></svg>"
+      + "<b><span class=\"umt-meter-now\">" + progress + "</span><small>/" + threshold + "</small></b></span>"
       + "</div>";
   }
 

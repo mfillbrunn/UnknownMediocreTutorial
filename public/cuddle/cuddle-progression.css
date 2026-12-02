@@ -943,3 +943,43 @@
   .cuddle-quest-dock .cuddle-quest-tag,
   .cuddle-quest-dock .cuddle-quest-tag::after { animation: none !important; }
 }
+
+/* Badge page: sort by school or by rarity (cuddle-progression.js). */
+.umt-progress-host .umt-bd-sort {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: max-content;
+  margin: 0 auto 12px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.umt-progress-host .umt-bd-sort button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--umt-muted, #b9b3c9);
+  font: 800 0.72rem/1 inherit;
+  padding: 6px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.umt-progress-host .umt-bd-sort button.is-on {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.umt-progress-host .umt-bd-sort button:focus-visible {
+  outline: 2px solid #8b7bd8;
+  outline-offset: 1px;
+}
+.umt-progress-host .umt-bd-sort > span {
+  padding: 0 8px 0 10px;
+  color: var(--umt-muted, #b9b3c9);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}

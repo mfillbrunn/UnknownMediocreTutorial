@@ -295,3 +295,16 @@ body:has(.umt-cs) .umt-pack-overlay { visibility: hidden; }
 .umt-cs.is-reduced .umt-cs-stage { display: none; }
 .umt-cs.is-reduced .umt-cs-backdrop { animation: umt-cs-fade-out 300ms ease-in 700ms forwards; }
 .umt-cs.is-reduced .umt-cs-banner { animation: none; opacity: 1; }
+
+/* After the zoom: just the banner, up by the header, and the map below it
+   takes taps (cuddle-coin-start.js adds is-banner). */
+.umt-cs.is-banner { pointer-events: none; }
+.umt-cs.is-banner .umt-cs-backdrop,
+.umt-cs.is-banner .umt-cs-stage { opacity: 0; transition: opacity 200ms ease; }
+.umt-cs .umt-cs-banner {
+  top: max(64px, 8%);
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: max-content;
+}

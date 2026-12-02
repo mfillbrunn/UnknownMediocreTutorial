@@ -90,6 +90,14 @@
     el.addEventListener("pointerdown", function skip(event) { event.stopPropagation(); });
     document.addEventListener("keydown", onKey, true);
     timer = setTimeout(finish, reduced ? REDUCED_LENGTH : LENGTH);
+    // Once the zoom has landed on the map, only the banner is left: it sits
+    // up by the header and taps go straight through to the map (it used to
+    // sit over the first row of stops, which looked and acted disabled).
+    setTimeout(function bannerOnly() {
+      if (!el.isConnected) return;
+      el.classList.add("is-banner");
+      document.removeEventListener("keydown", onKey, true);
+    }, reduced ? 0 : 2450);
   }
 
   window.CuddleCoinStart = Object.freeze({ play: play });
