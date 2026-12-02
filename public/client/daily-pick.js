@@ -677,6 +677,14 @@
     const res = await fetch(`${API()}/api/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     return res.json().catch(() => ({ error: "Something went wrong." }));
   }
+  // For the owner's stats: a visit, and pressing Play, once a day each (the
+  // same anonymous browser id as the leaderboard; nothing else is sent).
+  function seenPing(step) {
+    if (!boardOn() || !boardDevice()) return;
+    const key = `umt.unstruck.seen.${step}`;
+    try { if (localStorage.getItem(key) === today()) return; localStorage.setItem(key, today()); } catch (e) { return; }
+    boardPost("seen", { device: boardDevice(), step }).catch(() => { /* offline: skip */ });
+  }
   async function boardSubmit() {
     if (!boardOn() || !boardDevice() || !over()) return;
     const key = `umt.unstruck.boardSent.${state.date}`;
@@ -2313,6 +2321,7 @@ ${statsTabs(stats, diff)}
       loadTracked = true;
       const kind = !introSeen() && !Object.keys(loadHistory()).length ? "new" : over() ? "finished" : totalGuesses() > 0 || (state.elapsed || 0) > 0 ? "inprogress" : "unplayed";
       track(`load-${kind}`);
+      seenPing("visit");
       if (FRIEND) track("arrive-friend", `friend scored ${FRIEND.score}`);
       if (AD_SOURCE) {
         // First time from this ad today: remember it, so the later steps count.
@@ -3484,7 +3493,7 @@ ${statsTabs(stats, diff)}
       }
     });
     $("dpStart")?.addEventListener("click", event => {
-      if (event.target.closest("#dpStartPlay")) { track("splash-play"); adTrack("play"); closeSplash(); }
+      if (event.target.closest("#dpStartPlay")) { track("splash-play"); adTrack("play"); seenPing("visit"); seenPing("play"); closeSplash(); }
       else if (event.target.closest("#dpStartHelp")) { track("splash-help"); openHelp(); }
       else if (event.target.closest("#dpStartStats")) openStatsPreview();
     });

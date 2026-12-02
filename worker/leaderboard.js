@@ -25,6 +25,12 @@ export function easternDate(offsetDays = 0) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
 
+// The Sunday that starts the Speed week a day falls in.
+export function easternWeekOf(day) {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - d.getUTCDay());
+  return d.toISOString().slice(0, 10);
+}
 // Sunday of the week, in US Eastern time (Speed runs Sunday to Saturday).
 export function easternWeek(offsetWeeks = 0) {
   const day = easternDate(offsetWeeks * 7);
@@ -78,6 +84,12 @@ export class Leaderboard extends DurableObject {
     // ranked = 0: saved (the player sees it) but kept off the public board.
     try { this.sql.exec(`ALTER TABLE scores ADD COLUMN ranked INTEGER NOT NULL DEFAULT 1`); } catch (e) { /* already there */ }
     this.sql.exec(`CREATE TABLE IF NOT EXISTS names (device TEXT PRIMARY KEY, name TEXT NOT NULL)`);
+    // For the owner's stats: who came each day (and pressed Play), and the day
+    // each browser was first seen. Anonymous: the same random browser id as the board.
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, device TEXT NOT NULL, played INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (day, device))`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS people (device TEXT PRIMARY KEY, first_day TEXT NOT NULL, first_at INTEGER NOT NULL)`);
+    // Everyone with a score before this table existed counts from their first score.
+    this.sql.exec(`INSERT OR IGNORE INTO people (device, first_day, first_at) SELECT device, MIN(day), MIN(at) FROM scores GROUP BY device`);
     // Speed: one run per device per week; most grids solved, then fewest guesses.
     this.sql.exec(`CREATE TABLE IF NOT EXISTS speed (
       week TEXT NOT NULL, device TEXT NOT NULL, solved INTEGER NOT NULL, guesses INTEGER NOT NULL, time_ms INTEGER NOT NULL,
@@ -141,8 +153,63 @@ export class Leaderboard extends DurableObject {
     this.sql.exec(`INSERT INTO scores (day, device, guesses, time_ms, grids, ip, at, ranked) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       day, device, guesses, timeMs, grids.join(","), ip, Date.now(), soon ? 0 : 1);
     // Old days go after a while; the board is about today.
-    this.sql.exec(`DELETE FROM scores WHERE day < ?`, easternDate(-14));
+    this.sql.exec(`DELETE FROM scores WHERE day < ?`, easternDate(-400)); // kept for the admin stats
+    this.sql.exec(`INSERT OR IGNORE INTO people (device, first_day, first_at) VALUES (?, ?, ?)`, device, day, Date.now());
     return { ok: true };
+  }
+
+  // A visit (once a day per browser) and pressing Play, for the stats.
+  seen(device, step) {
+    const day = easternDate();
+    this.sql.exec(`INSERT INTO visits (day, device, played, at) VALUES (?, ?, ?, ?) ON CONFLICT(day, device) DO UPDATE SET played = MAX(played, excluded.played)`,
+      day, device, step === "play" ? 1 : 0, Date.now());
+    this.sql.exec(`INSERT OR IGNORE INTO people (device, first_day, first_at) VALUES (?, ?, ?)`, device, day, Date.now());
+    this.sql.exec(`DELETE FROM visits WHERE day < ?`, easternDate(-400));
+    return { ok: true };
+  }
+
+  // The admin stats for a range of days (owner only).
+  adminStats(from, to) {
+    const days = [];
+    for (let d = from; d <= to && days.length < 120; ) { days.push(d); const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + 1); d = t.toISOString().slice(0, 10); }
+    const scores = this.sql.exec(`SELECT day, device, guesses, time_ms AS timeMs, at FROM scores WHERE day >= ? AND day <= ?`, from, to).toArray();
+    const visits = this.sql.exec(`SELECT day, device, played FROM visits WHERE day >= ? AND day <= ?`, from, to).toArray();
+    const first = Object.fromEntries(this.sql.exec(`SELECT device, first_day FROM people`).toArray().map(r => [r.device, r.first_day]));
+    const allPeople = Object.keys(first).length;
+    const allFinishers = this.sql.exec(`SELECT COUNT(DISTINCT device) AS n FROM scores`).one().n;
+    const speedRuns = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week >= ? AND week <= ?`, easternWeekOf(from), to).one().n;
+    // Minutes past midnight, New York time, of each finish.
+    const fmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "numeric", hourCycle: "h23" });
+    const etMinutes = ms => { const p = fmt.formatToParts(new Date(ms)); return (+p.find(x => x.type === "hour").value % 24) * 60 + +p.find(x => x.type === "minute").value; };
+    const perDay = days.map(day => {
+      const s = scores.filter(r => r.day === day), v = visits.filter(r => r.day === day);
+      const bins = new Array(96).fill(0);
+      for (const r of s) bins[Math.min(95, Math.floor(etMinutes(r.at) / 15))]++;
+      const devices = new Set([...s.map(r => r.device), ...v.map(r => r.device)]);
+      return {
+        day, finished: s.length, visitors: v.length, played: v.filter(r => r.played).length,
+        newPeople: [...devices].filter(d => first[d] === day).length,
+        newFinishers: s.filter(r => first[r.device] === day).length,
+        avgGuesses: s.length ? s.reduce((a, r) => a + r.guesses, 0) / s.length : null,
+        avgTime: s.length ? s.reduce((a, r) => a + r.timeMs, 0) / s.length : null,
+        bins
+      };
+    });
+    const finishers = new Set(scores.map(r => r.device));
+    const daysPlayed = {};
+    for (const r of scores) (daysPlayed[r.device] ||= new Set()).add(r.day);
+    const times = scores.map(r => r.timeMs).sort((a, b) => a - b);
+    const visitorsInRange = new Set(visits.map(r => r.device));
+    return {
+      from, to, days: perDay, allPeople, allFinishers, speedRuns,
+      finishes: scores.length, uniqueFinishers: finishers.size, uniqueVisitors: new Set([...visitorsInRange, ...finishers]).size,
+      newInRange: Object.values(first).filter(d => d >= from && d <= to).length,
+      returning: [...finishers].filter(d => first[d] && first[d] < from).length,
+      multiDay: Object.values(daysPlayed).filter(set => set.size >= 2).length,
+      avgGuesses: scores.length ? scores.reduce((a, r) => a + r.guesses, 0) / scores.length : null,
+      medianTime: times.length ? times[Math.floor(times.length / 2)] : null,
+      visitsStart: this.sql.exec(`SELECT MIN(day) AS d FROM visits`).one().d
+    };
   }
 
   // For the owner's admin page only (never sent to players).
@@ -253,6 +320,10 @@ export async function handleApi(request, env) {
     if (url.pathname === "/api/score") {
       const res = await (body.game === "speed" ? stub.submitSpeed(body, ip) : stub.submit(body, ip));
       return json(res, res.error ? 400 : 200);
+    }
+    if (url.pathname === "/api/seen") {
+      if (!["visit", "play"].includes(body.step)) return json({ error: "Bad request." }, 400);
+      return json(await stub.seen(body.device, body.step));
     }
     if (url.pathname === "/api/name") {
       const res = await stub.setName(body.device, body.name);
