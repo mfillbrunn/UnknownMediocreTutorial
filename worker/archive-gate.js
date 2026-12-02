@@ -195,6 +195,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 6px;b
 <h2>Finishes per day</h2>
 <div class="card"><div class="legend"><span><i style="background:var(--ret)"></i>Returning players</span><span><i style="background:var(--new)"></i>First-day players</span></div>
 <div id="daily"></div><div class="tip" id="tip2"></div></div>
+<h2>Ads</h2>
+<div class="card wrap"><table id="ads"></table><p class="muted" style="margin:6px 0 0">Visitors whose link had utm_content (the ad's name), over the range above. Counted from when this was added.</p></div>
 <h2>Each day</h2>
 <div class="card wrap"><table id="tbl"></table></div>
 <script>
@@ -295,6 +297,10 @@ bars($("daily"), $("tip2"), [{ values: days.map(d => d.finished - d.newFinishers
   days, days.map((d, i) => [i, i % every ? "" : short(d.day)]).filter(t => t[1]),
   i => "<b>" + wk(days[i].day) + " " + short(days[i].day) + "</b><br>" + days[i].finished + " finished<br>" + (days[i].finished - days[i].newFinishers) + " returning · " + days[i].newFinishers + " first day", { label: "Finishes per day" });
 // ---- the table --------------------------------------------------------------
+const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
+$("ads").innerHTML = D.ads && D.ads.length ? "<tr><th>Ad</th><th>Visitors</th><th>New</th><th>Pressed Play</th><th>Play rate</th><th>Finished</th><th>Finish rate</th></tr>" +
+  D.ads.map(a => "<tr><td>" + a.ad.replace(/[<>&"]/g, "") + "</td><td>" + a.visitors + "</td><td>" + a.newPeople + "</td><td>" + a.played + "</td><td>" + pct(a.played, a.visitors) + "</td><td>" + a.finished + "</td><td>" + pct(a.finished, a.visitors) + "</td></tr>").join("")
+  : '<tr><td class="muted">No ad visitors in this range yet.</td></tr>';
 const vs = d => d.visitors ? Math.round(d.finished / d.visitors * 100) + "%" : "–";
 $("tbl").innerHTML = "<tr><th>Day</th><th>Visitors</th><th>Pressed Play</th><th>Finished</th><th>Finished / visitors</th><th>New players</th><th>Avg score</th><th>Avg time</th></tr>" +
   days.slice().reverse().map(d => "<tr><td>" + wk(d.day) + " " + short(d.day) + "</td><td>" + (d.visitors || "–") + "</td><td>" + (d.played || "–") + "</td><td>" + d.finished + "</td><td>" + vs(d) + "</td><td>" + d.newPeople + "</td><td>" + n1(d.avgGuesses) + "</td><td>" + fmtT(d.avgTime) + "</td></tr>").join("");

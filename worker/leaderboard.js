@@ -87,6 +87,7 @@ export class Leaderboard extends DurableObject {
     // For the owner's stats: who came each day (and pressed Play), and the day
     // each browser was first seen. Anonymous: the same random browser id as the board.
     this.sql.exec(`CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, device TEXT NOT NULL, played INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (day, device))`);
+    try { this.sql.exec(`ALTER TABLE visits ADD COLUMN ad TEXT NOT NULL DEFAULT ''`); } catch (e) { /* already there */ }
     this.sql.exec(`CREATE TABLE IF NOT EXISTS people (device TEXT PRIMARY KEY, first_day TEXT NOT NULL, first_at INTEGER NOT NULL)`);
     // Everyone with a score before this table existed counts from their first score.
     this.sql.exec(`INSERT OR IGNORE INTO people (device, first_day, first_at) SELECT device, MIN(day), MIN(at) FROM scores GROUP BY device`);
@@ -159,10 +160,11 @@ export class Leaderboard extends DurableObject {
   }
 
   // A visit (once a day per browser) and pressing Play, for the stats.
-  seen(device, step) {
+  seen(device, step, ad = "") {
     const day = easternDate();
-    this.sql.exec(`INSERT INTO visits (day, device, played, at) VALUES (?, ?, ?, ?) ON CONFLICT(day, device) DO UPDATE SET played = MAX(played, excluded.played)`,
-      day, device, step === "play" ? 1 : 0, Date.now());
+    // ad: the ad this visit came from (utm_content), kept from the first ping that has one.
+    this.sql.exec(`INSERT INTO visits (day, device, played, at, ad) VALUES (?, ?, ?, ?, ?) ON CONFLICT(day, device) DO UPDATE SET played = MAX(played, excluded.played), ad = CASE WHEN ad = '' THEN excluded.ad ELSE ad END`,
+      day, device, step === "play" ? 1 : 0, Date.now(), ad);
     this.sql.exec(`INSERT OR IGNORE INTO people (device, first_day, first_at) VALUES (?, ?, ?)`, device, day, Date.now());
     this.sql.exec(`DELETE FROM visits WHERE day < ?`, easternDate(-400));
     return { ok: true };
@@ -173,7 +175,7 @@ export class Leaderboard extends DurableObject {
     const days = [];
     for (let d = from; d <= to && days.length < 120; ) { days.push(d); const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + 1); d = t.toISOString().slice(0, 10); }
     const scores = this.sql.exec(`SELECT day, device, guesses, time_ms AS timeMs, at FROM scores WHERE day >= ? AND day <= ?`, from, to).toArray();
-    const visits = this.sql.exec(`SELECT day, device, played FROM visits WHERE day >= ? AND day <= ?`, from, to).toArray();
+    const visits = this.sql.exec(`SELECT day, device, played, ad FROM visits WHERE day >= ? AND day <= ?`, from, to).toArray();
     const first = Object.fromEntries(this.sql.exec(`SELECT device, first_day FROM people`).toArray().map(r => [r.device, r.first_day]));
     const allPeople = Object.keys(first).length;
     const allFinishers = this.sql.exec(`SELECT COUNT(DISTINCT device) AS n FROM scores`).one().n;
@@ -208,7 +210,17 @@ export class Leaderboard extends DurableObject {
       multiDay: Object.values(daysPlayed).filter(set => set.size >= 2).length,
       avgGuesses: scores.length ? scores.reduce((a, r) => a + r.guesses, 0) / scores.length : null,
       medianTime: times.length ? times[Math.floor(times.length / 2)] : null,
-      visitsStart: this.sql.exec(`SELECT MIN(day) AS d FROM visits`).one().d
+      visitsStart: this.sql.exec(`SELECT MIN(day) AS d FROM visits`).one().d,
+      // Each ad: its visitors that day, how many pressed Play, how many finished.
+      ads: (() => {
+        const done = new Set(scores.map(r => r.day + "|" + r.device)), out = {};
+        for (const v of visits) {
+          if (!v.ad) continue;
+          const a = out[v.ad] ||= { ad: v.ad, visitors: 0, played: 0, finished: 0, newPeople: 0 };
+          a.visitors++; if (v.played) a.played++; if (done.has(v.day + "|" + v.device)) a.finished++; if (first[v.device] === v.day) a.newPeople++;
+        }
+        return Object.values(out).sort((a, b) => b.visitors - a.visitors);
+      })()
     };
   }
 
@@ -323,7 +335,8 @@ export async function handleApi(request, env) {
     }
     if (url.pathname === "/api/seen") {
       if (!["visit", "play"].includes(body.step)) return json({ error: "Bad request." }, 400);
-      return json(await stub.seen(body.device, body.step));
+      const ad = typeof body.ad === "string" ? body.ad.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 32) : "";
+      return json(await stub.seen(body.device, body.step, ad));
     }
     if (url.pathname === "/api/name") {
       const res = await stub.setName(body.device, body.name);

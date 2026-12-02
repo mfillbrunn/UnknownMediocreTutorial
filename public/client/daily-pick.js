@@ -611,9 +611,16 @@
       if (done[step]) return; // once per step
       done[step] = 1;
       localStorage.setItem(AD_KEY, JSON.stringify(ad));
-      track(`ad-${step}`, `${ad.src}${ad.campaign ? ` / ${ad.campaign}` : ""}: ${step}`);
+      const label = `${ad.src}${ad.campaign ? ` / ${ad.campaign}` : ""}${ad.content ? ` / ${ad.content}` : ""}: ${step}`;
+      track(`ad-${step}`, label); // all ads together
+      if (ad.content || ad.campaign) track(`ad-${ad.content || ad.campaign}-${step}`, label); // this ad on its own
     } catch (e) { /* storage blocked */ }
   }
+  // The ad a visitor came from today (utm_content, else utm_campaign), for the stats ping.
+  function adTag() {
+    try { const ad = JSON.parse(localStorage.getItem(AD_KEY) || "null"); return ad && ad.day === today() ? (ad.content || ad.campaign || ad.src || "") : ""; } catch (e) { return ""; }
+  }
+
 
   function load(count = PUZZLE_COUNT) {
     const date = G().period();
@@ -683,7 +690,7 @@
     if (!boardOn() || !boardDevice()) return;
     const key = `umt.unstruck.seen.${step}`;
     try { if (localStorage.getItem(key) === today()) return; localStorage.setItem(key, today()); } catch (e) { return; }
-    boardPost("seen", { device: boardDevice(), step }).catch(() => { /* offline: skip */ });
+    boardPost("seen", { device: boardDevice(), step, ad: adTag() }).catch(() => { /* offline: skip */ });
   }
   async function boardSubmit() {
     if (!boardOn() || !boardDevice() || !over()) return;
@@ -2321,15 +2328,16 @@ ${statsTabs(stats, diff)}
       loadTracked = true;
       const kind = !introSeen() && !Object.keys(loadHistory()).length ? "new" : over() ? "finished" : totalGuesses() > 0 || (state.elapsed || 0) > 0 ? "inprogress" : "unplayed";
       track(`load-${kind}`);
-      seenPing("visit");
       if (FRIEND) track("arrive-friend", `friend scored ${FRIEND.score}`);
       if (AD_SOURCE) {
         // First time from this ad today: remember it, so the later steps count.
         let campaign = "";
-        try { campaign = (new URLSearchParams(location.search).get("utm_campaign") || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32); } catch (e) { /* none */ }
-        try { if (JSON.parse(localStorage.getItem(AD_KEY) || "null")?.day !== today()) localStorage.setItem(AD_KEY, JSON.stringify({ src: AD_SOURCE, campaign, day: today(), steps: {} })); } catch (e) { /* storage blocked */ }
+        let content = "";
+        try { const q = new URLSearchParams(location.search); campaign = (q.get("utm_campaign") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 32); content = (q.get("utm_content") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 32); } catch (e) { /* none */ }
+        try { if (JSON.parse(localStorage.getItem(AD_KEY) || "null")?.day !== today()) localStorage.setItem(AD_KEY, JSON.stringify({ src: AD_SOURCE, campaign, content, day: today(), steps: {} })); } catch (e) { /* storage blocked */ }
         adTrack(`arrive-${kind}`);
       }
+      seenPing("visit");
     }
     // Opening Unstruck shows the start screen first (not once the day is done).
     if (game === "daily" && playMode === "daily" && !splashDone && !over()) {
