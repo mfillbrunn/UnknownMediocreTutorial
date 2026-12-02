@@ -279,14 +279,14 @@
       id: "x-twist", explainer: true,
       when: function when(game, state) { return playing(state) && !state.boss && liveChallenge(game); },
       cards: [
-        { title: "A stop with a twist", text: "This stop bends a rule for a guess or more. The icon beside a row says which rule: tap it to read it. Twists pay more points and money.", focus: ".umt-power-stack" }
+        { title: "A stop with a twist", text: "This stop bends a rule for a guess or more. The icon beside a row says which rule: tap it to read it. Twists pay more points and money.", focus: ".umt-power-icon-button" }
       ]
     },
     {
       id: "x-curse", explainer: true,
       when: function when(game, state) { return playing(state) && cursedGuess(game, state); },
       cards: [
-        { title: "A boss's curse", text: "The boss you beat left a <b>curse</b>: its rule comes back on some guesses. The icon beside the row shows it; tap it to read it.", focus: ".umt-power-stack" }
+        { title: "A boss's curse", text: "The boss you beat left a <b>curse</b>: its rule comes back on some guesses. The icon beside the row shows it; tap it to read it.", focus: ".umt-power-icon-button" }
       ]
     },
     {
