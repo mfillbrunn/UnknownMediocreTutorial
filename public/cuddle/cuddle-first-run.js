@@ -49,6 +49,20 @@
     return Number(read().done) > 0;
   }
 
+  // Whether a Standard or Hard run has been played: the Tutorial (Easy) run
+  // counts as a run for unlocking, but the first real run should still be
+  // the gentle one. (A save from before this was counted with two or more
+  // runs behind it is taken as having played one.)
+  function standardPlayed() {
+    var data = read();
+    if (data.standard !== undefined) return Number(data.standard) > 0;
+    return Number(data.done) > 1;
+  }
+
+  function runDifficulty(state) {
+    return String(state && (state.megaState && state.megaState.difficulty || state.mega && state.mega.difficulty) || "").toLowerCase();
+  }
+
   // A run counts once it ends or beats its first boss.
   function countRun(state) {
     var id = String(state && state.runId || "");
@@ -57,7 +71,9 @@
     data.runs = Array.isArray(data.runs) ? data.runs : [];
     if (data.runs.indexOf(id) !== -1) return;
     data.runs = data.runs.concat([id]).slice(-20);
+    if (data.standard === undefined) data.standard = Number(data.done) > 1 ? 1 : 0;
     data.done = (Number(data.done) || 0) + 1;
+    if (runDifficulty(state) !== "easy") data.standard = (Number(data.standard) || 0) + 1;
     write(data);
   }
 
@@ -91,7 +107,9 @@
   var baseStartNew = proto.startNew;
   if (typeof baseStartNew === "function") {
     proto.startNew = function startNewFirstRun(difficulty) {
-      var first = !experienced();
+      // The first Standard (or Hard) run, whether or not the Tutorial run
+      // came before it.
+      var first = String(difficulty || "").toLowerCase() === "easy" ? !experienced() : !standardPlayed();
       this.__umtPendingRun = { first: first, calm: first && String(difficulty || "").toLowerCase() !== "hard" };
       var result;
       try {
@@ -227,6 +245,7 @@
     questChallenges: function questChallenges(gameOrState) { return isFirstRun(gameOrState) ? QUEST_CHALLENGES.slice() : []; },
     calmMap: calmMap,
     schoolsHidden: schoolsHidden,
-    experienced: experienced
+    experienced: experienced,
+    standardPlayed: standardPlayed
   });
 }());
