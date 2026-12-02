@@ -2603,10 +2603,10 @@ ${statsTabs(stats, diff)}
   // that still fit. The secret is chosen right after that first guess.
   // ?showcase on the Vowel Play site: one fixed, hand-picked grid for ad
   // screenshots and videos (never a real day's puzzle, and never counted).
-  // STORK, STORE, STORY and STORM look alike; STOMP or STRUM (the M) solves it in two.
+  // Answer TOAST. First guess YACHT: T green (last), A yellow, Y C H gray.
+  // Then: SKATE (no T at the end), BOOST (no A), COAST (the C is gray).
   const SHOWCASE = (() => { try { return new URLSearchParams(location.search).has("showcase"); } catch (e) { return false; } })();
-  const SHOWCASE_GRID = { showcase: true, grids: [{ mode: "full", answer: "storm", words: ["stork", "sport", "north", "store", "worst", "stomp", "moist", "story",
-    "frost", "storm", "short", "roast", "strum", "torso", "sworn", "stern"] }] };
+  const SHOWCASE_GRID = { showcase: true, grids: [{ mode: "full", answer: "toast", words: ["robot", "table", "toast", "yacht", "pilot", "coast", "spoon", "skate", "boost", "piano", "pasta", "smoke", "wagon", "shark", "storm", "raise"] }] };
   const COACH_GRIDS = [
     { mode: "full", answer: "fruit", words: ["great", "paint", "exact", "orbit", "flint", "joint", "habit", "fruit",
       "faint", "about", "trunk", "sweat", "think", "eight", "adopt", "sight"] }
