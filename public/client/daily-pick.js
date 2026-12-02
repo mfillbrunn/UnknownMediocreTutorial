@@ -598,6 +598,23 @@
     try { window.goatcounter?.count?.({ path: `unstruck-${game === "daily" ? "" : `${game}-`}${name}`, title: title || name, event: true }); } catch (e) { /* never break the game */ }
   }
 
+  // Visitors from an ad (a link with ?utm_source=...): their arrival, then
+  // each step of their first day (Play, tutorial, finishing), counted apart
+  // as unstruck-ad-..., so an ad's clicks can be followed to real plays.
+  const AD_KEY = "umt.unstruck.adVisit";
+  const AD_SOURCE = (() => { try { const q = new URLSearchParams(location.search); return (q.get("utm_source") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24); } catch (e) { return ""; } })();
+  function adTrack(step) {
+    try {
+      const ad = JSON.parse(localStorage.getItem(AD_KEY) || "null");
+      if (!ad || ad.day !== today()) return;
+      const done = ad.steps || (ad.steps = {});
+      if (done[step]) return; // once per step
+      done[step] = 1;
+      localStorage.setItem(AD_KEY, JSON.stringify(ad));
+      track(`ad-${step}`, `${ad.src}${ad.campaign ? ` / ${ad.campaign}` : ""}: ${step}`);
+    } catch (e) { /* storage blocked */ }
+  }
+
   function load(count = PUZZLE_COUNT) {
     const date = G().period();
     try {
@@ -628,6 +645,7 @@
       gridTimes: gridTimes()
     };
     track("finished", golfTerm(totalGuesses() - G().par));
+    if (game === "daily" && playMode === "daily") adTrack("finished");
     try { localStorage.setItem(G().historyKey, JSON.stringify(history)); } catch (e) { /* private mode */ }
     if (game === "daily" && playMode === "daily") boardSubmit();
   }
@@ -2287,6 +2305,13 @@ ${statsTabs(stats, diff)}
       const kind = !introSeen() && !Object.keys(loadHistory()).length ? "new" : over() ? "finished" : totalGuesses() > 0 || (state.elapsed || 0) > 0 ? "inprogress" : "unplayed";
       track(`load-${kind}`);
       if (FRIEND) track("arrive-friend", `friend scored ${FRIEND.score}`);
+      if (AD_SOURCE) {
+        // First time from this ad today: remember it, so the later steps count.
+        let campaign = "";
+        try { campaign = (new URLSearchParams(location.search).get("utm_campaign") || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32); } catch (e) { /* none */ }
+        try { if (JSON.parse(localStorage.getItem(AD_KEY) || "null")?.day !== today()) localStorage.setItem(AD_KEY, JSON.stringify({ src: AD_SOURCE, campaign, day: today(), steps: {} })); } catch (e) { /* storage blocked */ }
+        adTrack(`arrive-${kind}`);
+      }
     }
     // Opening Unstruck shows the start screen first (not once the day is done).
     if (game === "daily" && playMode === "daily" && !splashDone && !over()) {
@@ -2634,7 +2659,7 @@ ${statsTabs(stats, diff)}
     ["dpCoachHand", "dpCoachSay", "dpCoachDim", "dpCoachSplash", "dpCoachSkipWrap"].forEach(id => $(id)?.remove());
     document.querySelectorAll(".dp-coach-focus").forEach(el => el.classList.remove("dp-coach-focus"));
     try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch (e) { /* private mode */ }
-    if (done) track("tutorial-done");
+    if (done) { track("tutorial-done"); adTrack("tutorial-done"); }
   }
 
   // The words that can't be the secret, given every guess so far.
@@ -2739,7 +2764,7 @@ ${statsTabs(stats, diff)}
   function coachScreenTap(event) {
     if (tip && $("dpTipSay") && !event.target.closest?.(".dp-word")) tipHide();
     if (!coach) return;
-    if (event.target.closest?.("#dpCoachSkip")) { event.stopPropagation(); track(`tutorial-skip-${coach.phase}`, `skipped at: ${coach.phase}`); coachEnd(false); endPractice(); return; }
+    if (event.target.closest?.("#dpCoachSkip")) { event.stopPropagation(); track(`tutorial-skip-${coach.phase}`, `skipped at: ${coach.phase}`); adTrack("tutorial-skip"); coachEnd(false); endPractice(); return; }
   }
 
   function coachEl(id, cls, parent = $("dailyPickScreen")) {
@@ -3403,7 +3428,7 @@ ${statsTabs(stats, diff)}
       }
     });
     $("dpStart")?.addEventListener("click", event => {
-      if (event.target.closest("#dpStartPlay")) { track("splash-play"); closeSplash(); }
+      if (event.target.closest("#dpStartPlay")) { track("splash-play"); adTrack("play"); closeSplash(); }
       else if (event.target.closest("#dpStartHelp")) { track("splash-help"); openHelp(); }
       else if (event.target.closest("#dpStartStats")) openStatsPreview();
     });
