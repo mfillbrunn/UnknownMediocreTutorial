@@ -1905,7 +1905,13 @@ ${statsTabs(stats, diff)}
       try { localStorage.setItem(HOME_KEY, JSON.stringify(h)); } catch (e) { return ""; }
       track("homescreen-hint-shown");
     }
-    const steps = isIOS() ? `In Safari, tap <b>Share</b> ${SHARE_GLYPH} then <b>Add to Home Screen</b>.` : `Tap <b>⋮</b> in the browser, then <b>Add to Home screen</b>.`;
+    // The steps for this phone and this browser. (The Share button on the
+    // results shares the score's text, which has no "Add to Home Screen".)
+    const ua = navigator.userAgent;
+    const iosOther = /CriOS/.test(ua) ? "Chrome" : /FxiOS/.test(ua) ? "Firefox" : /EdgiOS/.test(ua) ? "Edge" : /OPiOS|OPT\//.test(ua) ? "Opera" : /DuckDuckGo/.test(ua) ? "DuckDuckGo" : "";
+    const steps = !isIOS() ? `Tap <b>⋮</b> in the browser, then <b>Add to Home screen</b>.`
+      : iosOther ? `In ${iosOther}, tap the <b>Share</b> ${SHARE_GLYPH} button next to the address bar, then <b>Add to Home Screen</b> (scroll down if needed).`
+      : `In Safari, tap <b>Share</b> ${SHARE_GLYPH} (or <b>⋯</b>, then Share), then <b>Add to Home Screen</b>.`;
     return `<div class="dp-home-hint"><div><b>Playing daily?</b> Put Unstruck on your Home Screen.<br><span>${steps}</span></div><button type="button" class="dp-link" data-home-hint>Got it</button></div>`;
   }
 
