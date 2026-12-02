@@ -920,7 +920,8 @@
     if (!title) return;
     const number = state ? ` <span class="dp-title-grid">${G().title.replace(/^Unstruck ?/, "")} #${G().number(state.date)}</span>` : "";
     const kind = SET_GAMES.includes(game) && grid ? gridLabel(grid - 1) : game === "speed" ? "Speed" : game === "mini" ? "12 ·" : game === "archive" && state ? `#${G().number(state.date)} ·` : "Grid";
-    if (playMode === "practice") title.innerHTML = `Unstruck <span class="dp-title-grid">Practice${puzzles.length > 1 && grid ? ` ${grid}/${puzzles.length}` : ""}</span>`;
+    if (playMode === "practice" && state?.showcase) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 1/3</span>`;
+    else if (playMode === "practice") title.innerHTML = `Unstruck <span class="dp-title-grid">Practice${puzzles.length > 1 && grid ? ` ${grid}/${puzzles.length}` : ""}</span>`;
     else title.innerHTML = grid ? `Unstruck <span class="dp-title-grid">${kind} ${grid}/${puzzles.length}</span>` : `Unstruck${number}`;
     document.querySelectorAll("#dailyPickScreen .dp-tab").forEach(tab => tab.classList.toggle("is-on", tab.dataset.game === game));
     // A long label (SPEED 1/10, ONE LETTER 1/3) steps down so the buttons fit.
@@ -980,7 +981,7 @@
     root.innerHTML = `<div class="dp-summary">
       <div class="dp-verdict">Practice solved!</div>
       <div class="dp-verdict-sub">${n} ${n === 1 ? "guess" : "guesses"} · ${formatTime(elapsed())} · doesn't count toward your stats</div>
-      <button type="button" class="dp-next dp-brag" data-practice="start">Play it again</button>
+      <button type="button" class="dp-next dp-brag" ${state.showcase ? "data-showcase" : 'data-practice="start"'}>Play it again</button>
       <button type="button" class="dp-next" data-practice="end">Today's Unstruck →</button>
     </div>`;
   }
@@ -1412,7 +1413,7 @@ ${statsTabs(stats, diff)}
       hint = oneLetter ? `<span class="dp-pos-hint">Next guess shows the <b>${ord} letter</b> <span class="dp-pos">${[0, 1, 2, 3, 4].map(i => `<i class="${i === nextPos ? "is-on" : ""}"></i>`).join("")}</span></span>` : "";
     }
 
-    const exit = playMode === "practice" ? `<button type="button" class="dp-link" data-practice="end">← Back to today's Unstruck</button>`
+    const exit = playMode === "practice" && !state.showcase ? `<button type="button" class="dp-link" data-practice="end">← Back to today's Unstruck</button>`
       : game === "archive" ? (ARCHIVE ? `<button type="button" class="dp-link" data-archive-list>← Back to the archive</button>` : `<button type="button" class="dp-link" data-game="daily">← Back to today's Unstruck</button>`)
       : game !== "daily" ? `<button type="button" class="dp-link" data-game="daily">← Back to the Daily</button>` : "";
     // The middle spot. Word grids show the latest guess there, big; before
@@ -2600,6 +2601,12 @@ ${statsTabs(stats, diff)}
   // The tutorial grid: picked so that whatever word a newcomer guesses first,
   // some secret gives a green, a yellow and grays, and leaves 4 to 6 words
   // that still fit. The secret is chosen right after that first guess.
+  // ?showcase on the Vowel Play site: one fixed, hand-picked grid for ad
+  // screenshots and videos (never a real day's puzzle, and never counted).
+  // STORK, STORE, STORY and STORM look alike; STOMP or STRUM (the M) solves it in two.
+  const SHOWCASE = (() => { try { return new URLSearchParams(location.search).has("showcase"); } catch (e) { return false; } })();
+  const SHOWCASE_GRID = { showcase: true, grids: [{ mode: "full", answer: "storm", words: ["stork", "sport", "north", "store", "worst", "stomp", "moist", "story",
+    "frost", "storm", "short", "roast", "strum", "torso", "sworn", "stern"] }] };
   const COACH_GRIDS = [
     { mode: "full", answer: "fruit", words: ["great", "paint", "exact", "orbit", "flint", "joint", "habit", "fruit",
       "faint", "about", "trunk", "sweat", "think", "eight", "adopt", "sight"] }
@@ -2997,11 +3004,11 @@ ${statsTabs(stats, diff)}
     tipClear();
     playMode = "practice";
     // The tutorial runs as practice; count it on its own (first time or a replay).
-    track(custom ? (introSeen() ? "tutorial-replay" : "tutorial-start") : "practice");
+    if (!custom?.showcase) track(custom ? (introSeen() ? "tutorial-replay" : "tutorial-start") : "practice");
     if (coach && !custom) coachEnd(false);
     puzzles = custom?.grids ? custom.grids.map(g => ({ answer: g.answer, words: g.words.slice(), mode: g.mode }))
       : [{ ...buildPuzzle(wordList, PRACTICE_SEED, new Set(), RECIPES[0], PRACTICE_WORDS), ...LEVELS[0] }];
-    state = { date: "practice", coached: !!custom, rounds: puzzles.map(() => ({ guesses: [], struck: [], solved: false })) };
+    state = { date: "practice", coached: !!custom && !custom.showcase, showcase: !!custom?.showcase, rounds: puzzles.map(() => ({ guesses: [], struck: [], solved: false })) };
     current = 0;
     selected = "";
     render();
@@ -3413,6 +3420,7 @@ ${statsTabs(stats, diff)}
         return;
       }
       if (event.target.closest?.('[data-coach="again"]')) return startCoach();
+      if (event.target.closest?.("[data-showcase]")) return startPractice(SHOWCASE_GRID);
       const past = event.target.closest?.("[data-past-day]");
       if (past) { track("past-play"); return playArchive(past.dataset.pastDay); }
       if (event.target.closest?.("[data-past]")) return openPast();
@@ -3556,6 +3564,14 @@ ${statsTabs(stats, diff)}
       $("dpBackBtn").remove();
       if (ARCHIVE) showArchive();
       else open();
+    } else if (SHOWCASE) {
+      // The Vowel Play site only: straight into the showcase grid, once the
+      // site's own menu has finished loading (it would cover the game).
+      const go = () => setTimeout(async () => {
+        await startPractice(SHOWCASE_GRID);
+        setTimeout(() => { if (!$("dailyPickScreen")?.classList.contains("active")) window.showScreen?.("dailyPickScreen"); }, 800);
+      }, 400);
+      if (document.readyState === "complete") go(); else window.addEventListener("load", go, { once: true });
     }
   });
 }());
