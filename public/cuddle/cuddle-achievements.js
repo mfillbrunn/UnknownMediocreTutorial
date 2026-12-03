@@ -1,8 +1,8 @@
 /* Cuddle: achievements and Cuddle Coins.
  *
- * Coins: a run costs one Cuddle Coin to start. A new player starts with
- * one; finishing that first run (won or lost) gives three more, once; and
- * each new day the game is opened gives one. Achievements are earned in
+ * Coins: a run costs one Cuddle Coin to start (the Tutorial run is free).
+ * A new player starts with five, and each new day the game is opened gives
+ * one more. Achievements are earned in
  * play and each can be claimed once, from the Achievements page, for one
  * more coin.
  *
@@ -79,7 +79,7 @@
   function wallet() {
     var data = read(COIN_KEY, null);
     if (!data) {
-      data = { coins: 1, lastDaily: today(), firstRunBonus: false };
+      data = { coins: START_COINS, lastDaily: today(), firstRunBonus: true };
       write(COIN_KEY, data);
       return data;
     }
@@ -103,13 +103,14 @@
     return data.coins;
   }
 
-  // Free play: for now a run costs nothing (coins are kept, not spent).
-  // Set to false to charge a coin a run again.
-  var FREE_PLAY = true;
+  // A new player's coins; then 1 a day (wallet above), 1 a run.
+  var START_COINS = 5;
+  var FREE_PLAY = false;
 
-  // Spends one coin to start a run; false when there are none.
-  function spend() {
-    if (FREE_PLAY) return true;
+  // Spends one coin to start a run; false when there are none. The
+  // Tutorial (Easy) run is free.
+  function spend(difficulty) {
+    if (FREE_PLAY || String(difficulty || "").toLowerCase() === "easy") return true;
     var data = wallet();
     if (data.coins < 1) return false;
     data.coins -= 1;
@@ -238,6 +239,8 @@
       memo.finished = true;
       // The first run finished, won or lost, is worth three coins.
       var data = wallet();
+      // (A new wallet starts with its five coins instead; only an old one
+      // that never had the bonus still gets it.)
       if (!data.firstRunBonus) {
         data.firstRunBonus = true;
         data.coins += 3;
@@ -359,7 +362,7 @@
       + '<header class="umt-ach-head"><div><h2 id="umtAchTitle">Achievements</h2><p>' + unlockedCount + " of " + LIST.length + " unlocked</p></div>"
       + coinChip()
       + '<button type="button" class="umt-ach-close" data-umt-ach-close aria-label="Close achievements">×</button></header>'
-      + '<p class="umt-ach-help">A run costs 1 Cuddle Coin. You get 1 free coin each day, and 1 for each achievement you claim.</p>'
+      + '<p class="umt-ach-help">A run costs 1 Cuddle Coin (the Tutorial is free). You start with 5, get 1 free coin each day, and 1 for each achievement you claim.</p>'
       + '<div class="umt-ach-body-scroll">' + groups + "</div>"
       + "</section></div>";
   }

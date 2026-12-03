@@ -708,7 +708,7 @@
             <small>${escapeHtml(difficultyLabel())}</small>
           </button>
         </div>
-        ${newRunCoinNote ? `<p class="umt-newrun-broke" role="alert">No Cuddle Coins left. You get 1 free each day, and 1 for each achievement you claim.</p>` : ""}
+        ${newRunCoinNote ? `<p class="umt-newrun-broke" role="alert">No Cuddle Coins left: a run costs 1. You get 1 free each day, and 1 for each achievement you claim.</p>` : ""}
         <div class="cuddle-play-foot">
           <details class="cuddle-newrun-more"${seedDraft ? " open" : ""}>
             <summary>Seed</summary>
@@ -2593,7 +2593,7 @@
     if (!wordLists) return;
     // A run costs one Cuddle Coin (cuddle-achievements.js).
     const wallet = window.CuddleAchievements;
-    if (wallet && !wallet.spend()) {
+    if (wallet && !wallet.spend(difficulty)) {
       newRunCoinNote = true;
       return;
     }
