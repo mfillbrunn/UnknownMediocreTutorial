@@ -404,8 +404,105 @@
   // Anyone who'd started that day's old grids starts the new ones over.
   const DAY_RESEEDS = { "2026-11-23": 1 };
 
+  // ---- Friday specials --------------------------------------------------------
+  // Every Friday from FRIDAY_FROM, the Daily's three grids use one theme's
+  // words instead of the usual list (all 16 words of each grid are from the
+  // theme). FRIDAY_PLAN sets the theme for each listed Friday; after the
+  // plan runs out, the year-round themes (not "seasonal") take turns.
+  // To add a theme: a key below with 55+ five-letter words (a-z only, no
+  // accents), then put it in the plan. Words in other languages only need
+  // to be words: the colors do the work.
+  const FRIDAY_FROM = "2026-12-04";
+  const FRIDAY_THEMES = {
+    spanish: { label: "Spanish words", short: "Spanish", emoji: "🇪🇸", lang: "Spanish",
+      words: `abeja abril abrir acero actor adios aguja ahora album almas altar amiga amigo ancho angel animo antes apoyo arbol arena arroz asado atras avion ayuda
+      bahia baile bajar balon banco barco barro beber besos bolsa botas bravo brazo brisa broma buena bueno burro cable cabra cacao cajas calle calor campo
+      canal canto carne carro carta casas causa cerca cerdo cielo cinco cisne claro clase clavo cobre coche color comer corto coser costa crema cuero cueva
+      curso danza datos deber decir dedos dejar diosa disco doble dolor duelo dulce enero error etapa falda fecha feliz firma fondo forma frase fresa fruta
+      fuego fuera gafas gallo ganar gatos gente globo golpe gordo gorra gotas grado grano grupo guapo gusto habla hacer hielo hijos hogar hojas horno hotel
+      huevo humor igual jabon jamon jefes joven joyas juego jugar julio junio junto labio lapiz largo lavar leche lejos lento letra libro lider limon lindo
+      linea listo llama llave lleno lobos local luces lucha lugar madre mando manos marco marzo mayor medio mejor menos mente mesas metal metro miedo mirar
+      mismo mitad monte mosca mover mucho mujer mundo museo nacer nadar nariz negro nieto nieve noche norte notas novia novio nubes nueve nuevo obras oeste
+      olivo ollas opera orden oreja oveja padre pagar palma palos panes papel parar pared parte pasar paseo pasta patio patos peces pecho pedir peine perla
+      perro pesca piano pieza plata plato playa plaza pluma pobre poder pollo polvo poner prado prima primo prisa punto queso quien radio rampa rayos razon
+      regla reina reloj resto rocas rodar rosas rubio rueda ruido rumbo saber sabor sacar salir salsa salud santo selva siete siglo silla sitio sobre solar
+      sopas suave subir suelo tabla tarde tarea techo tecla temas tener tenis texto tigre tinta tirar tocar todos tomar toros torre total traje trigo tubos
+      unico union usted vacas valle vapor vasos velas venir venta verde viaje vidas viejo vinos visto vivir volar vuelo zorro` },
+    winter: { label: "Winter", short: "Winter", emoji: "❄️", seasonal: true,
+      words: `aspen bears birch blaze boots brisk broth cabin cedar chill cider cloak coals coats cocoa crisp drift duvet ember fires fjord flake flame frost furry
+      gales geese glaze glove glows gusts hikes hoods icier icily icing igloo lodge mitts moose nests night north parka peaks pines polar pucks quilt ridge
+      rinks scarf seals shawl skate skier sleds sleet slope slush smoke snows snowy socks soups steam stews storm stove toast toddy trail white winds windy
+      yetis` },
+    food: { label: "Food", short: "Food", emoji: "🍕",
+      words: `apple bacon bagel basil beans beets berry bread broth cakes candy chard chili chips chive cider clams cocoa crabs cream crepe crumb cumin curds curry
+      dates donut dough feast flour fries fruit fudge gouda grain grape gravy guava gumbo herbs honey icing jelly juice kebab kiwis latte leeks lemon limes
+      lunch maize mango maple meats melon mints mocha mochi nacho olive onion pasta peach pears pecan penne pesto pilaf pizza plums prawn punch ramen rolls
+      salad salsa salty sauce scone seeds shake snack soups spice spicy squid steak stews sugar sushi sweet syrup tacos tapas tarts tasty thyme toast torte
+      trout wafer wheat yeast yolks zesty` },
+    christmas: { label: "Christmas", short: "Christmas", emoji: "🎄", seasonal: true,
+      words: `angel baker bakes bells berry bless bliss boxes camel candy canes cards carol cheer chime choir cider clove cocoa comet cupid dolls dream drums elfin
+      elves faith feast frost fudge games gifts giver glory glows gnome goose gravy happy holly hymns icing jolly kings light magic merry mince myrrh night
+      noels north organ paper peace pecan pines polar reins roast santa sheep shine sleds smile snowy spice stars sweet toast train treat trees vixen wraps` },
+    animals: { label: "Animals", short: "Animals", emoji: "🐾",
+      words: `adder bears birds bison boars bongo bunny burro camel chick chimp cobra crane crows dingo doves ducks eagle egret eland finch foxes frogs gecko geese
+      goats goose gulls hares hawks heron hippo horse hound hyena hyrax kitty koala krill lambs lemur lions llama loons loris macaw mamba manta minks moose
+      moths mouse mules newts okapi orcas otter owlet panda prawn pumas puppy quail raven rhino robin sable seals shark sheep shrew skunk sloth snail snake
+      squid stoat stork swans swift tapir tiger toads trout viper voles wasps whale wrens zebra` },
+    french: { label: "French words", short: "French", emoji: "🇫🇷", lang: "French",
+      words: `amour annee arbre avion avril belle blanc boire boite bonne bruit brune cadre carte chant chats chaud chefs chien chose coeur corps cours court crepe
+      dames danse droit ecole faire femme fleur foret froid fruit glace grand heure hiver homme image jaune jeudi jouer jours juste lapin livre lourd lundi
+      mains maman mardi matin merci monde musee neige noire nuage nuits oncle opera ordre plage plein pluie plume poire pomme porte poste reine rouge sable
+      salle seule soupe sucre table tante tarte temps terre tigre train trois vache verre verte ville vivre voile votre` },
+    music: { label: "Music", short: "Music", emoji: "🎵",
+      words: `album audio bands banjo bards beats blues bongo bugle carol cello chant choir chord dance disco ditty drums duets fifes flats flute funky gongs harps
+      horns hymns indie intro jazzy keyed lutes lyres lyric metal mixes notes oboes opera organ outro piano polka psalm radio reeds remix rhyme riffs rocks
+      salsa samba scale sharp sings snare solos songs sound stage synth tango tempo tenor track tuned tunes verse vinyl viola voice waltz` },
+    ocean: { label: "The ocean", short: "Ocean", emoji: "🌊",
+      words: `algae barge bayou beach boats brine buoys canoe clams cliff coast coral crabs deeps delta depth diver docks dunes ferry fishy float foamy gales gulls
+      inlet jetty kayak krill lures manta marsh ocean orcas pearl perch piers polyp prawn rafts reefs reels sails salty sands sandy scuba seals shark shell
+      ships shore sloop spray squid surfs surge swell swims terns tidal tides trout waves whale wharf yacht` },
+    sports: { label: "Sports", short: "Sports", emoji: "🏅",
+      words: `arena balls bases bench bikes block bogey boxer bunts caddy catch champ cheer chess climb coach court crown cycle diver drive dunks eagle field glove
+      goals hikes irons judge kicks lanes match medal mitts pitch pucks punch putts races rally relay rinks round rugby score serve skate skier slope smash
+      spike squad stand stats swims swing teams throw timer title tours track vault wedge yards` },
+    italian: { label: "Italian words", short: "Italian", emoji: "🇮🇹", lang: "Italian",
+      words: `acqua amica amico amore bacio bella bello borsa bosco caffe campo canto carne carta cielo corpo cuore dolce donna festa fiore fiume forno fuoco gatto
+      gente gioco isola lampo latte lento letto libro lungo luogo madre mezzo mondo notte nuovo opera padre parco pasta pesce piano piede pieno pizza pollo
+      ponte porta posto prato prego primo punto quale radio regno rosso santo scala sedia serie sette sogno sopra stato stile tempo terra tigre torre torta
+      treno vacca valle vento verde vespa vetro viale video viola vista volta` },
+    love: { label: "Love", short: "Love", emoji: "❤️", seasonal: true,
+      words: `adore amour angel berry bliss bloom bonds bride candy cards charm cocoa cream crush cupid daisy dance dears dream faith fancy flame flirt fudge gifts
+      groom happy heart honey jewel laugh lilac lover loves match mates music notes pairs peach pearl petal poems poets rings roses share sighs smile songs
+      spark sweet swoon toast treat truly trust tulip unity waltz` }
+  };
+  const FRIDAY_PLAN = {
+    "2026-12-04": "spanish", "2026-12-11": "winter", "2026-12-18": "food", "2026-12-25": "christmas",
+    "2027-01-01": "animals", "2027-01-08": "french", "2027-01-15": "music", "2027-01-22": "ocean",
+    "2027-01-29": "sports", "2027-02-05": "italian", "2027-02-12": "love"
+  };
+  const themeWords = new Map();
+  function fridayTheme(date) {
+    if (!date || date < FRIDAY_FROM || new Date(`${date}T12:00:00Z`).getUTCDay() !== 5) return null;
+    let key = FRIDAY_PLAN[date];
+    if (!key) {
+      const last = Object.keys(FRIDAY_PLAN).sort().pop();
+      const yearRound = Object.keys(FRIDAY_THEMES).filter(k => !FRIDAY_THEMES[k].seasonal);
+      const weeks = Math.round((dayIndex(date) - dayIndex(last)) / 7);
+      if (weeks < 1) return null;
+      key = yearRound[(weeks - 1) % yearRound.length];
+    }
+    const t = FRIDAY_THEMES[key];
+    if (!t) return null;
+    if (!themeWords.has(key)) themeWords.set(key, t.words.split(/\s+/).filter(w => /^[a-z]{5}$/.test(w)));
+    return { key, ...t, list: themeWords.get(key) };
+  }
+  // "Friday special · Spanish words 🇪🇸" (and, for another language, that
+  // knowing it doesn't matter).
+  const themeNote = t => (t.lang ? `All 16 words are ${t.lang}. No ${t.lang} needed: the colors do the work.` : `Every word is about ${t.key === "christmas" ? "Christmas" : t.label.toLowerCase()}.`);
+
   function buildDay(pool, date) {
-    const list = [...new Set(pool.filter(w => /^[a-z]{5}$/.test(w)))].sort();
+    const theme = fridayTheme(date);
+    const list = [...new Set((theme ? theme.list : pool).filter(w => /^[a-z]{5}$/.test(w)))].sort();
     // Every word on the day's three grids is different, not just the answers.
     const taken = new Set();
     return Array.from({ length: PUZZLE_COUNT }, (_, i) => {
@@ -1163,7 +1260,9 @@
         <b>${n}</b><span class="dp-grid-unit">${n === 1 && !ELIM_KINDS.includes(puzzles[i].kind) ? "Hole in one!" : n === 1 ? "guess" : "guesses"}</span>${time}</div>`;
     }).join("");
     // The score and Share come first, so sharing never needs a scroll.
+    const theme = dayTheme();
     root.innerHTML = `<div class="dp-summary">
+      ${theme ? `<div class="dp-theme-pill"><b>Friday special</b> · ${theme.label} ${theme.emoji}</div>` : ""}
       <div class="dp-score">
         <div class="dp-score-main">
           <div><div class="dp-score-num">${totalGuesses()}</div><div class="dp-score-label">${G().scoreLabel}</div></div>
@@ -1177,7 +1276,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${bonusCard()}</div>` : ""}
 ${game === "daily" && DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : game === "daily" && pastDays().length ? `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games →</button>` : ""}
 ${homeHint()}
 ${statsTabs(stats, diff)}
-      <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
+      <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b>${tomorrowTease()}</div>
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
     clearInterval(countdownTimer);
@@ -1258,7 +1357,7 @@ ${statsTabs(stats, diff)}
         ${stat(stats.average ? stats.average.toFixed(1) : "–", "Average")}
       </div>
       ${boardOn() ? `<div class="dp-pane dp-pane-board dp-speed-board" data-pane="board"></div>` : ""}
-      <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
+      <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b>${tomorrowTease()}</div>
       <button type="button" class="dp-link" data-game="daily">Back to today's Daily →</button>
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
     clearInterval(countdownTimer);
@@ -1772,6 +1871,14 @@ ${statsTabs(stats, diff)}
   }
 
   // One row per puzzle: a white square per wrong guess, then the green one.
+  // On the Daily's results the day before a Friday special: what's coming.
+  function tomorrowTease() {
+    if (game !== "daily" || playMode !== "daily" || DEMO || !state) return "";
+    const t = fridayTheme(addDays(state.date, 1));
+    return t ? `<div class="dp-next-theme">Tomorrow: <b>Friday special</b>, ${t.label} ${t.emoji}</div>` : "";
+  }
+  // The Friday theme of the day being played (Daily or a past one), if any.
+  const dayTheme = () => ((game === "daily" || game === "archive") && playMode !== "practice" && state ? fridayTheme(state.date) : null);
   function shareText() {
     const link = ARCHIVE ? `${location.origin}/` : location.origin + location.pathname.replace(/index\.html$/, "");
     if (game === "speed") {
@@ -1797,7 +1904,7 @@ ${statsTabs(stats, diff)}
     const streak = computeStats().current;
     const unit = G().unit;
     return [
-      `${G().title} #${G().number(state.date)}${game === "archive" ? " (from the archive)" : ""}`,
+      `${G().title} #${G().number(state.date)}${dayTheme() ? ` · ${dayTheme().short} Friday ${dayTheme().emoji}` : ""}${game === "archive" ? " (from the archive)" : ""}`,
       ...rows,
       `Total: ${verdict}`,
       `Time: ${formatTime(elapsed())}`,
@@ -2697,6 +2804,7 @@ ${statsTabs(stats, diff)}
     const friend = FRIEND && (FRIEND.day === null || FRIEND.day === n) && !started ? `<div class="dp-start-friend">A friend scored <b>${FRIEND.score}</b> today. Can you beat it?${passOn() ? `<br><span>Plus a free Speed round.</span>` : ""}</div>` : "";
     $("dpStartCard").innerHTML = `${HERO_SVG}<div class="dp-start-title">Unstruck</div>
       ${isNew ? "" : `<div class="dp-start-date">#${n} · ${day}</div>`}
+      ${fridayTheme(state.date) && game === "daily" ? `<div class="dp-start-theme"><div class="dp-theme-pill"><b>Friday special</b> · ${fridayTheme(state.date).label} ${fridayTheme(state.date).emoji}</div><span>${themeNote(fridayTheme(state.date))}</span></div>` : ""}
       ${started ? "" : `<div class="dp-start-pitch">16 words. One is the answer.<br>Three grids, about 3 minutes.</div>`}
       ${friend}
       <button type="button" class="dp-next dp-start-play" id="dpStartPlay">${label}</button>
@@ -3565,6 +3673,7 @@ ${statsTabs(stats, diff)}
         </ul>
         <p>Your score is your guesses across all three grids (par is ${DAY_PAR}). Three new grids every day.</p>
         <p>Your <b>streak</b> forgives one missed day; miss two in a row and it starts over.</p>
+        <p><b>Fridays are specials:</b> every word comes from a theme (a language, winter, food...). A new one each week.</p>
         ${EXPERIMENTAL_BUTTON && WEEKLY_ENABLED ? `<p><b>Experimental</b> (the button next to Share once you've finished the Daily) has two extras. <b>Flags · Colors · Arrows</b>, new every Monday, is three different grids: <b>Flags</b>, where each flag is split into a grid of colors; <b>Colors</b>, rows of five paints where a paint matches a tile when they have a color in common (white, red and pink all match pink); and <b>Arrows</b>, words where each letter's arrow points to the secret's letter in the alphabet. Each grid explains itself when it starts.</p>` : ""}
         ${EXPERIMENTAL_BUTTON && TWISTS_ENABLED ? `<p><b>One letter · Autopilot · Pick two</b> (also under Experimental, new every Monday): word grids with a twist. <b>One letter</b> shows feedback for just one letter per guess, in turn. In <b>Autopilot</b> the game guesses for you every 10 seconds while you strike words out, and in <b>Pick two</b> you choose between two words it offers. In both, you solve it when only the secret is left, and lose if you strike the secret out. Each grid explains itself when it starts.</p>` : ""}
         ${EXPERIMENTAL_BUTTON && SPEED_ENABLED ? `<p><b>Speed</b> (also under Experimental): 3 minutes to solve as many of the day's ${SPEED_GRIDS} grids as you can, all with full feedback. Every guess costs 2 seconds, right or wrong.</p>` : ""}

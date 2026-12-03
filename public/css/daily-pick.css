@@ -2171,3 +2171,11 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 .dp-views:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .dp-view { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
 @media (max-width: 360px) { #dailyPickScreen .dp-view { font-size: 13px !important; padding-left: 5px; padding-right: 5px; } }
+
+/* Friday specials: the theme pill (start screen and results) and Thursday's teaser. */
+.dp-theme-pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 13px; line-height: 1.4; background: color-mix(in srgb, var(--dp-near) 18%, transparent); border: 1px solid color-mix(in srgb, var(--dp-near) 45%, transparent); }
+.dp-theme-pill b { font-weight: 800; }
+.dp-summary > .dp-theme-pill { align-self: center; }
+.dp-start-theme { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0 0 8px; }
+.dp-start-theme span { font-size: 13px; opacity: .75; text-wrap: balance; }
+.dp-next-theme { margin-top: 4px; font-size: 13px; opacity: .85; }
