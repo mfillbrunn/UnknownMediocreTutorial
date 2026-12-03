@@ -2188,3 +2188,9 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 /* Results: "Share as image" and "Play past games" side by side. */
 .dp-link-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 22px; }
 .dp-summary .dp-link-row .dp-past-link { margin: 4px 0 2px; }
+
+/* Sunday special: the grid 4 card on the Daily's results, and its pill. */
+.dp-bonus.is-sunday { background: color-mix(in srgb, var(--dp-hit) 16%, transparent); margin-bottom: 0; }
+.dp-bonus.is-sunday .dp-bonus-ic, .dp-bonus.is-sunday .dp-bonus-go { background: var(--dp-hit); color: #fff; }
+.dp-four { font-size: 20px; font-weight: 900; }
+.dp-theme-pill.is-sunday { background: color-mix(in srgb, var(--dp-hit) 18%, transparent); border-color: color-mix(in srgb, var(--dp-hit) 45%, transparent); }
