@@ -2134,3 +2134,25 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 .dp-xfer-code { font-size: 22px; font-weight: 900; letter-spacing: .14em; font-variant-numeric: tabular-nums; }
 #dailyPickScreen.dp-light .dp-xfer-row input { border-color: rgba(43,41,37,.2); background: #fff; }
 .dp-xfer-code { cursor: pointer; }
+
+/* Settings, compact: simple choices sit on one row (label left, a small
+   switch right); the two leaderboard options share one heading. */
+.dp-settings-panel .dp-setting-group { margin-top: 12px; }
+.dp-setting-group.is-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dp-setting-group.is-row .dp-setting-label { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0; text-transform: none; opacity: .9; min-width: 0; }
+.dp-setting-group.is-row .dp-seg { flex: none; padding: 3px; border-radius: 10px; }
+#dailyPickScreen .dp-setting-group.is-row .dp-seg span { padding: 6px 12px; font-size: 14px; border-radius: 8px; }
+#dailyPickScreen .dp-settings-panel .dp-seg span { padding-top: 7px; padding-bottom: 7px; }
+.dp-setting-group.is-row .dp-seg span:has(.dp-sw) { gap: 2px; }
+.dp-setting-group.is-row .dp-sw { width: 9px; height: 9px; }
+.dp-setting-head { margin: 18px 0 -4px; font-size: 12px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; opacity: .6; }
+.dp-setting-group.is-sub { margin-top: 8px; }
+.dp-settings-panel .dp-setting-note { margin-top: 6px; font-size: 12.5px; }
+.dp-xfer .dp-setting-label, .dp-setting-group:not(.is-row) > .dp-setting-label { margin-bottom: 6px; }
+.dp-xfer { margin-top: 18px !important; }
+@media (max-width: 360px) {
+  .dp-setting-group.is-row { gap: 8px; }
+  .dp-setting-group.is-row .dp-setting-label { font-size: 14px; }
+  #dailyPickScreen .dp-setting-group.is-row .dp-seg span { padding: 6px 9px; font-size: 13px; }
+  .dp-setting-group.is-row .dp-sw { display: none; }
+}

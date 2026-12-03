@@ -3457,10 +3457,10 @@ ${statsTabs(stats, diff)}
   const SPLIT_CHIP = SPLIT_FILL;
   // Settings: the note for the chosen way to guess only.
   const INPUT_NOTES = {
-    drag: "Tap a word to cross it out; drag it to the box to guess.",
-    tap: "Tap once to cross out, twice to pick, a third time to clear. Then press <b>Guess</b>.",
-    hold: "Tap a word to cross it out; press and hold it until the circle fills to guess.",
-    xbtn: "Tap a word's red ✕ to cross it out; tap the rest of it to pick it. Then press <b>Guess</b>."
+    drag: "Tap to cross out, drag to the box to guess.",
+    tap: "Tap once to cross out, twice to pick.",
+    hold: "Tap to cross out, hold to guess.",
+    xbtn: "Tap the ✕ to cross out, the word to pick."
   };
   const MARKUP = `
     <div class="menu-center dp-card">
@@ -3489,25 +3489,25 @@ ${statsTabs(stats, diff)}
       </div>
       <div id="dpSettings" class="dp-help dp-settings-panel" role="dialog" aria-modal="true" aria-labelledby="dpSettingsTitle" hidden>
         <h3 id="dpSettingsTitle">Settings</h3>
-        <div class="dp-setting-group">
+        <div class="dp-setting-group is-row">
           <div class="dp-setting-label">Theme</div>
-          <div class="dp-seg" role="radiogroup" aria-label="Look">
+          <div class="dp-seg" role="radiogroup" aria-label="Theme">
             <label><input type="radio" name="dpTheme" value="dark"><span>Dark</span></label>
             <label><input type="radio" name="dpTheme" value="light"><span>Light</span></label>
           </div>
         </div>
-        <div class="dp-setting-group">
+        <div class="dp-setting-group is-row">
           <div class="dp-setting-label">Colors</div>
           <div class="dp-seg" role="radiogroup" aria-label="Colors">
             <label><input type="radio" name="dpColors" value="standard"><span><i class="dp-sw" style="background:#3f9d4f"></i><i class="dp-sw" style="background:#c9a227"></i>Standard</span></label>
             <label><input type="radio" name="dpColors" value="colorblind"><span><i class="dp-sw" style="background:#f5793a"></i><i class="dp-sw" style="background:#3d8fd9"></i>Color-blind</span></label>
           </div>
         </div>
-        <div class="dp-setting-group">
-          <div class="dp-setting-label">Guess box position</div>
+        <div class="dp-setting-group is-row">
+          <div class="dp-setting-label">Guess box</div>
           <div class="dp-seg" role="radiogroup" aria-label="Guess box position">
-            <label><input type="radio" name="dpLayout" value="middle"><span>In the middle</span></label>
-            <label><input type="radio" name="dpLayout" value="bottom"><span>At the bottom</span></label>
+            <label><input type="radio" name="dpLayout" value="middle"><span>Middle</span></label>
+            <label><input type="radio" name="dpLayout" value="bottom"><span>Bottom</span></label>
           </div>
         </div>
         <div class="dp-setting-group">
@@ -3520,33 +3520,31 @@ ${statsTabs(stats, diff)}
           </div>
           <p class="dp-setting-note" id="dpInputNote"></p>
         </div>
-        <div class="dp-setting-group" id="dpFirstPickGroup">
-          <div class="dp-setting-label">First pick of a grid (Tap)</div>
+        <div class="dp-setting-group is-row" id="dpFirstPickGroup">
+          <div class="dp-setting-label">First pick of a grid</div>
           <div class="dp-seg" role="radiogroup" aria-label="First pick of a grid">
-            <label><input type="radio" name="dpFirstPick" value="double"><span>Two taps</span></label>
-            <label><input type="radio" name="dpFirstPick" value="single"><span>One tap</span></label>
+            <label><input type="radio" name="dpFirstPick" value="double"><span>2 taps</span></label>
+            <label><input type="radio" name="dpFirstPick" value="single"><span>1 tap</span></label>
           </div>
-          <p class="dp-setting-note"><b>Two taps:</b> the first word works like every other: once crosses out, twice picks.<br><b>One tap:</b> before your first guess, a single tap picks a word.</p>
         </div>
-        <div class="dp-setting-group">
-          <div class="dp-setting-label">Leaderboard: guesses per grid</div>
+        <div class="dp-setting-head">Leaderboard</div>
+        <div class="dp-setting-group is-row is-sub">
+          <div class="dp-setting-label">Guesses per grid</div>
           <div class="dp-seg" role="radiogroup" aria-label="Leaderboard: guesses per grid">
             <label><input type="radio" name="dpBoardGrids" value="off"><span>Off</span></label>
             <label><input type="radio" name="dpBoardGrids" value="on"><span>On</span></label>
           </div>
-          <p class="dp-setting-note">Shows each player's grid 1, 2 and 3, then the total.</p>
         </div>
-        <div class="dp-setting-group">
-          <div class="dp-setting-label">Leaderboard: today's averages</div>
+        <div class="dp-setting-group is-row is-sub">
+          <div class="dp-setting-label">Today's averages</div>
           <div class="dp-seg" role="radiogroup" aria-label="Leaderboard: today's averages">
             <label><input type="radio" name="dpBoardAvg" value="off"><span>Off</span></label>
             <label><input type="radio" name="dpBoardAvg" value="on"><span>On</span></label>
           </div>
-          <p class="dp-setting-note">Everyone's average for each grid and in total, above the board.</p>
         </div>
         <div class="dp-setting-group dp-xfer" id="dpXfer">
           <div class="dp-setting-label">Move your progress</div>
-          <p class="dp-setting-note">Your streak, stats, Speed unlock and leaderboard name, from one browser to another (for example to a Home Screen icon, or a new phone).</p>
+          <p class="dp-setting-note">Streak, stats and leaderboard name, to another browser, phone or Home Screen icon.</p>
           <div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn" id="dpXferGet">Get a code</button><span class="dp-xfer-code" id="dpXferCode"></span></div>
           <form class="dp-xfer-row" id="dpXferForm"><input id="dpXferInput" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter a code" aria-label="Code from your other browser"><button type="submit" class="dp-next dp-xfer-btn">Bring it here</button></form>
           <p class="dp-setting-note" id="dpXferMsg" aria-live="polite"></p>
