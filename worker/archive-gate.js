@@ -11,6 +11,7 @@
 // Pages > play > Settings > Variables and Secrets). Any username works.
 // Without the secret set, the archive stays shut.
 
+import { EmailMessage } from "cloudflare:email";
 import archivePage from "../dist/archive.html";
 import { handleApi, Leaderboard, netTag, easternDate, easternWeek } from "./leaderboard.js";
 
@@ -18,6 +19,10 @@ import { handleApi, Leaderboard, netTag, easternDate, easternWeek } from "./lead
 export { Leaderboard };
 
 export default {
+  // Every Monday (see "triggers" in wrangler.jsonc): last week's report by email.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(weeklyReport(env).catch(e => console.log("weekly report failed:", e && e.message)));
+  },
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith("/api/")) return handleApi(request, env);
@@ -92,6 +97,11 @@ async function admin(request, env) {
   const url = new URL(request.url);
   if (request.method === "POST") {
     const form = await request.formData();
+    if (form.get("action") === "report") {
+      let res;
+      try { res = await weeklyReport(env); } catch (e) { res = { error: e && e.message || "Sending failed." }; }
+      return page(200, "Weekly report", res.ok ? `<p>Sent: <b>${String(res.subject).replace(/</g, "&lt;")}</b>. Check your inbox (and spam, the first time).</p><p><a href="/admin?view=stats">Back</a></p>` : `<p>Not sent: ${String(res.error).replace(/</g, "&lt;")}</p><p><a href="/admin?view=stats">Back</a></p>`);
+    }
     if (form.get("game") === "speed") await stub.adminRemoveSpeed(String(form.get("day")), String(form.get("device")));
     else await stub.adminRemove(String(form.get("day")), String(form.get("device")));
     return Response.redirect(`${url.origin}/admin`, 303);
@@ -183,6 +193,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 6px;b
   <label class="muted">From <input type="date" name="from" value="${esc(from)}"></label>
   <label class="muted">To <input type="date" name="to" value="${esc(to)}"></label><button>Show</button>
   ${quick(7)}${quick(14)}${quick(30)}${quick(90)}</form>
+<form method="post" action="/admin" style="margin:6px 0 10px"><input type="hidden" name="action" value="report"><button type="submit">Email me last week's report now</button> <span class="muted">(it also comes by itself every Monday morning)</span></form>
 <p class="muted">Days are New York days. Visits and Play presses are counted from ${esc(data.visitsStart || "today")} on (earlier days show only finishes). A "player" is one browser.</p>
 <div class="tiles" id="tiles"></div>
 <h2>When people finish (New York time, 15-minute steps)</h2>
@@ -317,4 +328,65 @@ $("tbl").innerHTML = "<tr><th>Day</th><th>Visitors</th><th>Pressed Play</th><th>
   days.slice().reverse().map(d => "<tr><td>" + wk(d.day) + " " + short(d.day) + "</td><td>" + (d.visitors || "–") + "</td><td>" + (d.played || "–") + "</td><td>" + d.finished + "</td><td>" + vs(d) + "</td><td>" + d.newPeople + "</td><td>" + n1(d.avgGuesses) + "</td><td>" + fmtT(d.avgTime) + "</td></tr>").join("");
 </script></body></html>`;
   return new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+}
+
+// ---- The weekly report: every Monday morning, last week's numbers by email --
+// Sent from stats@playunstruck.com through Cloudflare Email Routing (the
+// SEND_EMAIL binding in wrangler.jsonc) to the address in the REPORT_EMAIL
+// variable (Workers & Pages > play > Settings > Variables and Secrets). It
+// has to be a verified destination address in Email Routing. Kept out of the
+// code on purpose. The admin page has a button that sends one right away.
+const REPORT_FROM = "stats@playunstruck.com";
+async function weeklyReport(env) {
+  const to = (env.REPORT_EMAIL || "").trim();
+  if (!to || !env.SEND_EMAIL) return { error: "REPORT_EMAIL isn't set (or the email binding is missing)." };
+  const stub = env.LEADERBOARD.get(env.LEADERBOARD.idFromName("global"));
+  const [now, prev] = await Promise.all([stub.adminStats(easternDate(-7), easternDate(-1)), stub.adminStats(easternDate(-14), easternDate(-8))]);
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const time = ms => (ms == null ? "–" : `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`);
+  const n1 = v => (v == null ? "–" : v.toFixed(1));
+  const delta = (a, b) => (b ? ` <span style="color:${a >= b ? "#2f7d3f" : "#b3261e"}">(${a >= b ? "+" : ""}${Math.round((a - b) / b * 100)}%)</span>` : "");
+  const short = d => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  // Retention over the days whose window is complete.
+  const ret = k => { const rs = (now.retention || []).filter(r => r.size && r[`${k}Done`]); const n = rs.reduce((a, r) => a + r.size, 0); return n ? `${Math.round(rs.reduce((a, r) => a + r[k], 0) / n * 100)}% <span style="color:#777">(of ${n})</span>` : "–"; };
+  const row = (label, value) => `<tr><td style="padding:4px 12px 4px 0;color:#555">${label}</td><td style="padding:4px 0;font-weight:700">${value}</td></tr>`;
+  const days = now.days.map(d => `<tr><td style="padding:3px 10px 3px 0">${short(d.day)}</td><td align="right" style="padding:3px 10px">${d.visitors || "–"}</td><td align="right" style="padding:3px 10px">${d.played || "–"}</td><td align="right" style="padding:3px 10px">${d.finished}</td><td align="right" style="padding:3px 10px">${d.newPeople}</td><td align="right" style="padding:3px 0 3px 10px">${n1(d.avgGuesses)}</td></tr>`).join("");
+  const ads = (now.ads || []).map(a => `<tr><td style="padding:3px 10px 3px 0">${esc(a.ad)}</td><td align="right" style="padding:3px 10px">${a.visitors}</td><td align="right" style="padding:3px 10px">${a.played}</td><td align="right" style="padding:3px 0 3px 10px">${a.finished}</td></tr>`).join("");
+  const busiest = now.days.reduce((a, d) => (d.finished > (a?.finished ?? -1) ? d : a), null);
+  const subject = `Unstruck week of ${short(now.from)}: ${now.finishes} finishes, ${now.newInRange} new players`;
+  const html = `<!doctype html><html><body style="margin:0;padding:20px;font:15px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#222;background:#f6f3ee">
+<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:20px 22px">
+<h1 style="font-size:20px;margin:0 0 2px">Unstruck: last week</h1>
+<div style="color:#777;font-size:13px;margin-bottom:14px">${short(now.from)} to ${short(now.to)} (New York days). In brackets: change from the week before.</div>
+<table style="border-collapse:collapse">
+${row("Finishes", `${now.finishes}${delta(now.finishes, prev.finishes)}`)}
+${row("Players who finished", `${now.uniqueFinishers}${delta(now.uniqueFinishers, prev.uniqueFinishers)}`)}
+${row("New players", `${now.newInRange}${delta(now.newInRange, prev.newInRange)}`)}
+${row("Returning players", `${now.returning}${delta(now.returning, prev.returning)}`)}
+${row("Finished on 2+ days", now.multiDay)}
+${row("Busiest day", busiest ? `${short(busiest.day)} (${busiest.finished})` : "–")}
+${row("Average score", n1(now.avgGuesses))}
+${row("Median time", time(now.medianTime))}
+${row("Back the next day", ret("d1"))}
+${row("Back within 7 days", ret("d7"))}
+${row("Speed runs", now.speedRuns)}
+${row("Players ever seen", now.allPeople)}
+</table>
+<h2 style="font-size:16px;margin:18px 0 6px">Each day</h2>
+<table style="border-collapse:collapse;font-size:14px"><tr style="color:#777"><td style="padding:3px 10px 3px 0">Day</td><td align="right" style="padding:3px 10px">Visitors</td><td align="right" style="padding:3px 10px">Play</td><td align="right" style="padding:3px 10px">Finished</td><td align="right" style="padding:3px 10px">New</td><td align="right" style="padding:3px 0 3px 10px">Avg</td></tr>${days}</table>
+${ads ? `<h2 style="font-size:16px;margin:18px 0 6px">Ads</h2><table style="border-collapse:collapse;font-size:14px"><tr style="color:#777"><td style="padding:3px 10px 3px 0">Ad</td><td align="right" style="padding:3px 10px">Visitors</td><td align="right" style="padding:3px 10px">Play</td><td align="right" style="padding:3px 0 3px 10px">Finished</td></tr>${ads}</table>` : ""}
+<p style="margin:18px 0 0"><a href="https://playunstruck.com/admin?view=stats" style="color:#2f6fcf">Open the full stats</a></p>
+</div></body></html>`;
+  // A plain MIME message (HTML, base64 so any character is safe).
+  const bytes = new TextEncoder().encode(html);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  const body = btoa(bin).replace(/.{76}/g, "$&\r\n");
+  const raw = [
+    `From: Unstruck stats <${REPORT_FROM}>`, `To: ${to}`, `Subject: ${subject.replace(/[^\x20-\x7e]/g, "")}`,
+    `Date: ${new Date().toUTCString()}`, `Message-ID: <${crypto.randomUUID()}@playunstruck.com>`,
+    "MIME-Version: 1.0", "Content-Type: text/html; charset=utf-8", "Content-Transfer-Encoding: base64", "", body
+  ].join("\r\n");
+  await env.SEND_EMAIL.send(new EmailMessage(REPORT_FROM, to, raw));
+  return { ok: true, subject };
 }

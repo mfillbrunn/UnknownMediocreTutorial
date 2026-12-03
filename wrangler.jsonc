@@ -20,5 +20,10 @@
   "durable_objects": {
     "bindings": [{ "name": "LEADERBOARD", "class_name": "Leaderboard" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Leaderboard"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Leaderboard"] }],
+  // The weekly report email (worker/archive-gate.js): sent through Email
+  // Routing to the REPORT_EMAIL variable (set in the dashboard, not here),
+  // every Monday at 13:07 UTC (8:07 AM New York time in winter).
+  "send_email": [{ "name": "SEND_EMAIL" }],
+  "triggers": { "crons": ["7 13 * * 1"] }
 }
