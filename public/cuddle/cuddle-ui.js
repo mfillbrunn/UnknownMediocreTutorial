@@ -2516,10 +2516,76 @@
             <article><strong>Badges</strong><p>After each stage, take a new badge or level up ones you hold; they last the whole run. Common, Rare or Epic; Legendary only after a boss. Quests pop up every few guesses and pay a bonus pick.</p></article>
             <article><strong>Bosses</strong><p>Each world ends in a boss you can only face with enough points. Bosses bend the rules and leave a curse, but give a Legendary pick. Beat the final boss to win.</p></article>
           </div>
+          ${glossaryMarkup()}
           <button class="cuddle-btn cuddle-btn-primary" data-action="close-rules">Got it</button>
           ${landing && window.CuddleTutorial && window.CuddleTutorial.isDone() ? `<button type="button" class="cuddle-tut-replay" data-umt-tut="replay">Replay the tour</button>` : ""}
         </section>
       </div>`;
+  }
+
+  // The Rules screen's glossary: every thing a run can show, with a small
+  // picture (a coloured tile, a board square's own mark, or the game's icon
+  // for it; emoji become the game's drawings on screen).
+  const GLOSSARY = [
+    { group: "Tiles and cards", items: [
+      { pic: ["tile", "green", "A"], term: "Green", text: "Right letter, right spot." },
+      { pic: ["tile", "yellow", "A"], term: "Yellow", text: "In the word, wrong spot." },
+      { pic: ["tile", "grey", "A"], term: "Grey", text: "Not in the word. In your hand, ruled-out cards turn red." },
+      { pic: ["emoji", "🃏"], term: "Joker card", text: "Goes in any spot and turns into a letter for it when you submit. One a word." },
+      { pic: ["emoji", "🍀"], term: "Lucky card", text: "No letter. In your hand when you solve: bonus points." },
+      { pic: ["emoji", "💀"], term: "Dead card", text: "No letter; takes up a spot. Mulligan it away." },
+      { pic: ["emoji", "💡"], term: "Idea card", text: "No letter. Mulligan it away for a hint about the answer." },
+      { pic: ["emoji", "✨"], term: "Angel card", text: "A dead card turned angel: tap it for +10 points and a new card." }
+    ] },
+    { group: "Actions", items: [
+      { pic: ["emoji", "🔄"], term: "Mulligan", text: "Swap consonants you can't use for new ones. Unused ones pay points." },
+      { pic: ["emoji", "🌊"], term: "Wash out", text: "Tap your deck: every consonant is swapped and +2 mulligans, for a guess." },
+      { pic: ["emoji", "🪝"], term: "Fish Hook", text: "Once a stage, catch any letter that isn't greyed out." }
+    ] },
+    { group: "Squares on the board", items: [
+      { pic: ["square", "money", "$"], term: "Money square", text: "A yellow here pays $2, a green $4." },
+      { pic: ["square", "points", "●"], term: "Points square", text: "A yellow here pays 5 points, a green 10." },
+      { pic: ["square", "mulligan", "↻"], term: "Mulligan square", text: "A yellow or green here gives an extra mulligan." },
+      { pic: ["square", "joker", "★"], term: "Joker square", text: "A yellow or green here gives you a Joker card." },
+      { pic: ["square", "hint", "?"], term: "Oracle square", text: "A yellow or green here reveals a letter and its spot." },
+      { pic: ["square", "devil", "♆"], term: "Devil square", text: "A letter not in the answer here tests your hand's consonants and throws out the wrong ones." }
+    ] },
+    { group: "Guesses and points", items: [
+      { pic: ["emoji", "⏳"], term: "Free guesses", text: "6, then 5, then 4 by world. Solving within them pays a bonus for each one spare." },
+      { pic: ["emoji", "⚡"], term: "Extra guesses", text: "Guesses after your free ones cost points." },
+      { pic: ["emoji", "❤"], term: "Cuddle Meter", text: "Not lives: fills with every grey or yellow tile; when full, you get a reward." },
+      { pic: ["emoji", "📜"], term: "Quest", text: "A small goal for your next guess. Meet it to pick a bonus." },
+      { pic: ["emoji", "💰"], term: "Money", text: "From harder stops, money squares, quests and skips. Spend it in shops." },
+      { pic: ["emoji", "🪙"], term: "Cuddle Coin", text: "A run costs 1. You start with 5 and get 1 a day." }
+    ] },
+    { group: "Badges", items: [
+      { pic: ["emoji", "🏅"], term: "Badge", text: "A power for the rest of the run. Most have 3 levels." },
+      { pic: ["emoji", "💎"], term: "Rarity", text: "Common, Rare, Epic, then Legendary (only after a boss)." },
+      { pic: ["emoji", "🧩"], term: "School", text: "A badge's colour family. Enough points in one school give ranks I to III, each with a bonus." }
+    ] },
+    { group: "Stops on the map", items: [
+      { pic: ["emoji", "🎯"], term: "Cuddle stop", text: "A plain stage. A heart means easier, skulls mean a twist that pays more." },
+      { pic: ["emoji", "🎁"], term: "Event", text: "Pick one choice: safe, bold or a gamble." },
+      { pic: ["emoji", "🛒"], term: "Shop", text: "Spend money on badges and packs." },
+      { pic: ["emoji", "❓"], term: "Unknown stop", text: "Hidden until you enter it." },
+      { pic: ["emoji", "🔒"], term: "Trial", text: "Find the answer among a list of words. A wrong pick ends the run." },
+      { pic: ["emoji", "⚔"], term: "Duel", text: "Race an AI to the same word." },
+      { pic: ["emoji", "💀"], term: "Boss", text: "Ends each world. It bends a rule and leaves a curse, but gives a Legendary pick." }
+    ] }
+  ];
+
+  function glossaryPic(pic) {
+    if (pic[0] === "tile") return `<span class="cuddle-gloss-pic cuddle-gloss-tile is-${pic[1]}">${escapeHtml(pic[2])}</span>`;
+    if (pic[0] === "square") return `<span class="cuddle-gloss-pic cuddle-gloss-square is-special-${pic[1]}">${escapeHtml(pic[2])}</span>`;
+    return `<span class="cuddle-gloss-pic cuddle-gloss-emoji">${escapeHtml(pic[1])}</span>`;
+  }
+
+  function glossaryMarkup() {
+    return `<section class="cuddle-glossary" aria-labelledby="cuddleGlossaryTitle">
+      <h3 id="cuddleGlossaryTitle">Glossary</h3>
+      ${GLOSSARY.map(group => `<h4>${escapeHtml(group.group)}</h4><dl class="cuddle-gloss-list">${group.items.map(item => `
+        <div class="cuddle-gloss-item">${glossaryPic(item.pic)}<dt>${escapeHtml(item.term)}</dt><dd>${escapeHtml(item.text)}</dd></div>`).join("")}</dl>`).join("")}
+    </section>`;
   }
 
   function setUiMessage(message) {

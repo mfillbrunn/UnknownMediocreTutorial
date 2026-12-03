@@ -174,3 +174,68 @@
 @media (prefers-reduced-motion: reduce) {
   .umt-tut-card.is-nudge { animation: none; outline: 2px solid var(--tut-accent); }
 }
+
+/* Rules screen: the glossary (cuddle-ui.js glossaryMarkup). A small
+   picture, the term, and one line, in groups. */
+.cuddle-glossary {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 6px;
+  text-align: left;
+}
+.cuddle-glossary h3 {
+  margin: 0 0 2px;
+  font-size: 1.05rem;
+}
+.cuddle-glossary h4 {
+  margin: 10px 0 2px;
+  color: var(--cuddle-muted, #b9b3c9);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.cuddle-gloss-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.cuddle-gloss-item {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.cuddle-gloss-item dt { margin: 0; font-weight: 800; font-size: 0.92rem; }
+.cuddle-gloss-item dd { margin: 0; grid-column: 2; font-size: 0.84rem; line-height: 1.35; color: var(--cuddle-muted, #c9c2dc); }
+.cuddle-gloss-pic {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  font-weight: 900;
+  font-size: 1rem;
+}
+.cuddle-gloss-pic svg { width: 26px; height: 26px; }
+.cuddle-gloss-emoji { background: rgba(255, 255, 255, 0.08); font-size: 1.15rem; }
+.cuddle-gloss-tile { color: #fff; }
+.cuddle-gloss-tile.is-green { background: #53a95e; }
+.cuddle-gloss-tile.is-yellow { background: #d9b23b; color: #2b2238; }
+.cuddle-gloss-tile.is-grey { background: #5c5868; }
+.cuddle-gloss-square {
+  border: 2px solid currentColor;
+  background: rgba(255, 255, 255, 0.04);
+}
+.cuddle-gloss-square.is-special-money { color: #f6c956; }
+.cuddle-gloss-square.is-special-points { color: #53c47c; }
+.cuddle-gloss-square.is-special-mulligan { color: #6aa8ff; }
+.cuddle-gloss-square.is-special-joker { color: #ff8fc0; }
+.cuddle-gloss-square.is-special-hint { color: #5ad1c0; }
+.cuddle-gloss-square.is-special-devil { color: #ef5a67; }
+.cuddle-gloss-square.is-special-devil { font-size: 1.35rem; }

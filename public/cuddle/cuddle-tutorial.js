@@ -297,6 +297,100 @@
       ]
     },
     {
+      id: "x-joker", explainer: true,
+      when: function when(game, state) { return playing(state) && present(".cuddle-hand .cuddle-card.is-joker"); },
+      cards: [
+        { title: "A Joker card", text: "A <b>Joker</b> can go in any spot of your word; when you submit, it turns into a letter for that spot. One Joker per word.", focus: ".cuddle-hand .cuddle-card.is-joker" }
+      ]
+    },
+    {
+      id: "x-lucky", explainer: true,
+      when: function when(game, state) { return playing(state) && present(".cuddle-hand .cuddle-card.is-lucky"); },
+      cards: [
+        { title: "A lucky card", text: "A <b>lucky card</b> has no letter. Keep it in your hand when you solve for bonus points, or mulligan it away for a few points now.", focus: ".cuddle-hand .cuddle-card.is-lucky" }
+      ]
+    },
+    {
+      id: "x-dead", explainer: true,
+      when: function when(game, state) { return playing(state) && present(".cuddle-hand .cuddle-card.is-dead"); },
+      cards: [
+        { title: "A dead card", text: "A <b>dead card</b> has no letter and just takes up a spot in your hand. Mulligan it away to get rid of it.", focus: ".cuddle-hand .cuddle-card.is-dead" }
+      ]
+    },
+    {
+      id: "x-idea", explainer: true,
+      when: function when(game, state) { return playing(state) && present(".cuddle-hand .cuddle-card.is-idea"); },
+      cards: [
+        { title: "An idea card", text: "An <b>idea card</b> has no letter. Mulligan it away and it gives you a hint: a letter of the answer turns yellow or green. Tap it to see which.", focus: ".cuddle-hand .cuddle-card.is-idea" }
+      ]
+    },
+    {
+      id: "x-angel", explainer: true,
+      when: function when(game, state) { return playing(state) && present(".cuddle-hand .cuddle-card.is-angel"); },
+      cards: [
+        { title: "An angel card", text: "A dead card turned <b>angel</b>. Tap it to send it to heaven: +10 points and a new card.", focus: ".cuddle-hand .cuddle-card.is-angel" }
+      ]
+    },
+    {
+      id: "x-devil", explainer: true,
+      needs: ["x-squares"],
+      when: function when(game, state) { return playing(state) && present(".cuddle-tile.is-special-devil"); },
+      cards: [
+        { title: "A devil square", text: "Put a letter that's <b>not</b> in the answer on a <b>devil square</b>: every consonant left in your hand is tested, and the ones not in the answer are thrown out.", focus: ".cuddle-tile.is-special-devil" }
+      ]
+    },
+    {
+      id: "x-washout", explainer: true,
+      when: function when(game, state) { return playing(state) && !state.boss && present(".umt-washout-btn"); },
+      cards: [
+        { title: "Wash out", text: "Stuck with letters you can't use? Tap the <b>✕</b> on your deck to <b>wash out</b>: all your consonants are swapped and you get 2 more mulligans. It costs a guess.", focus: ".umt-washout-btn" }
+      ]
+    },
+    {
+      id: "x-hook", explainer: true,
+      needs: ["stage"],
+      when: function when(game, state) { return playing(state) && present(".umt-fish-btn"); },
+      cards: [
+        { title: "The Fish Hook", text: "Once a stage, the <b>hook</b> by your deck catches any letter that isn't greyed out, from your deck or your discards.", focus: ".umt-fish-btn" }
+      ]
+    },
+    {
+      id: "x-event", explainer: true,
+      when: function when() { return present(".umt-event-page .umt-event-choice"); },
+      cards: [
+        { title: "An event", text: "Pick one choice. Some are safe, some are gambles: each says what it gives and what it costs.", focus: ".umt-event-choice" }
+      ]
+    },
+    {
+      id: "x-levelups", explainer: true,
+      when: function when(game, state) { return state.status === "upgrade" && present(".cuddle-lvl-list") && !moneyOverlayUp(); },
+      cards: [
+        { title: "Level-ups", text: "Here you raise badges you already hold. Each row shows the level now and what the next one does.", focus: ".cuddle-lvl-list" }
+      ]
+    },
+    {
+      id: "x-legendary", explainer: true,
+      when: function when(game, state) { return state.status === "upgrade" && state.legendaryOffer && present(".cuddle-choice-grid") && !moneyOverlayUp(); },
+      cards: [
+        { title: "A Legendary pick", text: "Beating a boss gives one of three <span class=\"umt-tut-legendary\">Legendary</span> badges, the strongest kind, always a new one. This pick can't be refreshed.", focus: ".cuddle-choice-grid" }
+      ]
+    },
+    {
+      id: "x-boss", explainer: true,
+      when: function when(game, state) { return playing(state) && Boolean(state.boss); },
+      cards: [
+        { title: "A boss fight", text: "The boss bends a rule on some guesses: the icon beside a row says which. Solve within its guesses to win; run out and the run ends.", focus: ".umt-power-icon-button" }
+      ]
+    },
+    {
+      id: "x-pack", explainer: true,
+      needs: ["pack"],
+      when: function when(game, state) { return present(".umt-pack-overlay") && !(state.umtPackOffer && state.umtPackOffer.starter); },
+      cards: [
+        { title: "A pack", text: "A <b>pack</b> holds a few badges. Open it and they're yours for the rest of the run.", focus: ".umt-pack-overlay" }
+      ]
+    },
+    {
       id: "x-shop", explainer: true,
       when: function when() { return present(".umt-shop-shelf"); },
       cards: [
