@@ -3096,7 +3096,7 @@
         // Mirrors setupPresetWordsBoss.
         return "Whole fight: the answer is one of 10 words shown; only 3 guesses.";
       case "questEndurance":
-        return "Every guess: a quest; miss one, hold 1 fewer letter for the rest of the fight.";
+        return "Every guess: a quest; miss one, hold 1 fewer card for your next guess.";
       case "letterDemand":
         return `${range(count)}: your word must use the letter shown beside it (you're handed a card of it).`;
       case "letterBan":
@@ -5150,7 +5150,7 @@
     shortHand: "Short Hand (-1 consonant, -2 on Hard)",
     questTrial: "Quest Trial (forces a quest)",
     presetWordsTrial: "Preset Trial (last guess: pick the answer from a list)",
-    questEndurance: "Endurance Trial (-1 hand size if that guess misses its quest)"
+    questEndurance: "Endurance Trial (1 card fewer for the next guess if that guess misses its quest)"
   };
 
   function getGuessRatchetDebuff(game, guessIndex) {
@@ -5353,6 +5353,16 @@
 
   // A smaller hand takes effect at once: consonants beyond the new limit
   // are lost at random (vowels and the tiles in the word being built stay).
+  // A missed Endurance quest: one card fewer for the next guess only. A
+  // second miss in a row adds to it; once that guess is played the hand
+  // draws back up as usual.
+  function enduranceNextGuessPenalty(game, mega) {
+    const used = Number(game.state?.guessesUsed || 0);
+    const stillOn = Number(mega.handSizePenaltyNextGuess || 0) > 0 && used < Number(mega.handSizePenaltyUntilGuess || 0);
+    mega.handSizePenaltyNextGuess = (stillOn ? Number(mega.handSizePenaltyNextGuess) : 0) + 1;
+    mega.handSizePenaltyUntilGuess = used + 1;
+  }
+
   function trimHandToLimit(game) {
     const state = game.state;
     if (!state || !Array.isArray(state.hand)) return "";
@@ -5377,6 +5387,12 @@
     const mega = ensureMega(this);
     let limit = composedGetHandLimit.call(this);
     limit = Math.max(1, limit - Number(mega.handSizePenaltyThisRound || 0));
+    // Endurance Trial: a missed quest costs one card for the next guess
+    // only (until that guess is played).
+    if (Number(mega.handSizePenaltyNextGuess || 0) > 0
+        && Number(this.state?.guessesUsed || 0) < Number(mega.handSizePenaltyUntilGuess || 0)) {
+      limit = Math.max(1, limit - Number(mega.handSizePenaltyNextGuess));
+    }
     if (this.isBossRound() && this.state?.boss?.id === "shortHand") {
       limit = Math.max(1, limit - (mega.difficulty === "hard" ? 2 : 1));
     }
@@ -5415,6 +5431,8 @@
     mega.activeQuests = [];
     if (this.state) this.state.activeQuests = [];
     mega.handSizePenaltyThisRound = 0;
+    mega.handSizePenaltyNextGuess = 0;
+    mega.handSizePenaltyUntilGuess = 0;
     mega.ratchetForcedQuestGuessIndex = null;
 
     composedBeginRound.call(this);
@@ -5795,14 +5813,14 @@
 
     if (((this.isBossRound() && this.state.boss?.id === "questEndurance") || enduranceGuess)
         && entry && entry.questId && !entry.questComplete) {
-      mega.handSizePenaltyThisRound = Number(mega.handSizePenaltyThisRound || 0) + 1;
-      this.state.lastMessage = `${this.state.lastMessage || ""} Endurance Trial: -1 hand size this round.${trimHandToLimit(this)}`.trim();
+      enduranceNextGuessPenalty(this, mega);
+      this.state.lastMessage = `${this.state.lastMessage || ""} Endurance Trial: 1 card fewer for your next guess.${trimHandToLimit(this)}`.trim();
     }
     if (entry && entry.questId && !entry.questComplete && !this.isBossRound()) {
       const enduranceDebuff = plannedRatchetForGuess(this, this.state.guessesUsed);
       if (enduranceDebuff?.bossId === "questEndurance") {
-        mega.handSizePenaltyThisRound = Number(mega.handSizePenaltyThisRound || 0) + 1;
-        this.state.lastMessage = `${this.state.lastMessage || ""} Boss curse (Endurance Trial): -1 hand size this round.${trimHandToLimit(this)}`.trim();
+        enduranceNextGuessPenalty(this, mega);
+        this.state.lastMessage = `${this.state.lastMessage || ""} Boss curse (Endurance Trial): 1 card fewer for your next guess.${trimHandToLimit(this)}`.trim();
       }
     }
 

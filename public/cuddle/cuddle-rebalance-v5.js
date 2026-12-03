@@ -277,7 +277,7 @@
     // Retired as a boss; kept so older runs that already carry it read well.
     questTrial: ["Quest Trial", "A quest; miss it and lose 5 points."],
     presetWordsTrial: ["Preset Trial", "Stage ends on this guess: pick the answer from as many words as its number."],
-    questEndurance: ["Endurance Trial", "A quest; miss it and lose 1 hand size for the stage."],
+    questEndurance: ["Endurance Trial", "A quest; miss it and hold 1 card fewer for your next guess."],
     letterDemand: ["Letter Demand", "Your word must use the letter shown (you're handed a card of it)."],
     letterBan: ["Banned Letter", "Your word may not use the letter shown."],
     wordChain: ["Word Chain", "Your word must start with one of the last two consonants of your guess before (Y doesn't count)."],
@@ -4235,7 +4235,7 @@
     noMulligans: { title: "Steady Hand", description: "At most one mulligan before this guess.", shape: "noMulligan" },
     shortHand: { title: "Short Hand", description: "The round has a smaller hand or fewer guesses.", shape: "hand" },
     questTrial: { title: "Quest Trial", description: "A quest requirement applies to every affected guess.", shape: "scroll" },
-    questEndurance: { title: "Endurance Trial", description: "This guess comes with a quest. Miss it and your hand is one letter smaller for the rest of the stage.", shape: "hand" },
+    questEndurance: { title: "Endurance Trial", description: "This guess comes with a quest. Miss it and your hand holds one card fewer for your next guess.", shape: "hand" },
     presetWordsTrial: { title: "Preset Trial", description: "The answer is one of 10 words shown on screen, and you get only 3 guesses.", shape: "list" },
     categorySense: { title: "Theme Sense", description: "Each stage opens with one of the answer's themes shown. Level 2 shows two; level 3 shows them all.", shape: "tag" },
     coachHint: { title: "Guesser Hint", description: "Alternates yellow presence hints and green position hints during a round.", shape: "hint" },
