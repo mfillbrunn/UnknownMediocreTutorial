@@ -1888,6 +1888,48 @@ ${statsTabs(stats, diff)}
     }
   }
 
+  // ---- Move your progress (Settings) -------------------------------------------
+  // "Get a code" sends this browser's saved games (only Unstruck's own keys)
+  // to the server under a 6-letter code; "Bring it here" in the other browser
+  // fetches them once. Days played in either place are kept; the leaderboard
+  // name comes along; anything else this browser already has stays as it is.
+  const xferMsg = t => { if ($("dpXferMsg")) $("dpXferMsg").innerHTML = t; };
+  async function xferGet() {
+    const out = {};
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^umt\./.test(k)) out[k] = localStorage.getItem(k); } } catch (e) { return xferMsg("This browser won't share its saved games."); }
+    if (!Object.keys(out).length) return xferMsg("Nothing to move yet: play a game first.");
+    xferMsg("Making a code…");
+    try {
+      const res = await boardPost("transfer", { device: boardDevice() || "anonymousbrowser0000", data: JSON.stringify(out) });
+      if (res.error) return xferMsg(res.error);
+      $("dpXferCode").textContent = `${res.code.slice(0, 3)}-${res.code.slice(3)}`;
+      xferMsg(`In your other browser (or Home Screen icon), open Settings and enter this code. It works once, for ${res.minutes} minutes.`);
+      track("transfer-code");
+    } catch (e) { xferMsg("Couldn't reach the server. Try again in a bit."); }
+  }
+  async function xferClaim(event) {
+    event.preventDefault();
+    const code = ($("dpXferInput").value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (code.length !== 6) return xferMsg("Codes have 6 letters and numbers, like K7P-4QX.");
+    xferMsg("Bringing it over…");
+    try {
+      const res = await boardPost("claim", { device: boardDevice() || "anonymousbrowser0000", code });
+      if (res.error) return xferMsg(res.error);
+      const data = JSON.parse(res.data);
+      for (const [k, v] of Object.entries(data)) {
+        if (!/^umt\./.test(k) || typeof v !== "string") continue;
+        const have = localStorage.getItem(k);
+        if (k === "umt.unstruck.device" || have === null) { localStorage.setItem(k, v); continue; }
+        if (/history/i.test(k)) { // both places' days, each day's own result
+          try { const a = JSON.parse(have) || {}, b = JSON.parse(v) || {}; for (const d of Object.keys(b)) if (!(d in a)) a[d] = b[d]; localStorage.setItem(k, JSON.stringify(a)); } catch (e) { /* keep this one */ }
+        }
+      }
+      track("transfer-claim");
+      xferMsg("Done! Loading your progress…");
+      setTimeout(() => location.reload(), 700);
+    } catch (e) { xferMsg("Couldn't reach the server. Try again in a bit."); }
+  }
+
   // ---- "Add to Home Screen" hint ------------------------------------------------
   // Once a player has finished on 2+ days, on their phone's own browser: a
   // small card with their phone's steps. Shown on at most 2 days; "Got it"
@@ -3466,6 +3508,13 @@ ${statsTabs(stats, diff)}
           </div>
           <p class="dp-setting-note">Everyone's average for each grid and in total, above the board.</p>
         </div>
+        <div class="dp-setting-group dp-xfer" id="dpXfer">
+          <div class="dp-setting-label">Move your progress</div>
+          <p class="dp-setting-note">Your streak, stats, Speed unlock and leaderboard name, from one browser to another (for example to a Home Screen icon, or a new phone).</p>
+          <div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn" id="dpXferGet">Get a code</button><span class="dp-xfer-code" id="dpXferCode"></span></div>
+          <form class="dp-xfer-row" id="dpXferForm"><input id="dpXferInput" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter a code" aria-label="Code from your other browser"><button type="submit" class="dp-next dp-xfer-btn">Bring it here</button></form>
+          <p class="dp-setting-note" id="dpXferMsg" aria-live="polite"></p>
+        </div>
         <button id="dpSettingsClose" class="dp-next" type="button">Done</button>
       </div>
       <div id="dpHelp" class="dp-help" role="dialog" aria-modal="true" aria-labelledby="dpHelpTitle" hidden>
@@ -3519,6 +3568,9 @@ ${statsTabs(stats, diff)}
     $("dpHelpBtn")?.addEventListener("click", () => ($("dpHelp") && !$("dpHelp").hidden ? closeHelp() : openHelp()));
     $("dpSettingsBtn")?.addEventListener("click", () => (settingsOpen() ? closeSettings() : openSettings()));
     $("dpSettingsClose")?.addEventListener("click", closeSettings);
+    $("dpXferGet")?.addEventListener("click", xferGet);
+    $("dpXferForm")?.addEventListener("submit", xferClaim);
+    if (DEMO) $("dpXfer")?.setAttribute("hidden", "");
     $("dpHelpClose")?.addEventListener("click", closeHelp);
     $("dpIntro")?.addEventListener("click", onTutorialClick);
     $("dpTutorialBtn")?.addEventListener("click", () => { closeHelp(); startCoach(); });

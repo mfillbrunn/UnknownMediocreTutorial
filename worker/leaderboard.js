@@ -39,6 +39,7 @@ export function easternWeek(offsetWeeks = 0) {
   return d.toISOString().slice(0, 10);
 }
 const SPEED_GRIDS = 10;
+const TRANSFER_MS = 15 * 60 * 1000;
 const SPEED_MAX_MS = 3 * 60 * 1000 + 15000; // the 3 minutes, plus a little slack
 
 // ---- Names: short, plain, and nothing rude ---------------------------------
@@ -88,6 +89,9 @@ export class Leaderboard extends DurableObject {
     // each browser was first seen. Anonymous: the same random browser id as the board.
     this.sql.exec(`CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, device TEXT NOT NULL, played INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (day, device))`);
     try { this.sql.exec(`ALTER TABLE visits ADD COLUMN ad TEXT NOT NULL DEFAULT ''`); } catch (e) { /* already there */ }
+    // Moving progress between browsers: a short code holds one browser's saved
+    // games for 15 minutes, and is gone once used.
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS transfers (code TEXT PRIMARY KEY, data TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS people (device TEXT PRIMARY KEY, first_day TEXT NOT NULL, first_at INTEGER NOT NULL)`);
     // Everyone with a score before this table existed counts from their first score.
     this.sql.exec(`INSERT OR IGNORE INTO people (device, first_day, first_at) SELECT device, MIN(day), MIN(at) FROM scores GROUP BY device`);
@@ -157,6 +161,28 @@ export class Leaderboard extends DurableObject {
     this.sql.exec(`DELETE FROM scores WHERE day < ?`, easternDate(-400)); // kept for the admin stats
     this.sql.exec(`INSERT OR IGNORE INTO people (device, first_day, first_at) VALUES (?, ?, ?)`, device, day, Date.now());
     return { ok: true };
+  }
+
+  transferMake(data, ip) {
+    const now = Date.now();
+    this.sql.exec(`DELETE FROM transfers WHERE at < ?`, now - TRANSFER_MS);
+    if (this.sql.exec(`SELECT COUNT(*) AS n FROM transfers WHERE ip = ?`, ip).one().n >= 10) return { error: "Too many codes right now. Try again in a few minutes." };
+    const ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    for (let tries = 0; tries < 5; tries++) {
+      const bytes = crypto.getRandomValues(new Uint8Array(6));
+      const code = Array.from(bytes, b => ABC[b % ABC.length]).join("");
+      if (this.sql.exec(`SELECT 1 FROM transfers WHERE code = ?`, code).toArray().length) continue;
+      this.sql.exec(`INSERT INTO transfers (code, data, ip, at) VALUES (?, ?, ?, ?)`, code, data, ip, now);
+      return { ok: true, code, minutes: TRANSFER_MS / 60000 };
+    }
+    return { error: "Something went wrong. Try again." };
+  }
+  transferClaim(code) {
+    this.sql.exec(`DELETE FROM transfers WHERE at < ?`, Date.now() - TRANSFER_MS);
+    const row = this.sql.exec(`SELECT data FROM transfers WHERE code = ?`, code).toArray()[0];
+    if (!row) return { error: "That code isn't valid (codes work once, for 15 minutes)." };
+    this.sql.exec(`DELETE FROM transfers WHERE code = ?`, code);
+    return { ok: true, data: row.data };
   }
 
   // A visit (once a day per browser) and pressing Play, for the stats.
@@ -348,11 +374,24 @@ export async function handleApi(request, env) {
       return json(await (speed ? stub.speedBoard(day, who) : stub.board(day, who)));
     }
     if (request.method !== "POST") return json({ error: "Not found." }, 404);
-    if ((request.headers.get("Content-Length") || 0) > 2000) return json({ error: "Too big." }, 413);
+    const limit = url.pathname === "/api/transfer" ? 150000 : 2000;
+    if ((request.headers.get("Content-Length") || 0) > limit) return json({ error: "Too big." }, 413);
     const body = await request.json().catch(() => null);
     if (!body || !deviceOk(body.device)) return json({ error: "Bad request." }, 400);
     if (url.pathname === "/api/score") {
       const res = await (body.game === "speed" ? stub.submitSpeed(body, ip) : stub.submit(body, ip));
+      return json(res, res.error ? 400 : 200);
+    }
+    if (url.pathname === "/api/transfer") {
+      if (typeof body.data !== "string" || body.data.length > 140000) return json({ error: "Too much to move." }, 400);
+      try { if (typeof JSON.parse(body.data) !== "object") throw 0; } catch (e) { return json({ error: "Bad request." }, 400); }
+      const res = await stub.transferMake(body.data, ip);
+      return json(res, res.error ? 400 : 200);
+    }
+    if (url.pathname === "/api/claim") {
+      const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (code.length !== 6) return json({ error: "Codes have 6 letters and numbers." }, 400);
+      const res = await stub.transferClaim(code);
       return json(res, res.error ? 400 : 200);
     }
     if (url.pathname === "/api/seen") {
