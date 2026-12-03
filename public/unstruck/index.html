@@ -31,7 +31,10 @@
   <meta name="twitter:description" content="16 words. One is the answer. Three new grids every day.">
   <meta name="twitter:image" content="og-image.png">
 
-  <!-- Moving to playunstruck.com. Each address keeps its own saved games, so
+  <!-- The same hand-off also fills a Home Screen icon on iPhone: the icon is
+       its own app with its own storage, and it opens the link it was added
+       from, which (on the results screen) carries this browser's data.
+       Moving to playunstruck.com. Each address keeps its own saved games, so
        the old one hands them over: once the new address answers, a visit to
        the old one goes there with this browser's Unstruck data in the link
        (#move=...), and the new one keeps whatever it doesn't already have. -->
@@ -45,7 +48,14 @@
       if (m && location.hostname.replace(/^www\./, "") === NEW) {
         var data = JSON.parse(dec(m[1]));
         Object.keys(data).forEach(function (k) {
-          if (/^umt\./.test(k) && typeof data[k] === "string" && data[k].length < 200000 && localStorage.getItem(k) === null) localStorage.setItem(k, data[k]);
+          if (!/^umt\./.test(k) || typeof data[k] !== "string" || data[k].length >= 200000) return;
+          var have = localStorage.getItem(k);
+          if (have === null) { localStorage.setItem(k, data[k]); return; }
+          // Finished-days history: keep the days from both places, so a
+          // streak carries over (each day's own result wins where it exists).
+          if (/history/i.test(k)) {
+            try { var a = JSON.parse(have) || {}, b = JSON.parse(data[k]) || {}; Object.keys(b).forEach(function (d) { if (!(d in a)) a[d] = b[d]; }); localStorage.setItem(k, JSON.stringify(a)); } catch (e) { /* leave it */ }
+          }
         });
         history.replaceState(null, "", location.pathname + location.search);
       }
@@ -89,6 +99,6 @@
        the day), finished (with the golf result), shared, practice.
        No cookies, no personal data. -->
   <script data-goatcounter="https://unstruck.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
-  <script src="../client/daily-pick.js?v=258" data-words="../wordlists/daily-pick-words.txt" data-media="../unstruck-media/"></script>
+  <script src="../client/daily-pick.js?v=259" data-words="../wordlists/daily-pick-words.txt" data-media="../unstruck-media/"></script>
 </body>
 </html>

@@ -1170,6 +1170,7 @@ ${statsTabs(stats, diff)}
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
     if (game === "daily") maybeStartTour();
+    if (game === "daily" && playMode === "daily") setMoveHash(); else clearMoveHash();
     // Finished before the leaderboard existed (or offline then): send it now.
     if (game === "daily" && playMode === "daily") boardSubmit();
     if (summaryView === "board" && document.querySelector('#dailyPickRoot [data-pane="board"]')) { boardRender(); boardLoad(); }
@@ -1883,6 +1884,7 @@ ${statsTabs(stats, diff)}
       track("speed-unlock-share");
       const slot = $("dpBonusSlot");
       if (slot) { slot.innerHTML = bonusCard(); slot.firstElementChild?.classList.add("is-new"); }
+      setMoveHash();
     }
   }
 
@@ -1891,14 +1893,33 @@ ${statsTabs(stats, diff)}
   // small card with their phone's steps. Shown on at most 2 days; "Got it"
   // ends it for good, and so does opening Unstruck from the home screen.
   const HOME_KEY = "umt.unstruck.homeHint";
-  const FROM_HOME = (() => { try { return new URLSearchParams(location.search).get("ref") === "homescreen"; } catch (e) { return false; } })();
+  // Opened from a Home Screen icon (its own app window on iPhone).
+  const IN_HOME_APP = (() => { try { return navigator.standalone === true || matchMedia("(display-mode: standalone)").matches; } catch (e) { return false; } })();
+  const FROM_HOME = IN_HOME_APP || (() => { try { return new URLSearchParams(location.search).get("ref") === "homescreen"; } catch (e) { return false; } })();
+  // On iPhone, a Home Screen icon is a separate app with its own storage, and
+  // it opens the link it was added from. So on the Daily's results, the link
+  // carries this browser's progress (#move=..., read by unstruck/index.html),
+  // and an icon added from here starts with the streak, stats and unlocks.
+  // (The address bar only shows the site's name, and Share sends a clean link.)
+  function setMoveHash() {
+    if (!isIOS() || IN_HOME_APP || !standalonePage() || DEMO) return;
+    try {
+      const out = {};
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^umt\./.test(k)) out[k] = localStorage.getItem(k); }
+      const enc = btoa(unescape(encodeURIComponent(JSON.stringify(out)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      history.replaceState(null, "", `${location.pathname}${location.search}#move=${enc}`);
+    } catch (e) { /* too big or blocked: no hand-off */ }
+  }
+  function clearMoveHash() {
+    try { if (/^#move=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* fine */ }
+  }
   const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const isAndroid = () => /Android/.test(navigator.userAgent);
   const inAppBrowser = () => /FBAN|FBAV|Instagram|Reddit|Snapchat|Line\/|TikTok|musical_ly|Twitter|LinkedIn|GSA\//i.test(navigator.userAgent);
   const SHARE_GLYPH = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   function homeHint() {
     if (game !== "daily" || playMode !== "daily" || DEMO || !standalonePage() || !over()) return "";
-    if (!(isIOS() || isAndroid()) || inAppBrowser()) return "";
+    if (!(isIOS() || isAndroid()) || inAppBrowser() || IN_HOME_APP) return "";
     if (Object.keys(loadHistory()).length < 2) return "";
     let h;
     try { h = JSON.parse(localStorage.getItem(HOME_KEY) || "{}"); } catch (e) { return ""; }
@@ -2338,6 +2359,7 @@ ${statsTabs(stats, diff)}
     if (which === "speed" && !speedUnlocked()) which = "daily";
     if ((!WEEKLY_ENABLED && which === "weekly") || (!SPEED_ENABLED && which === "speed") || (!TWISTS_ENABLED && which === "twists") || (!MINI_ENABLED && which === "mini")) which = "daily";
     if (playMode === "practice") leavePractice();
+    clearMoveHash();
     tipClear();
     closeChooser();
     if (window.showScreen) window.showScreen("dailyPickScreen");
@@ -3048,6 +3070,7 @@ ${statsTabs(stats, diff)}
   }
 
   async function startPractice(custom) {
+    clearMoveHash();
     if (game !== "daily" || !wordList) await open("daily");
     if (!wordList) return;
     // Practice from the start screen's help: the start screen doesn't come back.
