@@ -52,7 +52,7 @@
     tides: { icon: "🌊", name: "Deep Water", stage: "Lagoon",
       text: "Every letter in your hand that's in the answer shows blue: you can't tell green from yellow there. The board still shows the colours." },
     citadel: { icon: "👁️", name: "Watchtower", stage: "Hall",
-      text: "Guesses past the guess window cost 7 points more, but solving within it pays +15." },
+      text: "Extra guesses cost 7 points more, but solving within your free guesses pays +15." },
     storm: { icon: "⚡", name: "Lightning", stage: "Ledge",
       text: "Lightning knocks out one of your badges at the start of every stage: it does nothing until the stage ends." },
     forge: { icon: "🔥", name: "Forge Heat", stage: "Anvil",

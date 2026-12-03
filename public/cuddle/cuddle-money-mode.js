@@ -1171,7 +1171,9 @@
       + " aria-expanded=\"false\" aria-label=\"Show what " + escapeHtml(label) + " paid\">"
       + "<span class=\"cuddle-money-payout-tiles\">" + tiles + "</span>"
       + "<span class=\"cuddle-money-row-increment\">"
-      + (row.bonusCount > 1 ? "<small class=\"cuddle-money-row-times\">" + escapeHtml(row.bonusCount) + " ×</small>" : "")
+      // "4 × 10 =": how many spare guesses, at how much each (a bare
+      // "4 × +40" read as 160).
+      + (row.bonusCount > 1 ? "<small class=\"cuddle-money-row-times\">" + escapeHtml(row.bonusCount) + " × " + escapeHtml(Math.round(asNumber(row.amount, 0) / row.bonusCount)) + " =</small>" : "")
       + formatPointsDelta(row.amount) + "</span>"
       + "<span class=\"cuddle-money-row-chevron\" aria-hidden=\"true\"></span>"
       + "</button>"

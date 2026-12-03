@@ -3,8 +3,8 @@
  * Restraint
  *   Clean Slate (legendary)  skipping a reward also levels up one of your
  *                            badges at random.
- *   Ascetic (legendary)      every solved stage pays 2x its points with 5
- *                            non-Restraint badges or fewer, 1.5x with 10
+ *   Ascetic (legendary)      every solved stage pays 1.6x its points with 5
+ *                            non-Restraint badges or fewer, 1.3x with 10
  *                            or fewer.
  * Quests
  *   Quest Mastery (legendary) every quest reward is one step bigger (2
@@ -25,7 +25,7 @@
  *                            $50, on top of the pick.
  *   Treasure Chest (legendary) opens a free pack: Small, then Medium and
  *                             Large as it levels; no other power.
- *   Insert Coin (epic, 2)    out of guesses in a boss or strict stage: pay
+ *   Insert Coin (epic, 2)    out of guesses in a boss or a stage with a guess limit: pay
  *                            $100 ($75) for 1 more guess.
  *   Golden Ledger (epic, 2)  money counts toward a boss's points gate,
  *                            $1 = 0.5 points (1 point); it isn't spent.
@@ -161,7 +161,7 @@
     return count;
   }
 
-  // What Ascetic multiplies a solve by right now: 2, 1.5, or 1 (nothing).
+  // What Ascetic multiplies a solve by right now: 1.6, 1.3, or 1 (nothing).
   // Level 2 widens both thresholds: 6 and 12 badges.
   var ASCETIC_TIERS_2 = [[6, 1.6], [12, 1.3]];
   function asceticTiers(game) {
@@ -778,7 +778,11 @@
       }
       var multiplier = solved && !isBoss(this) && has(this, "ascetic") ? asceticMultiplier(this) : 1;
       if (multiplier > 1) {
-        var extra = Math.round(num(state.roundScore) * (multiplier - 1));
+        // Of the stage's own points: not of a flat badge bonus already in
+        // (the Clue Keeper payout), so the Restraint badges add up rather
+        // than multiply each other.
+        var lastRow = Array.isArray(state.history) ? state.history[state.history.length - 1] : null;
+        var extra = Math.round(Math.max(0, num(state.roundScore) - num(lastRow && lastRow.umtHardMode)) * (multiplier - 1));
         if (extra > 0 && stageBonus(this, extra, "umtAscetic", "Ascetic ×" + multiplier) > 0) note(this, "Ascetic ×" + multiplier + ": +" + extra + " points.");
       }
       masterChoices(this);

@@ -154,3 +154,23 @@
   .umt-tut-card,
   .umt-tut-focus { animation: none; }
 }
+
+/* Must-read cards (the cash-out and reward lessons) hold the screen: a
+   faint layer under the card takes every tap, and the card gives a little
+   nudge (cuddle-tutorial.js). */
+.umt-tut-block {
+  position: fixed;
+  inset: 0;
+  pointer-events: auto;
+  background: rgba(8, 6, 14, 0.18);
+}
+.umt-tut.is-blocking .umt-tut-card { position: relative; z-index: 1; }
+.umt-tut-card.is-nudge { animation: umt-tut-nudge 360ms ease; }
+@keyframes umt-tut-nudge {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  60% { transform: translateX(5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .umt-tut-card.is-nudge { animation: none; outline: 2px solid var(--tut-accent); }
+}

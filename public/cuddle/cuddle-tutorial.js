@@ -88,6 +88,29 @@
     return Boolean(window.CuddleEasyMode && window.CuddleEasyMode.isEasy(game));
   }
   function onlyEasy(game) { return !easyRun(game); }
+  // The Tutorial run has been played: its basics aren't told again.
+  function tutorialPlayed() {
+    var first = window.CuddleFirstRun;
+    return Boolean(first && typeof first.experienced === "function" && first.experienced());
+  }
+  function basicsKnown(game) { return easyRun(game) || tutorialPlayed(); }
+  // A plain stage (not a Trial or a Duel), for the tour's sign-off.
+  function plainStage(game) {
+    var map = window.CuddleBranchMap;
+    var node = null;
+    try { node = map && typeof map.currentStageNode === "function" ? map.currentStageNode(game) : null; } catch (_error) { node = null; }
+    var type = String(node && node.type || "");
+    return type !== "trial" && type !== "duel" && !present(".umt-stop-tut-layer");
+  }
+  function liveChallenge(game) {
+    var rebalance = window.CuddleRebalanceV5;
+    try { return Boolean(rebalance && typeof rebalance.liveChallengeIds === "function" && rebalance.liveChallengeIds(game).length); } catch (_error) { return false; }
+  }
+  function cursedGuess(game, state) {
+    var engine = window.CuddleEngine;
+    if (!engine || typeof engine.ratchetForGuess !== "function" || state.boss) return false;
+    try { return Boolean(engine.ratchetForGuess(game, (state.history || []).length + 1)); } catch (_error) { return false; }
+  }
 
   function stagesSolved(state) {
     var stats = state.umtRunStats;
@@ -103,7 +126,8 @@
 
   // Overlays that come first; a scene waits until they've gone.
   // (.umt-fb: the "Did you have fun?" card after a run, player-insights.js.)
-  var BUSY = [".umt-wi-overlay", ".umt-pt-overlay", ".umt-boss-entrance", ".cuddle-quest-info", ".umt-bd-overlay", ".umt-fb"];
+  var BUSY = [".umt-wi-overlay", ".umt-pt-overlay", ".umt-boss-entrance", ".cuddle-quest-info", ".umt-bd-overlay", ".umt-fb",
+    ".umt-help-layer", ".umt-stop-tut-layer"];
 
   function busy(except) {
     return BUSY.some(function check(selector) { return (except || []).indexOf(selector) === -1 && present(selector); });
@@ -121,8 +145,8 @@
       },
       at: "bottom",
       cards: [
-        { title: "Welcome to Cuddle", text: "Cuddle is a word-guessing road trip: solve word after word, collect badges along the way, and beat three bosses. This quick tour shows you around. You can skip it any time." },
-        { title: "A free pack to start", text: "Packs hold <b>badges</b>: boosts that last the whole run. No need to read them yet. Open the pack and they're yours.", focus: ".umt-pack-sealed" }
+        { title: "Welcome to Cuddle", skip: tutorialPlayed, text: "Cuddle is a word-guessing road trip: solve words, collect badges, beat three bosses. This quick tour shows you around; skip it any time." },
+        { title: "A free pack to start", text: "Packs hold <b>badges</b>: boosts that last the whole run. Open it and they're yours.", focus: ".umt-pack-sealed" }
       ]
     },
     {
@@ -135,7 +159,7 @@
       cards: [
         { title: "Welcome to Cuddle", skip: onlyEasy, text: "Cuddle is a short word-guessing walk: solve a few words in a row, then beat the boss at the end of the road. Every letter of the answer is already in your hand, and the answer's themes are shown at the top." },
         { title: "The road", skip: onlyEasy, text: "The road is a straight line. Tap the next stop to play it." },
-        { title: "The map", skip: easyRun, text: "Each row of the map is a choice of stops, and you move up one row at a time. Tap a <b>Cuddle</b> stop on the first row to play your first stage." }
+        { title: "The map", skip: easyRun, text: "Each row of the map is a choice of stops, and you move up one row at a time. Tap a stop on the first row to play." }
       ]
     },
     {
@@ -149,14 +173,13 @@
       },
       at: "top",
       cards: [
-        { title: "Find the secret word", text: "Each stage hides a five-letter word. Build a guess from your letter cards and submit it. <span class=\"umt-tut-g\">Green</span>: right letter, right spot. <span class=\"umt-tut-y\">Yellow</span>: in the word, wrong spot. <span class=\"umt-tut-x\">Grey</span>: not in the word.", focus: ".cuddle-board", at: "bottom" },
+        { title: "Find the secret word", skip: basicsKnown, text: "Each stage hides a five-letter word. Build a guess from your cards. <span class=\"umt-tut-g\">Green</span>: right spot. <span class=\"umt-tut-y\">Yellow</span>: wrong spot. <span class=\"umt-tut-x\">Grey</span>: not in the word.", focus: ".cuddle-board", at: "bottom" },
         { title: "Your cards", skip: onlyEasy, text: "Any card in your hand can be used <b>as many times as you like</b> in a word. <b>Vowels</b> always stay in your hand, and turn <span class=\"umt-tut-r\">red</span> once they're ruled out. Every consonant of the answer is in your hand too, mixed in with a few others: work out which ones." },
-        { title: "Your cards", skip: easyRun, text: "Any card in your hand can be used <b>as many times as you like</b> in a word. After a guess, <b>vowels</b> stay in your hand (they turn <span class=\"umt-tut-r\">red</span> once ruled out), and so do letters found in the answer. Other <b>consonants</b> you guessed with are used up, and new ones are drawn from your deck. The little pile shows how many are left.", focus: ".cuddle-hand" },
-        { title: "Cards, squares and tiles", skip: easyRun, text: "Three words, three places. <b>Cards</b> are in your hand and deck (letters, and special ones like lucky or Joker cards). <b>Squares</b> are spots on the board (some are special, like money squares). <b>Tiles</b> are the colours a guess shows: green, yellow or grey.", focus: ".cuddle-hand" },
-        { title: "Mulligans", skip: easyRun, text: "Stuck with letters you can't use? A <b>mulligan</b> swaps some consonants for fresh ones from the deck. You get a few each stage, and any you don't use pay points at the end.", focus: ".cuddle-mulligan" },
+        { title: "Your cards", skip: easyRun, text: "Use any card as often as you like in a word. <b>Vowels</b> always stay in your hand. Consonants you guess with are used up unless they're in the answer, and new ones come from your deck.", focus: ".cuddle-hand" },
+        { title: "Cards, squares and tiles", skip: easyRun, text: "<b>Cards</b> are in your hand and deck. <b>Squares</b> are spots on the board (some are special). <b>Tiles</b> are the colours a guess shows.", focus: ".cuddle-hand" },
+        { title: "Mulligans", skip: basicsKnown, text: "Stuck with letters you can't use? A <b>mulligan</b> swaps consonants for fresh ones from your deck. Mulligans you don't use pay points at the end.", focus: ".cuddle-mulligan" },
         // Easy and Medium runs start with Fish Hook (cuddle-new-badges.js).
-        { title: "Fish Hook", skip: function noHook(game) { return !(window.CuddleFishHook && game && window.CuddleSkillTree && window.CuddleSkillTree.level(game, window.CuddleSkillTree.findNode("fishHook")) > 0); }, text: "You start with the <b>Fish Hook</b>. Want a letter you don't have? The <b>hook</b> by your deck catches one, once a stage: any letter that isn't greyed out, from your deck or from what you've discarded.", focus: ".umt-fish-btn" },
-        { title: "Quests", skip: function noQuests(game) { return Boolean(window.CuddleFirstRun && window.CuddleFirstRun.noQuests(game)); }, text: "Every few guesses a <b>quest</b> appears, like \"use two yellow letters\". Meet it with your next guess to pick a bonus. Tap a quest to read it in full.", focus: ".cuddle-quest-inline" }
+        { title: "Fish Hook", skip: function noHook(game) { return !(window.CuddleFishHook && game && window.CuddleSkillTree && window.CuddleSkillTree.level(game, window.CuddleSkillTree.findNode("fishHook")) > 0); }, text: "You start with the <b>Fish Hook</b>: once a stage, the <b>hook</b> by your deck catches any letter that isn't greyed out.", focus: ".umt-fish-btn" }
       ]
     },
     {
@@ -167,9 +190,10 @@
       },
       except: [".umt-pt-overlay"],
       at: "top",
+      block: true,
       cards: [
-        { title: "Cash-out", text: "Solved! Every tile you revealed pays points: grey 0, yellow 1, green 2. Each guess you didn't need pays a BONUS row of greens plus 5 points for finishing early, and unused mulligans, Jokers and many badges add more. Tap a row to see what it paid.", focus: ".cuddle-money-payout-rows" },
-        { title: "Points and money", text: "<b>Points</b> are your score, and they're what lets you challenge a boss. <b class=\"umt-tut-gold\">Money</b> comes from clearing stages and challenges. You spend it in shops, on packs and on refreshes. Tap <b>Collect</b> to bank it.", focus: ".cuddle-money-collect" }
+        { title: "Cash-out", text: "Solved! Each tile pays points (yellow 1, green 2), each spare guess pays a bonus row, and badges add more, like <b>Clues kept</b> for following every clue. Tap a row to see it.", focus: ".cuddle-money-payout-rows" },
+        { title: "Points and money", text: "<b>Points</b> let you challenge the bosses. <b class=\"umt-tut-gold\">Money</b> comes from harder stops, money squares, quests and skipped rewards; spend it in shops. Tap <b>Collect</b> to bank it.", focus: ".cuddle-money-collect" }
       ]
     },
     {
@@ -178,9 +202,10 @@
         return state.status === "upgrade" && !state.legendaryOffer && present(".cuddle-choice-grid") && !moneyOverlayUp();
       },
       at: "top",
+      block: true,
       cards: [
         { title: "Pick a helper", skip: onlyEasy, text: "After each stage, pick one helper. It stays with you to the end of the run.", focus: ".cuddle-choice-grid", at: "bottom" },
-        { title: "Pick a badge", skip: easyRun, text: "After each stage you choose one of these, and it helps for the rest of the run. Every card on a screen shares one rarity: <span class=\"umt-tut-common\">Common</span>, <span class=\"umt-tut-rare\">Rare</span> or <span class=\"umt-tut-epic\">Epic</span>. <span class=\"umt-tut-legendary\">Legendary</span> ones only come after a boss. Don't like them? Refresh for a few dollars.", focus: ".cuddle-choice-grid", at: "bottom" }
+        { title: "Pick a badge", skip: easyRun, text: "Pick one: it helps for the rest of the run. Every card on a screen shares one rarity: <span class=\"umt-tut-common\">Common</span>, <span class=\"umt-tut-rare\">Rare</span> or <span class=\"umt-tut-epic\">Epic</span> (<span class=\"umt-tut-legendary\">Legendary</span> ones come after a boss).", focus: ".cuddle-choice-grid", at: "bottom" }
       ]
     },
     {
@@ -191,9 +216,9 @@
       },
       at: "bottom",
       cards: [
-        { title: "Choose your path", skip: easyRun, text: "Every Cuddle stop shows only how hard it is: a <b>heart</b> is an easier one, no mark a regular one, and one to three red <b>skulls</b> a harder one with a twist you find out by playing it. Harder stops pay more points and money. Shops, events and free badges sit between them." },
+        { title: "Choose your path", skip: easyRun, text: "Stops show how hard they are: a <b>heart</b> is easier, one to three red <b>skulls</b> harder, with a twist. Harder stops pay more. Shops and events sit between them." },
         { title: "The boss", skip: onlyEasy, text: "The road ends at a <b>boss</b>. It bends the rules a little: beat it and you win the run." },
-        { title: "Bosses and winning", skip: easyRun, text: "Each world ends in a <b>boss</b>. You need enough points to challenge it, shown on the boss. Bosses bend the rules, and beating one gives you a <span class=\"umt-tut-legendary\">Legendary</span> pick. Beat the final boss to win the run.", focus: ".cuddle-header-points" }
+        { title: "Bosses and winning", skip: easyRun, text: "Each world ends in a <b>boss</b>: you need the points shown on it to go in. Beat it for a <span class=\"umt-tut-legendary\">Legendary</span> pick; beat the last one to win.", focus: ".cuddle-header-points" }
       ]
     },
     {
@@ -210,7 +235,8 @@
       id: "loop",
       when: function when(game, state) {
         return state.status === "playing" && !state.roundIntroPending && !state.pendingRoundEnd
-          && stagesSolved(state) >= 1 && present(".cuddle-hand") && !moneyOverlayUp() && !present(".cuddle-overlay");
+          && stagesSolved(state) >= 1 && present(".cuddle-hand") && !moneyOverlayUp() && !present(".cuddle-overlay")
+          && plainStage(game);
       },
       needs: ["map1"],
       at: "bottom",
@@ -218,6 +244,63 @@
       cards: [
         { title: "You've got it", skip: onlyEasy, text: "That's it: solve the stages, pick helpers, and beat the boss at the end. Good luck!" },
         { title: "You've got it", skip: easyRun, text: "That's the loop: solve stages, cash out, pick badges, and build up the points to take on the bosses. Good luck!" }
+      ]
+    },
+    {
+      id: "x-quest", explainer: true,
+      when: function when(game, state) { return playing(state) && present(".cuddle-quest-inline"); },
+      at: "top",
+      cards: [
+        { title: "A quest", text: "A <b>quest</b> appeared, like \"use two yellow letters\". Meet it with your next guess to pick a bonus. Tap it to read it in full.", focus: ".cuddle-quest-inline" }
+      ]
+    },
+    {
+      id: "x-squares", explainer: true,
+      when: function when(game, state) { return playing(state) && present(".cuddle-tile.is-special-tile"); },
+      cards: [
+        { title: "Special squares", text: "Some squares on the board are special: money, points, mulligan, Joker, Oracle or Devil. A yellow or green letter on one sets it off. Tap a square to see what it does.", focus: ".cuddle-tile.is-special-tile" }
+      ]
+    },
+    {
+      id: "x-meter", explainer: true,
+      when: function when(game, state) { return playing(state) && (state.history || []).length >= 1 && present(".cuddle-heart-badge"); },
+      cards: [
+        { title: "The Cuddle Meter", text: "The heart at the top isn't lives: it <b>fills up</b> with every grey or yellow tile. When it's full you get a reward, like a free mulligan, and it starts again.", focus: ".cuddle-heart-badge" }
+      ]
+    },
+    {
+      id: "x-extra", explainer: true,
+      when: function when(game, state) { return playing(state) && present(".cuddle-row-score.is-late"); },
+      cards: [
+        { title: "Extra guesses", text: "Each world gives you <b>free guesses</b> (6, then 5, then 4). Guesses after them are <b>extra guesses</b> and cost points, the red number beside the row. Solve sooner to keep them.", focus: ".cuddle-row-score.is-late" }
+      ]
+    },
+    {
+      id: "x-twist", explainer: true,
+      when: function when(game, state) { return playing(state) && !state.boss && liveChallenge(game); },
+      cards: [
+        { title: "A stop with a twist", text: "This stop bends a rule for a guess or more. The icon beside a row says which rule: tap it to read it. Twists pay more points and money.", focus: ".umt-power-icon-button" }
+      ]
+    },
+    {
+      id: "x-curse", explainer: true,
+      when: function when(game, state) { return playing(state) && cursedGuess(game, state); },
+      cards: [
+        { title: "A boss's curse", text: "The boss you beat left a <b>curse</b>: its rule comes back on some guesses. The icon beside the row shows it; tap it to read it.", focus: ".umt-power-icon-button" }
+      ]
+    },
+    {
+      id: "x-schools", explainer: true,
+      when: function when(game, state) { return state.status === "upgrade" && present(".cuddle-v8-school-tag") && !moneyOverlayUp(); },
+      cards: [
+        { title: "Schools", text: "The coloured tag on a badge is its <b>school</b>. Badges of one school add up to ranks I, II and III, and each rank gives a bonus. Rarer badges count more.", focus: ".cuddle-v8-school-tag" }
+      ]
+    },
+    {
+      id: "x-shop", explainer: true,
+      when: function when() { return present(".umt-shop-shelf"); },
+      cards: [
+        { title: "A shop", text: "Spend your <b class=\"umt-tut-gold\">money</b> here. Badges you buy stay with you all run; the price is on each item. Tap one to buy it.", focus: ".umt-shop-shelf" }
       ]
     }
   ];
@@ -251,7 +334,7 @@
       when: function when(game, state) { return playing(state) && stagesSolved(state) === 0 && !state.boss; },
       at: "top",
       cards: [
-        { title: "Find the secret word", text: "Each stage hides a five-letter word. Build a guess from your letter cards and tap <b>Submit word</b>. <span class=\"umt-tut-g\">Green</span>: right letter, right spot. <span class=\"umt-tut-y\">Yellow</span>: in the word, wrong spot. Grey: not in the word." },
+        { title: "Find the secret word", text: "Each stage hides a five-letter word. Build a guess from your cards and tap <b>Submit word</b>. <span class=\"umt-tut-g\">Green</span>: right spot. <span class=\"umt-tut-y\">Yellow</span>: wrong spot. Grey: not in the word." },
         { title: "Building a word", text: "Tap a card to put its letter in the next empty spot. Changed your mind? Tap a letter in your word to send it back, or tap <b>⌫</b> to take off the last one. Any card can be used as often as you like in a word.", focus: ".cuddle-hand" },
         { title: "Drag and drop", text: "You can also <b>drag</b> a card straight onto any spot in your word. Drag a letter from one spot to another to move it, and <b>tap</b> a letter in your word (or drag it off) to take it out.", focus: ".cuddle-board", at: "bottom" },
         { title: "Your cards", text: "<b>Vowels</b> always stay in your hand. Wrong <b>consonants</b> leave it after a guess, and new ones are drawn. This time every consonant of the answer is already in your hand, so you only need to find the order.", focus: ".cuddle-hand" },
@@ -265,7 +348,7 @@
       when: function when(game, state) { return playing(state) && present(".cuddle-hand .cuddle-card.is-card-red"); },
       at: "top",
       cards: [
-        { title: "Red means not in the word", text: "Your cards keep score too. A card that turns <span class=\"umt-tut-r\">red</span> is <b>not in the word</b>: leave it out of your next guesses. <span class=\"umt-tut-y\">Yellow</span> and <span class=\"umt-tut-g\">green</span> cards are in the word, and they now stay in your hand. You don't have to use them again, though: every guess can use any letters you like.", focus: ".cuddle-hand" }
+        { title: "Red means not in the word", text: "A card that turns <span class=\"umt-tut-r\">red</span> is <b>not in the word</b>: leave it out. <span class=\"umt-tut-y\">Yellow</span> and <span class=\"umt-tut-g\">green</span> cards are in it, and they stay in your hand.", focus: ".cuddle-hand" }
       ]
     },
     {
@@ -285,10 +368,11 @@
       },
       except: [".umt-pt-overlay"],
       at: "top",
+      block: true,
       cards: [
         { title: "Points", text: "Solved! Every tile you revealed pays points: a yellow 1, a green 2. Every guess you didn't need pays a bonus row too, so solving sooner pays more. Tap a row to see what it paid.", focus: ".cuddle-money-payout-rows" },
-        { title: "You need points", text: "Points add up over the run, and you'll need them: the <b>boss</b> at the end only lets you challenge it once you have enough points: 30 in this run. Every solved stage gets you closer. Tap <b>Collect</b> to bank these.", focus: ".cuddle-money-collect" },
-        { title: "And money", text: "The <b class=\"umt-tut-gold\">$</b> beside your points is <b>money</b>. In a full run you spend it in shops, on badge packs and on new choices. Here it just adds up, so don't worry about it yet.", focus: ".cuddle-header-money, .cuddle-money-collect" }
+        { title: "You need points", text: "Points add up over the run. The <b>boss</b> at the end only lets you in once you have enough: 100 in this run. Every solved stage gets you closer. Tap <b>Collect</b> to bank these.", focus: ".cuddle-money-collect" },
+        { title: "And money", text: "The <b class=\"umt-tut-gold\">$</b> beside your points is <b>money</b>. In a full run it comes from harder stops and quests, and you spend it in shops. You won't need it here.", focus: ".cuddle-header-money, .cuddle-money-collect" }
       ]
     },
     {
@@ -304,6 +388,18 @@
       ]
     },
     {
+      id: "e-mulligan-again",
+      when: function when(game, state) {
+        return playing(state) && window.CuddleEasyMode && window.CuddleEasyMode.isMulliganStage(game) && present(".cuddle-mulligan")
+          && (state.history || []).length >= 2 && !(state.hand || []).some(function t(card) { return card && card.glyph === "T"; });
+      },
+      needs: ["e-mulligan"],
+      at: "top",
+      cards: [
+        { title: "Still missing the T", text: "The <b>T</b> is waiting in your deck. Tap <b>Mulligan</b>, choose the <b>K</b> and confirm to swap it in.", focus: ".cuddle-mulligan" }
+      ]
+    },
+    {
       id: "e-badge",
       when: function when(game, state) {
         // Once the choices are really up: the solve animation and the
@@ -311,8 +407,9 @@
         return state.status === "upgrade" && onTop(".cuddle-choice-grid") && !moneyOverlayUp();
       },
       at: "top",
+      block: true,
       cards: [
-        { title: "Pick a badge", text: "After a stage you pick one of these. Each is a <b>badge</b>: it stays with you for the rest of the run and makes you better, usually with a hint about the answer. Pick the one that sounds most useful.", focus: ".cuddle-choice-grid", at: "bottom" },
+        { title: "Pick a badge", text: "After a stage you pick one of these <b>badges</b>: it stays with you for the run. The coloured label is its rarity: Common, Rare, Epic, then Legendary, the strongest.", focus: ".cuddle-choice-grid", at: "bottom" },
         { title: "Not sure what it does?", text: "Tap the <b>?</b> on a badge any time, here or in your badges, to see what it does, with an example from the game.", focus: ".cuddle-choice-grid .umt-help-q", at: "bottom" }
       ]
     },
@@ -373,12 +470,12 @@
       at: "bottom",
       cards: [
         { title: "You did it!", text: "You know the basics now: guess with your cards, read the colours, mulligan what you don't need, and pick badges that help." },
-        { title: "What's next", text: "<b>Standard</b> is the full game: three worlds and three bosses, forks in the road, <b>quests</b>, special <b>squares</b> on the board, <b>shops</b> to spend your money in, Duels and Trials. Every new thing explains itself the first time you meet it." }
+        { title: "What's next", text: "<b>Standard</b> is the full game: three worlds and bosses, forks in the road, <b>quests</b>, special <b>squares</b>, <b>shops</b>, Duels and Trials. Each new thing gets a short note the first time it shows up." }
       ]
     }
   ];
 
-  var view = { scene: null, index: 0, el: null, focus: null };
+  var view = { scene: null, index: 0, el: null, focus: null, confirmSkip: false };
 
   function clearFocus() {
     if (view.focus) view.focus.classList.remove("umt-tut-focus");
@@ -403,18 +500,27 @@
       view.el.className = "umt-tut";
       (document.getElementById("cuddleScreen") || document.body).appendChild(view.el);
     }
-    view.el.dataset.at = card.at || scene.at || "bottom";
+    var aim = card.focus ? document.querySelector(card.focus) : null;
+    var place = card.at || "";
+    if (!place && shown(aim)) {
+      // The card goes to the other half of the screen from what it points at.
+      var box = aim.getBoundingClientRect();
+      place = box.top + box.height / 2 < window.innerHeight / 2 ? "bottom" : "top";
+    }
+    view.el.dataset.at = place || scene.at || "bottom";
+    view.el.classList.toggle("is-blocking", Boolean(scene.block));
     var dots = scene.cards.length > 1
       ? "<span class=\"umt-tut-dots\" aria-hidden=\"true\">" + scene.cards.map(function dot(_card, index) {
         return "<i" + (index === view.index ? " class=\"is-on\"" : "") + "></i>";
       }).join("") + "</span>"
       : "";
-    view.el.innerHTML = "<section class=\"umt-tut-card\" role=\"dialog\" aria-live=\"polite\" aria-labelledby=\"umtTutTitle\">"
+    view.el.innerHTML = (scene.block ? "<div class=\"umt-tut-block\" data-umt-tut-block aria-hidden=\"true\"></div>" : "")
+      + "<section class=\"umt-tut-card\" role=\"dialog\" aria-live=\"polite\" aria-labelledby=\"umtTutTitle\">"
       + "<span class=\"umt-tut-kicker\">How to play</span>"
       + "<h2 id=\"umtTutTitle\">" + escapeHtml(card.title) + "</h2>"
       + "<p>" + card.text + "</p>"
       + "<div class=\"umt-tut-actions\">" + dots
-      + "<button type=\"button\" class=\"umt-tut-skip\" data-umt-tut=\"skip\">Skip tour</button>"
+      + "<button type=\"button\" class=\"umt-tut-skip\" data-umt-tut=\"skip\">" + (view.confirmSkip ? "Skip the whole tour?" : "Skip tour") + "</button>"
       + "<button type=\"button\" class=\"cuddle-btn cuddle-btn-primary umt-tut-next\" data-umt-tut=\"next\">" + (last ? (scene.done ? "Let's go" : "Got it") : "Next") + "</button>"
       + "</div></section>";
     clearFocus();
@@ -440,9 +546,15 @@
     var edu = Boolean(state && easyRun(game));
     var record = edu ? eduRecord(state) : load();
     var scenes = edu ? EDU_SCENES : SCENES;
+    // After the tour, only the first-time notes are left (none once skipped).
+    var notesOnly = false;
     if (record && record.status === "done") {
-      if (view.el) close();
-      return;
+      var notesLeft = !edu && !record.skipped && scenes.some(function left(scene) { return scene.explainer && record.seen.indexOf(scene.id) === -1; });
+      if (!notesLeft) {
+        if (view.el) close();
+        return;
+      }
+      notesOnly = true;
     }
     if (!state || !document.getElementById("cuddleRoot")) return;
     // Never over the lobby.
@@ -464,9 +576,9 @@
       // Another overlay came up (a badge reveal, the world popup...): step
       // aside; the scene plays again from its start once it's gone.
       if (!still || busy(view.scene.except)) {
-        // Its moment passed (Collect tapped mid-lesson, say): it counts as
-        // seen, so it isn't told again at the next cash-out.
-        if (!still) markSeen(view.scene);
+        // Its moment passed: it counts as seen only if its last card was
+        // shown; otherwise the unseen cards come back at the next chance.
+        if (!still && view.index >= view.scene.cards.length - 1) markSeen(view.scene);
         close();
         if (still) return;
       } else {
@@ -484,6 +596,7 @@
     }
     for (var i = 0; i < scenes.length; i += 1) {
       var scene = scenes[i];
+      if (notesOnly && !scene.explainer) continue;
       if (record.seen.indexOf(scene.id) !== -1) continue;
       if (scene.needs && scene.needs.some(function missing(id) { return record.seen.indexOf(id) === -1; })) continue;
       if (busy(scene.except)) continue;
@@ -521,6 +634,7 @@
     var record = load() || { status: "active", seen: [] };
     if (record.seen.indexOf(scene.id) === -1) record.seen.push(scene.id);
     if (scene.done) record.status = "done";
+    // A first-time note seen after the tour leaves the tour finished.
     store(record);
   }
 
@@ -530,13 +644,36 @@
     schedule();
   }
 
+  // Under a must-read card nothing else can be tapped (Collect tapped too
+  // early used to throw the rest of the lesson away): the card nudges.
+  ["click", "pointerdown", "touchstart"].forEach(function guard(type) {
+    document.addEventListener(type, function onBlocked(event) {
+      var block = event.target && event.target.closest && event.target.closest("[data-umt-tut-block]");
+      if (!block) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (type === "click" && view.el) {
+        var cardEl = view.el.querySelector(".umt-tut-card");
+        if (cardEl) { cardEl.classList.remove("is-nudge"); void cardEl.offsetWidth; cardEl.classList.add("is-nudge"); }
+      }
+    }, { capture: true, passive: false });
+  });
+
   document.addEventListener("click", function onTutorialClick(event) {
     var button = event.target.closest && event.target.closest("[data-umt-tut]");
     if (!button) return;
     event.preventDefault();
     event.stopPropagation();
     var action = button.getAttribute("data-umt-tut");
+    if (action !== "skip" && view.confirmSkip) view.confirmSkip = false;
+    if (action === "skip" && !view.confirmSkip) {
+      // One more tap to skip the whole tour (it sits beside Next).
+      view.confirmSkip = true;
+      render();
+      return;
+    }
     if (action === "skip") {
+      view.confirmSkip = false;
       if (view.scene && view.scene.edu) {
         var game = activeGame();
         if (game && game.state) {
@@ -587,6 +724,7 @@
         }
       }
     }).observe(screen, { childList: true, subtree: true });
+    if (screen !== document.body) new MutationObserver(schedule).observe(document.body, { childList: true });
     window.addEventListener("cuddle:campaign-update", schedule);
     schedule();
   }

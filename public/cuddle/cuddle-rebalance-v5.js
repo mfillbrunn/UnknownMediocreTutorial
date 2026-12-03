@@ -71,19 +71,19 @@
     Object.freeze({
       id: IDS.encore, key: IDS.encore, icon: "\uD83C\uDFAC",
       title: "Encore", name: "Encore",
-      description: "Every third stage you solve pays a 25-point encore bonus. Level 2: 40 points. Level 3: 55 points.",
+      description: "Every third stage you solve pays a 35-point encore bonus. Level 2: 50 points. Level 3: 70 points.",
       maxLevel: 3, maxCount: 3, kind: "upgrade"
     }),
     Object.freeze({
       id: IDS.vowelBounty, key: IDS.vowelBounty, icon: "\uD83C\uDD70\uFE0F",
       title: "Vowel Bounty", name: "Vowel Bounty",
-      description: "Every vowel in a word you solve pays 4 points. Level 2: 6 points. Level 3: 10 points.",
+      description: "Every vowel in a word you solve pays 6 points. Level 2: 9 points. Level 3: 10 points and $1.",
       maxLevel: 3, maxCount: 3, kind: "upgrade"
     }),
     Object.freeze({
       id: IDS.doubleDown, key: IDS.doubleDown, icon: "\uD83C\uDFB2",
       title: "Double Down", name: "Double Down",
-      description: "Each stage names a lucky guess, from the 3rd to the 7th. Solve the word on exactly that guess for +35 points, even if that's past your bonus window. Level 2: +50 points. Level 3: +75 points.",
+      description: "Each stage names a lucky guess, from the 3rd to the 7th. Solve the word on exactly that guess for +35 points, even if that's an extra guess. Level 2: +50 points. Level 3: +75 points.",
       maxLevel: 3, maxCount: 3, kind: "upgrade"
     }),
     // Insight rewards: clues about the answer at the start of a stage,
@@ -104,7 +104,7 @@
     Object.freeze({
       id: IDS.treasureHunter, key: IDS.treasureHunter, icon: "\uD83D\uDC8E",
       title: "Treasure Hunter", name: "Treasure Hunter",
-      description: "About one stage in three hides a treasure word: solve it before guess 5 (4 in world 2, 3 in world 3) for +$30. Level 2: +$40. Level 3: +$60, in every other stage.",
+      description: "About one stage in three hides a treasure word: solve it before guess 5 (4 in world 2, 3 in world 3) for +$35. Level 2: +$50. Level 3: +$70, in every other stage.",
       maxLevel: 3, maxCount: 3, kind: "upgrade"
     }),
     Object.freeze({
@@ -123,7 +123,7 @@
     Object.freeze({
       id: IDS.mistakeShield, key: IDS.mistakeShield, icon: "\uD83D\uDEE1\uFE0F",
       title: "Mistake Shield", name: "Mistake Shield",
-      description: "In a boss or a strict stage, the first guess with no green or yellow gives you an extra guess back. Level 2: on every stage. Level 3: a second all-grey guess is covered too.",
+      description: "In a boss or a stage with a guess limit, the first guess with no green or yellow gives you an extra guess back. Level 2: on every stage. Level 3: a second all-grey guess is covered too.",
       maxLevel: 3, maxCount: 3, kind: "upgrade"
     }),
     Object.freeze({
@@ -904,6 +904,14 @@
     return Math.max(0, stagePay(tier) - STAGE_MONEY_CUT);
   }
 
+  // What the map promises a stop pays: the same tier-based pay the stage
+  // really gives (stagePay / stageMoney), not the old per-challenge reward.
+  function paySuffix(variant) {
+    const tier = stageTier(variant);
+    const money = stageMoney(tier);
+    return `Pays +${stagePay(tier)} points${money > 0 ? ` and $${money}` : ""}.`;
+  }
+
   function variantChallengeIds(variant) {
     if (!variant || variant.kind !== "mandatoryChallenge") return [];
     if (Array.isArray(variant.challengeIds) && variant.challengeIds.length) return variant.challengeIds.slice();
@@ -1047,10 +1055,9 @@
       icon: challenges[0].icon,
       title: [parts.ease ? EASE_PARTS[parts.ease].title : null].concat(challenges.map((challenge) => challenge.title)).filter(Boolean).join(" + ")
     };
-    const reward = stackedReward(variant);
-    variant.rewardSuffix = `Pays $${reward}.`;
-    variant.description = `${stackedDescription(game, variant)} ${variant.rewardSuffix}`;
     variant.difficulty = stagePartDifficulty(variant);
+    variant.rewardSuffix = paySuffix(variant);
+    variant.description = `${stackedDescription(game, variant)} ${variant.rewardSuffix}`;
     return variant;
   }
 
@@ -1175,9 +1182,11 @@
         // shown text against the LIVE guess-count cap at render time
         // instead of whatever it was the moment this node's variant first
         // got rolled (see challengeDisplayDescription).
-        description: `${challengeDisplayDescription(game, challenge)} Pays $${challenge.reward}.`,
-        rewardSuffix: `Pays $${challenge.reward}.`
+        description: challengeDisplayDescription(game, challenge),
+        rewardSuffix: ""
       };
+      variant.rewardSuffix = paySuffix(variant);
+      variant.description = `${variant.description} ${variant.rewardSuffix}`;
     }
     node.cuddleVariant = variant;
     return variant;
@@ -1233,9 +1242,11 @@
           challengeId: challenge.id,
           icon: challenge.icon,
           title: challenge.title,
-          description: `${challengeDisplayDescription(game, challenge)} Mandatory; pays a $${challenge.reward} completion bonus.`,
-          rewardSuffix: `Mandatory; pays a $${challenge.reward} completion bonus.`
+          description: challengeDisplayDescription(game, challenge),
+          rewardSuffix: ""
         };
+        node.cuddleVariant.rewardSuffix = paySuffix(node.cuddleVariant);
+        node.cuddleVariant.description = `${node.cuddleVariant.description} ${node.cuddleVariant.rewardSuffix}`;
         node.type = "challenge";
         changed = true;
       }
@@ -1276,9 +1287,11 @@
         challengeId: rare.id,
         icon: rare.icon,
         title: rare.title,
-        description: `${challengeDisplayDescription(game, rare)} Pays $${rare.reward}.`,
-        rewardSuffix: `Pays $${rare.reward}.`
+        description: challengeDisplayDescription(game, rare),
+        rewardSuffix: ""
       };
+      node.cuddleVariant.rewardSuffix = paySuffix(node.cuddleVariant);
+      node.cuddleVariant.description = `${node.cuddleVariant.description} ${node.cuddleVariant.rewardSuffix}`;
       node.type = "challenge";
       changed = true;
     }
@@ -2237,29 +2250,49 @@
     return null;
   }
 
-  // Letter Demand and Word Chain (the challenge, or the Word Chain quest)
-  // hand you a card of the letter they ask for when your hand has none, so
-  // the rule can always be met. The card is taken back when the guess no
-  // longer asks for it.
+  // The letters a quest on this guess names: a Word Chain quest's one or
+  // two, a Rare Letters quest's list. Each is a card in your hand while the
+  // quest is open.
+  function questNamedLetters(state) {
+    const quest = state && state.activeQuest;
+    if (!quest) return [];
+    const letters = quest.id === "wordChain" ? String(quest.chainLetter || "").split("")
+      : quest.id === "rareLetters" && Array.isArray(quest.rareLetters) ? quest.rareLetters : [];
+    return Array.from(new Set(letters.map((letter) => String(letter || "").toUpperCase()).filter((letter) => /^[A-Z]$/.test(letter))));
+  }
+
+  // Letter Demand and Word Chain (the challenge) hand you a card of the
+  // letter they ask for when your hand has none, so the rule can always be
+  // met. A quest that names letters (Word Chain, Rare Letters) hands you a
+  // card of EACH of its letters you don't hold. The cards are taken back
+  // when the guess no longer asks for them.
   function syncRuleCards(game) {
     const state = stateOf(game);
     if (!state || !Array.isArray(state.hand) || state.status !== "playing") return;
     const used = guessesUsed(game);
     const effect = planEffect(game, used);
-    const quest = state.activeQuest && state.activeQuest.id === "wordChain" ? state.activeQuest.chainLetter : null;
     const asked = effect === "letterDemand" ? demandLetter(game, used)
-      : effect === "wordChain" ? chainLetter(game, used) : quest || null;
-    // Word Chain may ask for either of two letters: a card of one is enough,
-    // and the one handed over is the easier start (not Q, X or Z).
+      : effect === "wordChain" ? chainLetter(game, used) : null;
+    // A Word Chain rule may ask for either of two letters: a card of one is
+    // enough, and the one handed over is the easier start (not Q, X or Z).
     const options = asked ? String(asked).split("") : [];
+    const named = questNamedLetters(state);
     const draft = new Set(state.draft || []);
-    state.hand = state.hand.filter((card) => !(card && card.umtRuleGift && !options.includes(card.glyph) && !draft.has(card.id)));
-    if (!options.length || typeof game._newCard !== "function") return;
-    if (state.hand.some((card) => card && options.includes(card.glyph))) return;
-    const wanted = options.slice().reverse().find((letter) => !"QXZ".includes(letter)) || options[options.length - 1];
-    const card = game._newCard(wanted, "extra");
-    card.umtRuleGift = true;
-    state.hand.push(card);
+    state.hand = state.hand.filter((card) => !(card && card.umtRuleGift
+      && !options.includes(card.glyph) && !named.includes(card.glyph) && !draft.has(card.id)));
+    if (typeof game._newCard !== "function") return;
+    if (options.length && !state.hand.some((card) => card && options.includes(card.glyph))) {
+      const wanted = options.slice().reverse().find((letter) => !"QXZ".includes(letter)) || options[options.length - 1];
+      const card = game._newCard(wanted, "extra");
+      card.umtRuleGift = true;
+      state.hand.push(card);
+    }
+    named.forEach((letter) => {
+      if (state.hand.some((card) => card && card.glyph === letter)) return;
+      const card = game._newCard(letter, "extra");
+      card.umtRuleGift = true;
+      state.hand.push(card);
+    });
   }
 
   function ruleWaiverKey(state) {
@@ -2369,8 +2402,8 @@
     variant.umtBreakNote = `${title} broken: this stage pays as a plain stage${what ? `, and ${what}` : ""}.`;
   }
 
-  function challengeValidation(game, _challenge, used) {
-    const word = draftWord(game);
+  function challengeValidation(game, _challenge, used, wordOverride) {
+    const word = wordOverride ? String(wordOverride).toUpperCase() : draftWord(game);
     if (!word) return null;
     // Lifted for this one guess because no word in the hand could meet it
     // (cuddle-stuck-guard.js).
@@ -2743,7 +2776,7 @@
   // summed too ("6 green tiles doubled").
   const PAYOUT_COUNT_LABELS = Object.freeze({
     umtJackpot: (n) => `${n} green tile${n === 1 ? "" : "s"} doubled`,
-    umtVowelBounty: (n) => `${n} vowel${n === 1 ? "" : "s"} in the secret`
+    umtVowelBounty: (n) => `${n} vowel${n === 1 ? "" : "s"} in the answer`
   });
   // These count something the player HOLDS at the end (rows left, Jokers in
   // hand), so a second line for them carries the up-to-date count rather
@@ -2849,7 +2882,7 @@
       const tier = variant.umtRuleBroken ? Math.min(0, stageTier(variant)) : stageTier(variant);
       const pay = stagePay(tier);
       const money = stageMoney(tier);
-      const label = variant.umtRuleBroken ? "Stage cleared (challenge broken)" : tier < 0 ? "Easy stage cleared" : tier === 0 ? "Stage cleared"
+      const label = variant.umtRuleBroken ? "Stage cleared (challenge broken)" : tier < 0 ? "Helped stage cleared" : tier === 0 ? "Stage cleared"
         : `${tier}-skull stage cleared`;
       const paidPoints = pay > 0 ? addScoreBonus(game, pay, "umtStagePay", label, entry) : 0;
       const paidState = paidPoints > 0 ? stateOf(game) : null;
@@ -3453,7 +3486,7 @@
         // 6, 9, then 10 a vowel at level 3, which also pays $1 a vowel.
         const perVowel = [0, 6, 9, 10][Math.max(0, Math.min(3, Math.floor(vowelLevel)))];
         addScoreBonus(game, vowels * perVowel, "umtVowelBounty",
-          `${vowels} vowel${vowels === 1 ? "" : "s"} in the secret`);
+          `${vowels} vowel${vowels === 1 ? "" : "s"} in the answer`);
         if (vowelLevel >= 3) {
           const vowelState = stateOf(game);
           if (vowelState) {
@@ -4075,7 +4108,7 @@
       // once that boss clears, overstating) how many guesses it actually
       // affects by the time the player reaches it.
       const displayDescription = variant.kind === "mandatoryChallenge" && variant.challengeId
-        ? `${stackedDescription(game, variant)} ${variant.rewardSuffix || ""}`.trim()
+        ? `${stackedDescription(game, variant)} ${paySuffix(variant)}`.trim()
         : variant.description;
       // Written only when they change: this runs on every UI pass, and
       // rewriting identical values kept the map churning under the
@@ -4185,7 +4218,7 @@
     letterDemand: { title: "Letter Demand", description: "This word must use the letter shown above the board. If you hold no card of it, you're handed one.", shape: "demand" },
     letterBan: { title: "Banned Letter", description: "This word may not use the letter shown above the board. A new letter is banned every guess.", shape: "ban" },
     wordChain: { title: "Word Chain", description: "This word must start with one of the last two consonants of your guess before (Y doesn't count). If you hold no card of either, you're handed one.", shape: "chain" },
-    lockedIn: { title: "Locked In", description: "Hard Mode: this word must keep every green letter in its place and use every yellow one.", shape: "lock" },
+    lockedIn: { title: "Locked In", description: "This word must keep every green letter in its place and use every yellow one.", shape: "lock" },
     shroudedEdges: { title: "Shrouded Edges", description: "The same marked positions remain hidden on every affected guess.", shape: "hiddenTiles" },
     countOnly: { title: "Count Only", description: "The marked tiles report only how many of them are green and how many yellow, never which is which. Every other tile in the row shows its real colour.", shape: "count", multiplayerId: "countOnly" },
     delayedFeedback: { title: "Delayed Feedback", description: "The marked tiles hold back their colours for one guess: each row's hidden tiles are revealed when you submit the next guess. Every other tile in the row shows its real colour immediately.", shape: "clock" },
@@ -4193,7 +4226,7 @@
     hiddenMargins: { title: "Hidden Tiles", description: "Two marked tiles hide their colour on this guess.", shape: "hiddenTiles" },
     chimera: { title: "Chimera", description: "A mixed boss: each guess of its window carries a different constraint.", shape: "storm" },
     rareWord: { title: "Rare Word", description: "The answer may be a rare, unusual word.", shape: "gem" },
-    blueMode: { title: "Blue Mode", description: "On the marked tiles green and yellow both show as blue, so you learn the letter is in the secret but not whether it is placed right. Every other tile in the row shows its real colour.", shape: "blueTile" },
+    blueMode: { title: "Blue Mode", description: "On the marked tiles green and yellow both show as blue, so you learn the letter is in the answer but not whether it is placed right. Every other tile in the row shows its real colour.", shape: "blueTile" },
     arrowMode: { title: "Arrow Signs", description: "The marked tiles show no colour, only an arrow: whether the answer's letter there comes earlier or later in the alphabet. A dash means it's green.", shape: "arrows" },
     arrowSigns: { title: "Arrow Signs", description: "The marked tiles show no colour, only an arrow: whether the answer's letter there comes earlier or later in the alphabet. A dash means it's green.", shape: "arrows" },
     fakeFeedback: { title: "Fake Feedback", description: "The marked tiles show a colour that is deliberately wrong. Every other tile in the row shows its real colour.", shape: "mask" },
@@ -5665,6 +5698,12 @@
       // The current guess's word rule (Letter Demand, Word Chain, Locked
       // In), for the clue strip; and the gift cards those rules hand out.
       wordRuleNote: (game) => wordRuleNote(game || publicActiveGame()),
+      // The rule (Letter Demand, Banned Letter, Word Chain, Locked In...) a
+      // word would break as the next guess, or null: for the AI's word.
+      wordRuleViolation: (game, word) => {
+        const live = game || publicActiveGame();
+        return challengeValidation(live, activeChallenge(live), guessesUsed(live), word);
+      },
       syncRuleCards: (game) => syncRuleCards(game || publicActiveGame()),
       // The challenge ids of the stage being played ([] when none).
       liveChallengeIds: (game) => {

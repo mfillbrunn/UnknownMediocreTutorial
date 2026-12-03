@@ -62,6 +62,32 @@
   // -- the drawings, by name ----------------------------------------------------
   const DRAWINGS = {
     joker: card(C.cream, star(C.pink, 12, 12, 5)),
+    // Chimera (the mixed boss): a twisting double helix with rungs.
+    helix: `<path d="M7 3c0 4.5 10 6.5 10 9s-10 4.5-10 9" stroke-width="4.2"/>`
+      + `<path d="M17 3c0 4.5-10 6.5-10 9s10 4.5 10 9" stroke-width="4.2"/>`
+      + `<path d="M7 3c0 4.5 10 6.5 10 9s-10 4.5-10 9" stroke="${C.violet}" stroke-width="2.4"/>`
+      + `<path d="M17 3c0 4.5-10 6.5-10 9s10 4.5 10 9" stroke="${C.teal}" stroke-width="2.4"/>`
+      + `<path d="M9.2 6.2h5.6M8.6 17.8h6.8" stroke="${LINE}" stroke-width="1.4"/>`,
+    // Clean Slate: a bar of soap with bubbles.
+    soap: `<rect x="3.5" y="10" width="15" height="9" rx="3.5" fill="${C.pink}"/>`
+      + `<path d="M6.5 13h6" stroke="${C.cream}" stroke-width="1.4"/>`
+      + `<circle cx="17" cy="7" r="3" fill="${C.cream}"/><circle cx="11" cy="5.5" r="2" fill="${C.cream}"/><circle cx="20.5" cy="12.5" r="1.6" fill="${C.cream}"/>`,
+    // Golden Ledger: a gold-bound ledger with ruled lines and a coin.
+    ledger: `<rect x="4.5" y="3" width="14" height="18" rx="2" fill="${C.gold}"/>`
+      + `<rect x="7.5" y="5.5" width="9" height="13" rx="1" fill="${C.cream}"/>`
+      + `<path d="M9.5 8.5h5M9.5 11h5M9.5 13.5h3" stroke-width="1.2"/>`
+      + `<path d="M4.5 6.5h-1.5M4.5 12h-1.5M4.5 17.5h-1.5" stroke-width="1.4"/>`
+      + `<circle cx="16.5" cy="17" r="3" fill="${C.yellow}"/><path d="M16.5 15.6v2.8" stroke-width="1.1"/>`,
+    // Driftwood (a world): a wooden canoe on a wave, with a paddle.
+    canoe: `<path d="M2.5 12.5h19c-1.5 3.6-4.8 5.5-9.5 5.5s-8-1.9-9.5-5.5z" fill="${C.brown}"/>`
+      + `<path d="M5.5 14.6h13" stroke="${C.cream}" stroke-width="1.1"/>`
+      + `<path d="M15.5 4l-3.4 10.5" stroke="${LINE}" stroke-width="1.6"/><path d="M11.4 13.6l-.9 3.4 2.6-2.3z" fill="${C.cream}"/>`
+      + `<path d="M2 20.5c2 0 2-1.2 4-1.2s2 1.2 4 1.2 2-1.2 4-1.2 2 1.2 4 1.2 2-1.2 4-1.2" stroke="${C.blue}" stroke-width="1.8"/>`,
+    // A backpack: body, flap, front pocket and handle.
+    backpack: `<path d="M9 5.5V4.5a3 3 0 0 1 6 0v1" stroke="${LINE}" stroke-width="1.6"/>`
+      + `<rect x="5" y="5.5" width="14" height="15.5" rx="4" fill="${C.orange}"/>`
+      + `<path d="M5 11c2.2 1.4 11.8 1.4 14 0" fill="none"/>`
+      + `<rect x="8" y="14" width="8" height="5" rx="1.6" fill="${C.gold}"/><path d="M12 14v1.6" stroke-width="1.2"/>`,
     sparkles: `<path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8z" fill="${C.gold}"/><path d="M18 14l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="${C.gold}"/>`,
     crystalBall: `<circle cx="12" cy="10" r="7" fill="${C.violet}"/><path d="M8.8 7.8a3.6 3.6 0 0 1 3-1.8" fill="none" stroke="${C.cream}"/><path d="M6 20.5h12l-1.6-3.6H7.6z" fill="${C.gold}"/>`,
     greenTile: tile(C.green),
@@ -184,7 +210,7 @@
 
   // -- which emoji maps to which drawing ----------------------------------------
   const EMOJI = {
-    "🃏": "joker", "✨": "sparkles", "🔮": "crystalBall", "🟩": "greenTile", "🟨": "yellowTile",
+    "🃏": "joker", "🧬": "helix", "🧼": "soap", "📒": "ledger", "🛶": "canoe", "🎒": "backpack", "✨": "sparkles", "🔮": "crystalBall", "🟩": "greenTile", "🟨": "yellowTile",
     "⬛": "greyTile", "⬜": "greyTile", "🟫": "greyTile", "🧭": "compass", "✂": "scissors", "⚡": "bolt",
     "⏳": "hourglass", "⌛": "hourglass", "💡": "bulb", "🔄": "refresh", "🔃": "refresh", "🔁": "repeat",
     "🔂": "repeat", "♻": "recycle", "🎁": "gift", "💀": "skull", "☠": "crossbones", "🎲": "die",

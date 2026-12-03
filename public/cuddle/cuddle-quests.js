@@ -100,7 +100,7 @@
       icon: "💎",
       title: "Rare Find",
       description: quest => `Use a rare letter: ${quest.rareLetters.join(", ")}.`,
-      detail: quest => `Include at least one of these rare letters anywhere in your word: ${quest.rareLetters.join(", ")}. They are the least common letters still in your deck.`,
+      detail: quest => `Include at least one of these rare letters anywhere in your word: ${quest.rareLetters.join(", ")}. They are the least common letters still in your deck, and any you don't hold are handed to you as cards for this guess.`,
       test: ({ word, quest }) => quest.rareLetters.some(letter => word.includes(letter))
     },
     {
@@ -130,7 +130,7 @@
       icon: "🔗",
       title: "Word Chain",
       description: quest => `Start with ${String(quest.chainLetter).split("").join(" or ")} (from your last word).`,
-      detail: quest => `Your word must start with ${String(quest.chainLetter).split("").join(" or ")}: one of the last two consonants of your previous guess (Y doesn't count). Hold neither? You're given one for this guess.`,
+      detail: quest => `Your word must start with ${String(quest.chainLetter).split("").join(" or ")}: one of the last two consonants of your previous guess (Y doesn't count). Any of them you don't hold are handed to you as cards for this guess.`,
       test: ({ word, quest }) => String(quest.chainLetter || "").includes(word[0])
     },
     {
@@ -377,7 +377,7 @@
     { id: "noMulligans", icon: "✋", title: "Steady Hand", kind: "rule", boss: true, challenge: true, mix: true, curse: true, reward: 23, weight: 1.5,
       text: "at most one mulligan per guess." },
     { id: "questEndurance", icon: "🏃", title: "Endurance Trial", kind: "rule", boss: true, challenge: true, mix: true, curse: true, reward: 26,
-      text: "a quest each guess; miss one, lose 1 hand size." },
+      text: "a quest each guess; miss one, hold 1 fewer letter for the rest of the fight." },
     { id: "perfectOpener", icon: "🧩", title: "Perfect Opener", kind: "rule", boss: false, challenge: true, mix: true, curse: false, reward: 22,
       text: "five different letters." },
     { id: "consonantCrunch", icon: "🥨", title: "Consonant Crunch", kind: "rule", boss: false, challenge: true, mix: true, curse: false, reward: 25,
@@ -393,7 +393,7 @@
     { id: "wordChain", icon: "🔗", title: "Word Chain", kind: "rule", boss: true, challenge: true, mix: false, curse: false, reward: 24,
       text: "start your word with one of the last two consonants of your guess before (Y doesn't count)." },
     { id: "lockedIn", icon: "🔒", title: "Locked In", kind: "rule", boss: true, challenge: true, mix: true, curse: false, reward: 22,
-      text: "keep every green letter in its place and use every yellow one (Hard Mode)." },
+      text: "keep every green letter in its place and use every yellow one." },
     { id: "shortHand", icon: "✂️", title: "Short Hand", kind: "round", boss: true, challenge: false, mix: false, curse: true, reward: 0,
       text: "one consonant fewer in your hand (two on Hard); only 5 guesses." },
     // Preset Trial is a stage of its own now (cuddle-curses.js), not a boss.
@@ -418,6 +418,9 @@
   function mixedBoss(random = Math.random, turns = 2) {
     const pool = CONSTRAINTS.filter(item => item.mix);
     const plan = shuffle(pool, random).slice(0, Math.max(2, turns)).map(item => item.id);
+    // Locked In asks nothing of a first guess (nothing is known yet), so it
+    // never opens the fight: it swaps places with the next guess.
+    if (plan[0] === "lockedIn" && plan.length > 1) plan.push(plan.shift());
     const cursable = plan.filter(id => getConstraint(id).curse);
     const curseId = cursable[Math.floor(random() * cursable.length)] || "countOnly";
     return {
@@ -476,7 +479,7 @@
       id: "blueMode",
       icon: "🔵",
       title: "Blue Mode",
-      description: "For the first four guesses, a hit on a marked tile shows as blue. You learn the letter is in the secret, but not whether it is in the right place. The rest of the row reports normally.",
+      description: "For the first four guesses, a hit on a marked tile shows as blue. You learn the letter is in the answer, but not whether it is in the right place. The rest of the row reports normally.",
       turns: 4,
       rewardId: "questCadence"
     },
@@ -548,7 +551,7 @@
       id: "lockedIn",
       icon: "🔒",
       title: "Locked In",
-      description: "Hard Mode on the boss's marked guesses: keep every green letter in its place and use every yellow one.",
+      description: "On the boss's marked guesses: keep every green letter in its place and use every yellow one.",
       turns: 3,
       rewardId: "freeVowelSweep"
     },
@@ -582,7 +585,7 @@
       id: "cullRare",
       icon: "✂️",
       title: "Deep Cull",
-      description: "Remove three rare letters from the deck and from every future secret."
+      description: "Remove three rare letters from the deck and from every future answer."
     },
     {
       id: "doubleMulligans",

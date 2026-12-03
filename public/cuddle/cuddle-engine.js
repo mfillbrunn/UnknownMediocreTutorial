@@ -133,7 +133,7 @@
   // A guess past the round's "quick solve" window (_solveGuessThreshold(),
   // 6/5/4 as boss gates clear) costs points (see _lateGuessPenalty): a
   // flat 7 each in world one, a flat 13 each in world two, and in world
-  // three 20 for the first, then 7 more for every guess after it --
+  // three 20 for the first, then 24, then 28 for each later one --
   // separate from EARLY_GUESS_POINTS above, which only ever pays out on
   // the guesses a solve never needed. A late guess still scores like any
   // other; the penalty comes on top. (A third lower than the 10/20/30 it
@@ -145,7 +145,10 @@
   const CULL_CAP = 8;
   // Deep Cull (legendary) takes this many letters at once.
   const DEEP_CULL_LETTERS = 3;
-  const LATE_GUESS_STEP_WORLD_THREE = 7;
+  // World three: 20, then 24, then 28 for every later late guess (it used
+  // to climb by 7 without end, and a long stage there could net nothing).
+  const LATE_GUESS_STEP_WORLD_THREE = 4;
+  const LATE_GUESS_MAX_WORLD_THREE = 28;
   // Easy: a flat, gentler cost per late guess -- free in world one, then 3
   // and 7 points (no extra step in world three).
   const EASY_LATE_GUESS_PENALTIES = [0, 3, 7];
@@ -638,7 +641,9 @@
       const difficulty = String(this.state?.megaState?.difficulty || this.state?.mega?.difficulty || "");
       if (difficulty === "easy") return EASY_LATE_GUESS_PENALTIES[world];
       const base = LATE_GUESS_PENALTIES[world];
-      return world === LATE_GUESS_PENALTIES.length - 1 ? base + (over - 1) * LATE_GUESS_STEP_WORLD_THREE : base;
+      return world === LATE_GUESS_PENALTIES.length - 1
+        ? Math.min(LATE_GUESS_MAX_WORLD_THREE, base + (over - 1) * LATE_GUESS_STEP_WORLD_THREE)
+        : base;
     }
 
     // The guess count a stage must be solved within, or Infinity. Ordinary
@@ -768,7 +773,7 @@
 
         case "blueMode":
           // Green and yellow are indistinguishable: you learn the letter is
-          // in the secret, but not whether it is in the right place, so the
+          // in the answer, but not whether it is in the right place, so the
           // position is never confirmed.
           indices.forEach(index => {
             if (feedback[index] === "grey") return;
@@ -1043,7 +1048,7 @@
         ? `Banked quest rewards activated: ${messages.join(" ")}`
         : this.isBossRound()
           ? `Boss round: ${state.boss.title}. Beat it to continue -- no score needed.`
-          : `Round ${state.round}: reach ${this.getTarget()} total points and solve the fixed secret.`;
+          : `Round ${state.round}: reach ${this.getTarget()} total points and solve the answer.`;
       if (sweep) state.lastMessage += ` ${sweep}`;
       this._ensureQuestForNextGuess();
     }
@@ -1075,7 +1080,7 @@
         } else {
           this.state.knownAbsent = unique([...this.state.knownAbsent, vowel]).sort();
         }
-        lines.push(present ? `${vowel} is in the secret (position unknown)` : `${vowel} is not in the secret`);
+        lines.push(present ? `${vowel} is in the answer (position unknown)` : `${vowel} is not in the answer`);
       }
       this._syncInfiniteCards();
       return `Free vowel sweep: ${lines.join("; ")}.`;
@@ -1709,11 +1714,19 @@
         const greyScore = greyCount * greyValue;
         scoreParts.push(`${greyCount} grey${greyCount === 1 ? "" : "s"}: ${greyScore >= 0 ? "+" : ""}${greyScore}`);
       }
-      if (entry.infiniteUnlocked.length) scoreParts.push(`${entry.infiniteUnlocked.join(", ")} now stays in hand`);
-      if (entry.earlyBonus) scoreParts.push(`+${entry.earlyBonus} early bonus`);
-      if (entry.mulliganBonus) scoreParts.push(`+${entry.mulliganBonus} unused mulligans${entry.mulliganMoney ? ` and +$${entry.mulliganMoney}` : ""}`);
-      if (entry.questMoney) scoreParts.push(`Quest Value +$${entry.questMoney}`);
-      this.state.lastMessage = `${word}: ${scoreDelta >= 0 ? "+" : ""}${scoreDelta} points${scoreParts.length ? ` (${scoreParts.join(", ")})` : ""}.`;
+      // The headline is the guess's own tile points only; the solve's extras
+      // are listed after it under the names the cash-out uses, so the two
+      // never seem to disagree.
+      const extraParts = [];
+      if (entry.earlyBonus) extraParts.push(`+${entry.earlyBonus} for solving early`);
+      if (entry.mulliganBonus) extraParts.push(`+${entry.mulliganBonus} unused mulligans${entry.mulliganMoney ? ` and +$${entry.mulliganMoney}` : ""}`);
+      if (entry.questMoney) extraParts.push(`Quest Value +$${entry.questMoney}`);
+      const unlocked = entry.infiniteUnlocked.length
+        ? ` ${entry.infiniteUnlocked.join(", ")} now ${entry.infiniteUnlocked.length === 1 ? "stays" : "stay"} in your hand.`
+        : "";
+      this.state.lastMessage = `${word}: ${scoreDelta >= 0 ? "+" : ""}${scoreDelta} points from the tiles${scoreParts.length ? ` (${scoreParts.join(", ")})` : ""}.`
+        + (extraParts.length ? ` Solve bonus: ${extraParts.join(", ")}.` : "")
+        + unlocked;
 
       if (questComplete) {
         this.state.status = "questReward";
@@ -1966,7 +1979,7 @@
       const hidden = this._hiddenPositions();
       if (!hidden.length) {
         const drawn = this._drawRewardCards(2);
-        return `Every position was already known, so you refreshed ${drawn.length} finite card${drawn.length === 1 ? "" : "s"}.`;
+        return `Every position was already known, so you refreshed ${drawn.length} consonant card${drawn.length === 1 ? "" : "s"}.`;
       }
       const index = hidden[Math.floor(this.random() * hidden.length)];
       const letter = this.state.secret[index];
@@ -1995,7 +2008,7 @@
       this.state.knownPresent = unique([...this.state.knownPresent, letter]).sort();
       this._syncInfiniteCards();
       this.drawToHandLimit();
-      return `Margin Note: ${glyphForLetter(letter)} is in the secret (position unknown); it now stays in hand.`;
+      return `Margin Note: ${glyphForLetter(letter)} is in the answer (position unknown); it now stays in hand.`;
     }
 
     _randomHandLetter() {
@@ -2008,7 +2021,7 @@
       switch (rewardId) {
         case "rouletteSecret": {
           const drawn = this._drawRewardCards(3);
-          return `Roulette Draw refreshed ${drawn.length} finite card${drawn.length === 1 ? "" : "s"}; the secret stayed fixed.`;
+          return `Roulette Draw refreshed ${drawn.length} consonant card${drawn.length === 1 ? "" : "s"}; the answer stayed the same.`;
         }
         case "revealHistory": {
           const pool = shuffle(
@@ -2017,7 +2030,7 @@
           ).slice(0, 2);
           if (!pool.length) {
             const drawn = this._drawRewardCards(2);
-            return `No discard was available, so Recover refreshed ${drawn.length} finite card${drawn.length === 1 ? "" : "s"}.`;
+            return `No discard was available, so Recover refreshed ${drawn.length} consonant card${drawn.length === 1 ? "" : "s"}.`;
           }
           const added = pool.map(card => this._addBonusCard(card.glyph)).filter(Boolean);
           return `Recover copied ${added.length ? added.map(card => card.glyph).join(" and ") : "no additional cards"} into the counted hand.`;
@@ -2409,8 +2422,8 @@
         {
           id: "questReroll",
           icon: "🔄",
-          title: "Second Guess Quest",
-          description: "Once per stage, reroll the current quest for free."
+          title: "Quest Reroll",
+          description: "Once a stage, swap your quest for a new one for free. Level 2: twice a stage. Level 3: 3 times."
         }
       ];
       // Three levels (the power registry); the third gives a whole-hand swap.
@@ -2434,7 +2447,7 @@
           letters,
           icon: "✂️",
           title: `Cull ${list}`,
-          description: `Remove ${list} from the deck and from every future secret. ${verb} drawn from the ten least-common eligible consonants.`
+          description: `Remove ${list} from the deck and from every future answer. ${verb} drawn from the ten least-common eligible consonants.`
         });
       }
       return choices.map(choice => ({ ...choice, key: choice.key || choice.id }));
@@ -2607,7 +2620,7 @@
       !alreadySaid.includes("Free vowel sweep") &&
       !alreadySaid.includes("Banked quest rewards activated")
     ) {
-      this.state.lastMessage = `Round ${this.state.round}: reach ${this.getTarget()} total points and solve the fixed secret.`;
+      this.state.lastMessage = `Round ${this.state.round}: reach ${this.getTarget()} total points and solve the answer.`;
     }
   };
 
@@ -3083,7 +3096,7 @@
         // Mirrors setupPresetWordsBoss.
         return "Whole fight: the answer is one of 10 words shown; only 3 guesses.";
       case "questEndurance":
-        return "Every guess: a quest; miss one, lose 1 hand size for the fight.";
+        return "Every guess: a quest; miss one, hold 1 fewer letter for the rest of the fight.";
       case "letterDemand":
         return `${range(count)}: your word must use the letter shown beside it (you're handed a card of it).`;
       case "letterBan":
@@ -3091,7 +3104,7 @@
       case "wordChain":
         return `Guesses 2–${count}: start with one of the letters shown beside the guess (the last two consonants of the word before; Y doesn't count).`;
       case "lockedIn":
-        return `${range(count)}: keep every green in place and use every yellow.`;
+        return `${count <= 2 ? "Guess 2" : `Guesses 2–${count}`}: keep every green in place and use every yellow (guess 1 has nothing to hold to).`;
       default:
         return `${range(count)}: boss power active.`;
     }
@@ -3116,7 +3129,8 @@
     }
     // Word Chain's first guess has nothing to chain from, so one extra
     // guess keeps its real chained guesses at the gate's count.
-    const ownTurns = option?.id === "wordChain" ? turns + 1 : turns;
+    // Locked In is the same: the first guess shows nothing to hold to.
+    const ownTurns = option?.id === "wordChain" || option?.id === "lockedIn" ? turns + 1 : turns;
     return {
       ...option,
       turns: ownTurns,
@@ -3189,7 +3203,7 @@
       letter,
       letters: [letter],
       title: `Cull ${letter}`,
-      description: `Remove ${letter} from the deck and from every future secret. It was drawn from the ten least-common eligible consonants.`
+      description: `Remove ${letter} from the deck and from every future answer. It was drawn from the ten least-common eligible consonants.`
     };
   }
   function cuddleV3ExpandQuestChoices(game) {
@@ -3267,7 +3281,7 @@
   // is created. The offer itself is retimed below for stages 1-4.
   if (window.CuddleQuestBook) {
     const deepCull = window.CuddleQuestBook.BOSS_REWARDS?.find(item => item.id === "cullRare");
-    if (deepCull) deepCull.description = "Remove three rare letters from the deck and from every future secret.";
+    if (deepCull) deepCull.description = "Remove three rare letters from the deck and from every future answer.";
     (window.CuddleQuestBook.BOSSES || []).forEach(boss => {
       boss.turns = 2;
       boss.description = cuddleV3BossDescription(boss.id, 2);
@@ -4862,7 +4876,7 @@
         letters,
         icon: "✂️",
         title: `Cull ${list}`,
-        description: `Remove ${list} from the deck and from every future secret. ${verb} drawn from the ten least-common eligible consonants.`
+        description: `Remove ${list} from the deck and from every future answer. ${verb} drawn from the ten least-common eligible consonants.`
       });
     }
     if ((Number(mega.greenCountLevel) || (mega.greenCountUnlocked ? 1 : 0)) < 2) {
@@ -4871,7 +4885,7 @@
         key: "greenCount",
         icon: "🔢",
         title: "Precise Green",
-        description: "From now on, a green tile also shows how many times that letter appears in the secret."
+        description: "From now on, a green tile also shows how many times that letter appears in the answer."
       });
     }
     base.push({
@@ -5334,7 +5348,7 @@
     const words = shuffle([secret, ...others], game.random);
     mega.presetWords = words;
     state.maxGuesses = PRESET_GUESSES;
-    state.lastMessage = `${state.lastMessage || ""} Preset Trial: the secret is one of ${words.join(", ")}.`.trim();
+    state.lastMessage = `${state.lastMessage || ""} Preset Trial: the answer is one of ${words.join(", ")}.`.trim();
   }
 
   // A smaller hand takes effect at once: consonants beyond the new limit

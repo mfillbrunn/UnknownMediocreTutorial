@@ -2,13 +2,13 @@
  *
  * Minimalist -- grow stronger by taking less:
  *   - Skipping: an ordinary "round cleared" reward screen can be skipped
- *     for +40 points or +$15 (the player picks). Boss/legendary picks,
+ *     for +40 points or +$25 (the player picks). Boss/legendary picks,
  *     starting rewards and Free Upgrade / event picks can't be skipped.
  *   - Lean Build (rare, 3 levels): every solved stage pays a flat 20 / 35
  *     / 60 points (world 1 / 2 / 3), minus 5 for every badge you own outside
  *     Restraint. Level 2: Common badges don't count; level 3: Rare ones
  *     don't either.
- *   - Monk's Vow (rare, one-time): a skip pays both, +40 points and +$15.
+ *   - Monk's Vow (rare, one-time): a skip pays both, +40 points and +$25.
  *
  * Eliminator -- score by ruling letters out:
  *   - Strike-Through (rare, 3 levels): every consonant ruled out during a
@@ -46,11 +46,11 @@
   proto.__cuddleStrategies = true;
 
   var SKIP_POINTS = 40;
-  var SKIP_MONEY = 15;
+  var SKIP_MONEY = 25;
   // Skipping a level-up screen (cuddle-reward-rhythm.js) pays less than
   // skipping a new badge.
   var LEVEL_SKIP_POINTS = 25;
-  var LEVEL_SKIP_MONEY = 10;
+  var LEVEL_SKIP_MONEY = 15;
   // Monk's Vow pays both, x1, x1.25 or x1.5 by its level.
   var VOW_SCALE = [1, 1.25, 1.5];
 
@@ -77,16 +77,16 @@
   // world, and what each badge outside Restraint takes off it, in percent.
   // Its levels let cheaper badges off: level 2 Commons, level 3 Rares too
   // (LEAN_FREE_TIERS).
-  var LEAN_BY_WORLD = [20, 35, 60];
+  var LEAN_BY_WORLD = [20, 30, 45];
   var LEAN_PER_BADGE = 5;
   var LEAN_FREE_TIERS = [[], ["common"], ["common", "rare"]];
   var STRIKE_POINTS = [0, 1, 2, 3];
   var HIGH_ROLLER_BET = [0, 10, 20, 40];
   // A won bet pays more than it risks: twice the stake.
-  var HIGH_ROLLER_WIN = [0, 25, 50, 100];
+  var HIGH_ROLLER_WIN = [0, 20, 40, 70];
   // The guess a High Roller bet must be won by, per world.
   var HIGH_ROLLER_BY = [5, 4, 4];
-  var HARD_MODE_POINTS = [0, 45, 75, 120];
+  var HARD_MODE_POINTS = [0, 25, 40, 60];
   // What a hard-mode solve pays without the badge.
   var HARD_MODE_BASE = 15;
   var TIER_UP = { common: "rare", rare: "epic", epic: "legendary" };
@@ -195,6 +195,7 @@
   };
 
   // -- Lean Build -----------------------------------------------------------
+  var LEAN_FREE_BADGES = 5;
   function worldIndex(game) {
     var worlds = window.CuddleWorlds;
     try {
@@ -238,9 +239,10 @@
 
   function leanPayout(game) {
     var base = LEAN_BY_WORLD[worldIndex(game)];
-    // Pearl II: 3 badges don't count against it.
+    // The first 3 badges outside Restraint are free, and Pearl II lets 3
+    // more off.
     var schools = window.CuddleSchools;
-    var ignored = schools && typeof schools.perk === "function" ? num(schools.perk(game, "leanIgnore")) : 0;
+    var ignored = LEAN_FREE_BADGES + (schools && typeof schools.perk === "function" ? num(schools.perk(game, "leanIgnore")) : 0);
     return Math.max(0, base - LEAN_PER_BADGE * Math.max(0, otherBadges(game) - ignored));
   }
 
@@ -253,7 +255,10 @@
     if (!state || !entry || levelOf(game, "leanBuild") <= 0) return;
     if (entry.umtLeanBuild) return;
     var percent = leanPayout(game);
-    var total = num(state.roundScore);
+    // The Restraint bonuses add up rather than multiply: Lean Build's
+    // percentage is of the stage's own points, not of Ascetic's extra or
+    // the Clue Keeper bonus that came before it.
+    var total = num(state.roundScore) - num(entry.umtAscetic) - num(entry.umtHardMode);
     if (percent <= 0 || total <= 0) return;
     var bonus = Math.round(total * percent / 100);
     if (bonus > 0 && stageBonus(game, bonus, "umtLeanBuild", "Lean Build +" + percent + "%") > 0) {
@@ -357,14 +362,42 @@
     return state.umtPowers.levels;
   }
 
-  // Playstyle badges you own that have a rarity above them.
+  // The badges one of your badges could turn into: the next rarity up, not
+  // Improve itself, not the badge being raised, and never one you already
+  // hold (a level-up card of a held badge would cost you a whole badge).
+  function heldLevel(game, card) {
+    var tree = registry();
+    if (!tree || !card) return 0;
+    try {
+      var node = tree.findNode(card.id) || (typeof tree.findNodeByName === "function" ? tree.findNodeByName(card.title || card.name) : null);
+      return node ? num(tree.level(game, node)) : 0;
+    } catch (_error) {
+      return 0;
+    }
+  }
+  function improveTargets(catalog, fromId, wanted, game) {
+    return (catalog || []).filter(function candidate(card) {
+      return card && card.id !== "combine" && card.id !== fromId && tierOf(card) === wanted
+        && !(game && heldLevel(game, card) > 0);
+    });
+  }
+
+  // Playstyle badges (the ones that belong to a school) you own that have a
+  // rarity above them, and a badge of that rarity to turn into. General
+  // badges that belong to no school are left alone, as the card says.
   function combinable(game) {
     var tree = registry();
     var levels = powersLevels(game.state);
+    // The whole catalog (every layer's filters), read with Improve's own
+    // filter switched off so asking doesn't ask itself.
+    game._combineProbing = true;
+    var catalog;
+    try { catalog = game._upgradeCatalog() || []; } finally { game._combineProbing = false; }
     return Object.keys(levels).filter(function owned(id) {
       if (id === "combine" || num(levels[id]) <= 0) return false;
       var node = tree && tree.findNode(id);
-      return Boolean(node && TIER_UP[String(node.tier)]);
+      if (!node || !node.school || !TIER_UP[String(node.tier)]) return false;
+      return improveTargets(catalog, id, TIER_UP[String(node.tier)], game).length > 0;
     });
   }
 
@@ -381,11 +414,15 @@
     var fromId = pool[Math.floor(random() * pool.length)];
     var from = tree.findNode(fromId);
     var wanted = TIER_UP[String(from.tier)];
-    var options = (game._upgradeCatalog() || []).filter(function candidate(card) {
-      return card && card.id !== "combine" && card.id !== fromId && tierOf(card) === wanted;
-    });
+    game._combineProbing = true;
+    var catalog;
+    try { catalog = game._upgradeCatalog() || []; } finally { game._combineProbing = false; }
+    var options = improveTargets(catalog, fromId, wanted, game);
     if (!options.length) return { ok: false, error: "No " + wanted + " badge is left to combine into." };
     var target = options[Math.floor(random() * options.length)];
+    // The level the old badge had, which the new one keeps.
+    var keepLevel = 1;
+    try { keepLevel = Math.max(1, num(tree.level(game, from))); } catch (_error) { keepLevel = 1; }
     var kept = powersLevels(state)[fromId];
     delete powersLevels(state)[fromId];
     // The reward ledger counts picks as levels too (cuddle-skill-tree.js
@@ -408,7 +445,21 @@
       });
       return { ok: false, error: "Improve couldn't finish: " + ((granted && granted.error) || "unknown error") };
     }
-    return { ok: true, from: from.title, fromId: fromId, to: target.title || target.name, toId: target.id, toIcon: target.icon, tier: wanted };
+    // The new badge starts at the old one's level (up to its own top level):
+    // a level 2 badge becomes a level 2 badge one rarity higher.
+    var toNode = tree.findNode(target.id) || (typeof tree.findNodeByName === "function" ? tree.findNodeByName(target.title || target.name) : null);
+    var cap = toNode ? Math.max(1, num(toNode.maxLevel) || 1) : 1;
+    var goal = Math.min(keepLevel, cap);
+    for (var step = 0; step < 3 && heldLevel(game, target) < goal; step += 1) {
+      var before = heldLevel(game, target);
+      game._combineProbing = true;
+      var again;
+      try { again = (game._upgradeCatalog() || []).find(function same(card) { return card && card.id === target.id; }); } finally { game._combineProbing = false; }
+      var more;
+      try { more = game._grantUpgradeChoice(Object.assign({}, again || target, { key: (again || target).key || target.id })); } catch (_error) { more = null; }
+      if (!more || more.ok === false || heldLevel(game, target) <= before) break;
+    }
+    return { ok: true, level: heldLevel(game, target) || 1, from: from.title, fromId: fromId, to: target.title || target.name, toId: target.id, toIcon: target.icon, tier: wanted };
   }
 
   var CULL_IDS = ["umtCullOne", "umtCullTwo", "cullOne", "cullTwo"];
@@ -422,7 +473,7 @@
       list = list.filter(function keep(item) { return !item || CULL_IDS.indexOf(item.id) === -1; });
     }
     // Improve is offered only while it has something to raise.
-    if (!this.state || combinable(this).length) return list;
+    if (this._combineProbing || !this.state || combinable(this).length) return list;
     return list.filter(function keep(item) { return !item || item.id !== "combine"; });
   };
 
@@ -437,7 +488,7 @@
     var result = combine(this);
     if (!result.ok) return result;
     state = this.state;
-    state.lastMessage = "Improve: " + result.from + " became " + result.to + " (" + result.tier + ").";
+    state.lastMessage = "Improve: " + result.from + " became " + result.to + " (" + result.tier + (result.level > 1 ? ", level " + result.level : "") + ")."; 
     playCombineFx(result);
     state.upgradeChoices = [];
     state.upgradePhase = null;
@@ -542,8 +593,8 @@
         // Everyone gets the base from the second guess on; the badge adds
         // its level's points on top (and pays on a first-guess solve too).
         var hardPay = (history.length >= 2 ? HARD_MODE_BASE : 0) + (hard > 0 ? HARD_MODE_POINTS[hard] : 0);
-        if (hardPay > 0 && stageBonus(this, hardPay, "umtHardMode", "Hard mode") > 0) {
-          note(this, "Hard mode: +" + hardPay + " points.");
+        if (hardPay > 0 && stageBonus(this, hardPay, "umtHardMode", "Clues kept") > 0) {
+          note(this, "Clues kept (every guess followed the clues): +" + hardPay + " points.");
         }
       }
       save(this);

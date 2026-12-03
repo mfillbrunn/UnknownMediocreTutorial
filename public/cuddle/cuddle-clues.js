@@ -9,7 +9,7 @@
  *   Treasure Hunter  about one stage in three is a treasure stage: +$20 / $30 / $50 when
  *                    solved before guess 5 (world 1), 4 (world 2) or 3 (world 3);
  *                    level 3 makes it every other stage
- *   Mistake Shield   in a boss or strict stage, the first guess with no green
+ *   Mistake Shield   in a boss or a stage with a guess limit, the first guess with no green
  *                    or yellow gives a guess back
  *
  * The clues show as a row of chips under the quest on the play screen.
@@ -36,7 +36,7 @@
   });
   const VOWELS = new Set(["A", "E", "I", "O", "U"]);
   const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-  // $20, $30, then $50 at level 3 (in every other stage).
+  // $35, $50, then $70 at level 3 (in every other stage).
   const TREASURE_PRIZES = [0, 35, 50, 70];
   // The treasure pays only for a quick solve: before guess 5 in world one,
   // 4 in world two, 3 in world three (by bosses cleared).

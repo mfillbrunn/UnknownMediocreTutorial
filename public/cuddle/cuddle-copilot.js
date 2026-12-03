@@ -16,7 +16,9 @@
  * included (there it takes your own turns, never the rival's):
  *   level 1  every 3rd guess, the best word your cards can make;
  *   level 2  every 3rd guess, the best word from any letters;
- *   level 3  every 2nd guess, from any letters.
+ *   level 3  the same, and the points its guess earns are doubled.
+ * (Never more often than every 3rd guess: a Co-pilot stage's every-2nd is
+ * its own thing.)
  * It reads the rows you can see and what your hints say. If no word fits,
  * or the stage's rules turn it down, that guess is yours after all. Its
  * rows say "Auto"; a Co-pilot stage's or a rival's say "AI".
@@ -62,9 +64,10 @@
     var node = tree && tree.findNode(BADGE);
     try { return node ? Number(tree.level(game, node)) || 0 : 0; } catch (_error) { return 0; }
   }
-  // Every how many of your guesses it plays, and whether from any letters.
-  function autopilotEvery(game) {
-    return autopilotLevel(game) >= 3 ? 2 : 3;
+  // Every how many of your guesses it plays (always the 3rd), and whether
+  // from any letters.
+  function autopilotEvery() {
+    return 3;
   }
   function anyLetters(game) {
     return autopilotLevel(game) >= 2;
@@ -82,7 +85,7 @@
   }
 
   // The AI's turn: on a Co-pilot stage every 2nd guess; with Autopilot
-  // every 3rd (every 2nd at level 3).
+  // every 3rd.
   function aiTurn(game) {
     var copilot = copilotStage(game);
     if (!copilot && !autopilotStage(game)) return false;
@@ -164,14 +167,53 @@
       state.draft = savedDraft;
       return result;
     }
-    markRow(state.history[before], kind);
+    markRow(state.history[before], kind, game);
     try { game.save(); } catch (_error) { /* next save */ }
     return result;
   }
-  function markRow(entry, kind) {
+  function markRow(entry, kind, game) {
     if (!entry) return;
     entry.umtCopilot = true;
-    if (kind === "auto") entry.umtAutopilot = true;
+    if (kind === "auto") {
+      entry.umtAutopilot = true;
+      if (game) doubleAutopilotPoints(game, entry);
+    }
+  }
+  // When Autopilot's guess solves the stage, its ×2 goes in as the stage
+  // closes, before anything settles the stage's points: the branch map's
+  // "no points this stage" (it wraps this further in) and Lean Build's
+  // percentage (paid after the submit) both see it, rather than it landing
+  // after the stage was already closed.
+  var baseResolve = proto._resolvePendingRoundEnd;
+  if (typeof baseResolve === "function") {
+    proto._resolvePendingRoundEnd = function resolveWithAutopilotDouble() {
+      if (this._autopilotPlaying && this.state && Array.isArray(this.state.history)) {
+        var last = this.state.history[this.state.history.length - 1];
+        try { doubleAutopilotPoints(this, last); } catch (error) { console.warn("Cuddle autopilot: doubling failed.", error); }
+      }
+      return baseResolve.apply(this, arguments);
+    };
+  }
+
+  // Autopilot level 3: the points its guess earned are paid a second time
+  // (the row's points: tiles, colours and squares; money isn't doubled).
+  function doubleAutopilotPoints(game, entry) {
+    if (autopilotLevel(game) < 3 || !entry || entry.umtAutopilotDouble) return;
+    var extra = Math.round(Number(entry.scoreDelta) || 0);
+    if (extra <= 0) return;
+    var rebalance = window.CuddleRebalanceV5;
+    var paid = 0;
+    if (rebalance && typeof rebalance.addStageBonus === "function") {
+      paid = Number(rebalance.addStageBonus(game, extra, "umtAutopilotDouble", "Autopilot ×2")) || 0;
+    } else {
+      game.state.score = (Number(game.state.score) || 0) + extra;
+      game.state.roundScore = (Number(game.state.roundScore) || 0) + extra;
+      paid = extra;
+    }
+    if (paid > 0) {
+      entry.umtAutopilotDouble = paid;
+      game.state.lastMessage = ((game.state.lastMessage || "") + " Autopilot doubles it: +" + paid + " points.").trim();
+    }
   }
 
   // Autopilot's guess, built from the hand's own cards and submitted like
@@ -231,14 +273,23 @@
   }
   // Autopilot's word for the state in play: from the hand (level 1) or any
   // letters (level 2+), never one already played.
-  function autopilotWord(game) {
+  // `any` forces the whole keyboard, whatever the badge's level.
+  function autopilotWord(game, any) {
     var stages = window.CuddleExpandedStages;
     var state = game.state;
     if (!stages || typeof stages.aiHandWord !== "function") return "";
     var played = (state.history || []).map(function word(entry) { return String(entry && entry.word || "").toUpperCase(); });
     var hints = fitsHints(state);
-    var fits = function fits(word) { return played.indexOf(word) === -1 && hints(word); };
-    var canBuild = anyLetters(game) ? function any() { return true; } : canBuildWith(game);
+    var rebalance = window.CuddleRebalanceV5;
+    // The stage's word rules (a challenge or boss: Letter Demand, Banned
+    // Letter, Word Chain, Locked In...) are part of what a word must fit.
+    var ruled = rebalance && typeof rebalance.wordRuleViolation === "function";
+    var fits = function fits(word) {
+      if (played.indexOf(word) !== -1 || !hints(word)) return false;
+      if (!ruled) return true;
+      try { return !rebalance.wordRuleViolation(game, word); } catch (_error) { return true; }
+    };
+    var canBuild = any || anyLetters(game) ? function all() { return true; } : canBuildWith(game);
     try {
       return String(stages.aiHandWord(game, visibleRows(state), canBuild, fits) || "").toUpperCase();
     } catch (error) {
@@ -250,8 +301,16 @@
   function autopilotGuess(game) {
     var state = game.state;
     var word = autopilotWord(game);
-    if (!/^[A-Z]{5}$/.test(word)) return skipTurn(game, anyLetters(game) ? "no word fits what you know." : "no word fits your cards.");
-    if (anyLetters(game)) {
+    // Nothing your cards can make fits (a challenge's rule, a boss, what the
+    // hints say): it reaches for the whole keyboard rather than giving the
+    // guess back.
+    var widened = false;
+    if (!/^[A-Z]{5}$/.test(word) && !anyLetters(game)) {
+      word = autopilotWord(game, true);
+      widened = true;
+    }
+    if (!/^[A-Z]{5}$/.test(word)) return skipTurn(game, anyLetters(game) || widened ? "no word fits what you know." : "no word fits your cards.");
+    if (anyLetters(game) || widened) {
       var loose = playLooseWord(game, word, "auto");
       return loose && loose.ok !== false ? loose : skipTurn(game, "its word " + word + " isn't allowed here.");
     }
@@ -278,13 +337,13 @@
       state.draft = savedDraft;
       return skipTurn(game, "its word " + word + " isn't allowed here.");
     }
-    markRow(state.history[before], "auto");
+    markRow(state.history[before], "auto", game);
     try { game.save(); } catch (_error) { /* next save */ }
     return result;
   }
 
   // -- Autopilot in a Duel -------------------------------------------------------
-  // It plays your own turns (every 3rd of yours, every 2nd at level 3),
+  // It plays your own turns (every 3rd of yours),
   // through the Duel's Submit; the rival AI keeps its turns. `game.state`
   // is the Duel's own state while inside withDuel.
   function duelMine(state) {
@@ -311,13 +370,18 @@
     return stages.withDuel(game, function build(g) {
       var state = g.state;
       var word = autopilotWord(g);
+      var loose = anyLetters(g);
+      if (!/^[A-Z]{5}$/.test(word) && !loose) {
+        word = autopilotWord(g, true);
+        loose = true;
+      }
       if (!/^[A-Z]{5}$/.test(word)) {
         state.umtAutopilotSkip = duelMine(state);
         state.lastMessage = "Autopilot: no word fits. This guess is yours.";
         return null;
       }
       var ids = [];
-      if (anyLetters(g)) {
+      if (loose) {
         var cards = word.split("").map(function make(letter) { return g._newCard(letter, "extra"); });
         state.hand = state.hand.concat(cards);
         ids = cards.map(function id(card) { return card.id; });
@@ -330,7 +394,7 @@
         if (ids.length !== 5) { state.umtAutopilotSkip = duelMine(state); return null; }
       }
       state.draft = [];
-      return { word: word, loose: anyLetters(g), ids: ids };
+      return { word: word, loose: loose, ids: ids };
     }, true) || null;
   }
 
@@ -346,6 +410,13 @@
     } finally {
       game._autopilotPlaying = false;
       game._copilotWord = null;
+    }
+    if (result && result.ok !== false) {
+      // Level 3 doubles the points of the guess it just played.
+      stages.withDuel(game, function double(g) {
+        var mine = (g.state.history || []).filter(function own(entry) { return entry && entry.actor !== "ai"; });
+        doubleAutopilotPoints(g, mine[mine.length - 1]);
+      }, true);
     }
     if (!result || result.ok === false) {
       // Turned down: the cards go back, and this turn is the player's.

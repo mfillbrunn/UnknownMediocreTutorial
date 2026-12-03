@@ -114,7 +114,7 @@
       id: "secondCup",
       icon: "☕",
       title: "Second Cup",
-      description: "Once per run, when you would run out of guesses in a boss or strict stage, you get one extra guess."
+      description: "Once per run, when you would run out of guesses in a boss or a stage with a guess limit, you get one extra guess."
     }
     // Golden Thread was removed: toggling letters in and out of a full
     // draft read off exactly which letters were in the answer.
@@ -427,12 +427,22 @@
     if (!coach) return "";
     var threshold = meterThreshold(coach);
     var remaining = Math.max(0, threshold - Math.max(0, integer(coach.cuddleProgress, 0)));
-    var title = remaining + " more grey or yellow tile" + (remaining === 1 ? "" : "s") + " for " + meterRewardName(coach).toLowerCase();
+    var progress = Math.max(0, threshold - remaining);
+    var title = "Cuddle Meter " + progress + "/" + threshold + ": " + remaining + " more grey or yellow tile" + (remaining === 1 ? "" : "s") + " for " + meterRewardName(coach).toLowerCase();
+    // The meter FILLS: the heart fills from the bottom as tiles come in and
+    // reads "4/10". (It used to count down from 10 like lives, so a good
+    // guess looked like it had cost something.)
+    var heart = "M12 20.6 3.6 12.2A5.2 5.2 0 0 1 12 5.5a5.2 5.2 0 0 1 8.4 6.7z";
+    var top = 22 - Math.round(22 * (threshold > 0 ? progress / threshold : 0) * 10) / 10;
+    var clip = "umtMeterClip" + (renderHeartBadge.count = (renderHeartBadge.count || 0) + 1);
 
-    return "<div class=\"cuddle-heart-badge\" title=\"" + escapeHtml(title) + "\">"
+    return "<div class=\"cuddle-heart-badge is-meter\" title=\"" + escapeHtml(title) + "\">"
       + "<span class=\"cuddle-heart-chip\" role=\"img\" aria-label=\"" + escapeHtml(title) + "\">"
-      + "<svg viewBox=\"0 0 24 22\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 20.6 3.6 12.2A5.2 5.2 0 0 1 12 5.5a5.2 5.2 0 0 1 8.4 6.7z\"/></svg>"
-      + "<b>" + remaining + "</b></span>"
+      + "<svg viewBox=\"0 0 24 22\" aria-hidden=\"true\" focusable=\"false\">"
+      + "<defs><clipPath id=\"" + clip + "\"><rect x=\"0\" y=\"" + top + "\" width=\"24\" height=\"22\"/></clipPath></defs>"
+      + "<path class=\"umt-meter-shell\" d=\"" + heart + "\"/>"
+      + "<path class=\"umt-meter-fill\" d=\"" + heart + "\" clip-path=\"url(#" + clip + ")\"/></svg>"
+      + "<b><span class=\"umt-meter-now\">" + progress + "</span><small>/" + threshold + "</small></b></span>"
       + "</div>";
   }
 
@@ -1057,13 +1067,13 @@
     if (unusedRows > 0) {
       payload.rows.push({
         index: "unused",
-        word: "BONUS",
+        word: "SPARE",
         feedback: ["green", "green", "green", "green", "green"],
         timedOut: false,
         amount: Math.round(perRow * unusedRows),
         bonusRow: true,
         bonusCount: unusedRows,
-        breakdown: [{ label: unusedRows + " unused guess" + (unusedRows === 1 ? "" : "es"), detail: Math.round(perRow) + " points each", amount: Math.round(perRow * unusedRows) }]
+        breakdown: [{ label: unusedRows + " spare guess" + (unusedRows === 1 ? "" : "es"), detail: Math.round(perRow) + " points each", amount: Math.round(perRow * unusedRows) }]
       });
     }
     payload.to = Math.round(finite(game.state.score, 0));
@@ -1116,7 +1126,7 @@
     coach.lastUnusedRows = unusedRows;
     coach.lastUnusedRowMoney = desired;
     if (unusedRows > 0) {
-      game.state.lastMessage = ((game.state.lastMessage || "") + " " + unusedRows + " unused row" + (unusedRows === 1 ? "" : "s") + " paid " + desired + " points (" + perRow + " each).").trim();
+      game.state.lastMessage = ((game.state.lastMessage || "") + " " + unusedRows + " spare guess" + (unusedRows === 1 ? "" : "es") + ": +" + desired + " points (" + perRow + " each).").trim();
     }
     rebuildPendingPayout(game, unusedRows, perRow);
   }

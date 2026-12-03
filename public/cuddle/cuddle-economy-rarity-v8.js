@@ -54,6 +54,7 @@
     ["reward refresh", TIERS.COMMON],
     ["quest value", TIERS.COMMON],
     ["second guess quest", TIERS.COMMON],
+    ["quest reroll", TIERS.COMMON],
     ["bigger mulligan", TIERS.COMMON],
     // Pruning Shears took over Cull Letters (once Epic) and is Rare.
     ["pruning shears", TIERS.RARE],
@@ -169,7 +170,7 @@
   const LEGENDARY_PICKS = Object.freeze([
     legendaryPick("doubleMulligans", "🔁", "Double Mulligans", "Permanently doubles every mulligan you get: each stage's starting mulligans and every one you gain along the way.",
       (state) => !(Number(state.upgrades?.doubleMulligans) > 0)),
-    legendaryPick("cullRare", "✂️", "Deep Cull", "Remove three rare letters from the deck and from every future secret.",
+    legendaryPick("cullRare", "✂️", "Deep Cull", "Remove three rare letters from the deck and from every future answer.",
       (state) => Number(state.megaState?.deepCulls || 0) < 2 && ownedHistoryCount(state, "cullRare") < 2),
     legendaryPick("freeVowelSweep", "🅰️", "Free Vowel Sweep", "Each stage opens with two random vowels tested for free: you learn whether they're in the answer, not where.",
       (state) => Number(state.upgrades?.freeVowelSweep || 0) < 2),
@@ -181,14 +182,14 @@
       (state) => !state.upgrades?.questDoublePick),
     legendaryPick("questPersistReward", "⏳", "Lasting Quests", "A quest you don't finish stays open for the rest of the stage, beside the next quest: up to two at once (tap 1 or 2 to see each).",
       (state) => !state.megaState?.questPersistsForRound),
-    legendaryPick("secondCup", "☕", "Second Cup", "Once per run, when you would run out of guesses in a boss or strict stage, you get one extra guess.",
+    legendaryPick("secondCup", "☕", "Second Cup", "Once per run, when you would run out of guesses in a boss or a stage with a guess limit, you get one extra guess.",
       (state) => Number(state.cuddleCoachExpansion?.secondCupLevel || (coachOwns(state, "secondCup") ? 1 : 0)) < 2),
     legendaryPick("umtAllThemes", "🔮", "All-Seeing Atlas", "Reveal every available theme at the start of every Cuddle.",
       (state) => !state.cuddleRebalanceV5?.allThemesUnlocked && !coachOwns(state, "umtAllThemes"))
   ]);
 
   const KNOWN_ORDINARY_NAMES = new Set([
-    "second thoughts", "reward refresh", "quest value", "second guess quest",
+    "second thoughts", "reward refresh", "quest value", "second guess quest", "quest reroll",
     "bigger mulligan", "cull x & y", "pruning shears", "cull letters", "bonus squares", "money point squares",
     "opening verse", "quest ink", "wide margins", "grey matters", "gray matters",
     "bigger hand", "mulligan dividend", "early finish", "colour surge", "color surge",
@@ -1556,9 +1557,9 @@
     if (REMOVED_REWARDS.has(name)) return [];
     rememberOriginal(def);
 
-    if (name === "second guess quest") {
-      setDescription(def, "Once per stage, reroll the current quest for free. The reroll resets when a new stage begins.");
-      setMaxStack(def, 1);
+    if (name === "second guess quest" || name === "quest reroll") {
+      setDescription(def, "Once a stage, swap your quest for a new one for free. Level 2: twice a stage. Level 3: 3 times.");
+      setMaxStack(def, 3);
       replaceHandlers(def, "quest-reroll-stage");
     } else if (name === "colour surge" || name === "color surge") {
       setDescription(def, "Green tiles pay 0.5 more points. Level 2: 1 more. Level 3: 2 more.");
@@ -1826,6 +1827,33 @@
     return [...unique.values()];
   }
 
+  // The shop's and packs' pool: the candidates above, minus any reward-screen
+  // badge the game's live list has switched off right now (Improve with
+  // nothing to raise, culls past the cap...). The cache above only ever
+  // grows, so without this the shop sold badges that did nothing.
+  let readingLive = false;
+  function liveCandidates(game, state) {
+    const pool = allOrdinaryCandidates(game, state);
+    // Asked again from inside the live list itself: the plain pool.
+    if (readingLive) return pool;
+    let live = null;
+    readingLive = true;
+    try {
+      if (game && typeof game._upgradeCatalog === "function") {
+        live = new Set((game._upgradeCatalog() || []).map((def) => norm(getName(def))));
+      }
+    } catch (_error) {
+      live = null;
+    } finally {
+      readingLive = false;
+    }
+    if (!live || !live.size) return pool;
+    return pool.filter((def) => {
+      const name = norm(getName(def));
+      return live.has(name) || !catalog.ordinary.has(name);
+    });
+  }
+
   // Surprise Assignment was folded into Quest Cadence: not offered any more
   // (a run that holds it has its copies turned into Quest Cadence levels).
   const RETIRED_NAMES = new Set(["surprise assignment"]);
@@ -1834,7 +1862,7 @@
   const FAVOURED = Object.freeze({ "money point squares": 2, "bonus squares": 2 });
 
   function chooseSameTier(count, context, state, seed = null) {
-    const pool = allOrdinaryCandidates(context, state);
+    const pool = liveCandidates(context, state);
     const grouped = {
       common: pool.filter((def) => def.__cuddleV8Tier === TIERS.COMMON),
       rare: pool.filter((def) => def.__cuddleV8Tier === TIERS.RARE),
@@ -2069,7 +2097,7 @@
   }
 
   function permanentShopItems(template, context, state, count = 3) {
-    const pool = allOrdinaryCandidates(context, state);
+    const pool = liveCandidates(context, state);
     const grouped = {
       common: pool.filter((def) => def.__cuddleV8Tier === TIERS.COMMON),
       rare: pool.filter((def) => def.__cuddleV8Tier === TIERS.RARE),
@@ -2787,7 +2815,7 @@
     const note = after > before
       ? `Takes ${school.label} to rank ${["", "I", "II", "III"][after]}: ${school.perks[after - 1]}`
       : school.ranks[before]
-        ? `+${weight} ${school.label}: ${have + weight} of ${school.ranks[before]} for rank ${["", "I", "II", "III"][before + 1]}`
+        ? `+${weight} ${school.label} school point${weight === 1 ? "" : "s"} (a rarer badge gives more): ${have + weight} of ${school.ranks[before]} for rank ${["", "I", "II", "III"][before + 1]}`
         : `${school.label}: top rank`;
     if (after > before) {
       line.classList.add("is-rank-up");
@@ -3072,7 +3100,7 @@
     if (!target) return choices;
     const used = new Set(choices.map((choice) => norm(getName(choice))));
     (avoid || []).forEach((name) => used.add(norm(name)));
-    const spares = shuffle(allOrdinaryCandidates(game, game.state)
+    const spares = shuffle(liveCandidates(game, game.state)
       .filter((def) => def.__cuddleV8Tier === target && !used.has(norm(getName(def)))),
     `${seedKey(game.state)}:${stageIdentity(game.state)}:same-tier:${offerSalt(game)}`);
     const out = [];
@@ -3141,7 +3169,7 @@
         primeCatalog(game);
         const state = game && game.state;
         if (!state) return [];
-        const pool = allOrdinaryCandidates(game, state)
+        const pool = liveCandidates(game, state)
           .filter((def) => TIER_ORDER.includes(def.__cuddleV8Tier) && def.__cuddleV8Tier !== TIERS.LEGENDARY);
         return shuffle(pool, String(seedText || "shop")).slice(0, count).map((def) => {
           const tier = def.__cuddleV8Tier;
@@ -3168,7 +3196,7 @@
         const state = game && game.state;
         if (!state) return [];
         const seed = String(seedText || "pack");
-        const pool = allOrdinaryCandidates(game, state);
+        const pool = liveCandidates(game, state);
         const plain = (def, tier) => {
           const id = getId(def);
           return {
@@ -3212,7 +3240,18 @@
         primeCatalog(game);
         const state = game && game.state;
         if (!state) return [];
-        const pool = allOrdinaryCandidates(game, state).filter((def) => def.__cuddleV8Tier === TIERS.LEGENDARY);
+        // A legendary pick is always a badge you don't hold yet, never a
+        // level-up of one you do (Clear Sight at "Level 2 of 2").
+        const tree = window.CuddleSkillTree;
+        const held = (def) => {
+          try {
+            const node = tree && (tree.findNode(getId(def)) || tree.findNodeByName(getName(def)));
+            return Boolean(node && Number(tree.level(game, node)) > 0);
+          } catch (_error) {
+            return false;
+          }
+        };
+        const pool = allOrdinaryCandidates(game, state).filter((def) => def.__cuddleV8Tier === TIERS.LEGENDARY && !held(def));
         return shuffle(pool, String(seedText || "legendary")).slice(0, count).map((def) => {
           const id = getId(def);
           return {

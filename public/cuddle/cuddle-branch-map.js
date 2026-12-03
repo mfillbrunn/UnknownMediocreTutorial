@@ -70,7 +70,7 @@
     // often. Educational (easy) is one world (cuddle-easy-mode.js) on a
     // single road: its gate is one every run can reach (three solved stages
     // pay at least 10 each), so the tour can teach it without a dead end.
-    "before-3": { easy: 30, medium: 200, hard: 250 },
+    "before-3": { easy: 100, medium: 200, hard: 250 },
     "before-7": { easy: 200, medium: 450, hard: 600 },
     "final": { easy: 500, medium: 700, hard: 1000 }
   };
@@ -119,7 +119,15 @@
   // not just once the map already put a boss node in reach.
   function nextBossRequirement(game) {
     var done = (game && game.state && game.state.bossGatesDone) || [];
-    var gate = BOSS_GATE_ORDER.find(function (candidate) { return done.indexOf(candidate) === -1; });
+    // Only bosses this run's map really has (the Tutorial run has one):
+    // once they're beaten there's no next one to count towards.
+    var onMap = {};
+    var rows = game && game.state && game.state.branchMap && Array.isArray(game.state.branchMap.rows) ? game.state.branchMap.rows : [];
+    rows.forEach(function row(entry) {
+      (entry && entry.nodes || []).forEach(function node(item) { if (item && item.gate) onMap[item.gate] = true; });
+    });
+    var known = Object.keys(onMap).length > 0;
+    var gate = BOSS_GATE_ORDER.find(function (candidate) { return done.indexOf(candidate) === -1 && (!known || onMap[candidate]); });
     if (!gate) return null;
     // bankedScore(), not raw state.score: raw score counts the live round's
     // guess points before they bank, which put this line ahead of the
@@ -1680,7 +1688,7 @@
     } else if (kind === "boss" || kind === "final") {
       brief.title = kind === "final" ? "Final Boss" : node.gate === "before-7" ? "Boss II" : "Boss I";
       if (kind === "final") {
-        brief.summary = "The last secret. Beat it to win the run.";
+        brief.summary = "The last stage. Beat it to win the run.";
       } else {
         brief.summary = "Choose one of two bosses. Beat it to pick a legendary reward.";
         brief.gets.push({ type: "perk", text: "Pick 1 of 3 legendary rewards" });
