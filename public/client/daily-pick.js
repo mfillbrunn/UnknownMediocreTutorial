@@ -831,22 +831,32 @@
     const history = loadHistory();
     const dates = Object.keys(history).sort();
     const scores = dates.map(d => history[d].score);
-    // Current streak: days in a row up to today (or up to yesterday, if
-    // today isn't finished yet, so a streak doesn't look broken all morning).
+    // Current streak: days played in a row up to today (or up to yesterday,
+    // if today isn't finished yet, so a streak doesn't look broken all
+    // morning). One missed day is forgiven: the streak waits (without
+    // counting the missed day); two missed in a row end it.
     let current = 0;
     const { step } = G();
     const now = G().period();
     let day = history[now] ? now : addDays(now, -step);
-    while (history[day]) { current++; day = addDays(day, -step); }
+    if (!history[day] && history[addDays(day, -step)]) day = addDays(day, -step); // missed yesterday
+    for (;;) {
+      if (history[day]) { current++; day = addDays(day, -step); }
+      else if (history[addDays(day, -step)]) day = addDays(day, -step); // a one-day gap
+      else break;
+    }
+    // At risk: today isn't played and yesterday was missed, so today is the last chance.
+    const atRisk = current > 0 && !history[now] && !history[addDays(now, -step)];
     let best = 0;
     let run = 0;
     dates.forEach((d, i) => {
-      run = i && dayIndex(d) - dayIndex(dates[i - 1]) === step ? run + 1 : 1;
+      run = i && dayIndex(d) - dayIndex(dates[i - 1]) <= 2 * step ? run + 1 : 1;
       best = Math.max(best, run);
     });
     return {
       played: dates.length,
       current,
+      atRisk,
       best,
       average: trimmedMean(scores) || 0,
       bestScore: scores.length ? Math.min(...scores) : 0
@@ -2674,13 +2684,13 @@ ${statsTabs(stats, diff)}
 
   function openSplash() {
     const n = G().number(state.date);
-    const streak = computeStats().current;
+    const { current: streak, atRisk } = computeStats();
     const started = totalGuesses() > 0;
     const day = new Date(`${DEMO && game === "daily" ? today() : state.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
     const isNew = !introSeen() && !Object.keys(loadHistory()).length;
     // A streak only reads as one from 2 days on.
     const label = started ? `Continue Unstruck #${n}` : streak >= 2 ? `Continue your ${streak}-day streak` : isNew ? "Play today's puzzle" : `Play Unstruck #${n}`;
-    const sub = started ? `Grid ${current + 1} of ${puzzles.length}${firstGame() ? "" : ` · ${formatTime(elapsed())}`}` : streak >= 2 ? `Play Unstruck #${n}` : isNew ? "1-minute tutorial. No sign-up." : "";
+    const sub = started ? `Grid ${current + 1} of ${puzzles.length}${firstGame() ? "" : ` · ${formatTime(elapsed())}`}` : streak >= 2 ? (atRisk ? "You missed a day. Play today to keep it." : `Play Unstruck #${n}`) : isNew ? "1-minute tutorial. No sign-up." : "";
     const friend = FRIEND && (FRIEND.day === null || FRIEND.day === n) && !started ? `<div class="dp-start-friend">A friend scored <b>${FRIEND.score}</b> today. Can you beat it?${passOn() ? `<br><span>Plus a free Speed round.</span>` : ""}</div>` : "";
     $("dpStartCard").innerHTML = `${HERO_SVG}<div class="dp-start-title">Unstruck</div>
       ${isNew ? "" : `<div class="dp-start-date">#${n} · ${day}</div>`}
@@ -3553,6 +3563,7 @@ ${statsTabs(stats, diff)}
           <li><b>Grid 3:</b> only counts: <i class="dp-rule-count is-correct">2</i> right spot, <i class="dp-rule-count is-present">1</i> wrong spot, not which letters.</li>
         </ul>
         <p>Your score is your guesses across all three grids (par is ${DAY_PAR}). Three new grids every day.</p>
+        <p>Your <b>streak</b> forgives one missed day; miss two in a row and it starts over.</p>
         ${EXPERIMENTAL_BUTTON && WEEKLY_ENABLED ? `<p><b>Experimental</b> (the button next to Share once you've finished the Daily) has two extras. <b>Flags · Colors · Arrows</b>, new every Monday, is three different grids: <b>Flags</b>, where each flag is split into a grid of colors; <b>Colors</b>, rows of five paints where a paint matches a tile when they have a color in common (white, red and pink all match pink); and <b>Arrows</b>, words where each letter's arrow points to the secret's letter in the alphabet. Each grid explains itself when it starts.</p>` : ""}
         ${EXPERIMENTAL_BUTTON && TWISTS_ENABLED ? `<p><b>One letter · Autopilot · Pick two</b> (also under Experimental, new every Monday): word grids with a twist. <b>One letter</b> shows feedback for just one letter per guess, in turn. In <b>Autopilot</b> the game guesses for you every 10 seconds while you strike words out, and in <b>Pick two</b> you choose between two words it offers. In both, you solve it when only the secret is left, and lose if you strike the secret out. Each grid explains itself when it starts.</p>` : ""}
         ${EXPERIMENTAL_BUTTON && SPEED_ENABLED ? `<p><b>Speed</b> (also under Experimental): 3 minutes to solve as many of the day's ${SPEED_GRIDS} grids as you can, all with full feedback. Every guess costs 2 seconds, right or wrong.</p>` : ""}
