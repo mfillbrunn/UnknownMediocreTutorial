@@ -97,6 +97,15 @@ global.ALLOWED_SECRETS = ALLOWED_SECRETS;
 app.get("/api/allowed-secrets", (req, res) => res.json(ALLOWED_SECRETS));
 
 app.get("/api/allowed-guesses", (req, res) => res.json(ALLOWED_GUESSES));
+
+// "Secret games" on the game hub (public/client/secret-games.js): every
+// game but Cuddle waits behind a password. It's checked here so it isn't in
+// the page's code. Set SECRET_GAMES_PASSWORD to change it.
+app.post("/api/secret-games", express.json({ limit: "1kb" }), (req, res) => {
+  const expected = String(process.env.SECRET_GAMES_PASSWORD || "TANMAY");
+  const given = String((req.body && req.body.password) || "").trim();
+  res.json({ ok: given.length > 0 && given === expected });
+});
 // UMT_CUDDLE_CAMPAIGN_THEME_ROUTE START
 app.use("/api/cuddle", express.json({ limit: "8kb" }));
 registerCuddleWordThemeRoutes(app, { allowedSecrets: ALLOWED_SECRETS });
