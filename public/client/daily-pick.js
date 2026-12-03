@@ -1052,7 +1052,7 @@
     tour = { i: 0, steps: [
       { target: ".dp-score", text: `You solved all three grids! This is your <b>total number of guesses</b> across them, and <b>how long you took</b>.` },
       { target: ".dp-grid-scores", text: `Here's each grid:<br>${each}` },
-      { target: ".dp-panes", text: "Down here are your stats over time: days played, your streak, averages, and your per-grid numbers under <b>Your averages</b>." },
+      { target: ".dp-panes", text: "Down here are your stats over time: days played, your streak, averages, and your per-grid numbers under <b>Averages</b>." },
       { target: "#dpBrag", text: "Share your result with friends: it sends your score, not the words." },
       { target: "#dpSettingsBtn", text: "The gear up here is <b>Settings</b>: light mode, color-blind colors, and other ways to pick a word (drag or hold)." },
       { text: "I hope you had fun. Come back tomorrow for the next Unstruck!" }
@@ -1125,7 +1125,7 @@
     return `<div class="dp-views" role="tablist">
         <button type="button" class="dp-view${summaryView === "overall" ? " is-on" : ""}" data-view="overall" role="tab">Overall</button>
         ${boardOn() && game === "daily" ? `<button type="button" class="dp-view dp-view-board${summaryView === "board" ? " is-on" : ""}" data-view="board" role="tab">Leaderboard</button>` : ""}
-        <button type="button" class="dp-view${summaryView === "details" ? " is-on" : ""}" data-view="details" role="tab">Your averages</button>
+        <button type="button" class="dp-view${summaryView === "details" ? " is-on" : ""}" data-view="details" role="tab">Averages</button>
       </div>
       <div class="dp-panes">
       <div class="dp-pane" data-pane="details"${summaryView === "details" ? "" : " aria-hidden=\"true\""}>${detailsTable()}</div>

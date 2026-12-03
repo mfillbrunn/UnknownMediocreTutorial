@@ -2167,7 +2167,7 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 .dp-lb.is-grids .dp-lb-head { opacity: 1; }
 .dp-lb.is-grids .dp-lb-head span { color: rgba(255,255,255,.55); }
 #dailyPickScreen.dp-light .dp-lb.is-grids .dp-lb-head span { color: rgba(43,41,37,.55); }
-/* Tabs size to their labels (so "Your averages" never wraps). */
-.dp-views:has(> :nth-child(3)) { grid-template-columns: auto auto auto; }
+/* Tabs: equal widths, labels on one line. */
+.dp-views:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .dp-view { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
 @media (max-width: 360px) { #dailyPickScreen .dp-view { font-size: 13px !important; padding-left: 5px; padding-right: 5px; } }
