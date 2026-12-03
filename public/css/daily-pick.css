@@ -2156,3 +2156,18 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
   #dailyPickScreen .dp-setting-group.is-row .dp-seg span { padding: 6px 9px; font-size: 13px; }
   .dp-setting-group.is-row .dp-sw { display: none; }
 }
+
+/* Grid icons in the leaderboard (1 green square, 2 split square, 3 count circle). */
+.dp-gi { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; }
+.dp-gi.is-g1 { background: var(--dp-hit); }
+.dp-gi.is-g2 { background: linear-gradient(135deg, var(--dp-hit) 0 49%, rgba(0,0,0,.25) 49% 51%, var(--dp-near) 51% 100%); }
+.dp-gi.is-g3 { border-radius: 50%; background: linear-gradient(90deg, var(--dp-hit) 0 50%, var(--dp-near) 50% 100%); }
+.dp-lb-head .dp-gi { opacity: 1; }
+.dp-lb-avg-cells small .dp-gi { width: 13px; height: 13px; }
+.dp-lb.is-grids .dp-lb-head { opacity: 1; }
+.dp-lb.is-grids .dp-lb-head span { color: rgba(255,255,255,.55); }
+#dailyPickScreen.dp-light .dp-lb.is-grids .dp-lb-head span { color: rgba(43,41,37,.55); }
+/* Tabs size to their labels (so "Your averages" never wraps). */
+.dp-views:has(> :nth-child(3)) { grid-template-columns: auto auto auto; }
+.dp-view { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+@media (max-width: 360px) { #dailyPickScreen .dp-view { font-size: 13px !important; padding-left: 5px; padding-right: 5px; } }

@@ -668,6 +668,9 @@
   const API = () => (standalonePage() ? "" : "https://play.unstruck.workers.dev");
   let boardGame = "daily"; // which board the Leaderboard tab shows: daily | speed
   const BOARD_SHOWN = 10;
+  // Each grid's feedback as a tiny icon (leaderboard columns and averages):
+  // 1 green square, 2 green/yellow split square, 3 a count circle.
+  const GRID_ICON = i => `<i class="dp-gi is-g${i + 1}" role="img" aria-label="Grid ${i + 1}" title="Grid ${i + 1}"></i>`;
   // Feedback address under each page's copyright line (forwarded by the
   // domain's email routing; players only ever see this address). It's put
   // together here rather than written out, so it's not in the page's text.
@@ -757,12 +760,12 @@
       ${speed ? `<span class="dp-lb-score">${r.solved}</span><span class="dp-lb-time">${r.guesses}</span>` : `${perGrid ? gridCells(r) : ""}<span class="dp-lb-score">${r.guesses}</span><span class="dp-lb-time">${formatTime(r.timeMs)}</span>`}</div>`;
     // Today's averages over everyone on the board (from the server), above it.
     const avg = !speed && settings.boardAvg && boardData.avg?.n ? `<div class="dp-lb-avg"><span class="dp-lb-avg-label">Average · ${boardData.avg.n} ${boardData.avg.n === 1 ? "player" : "players"}</span>
-      <div class="dp-lb-avg-cells">${boardData.avg.grids.map((g, i) => `<span><small>Grid ${i + 1}</small><b>${g.toFixed(1)}</b></span>`).join("")}<span class="is-total"><small>Total</small><b>${boardData.avg.total.toFixed(1)}</b></span></div></div>` : "";
+      <div class="dp-lb-avg-cells">${boardData.avg.grids.map((g, i) => `<span><small>${GRID_ICON(i)}</small><b>${g.toFixed(1)}</b></span>`).join("")}<span class="is-total"><small>Total</small><b>${boardData.avg.total.toFixed(1)}</b></span></div></div>` : "";
     const top = boardData.top.slice(0, BOARD_SHOWN);
     const me = boardData.me && !top.some(r => r.me) ? `<div class="dp-lb-gap">⋯</div>${row(boardData.me)}` : "";
     // One column: a ranking reads straight down, and names fit.
     const head = speed ? `<div class="dp-lb-head"><span></span><span></span><span>Grids</span><span>Guesses</span></div>`
-      : perGrid ? `<div class="dp-lb-head"><span></span><span></span><span>1</span><span>2</span><span>3</span><span>Total</span><span>Time</span></div>`
+      : perGrid ? `<div class="dp-lb-head"><span></span><span></span><span>${GRID_ICON(0)}</span><span>${GRID_ICON(1)}</span><span>${GRID_ICON(2)}</span><span>Total</span><span>Time</span></div>`
       : `<div class="dp-lb-head"><span></span><span></span><span>Guesses</span><span>Time</span></div>`;
     const cols = [top];
     pane.innerHTML = `<div class="dp-lb${perGrid ? " is-grids" : ""}">${boardPick()}${avg}
@@ -1049,7 +1052,7 @@
     tour = { i: 0, steps: [
       { target: ".dp-score", text: `You solved all three grids! This is your <b>total number of guesses</b> across them, and <b>how long you took</b>.` },
       { target: ".dp-grid-scores", text: `Here's each grid:<br>${each}` },
-      { target: ".dp-panes", text: "Down here are your stats over time: days played, your streak, averages, and more under <b>Details</b>." },
+      { target: ".dp-panes", text: "Down here are your stats over time: days played, your streak, averages, and your per-grid numbers under <b>Your averages</b>." },
       { target: "#dpBrag", text: "Share your result with friends: it sends your score, not the words." },
       { target: "#dpSettingsBtn", text: "The gear up here is <b>Settings</b>: light mode, color-blind colors, and other ways to pick a word (drag or hold)." },
       { text: "I hope you had fun. Come back tomorrow for the next Unstruck!" }
@@ -1122,7 +1125,7 @@
     return `<div class="dp-views" role="tablist">
         <button type="button" class="dp-view${summaryView === "overall" ? " is-on" : ""}" data-view="overall" role="tab">Overall</button>
         ${boardOn() && game === "daily" ? `<button type="button" class="dp-view dp-view-board${summaryView === "board" ? " is-on" : ""}" data-view="board" role="tab">Leaderboard</button>` : ""}
-        <button type="button" class="dp-view${summaryView === "details" ? " is-on" : ""}" data-view="details" role="tab">Details</button>
+        <button type="button" class="dp-view${summaryView === "details" ? " is-on" : ""}" data-view="details" role="tab">Your averages</button>
       </div>
       <div class="dp-panes">
       <div class="dp-pane" data-pane="details"${summaryView === "details" ? "" : " aria-hidden=\"true\""}>${detailsTable()}</div>
