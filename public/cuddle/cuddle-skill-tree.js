@@ -292,7 +292,7 @@
           levels: ["Bet 10 points each stage: solve by guess 5 (guess 4 in later worlds) to win +20 points.", "Each stage, you bet 20 points: win +40 points.", "Each stage, you bet 40 points: win +70 points."],
           level: g => powerLevel(g, "highRoller") },
         { id: "hardMode", icon: "🎯", title: "Clue Keeper", tier: "rare", type: "points", maxLevel: 3,
-          levels: ["Solve while keeping every clue: +25 points on top of the usual +15. (Every guess keeps your greens in place, uses your yellows, and never puts a letter back where it already showed yellow or grey.)", "Solve while keeping every clue: +40 points on top of the usual +15.", "Solve while keeping every clue: +60 points on top of the usual +15."],
+          levels: ["Solve while keeping every clue: +25 more points.", "Solve while keeping every clue: +40 more points.", "Solve while keeping every clue: +60 more points."],
           level: g => powerLevel(g, "hardMode") },
         { id: "combine", icon: "🧩", title: "Improve", tier: "rare", type: "letters", maxLevel: 1,
           description: "Turns one of your playstyle badges into a random new badge one rarity higher, at the same level.",
