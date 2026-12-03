@@ -421,6 +421,12 @@
   const FRIDAY_FROM = "2026-12-04";
   const FRIDAY_THEMES = {
     numbers: { label: "Numbers", short: "Numbers", emoji: "🔢", digits: true, words: "" },
+    birthday: { label: "Birthday", short: "Birthday", emoji: "🎂",
+      words: `album award baker bakes beats bells berry bikes bliss bloom blown boxes buddy cakes candy cards cheer chips clown cocoa count cream crepe crowd crown
+      dance disco dolls donut dozen dream drums eight event feast fifty first flame forty frost fruit fudge funny games gifts glory grins guest happy hopes
+      hosts icing jelly jokes jolly juice kites kitty laugh light lucky magic mates medal merry mints music older paper party photo pizza prize punch puppy
+      scone seven shout silly sings sixty smile snack sodas songs sugar sweet tarts tasty three tiara toast torte treat video visit voice wafer wraps years
+      young yummy` },
     spanish: { label: "Spanish words", short: "Spanish", emoji: "🇪🇸", lang: "Spanish",
       words: `abeja abril abrir acero actor adios aguja ahora album almas altar amiga amigo ancho angel animo antes apoyo arbol arena arroz asado atras avion ayuda
       bahia baile bajar balon banco barco barro beber besos bolsa botas bravo brazo brisa broma buena bueno burro cable cabra cacao cajas calle calor campo
@@ -484,7 +490,7 @@
   };
   const FRIDAY_PLAN = {
     "2026-12-04": "spanish", "2026-12-11": "winter", "2026-12-18": "food", "2026-12-25": "christmas",
-    "2027-01-01": "numbers", "2027-01-08": "french", "2027-01-15": "music", "2027-01-22": "ocean",
+    "2027-01-01": "numbers", "2027-01-08": "french", "2027-01-15": "birthday", "2027-01-22": "ocean",
     "2027-01-29": "sports", "2027-02-05": "italian", "2027-02-12": "love", "2027-02-19": "animals"
   };
   const themeWords = new Map();
