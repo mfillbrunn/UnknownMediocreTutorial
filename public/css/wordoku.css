@@ -1,0 +1,407 @@
+/* css/wordoku.css — Wordoku (client/wordoku.js): calm Japanese puzzle-book
+   look. Washi cream paper (or dark ink), a crisp 9x9 grid with thick 3x3
+   box lines, clean letters, a red brush X on crossed cells, a hanko seal. */
+
+#wordokuScreen {
+  --wk-paper: #f4ecdb;
+  --wk-paper-2: #ebe0c9;
+  --wk-card: #fbf6ea;
+  --wk-ink: #1f1b16;
+  --wk-ink-soft: #7d7163;
+  --wk-line: #cdbfa5;
+  --wk-box-line: #2b251e;
+  --wk-cell: #fdf9f0;
+  --wk-cell-word: #f8f0dd;
+  --wk-red: #c8322b;
+  --wk-red-deep: #a3221c;
+  --wk-on-red: #fff6ea;
+  --wk-shadow: 0 10px 30px rgba(60, 40, 10, .18);
+  --wk-fiber: rgba(140, 110, 60, .07);
+}
+
+#wordokuScreen[data-wk-theme="ink"] {
+  --wk-paper: #191714;
+  --wk-paper-2: #221f1b;
+  --wk-card: #24211c;
+  --wk-ink: #f1e9da;
+  --wk-ink-soft: #9c917f;
+  --wk-line: #3d372f;
+  --wk-box-line: #b9ab92;
+  --wk-cell: #211e1a;
+  --wk-cell-word: #2b2721;
+  --wk-red: #e04a3c;
+  --wk-red-deep: #b9352a;
+  --wk-on-red: #1b1714;
+  --wk-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+  --wk-fiber: rgba(255, 240, 210, .03);
+}
+
+/* Full-page screen with its own paper; the site's panels stay hidden. */
+#wordokuScreen.active {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: block;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--wk-ink);
+  background-color: var(--wk-paper);
+  background-image:
+    radial-gradient(ellipse at 20% 10%, var(--wk-fiber), transparent 60%),
+    radial-gradient(ellipse at 80% 90%, var(--wk-fiber), transparent 55%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .35 0 0 0 0 .2 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  font-family: "Avenir Next", "Segoe UI", "Hiragino Sans", "Noto Sans", system-ui, -apple-system, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+#wordokuScreen::before, #wordokuScreen::after { display: none !important; }
+
+#wordokuScreen *, #wordokuScreen *::before, #wordokuScreen *::after { box-sizing: border-box; }
+
+#wordokuScreen button {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.wk-wrap {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---- Header ---- */
+.wk-top {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 6px;
+}
+.wk-top-right { display: flex; gap: 6px; }
+.wk-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif", Georgia, serif;
+  font-weight: 600;
+  font-size: 1.45rem;
+  letter-spacing: .06em;
+  color: var(--wk-ink);
+}
+.wk-icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1.5px solid var(--wk-line);
+  background: var(--wk-card);
+  display: grid;
+  place-items: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+.wk-icon-btn svg { width: 18px; height: 18px; fill: currentColor; }
+.wk-back { font-size: 1.25rem; }
+
+/* Hanko seal: a red square stamp with a white character. */
+.wk-seal {
+  display: inline-grid;
+  place-items: center;
+  width: 1.55em;
+  height: 1.55em;
+  border-radius: 5px;
+  background: var(--wk-red);
+  color: var(--wk-on-red);
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+  font-size: .82em;
+  font-weight: 700;
+  line-height: 1;
+  transform: rotate(-4deg);
+  box-shadow: inset 0 0 0 2px var(--wk-red), inset 0 0 0 3.5px var(--wk-on-red);
+  flex: none;
+}
+.wk-seal span { transform: translateY(.03em); }
+
+/* ---- Modes ---- */
+.wk-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  border: 1.5px solid var(--wk-line);
+  border-radius: 999px;
+  padding: 3px;
+  background: var(--wk-card);
+}
+.wk-mode {
+  border: 0;
+  background: transparent;
+  border-radius: 999px;
+  min-height: 36px;
+  font-weight: 600;
+  font-size: .92rem;
+  color: var(--wk-ink-soft);
+  cursor: pointer;
+}
+#wordokuScreen .wk-mode.is-active { background: var(--wk-ink); color: var(--wk-paper); }
+
+/* ---- Stats ---- */
+.wk-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+}
+.wk-stat { display: flex; flex-direction: column; line-height: 1.1; }
+.wk-stat-num {
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
+  font-size: 1.6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#wkCrossed { color: var(--wk-red); }
+.wk-stat-label {
+  font-size: .72rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--wk-ink-soft);
+}
+
+/* ---- Board ---- */
+.wk-board-wrap { position: relative; }
+.wk-board {
+  --wk-size: min(calc(100vw - 24px), 456px);
+  width: var(--wk-size);
+  height: var(--wk-size);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 2.5px;
+  padding: 2.5px;
+  background: var(--wk-box-line);
+  border-radius: 4px;
+  box-shadow: var(--wk-shadow);
+}
+.wk-box {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--wk-line);
+}
+.wk-cell {
+  position: relative;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  background: var(--wk-cell);
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--wk-size) / 9 * .56);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--wk-ink-soft);
+  cursor: pointer;
+  transition: color .15s, background-color .15s;
+}
+.wk-cell:focus-visible { outline: 2px solid var(--wk-red); outline-offset: -3px; z-index: 1; }
+@media (hover: hover) { .wk-cell:hover { background: var(--wk-cell-word); } }
+.wk-cell:active { background: var(--wk-paper-2); }
+
+/* Part of a real word already: dark ink and a faint underline. */
+.wk-cell.in-word {
+  color: var(--wk-ink);
+  font-weight: 650;
+  background: var(--wk-cell-word);
+}
+.wk-cell.in-word::before {
+  content: "";
+  position: absolute;
+  left: 28%;
+  right: 28%;
+  bottom: 14%;
+  height: 1.5px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: .22;
+}
+
+/* Crossed: the letter fades under a red brush X. */
+.wk-cell.is-crossed::after,
+.wk-ex-cell.is-crossed::after {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%23c8322b'%3E%3Cpath d='M14 18c3-4 8-4 11-1 18 17 38 37 61 62 3 4 1 9-4 9-3 0-5-2-7-4C55 63 35 43 15 26c-3-2-3-6-1-8z' opacity='.93'/%3E%3Cpath d='M84 13c4 2 5 6 2 10C67 45 46 66 24 86c-3 3-8 3-10-1-1-3 0-5 2-7 21-19 42-40 60-62 2-3 5-4 8-3z' opacity='.88'/%3E%3C/g%3E%3C/svg%3E");
+  pointer-events: none;
+  animation: wk-brush .16s ease-out;
+}
+.wk-cell.is-crossed {
+  background: var(--wk-cell);
+  color: var(--wk-ink-soft);
+  color: color-mix(in srgb, var(--wk-ink-soft) 55%, transparent);
+}
+#wordokuScreen[data-wk-theme="ink"] .wk-cell.is-crossed::after { filter: brightness(1.15) saturate(1.1); }
+@keyframes wk-brush { from { transform: scale(1.25); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Solved: the words settle in. */
+.wk-is-solved .wk-cell.is-solved { color: var(--wk-ink); animation: wk-settle .5s ease-out both; }
+.wk-is-solved .wk-board { box-shadow: var(--wk-shadow), 0 0 0 3px var(--wk-red); }
+@keyframes wk-settle { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: none; } }
+
+.wk-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 20px;
+  background: var(--wk-card);
+  color: var(--wk-ink-soft);
+  border-radius: 4px;
+}
+.wk-loading[hidden] { display: none; }
+
+.wk-status {
+  margin: 2px 0 0;
+  min-height: 1.4em;
+  text-align: center;
+  font-size: .92rem;
+  color: var(--wk-ink-soft);
+}
+.wk-is-solved .wk-status { color: var(--wk-red); font-weight: 600; }
+
+/* ---- Buttons ---- */
+.wk-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  gap: 8px;
+}
+.wk-btn {
+  min-height: 46px;
+  border-radius: 10px;
+  border: 1.5px solid var(--wk-line);
+  background: var(--wk-card);
+  font-weight: 600;
+  font-size: .95rem;
+  cursor: pointer;
+  padding: 0 10px;
+}
+.wk-btn:disabled { opacity: .45; cursor: default; }
+.wk-btn-main { background: var(--wk-ink); color: var(--wk-paper) !important; border-color: var(--wk-ink); }
+
+/* ---- Modals ---- */
+.wk-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(20, 15, 10, .45);
+  animation: wk-fade .18s ease-out;
+}
+.wk-modal[hidden] { display: none; }
+@keyframes wk-fade { from { opacity: 0; } }
+.wk-card {
+  width: 100%;
+  max-width: 380px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  background: var(--wk-card);
+  color: var(--wk-ink);
+  border-radius: 14px;
+  padding: 20px 18px 18px;
+  box-shadow: var(--wk-shadow);
+  border: 1px solid var(--wk-line);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wk-card h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+.wk-rules { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 7px; line-height: 1.4; font-size: .95rem; }
+.wk-rules li::marker { color: var(--wk-red); font-weight: 700; }
+.wk-note { margin: 0; color: var(--wk-ink-soft); font-size: .88rem; line-height: 1.4; }
+.wk-example {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 1px;
+  background: var(--wk-box-line);
+  padding: 1.5px;
+  border-radius: 3px;
+}
+.wk-ex-cell {
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: var(--wk-cell);
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--wk-ink-soft);
+}
+.wk-ex-cell.in-word { color: var(--wk-ink); background: var(--wk-cell-word); }
+.wk-ex-cell.is-crossed::after { inset: 14%; animation: none; }
+
+.wk-done-card { align-items: center; text-align: center; }
+.wk-done-card h3 { justify-content: center; font-size: 1.5rem; }
+.wk-done-score { margin: 0; font-size: 1.05rem; }
+.wk-done-score b { font-size: 2rem; color: var(--wk-red); font-family: "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif; }
+.wk-done-score span { color: var(--wk-ink-soft); }
+.wk-done-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; width: 100%; }
+
+/* The finish: a red hanko pressed onto the card. */
+.wk-stamp {
+  width: 84px;
+  height: 84px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--wk-red);
+  color: var(--wk-on-red);
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+  font-size: 46px;
+  font-weight: 700;
+  transform: rotate(-6deg);
+  box-shadow: inset 0 0 0 4px var(--wk-red), inset 0 0 0 7px var(--wk-on-red);
+}
+.wk-stamp.is-pressing { animation: wk-stamp .55s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes wk-stamp {
+  0% { transform: rotate(-14deg) scale(2.2); opacity: 0; }
+  55% { transform: rotate(-6deg) scale(.92); opacity: 1; }
+  100% { transform: rotate(-6deg) scale(1); }
+}
+
+@media (max-width: 360px) {
+  .wk-wrap { padding-left: 10px; padding-right: 10px; gap: 8px; }
+  .wk-board { --wk-size: calc(100vw - 20px); }
+  .wk-title { font-size: 1.25rem; }
+  .wk-stat-num { font-size: 1.35rem; }
+  .wk-btn { font-size: .88rem; padding: 0 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wk-cell.is-crossed::after, .wk-is-solved .wk-cell.is-solved, .wk-stamp.is-pressing, .wk-modal { animation: none; }
+}

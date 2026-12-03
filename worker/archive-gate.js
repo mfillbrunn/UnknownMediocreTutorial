@@ -1,0 +1,320 @@
+// worker/archive-gate.js: the server code on the Unstruck site (the archive
+// gate here, and the leaderboard's /api/ in leaderboard.js).
+//
+// The game itself is plain files (dist/unstruck), served straight by
+// Cloudflare. This Worker only runs for addresses that aren't one of those
+// files, which is how /archive reaches it: the archive page is NOT among the
+// site's files. It's bundled in here (dist/archive.html, made by
+// scripts/build-unstruck.js), so the only way to get it is past this check.
+//
+// The password is a Cloudflare secret named ARCHIVE_PASSWORD (Workers &
+// Pages > play > Settings > Variables and Secrets). Any username works.
+// Without the secret set, the archive stays shut.
+
+import archivePage from "../dist/archive.html";
+import { handleApi, Leaderboard, netTag, easternDate, easternWeek } from "./leaderboard.js";
+
+// The leaderboard's Durable Object class has to be exported from here.
+export { Leaderboard };
+
+export default {
+  async fetch(request, env) {
+    const { pathname } = new URL(request.url);
+    if (pathname.startsWith("/api/")) return handleApi(request, env);
+    if (pathname === "/admin" || pathname === "/admin/") return admin(request, env);
+    if (pathname !== "/archive" && pathname !== "/archive/") {
+      return page(404, "Page not found", `<p>There's nothing here.</p>`);
+    }
+    // A Secret or a plain-text variable named ARCHIVE_PASSWORD both work.
+    const password = (env.ARCHIVE_PASSWORD || "").trim();
+    if (!password) {
+      return page(503, "The archive isn't open yet", `<p>The archive's password hasn't been set up on Cloudflare yet.</p>
+        <p class="small">For the site's owner: in Cloudflare, open Workers &amp; Pages &rarr; play &rarr; Settings &rarr; <b>Variables and Secrets</b> (not the one under Build), add a <b>Secret</b> named <b>ARCHIVE_PASSWORD</b>, and deploy.</p>`);
+    }
+    if (!passwordOk(request, password)) {
+      return page(401, "Archive password needed", `<p>The archive needs a password. Reload the page to enter it (any username works).</p>`,
+        { "WWW-Authenticate": 'Basic realm="Unstruck archive", charset="UTF-8"' });
+    }
+    return new Response(archivePage, {
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" }
+    });
+  }
+};
+
+// A small web page (not plain text, which some phone browsers download
+// instead of showing).
+function page(status, title, body, headers = {}) {
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>${title} – Unstruck</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0e1520;color:#eef1f5;
+font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding:24px;box-sizing:border-box}
+main{max-width:360px;text-align:center}h1{font-size:22px;margin:0 0 12px}.small{font-size:14px;opacity:.75}
+a{color:#8ec5ff}</style></head><body><main><h1>${title}</h1>${body}<p><a href="/">Play today's Unstruck &rarr;</a></p></main></body></html>`;
+  return new Response(html, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...headers } });
+}
+
+// The browser's sign-in box sends "username:password" in the Authorization header.
+function passwordOk(request, password) {
+  const header = request.headers.get("Authorization") || "";
+  if (!header.startsWith("Basic ")) return false;
+  let given;
+  try {
+    const decoded = new TextDecoder().decode(Uint8Array.from(atob(header.slice(6)), c => c.charCodeAt(0)));
+    given = decoded.slice(decoded.indexOf(":") + 1);
+  } catch (e) {
+    return false;
+  }
+  return sameText(given, password);
+}
+
+// Compares in the same time whatever the input, so the password can't be
+// guessed letter by letter from how quickly a wrong one is refused.
+function sameText(a, b) {
+  const x = new TextEncoder().encode(a);
+  const y = new TextEncoder().encode(b);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] || 0) ^ (y[i] || 0);
+  return diff === 0;
+}
+
+// ---- /admin: the leaderboard's scores, for the site's owner ----------------
+// Same password as the archive. Shows the last three days with a short tag
+// for each browser and each network, so one person posting from several
+// browsers stands out, and a button to remove a score.
+async function admin(request, env) {
+  const password = (env.ARCHIVE_PASSWORD || "").trim();
+  if (!password || !passwordOk(request, password)) {
+    return page(401, "Admin password needed", `<p>Use the archive password (any username).</p>`,
+      { "WWW-Authenticate": 'Basic realm="Unstruck admin", charset="UTF-8"' });
+  }
+  const stub = env.LEADERBOARD.get(env.LEADERBOARD.idFromName("global"));
+  const url = new URL(request.url);
+  if (request.method === "POST") {
+    const form = await request.formData();
+    if (form.get("game") === "speed") await stub.adminRemoveSpeed(String(form.get("day")), String(form.get("device")));
+    else await stub.adminRemove(String(form.get("day")), String(form.get("device")));
+    return Response.redirect(`${url.origin}/admin`, 303);
+  }
+  if (url.searchParams.get("view") === "stats") return adminStats(url, stub);
+  const days = [easternDate(), easternDate(-1), easternDate(-2)];
+  const data = await stub.adminList(days);
+  const weeks = [easternWeek(), easternWeek(-1)];
+  const speed = await stub.adminSpeed(weeks);
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const time = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+  // Old rows kept the raw address; tag those the same way as new ones.
+  const net = async ip => (await netTag(ip)).slice(0, 6);
+  // Which browsers and networks show up on more than one score (any day).
+  const all = [...Object.values(data).flat(), ...Object.values(speed).flat()];
+  const nets = {};
+  for (const r of all) { r.net = await net(r.ip); nets[r.net] = (nets[r.net] || 0) + 1; }
+  let html = "";
+  for (const day of days) {
+    const rows = data[day];
+    html += `<h2>${day} <small>${rows.length} scores</small></h2><table><tr><th>#</th><th>Name</th><th>Grids</th><th>Guesses</th><th>Time</th><th>Browser</th><th>Network</th><th>Sent (ET)</th><th></th></tr>`;
+    rows.forEach((r, i) => {
+      const fast = r.timeMs / r.guesses < 5000;
+      const sent = new Date(r.at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+      html += `<tr class="${fast ? "fast" : ""}${r.ranked ? "" : " off"}"><td>${i + 1}</td><td>${esc(r.name || "—")}${r.ranked ? "" : ' <span class="tag">not ranked</span>'}</td><td>${esc(r.grids)}</td><td>${r.guesses}</td><td>${time(r.timeMs)}</td>
+        <td><code>${esc(r.device.slice(0, 6))}</code></td><td><code class="${nets[r.net] > 1 ? "dup" : ""}">${r.net}</code></td><td>${sent}</td>
+        <td><form method="post" onsubmit="return confirm('Remove this score?')"><input type="hidden" name="day" value="${day}"><input type="hidden" name="device" value="${esc(r.device)}"><button>Remove</button></form></td></tr>`;
+    });
+    html += "</table>";
+  }
+  // Speed: this week and last; most grids, then fewest guesses.
+  html += `<h1 style="margin-top:30px">Speed: this week and last</h1>`;
+  for (const week of weeks) {
+    const rows = speed[week];
+    html += `<h2>Week of ${week} <small>${rows.length} runs</small></h2><table><tr><th>#</th><th>Name</th><th>Grids solved</th><th>Guesses</th><th>Time</th><th>Browser</th><th>Network</th><th>Sent (ET)</th><th></th></tr>`;
+    rows.forEach((r, i) => {
+      const fast = r.solved > 0 && r.timeMs / r.solved < 6000;
+      const sent = new Date(r.at).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" });
+      html += `<tr class="${fast ? "fast" : ""}${r.ranked ? "" : " off"}"><td>${i + 1}</td><td>${esc(r.name || "—")}${r.ranked ? "" : ' <span class="tag">not ranked</span>'}</td><td>${r.solved}</td><td>${r.guesses}</td><td>${time(r.timeMs)}</td>
+        <td><code>${esc(r.device.slice(0, 6))}</code></td><td><code class="${nets[r.net] > 1 ? "dup" : ""}">${r.net}</code></td><td>${sent}</td>
+        <td><form method="post" onsubmit="return confirm('Remove this run?')"><input type="hidden" name="game" value="speed"><input type="hidden" name="day" value="${week}"><input type="hidden" name="device" value="${esc(r.device)}"><button>Remove</button></form></td></tr>`;
+    });
+    html += "</table>";
+  }
+  const body = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unstruck admin</title>
+<style>body{margin:0;padding:16px;background:#1b1a18;color:#f1ece2;font:14px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif}h1{font-size:20px}h2{font-size:16px;margin:22px 0 6px}small{opacity:.6;font-weight:400}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 6px;border-bottom:1px solid #34312d;text-align:left;white-space:nowrap}th{opacity:.6;font-weight:600}
+tr.fast td{background:rgba(229,72,77,.18)}tr.off td{opacity:.55}.tag{font-size:11px;background:#57524b;padding:1px 5px;border-radius:4px}code{font-size:12px}code.dup{background:#e8b83a;color:#1c1b19;padding:1px 4px;border-radius:4px}button{background:#e5484d;color:#fff;border:0;border-radius:6px;padding:4px 8px}
+.key{opacity:.7;font-size:13px}.wrap{overflow-x:auto}</style></head><body><div style="display:flex;gap:8px;margin:0 0 14px"><a href="/admin" style="color:#1b1a18;background:#f1ece2;text-decoration:none;padding:6px 12px;border-radius:999px">Scores</a><a href="/admin?view=stats" style="color:#f1ece2;text-decoration:none;padding:6px 12px;border-radius:999px;border:1px solid #34312d">Stats</a></div><h1>Unstruck leaderboard: last 3 days</h1>
+<p class="key">Red rows: under 5 seconds per guess. A yellow network tag: that network sent more than one score in these 3 days (one person on several browsers, or a shared home or office network). Browser is the same 6 letters every day for the same browser. Not ranked: a new browser on a network that sent a score in the 30 minutes before (kept off the public board automatically). For Speed, red means under 6 seconds per solved grid.</p>
+<div class="wrap">${html}</div></body></html>`;
+  return new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+}
+
+// ---- /admin?view=stats: the player base over a range of days -------------
+async function adminStats(url, stub) {
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  const to = iso.test(url.searchParams.get("to") || "") ? url.searchParams.get("to") : easternDate();
+  let from = iso.test(url.searchParams.get("from") || "") ? url.searchParams.get("from") : easternDate(-6);
+  if (from > to) from = to;
+  const data = await stub.adminStats(from, to);
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const json = JSON.stringify(data).replace(/</g, "\\u003c");
+  const quick = n => { const f = easternDate(-(n - 1)); return `<a class="chip${from === f && to === easternDate() ? " on" : ""}" href="/admin?view=stats&from=${f}&to=${easternDate()}">${n} days</a>`; };
+  const body = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unstruck stats</title>
+<style>
+:root{--bg:#1b1a18;--panel:#24221f;--line:#34312d;--text:#f1ece2;--muted:#a39d92;--new:#5b8fd6;--ret:#4f9b5c;--grid:#34312d}
+*{box-sizing:border-box}body{margin:0;padding:16px;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:1000px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:26px 0 8px}.muted{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:8px;margin:0 0 14px}.tabs a{color:var(--text);text-decoration:none;padding:6px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}.tabs a.on{background:var(--text);color:var(--bg)}
+form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 4px}input[type=date]{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;color-scheme:dark}
+button{background:var(--text);color:var(--bg);border:0;border-radius:8px;padding:7px 14px;font:inherit;font-weight:700}
+.chip{color:var(--text);text-decoration:none;font-size:13px;padding:5px 10px;border-radius:999px;border:1px solid var(--line)}.chip.on{background:var(--panel);border-color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.tile b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.tile span{color:var(--muted);font-size:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;position:relative}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.ctl select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{background:transparent;color:var(--muted);border-radius:0;padding:5px 10px;font-weight:600}.seg button.on{background:var(--line);color:var(--text)}
+svg{display:block;width:100%;height:auto}svg text{fill:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:13px;margin:4px 0 6px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.tip{position:absolute;pointer-events:none;background:#0f0e0d;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;white-space:nowrap;display:none;z-index:2}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:600}
+.wrap{overflow-x:auto}
+.days{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.days button{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-weight:600;font-size:12px}.days button i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px;opacity:.35}.days button.on{color:var(--text);border-color:var(--muted)}.days button.on i{opacity:1}.days button:disabled{opacity:.35}
+</style></head><body>
+<div class="tabs"><a href="/admin">Scores</a><a class="on" href="/admin?view=stats">Stats</a></div>
+<h1>Unstruck players</h1>
+<form method="get" action="/admin"><input type="hidden" name="view" value="stats">
+  <label class="muted">From <input type="date" name="from" value="${esc(from)}"></label>
+  <label class="muted">To <input type="date" name="to" value="${esc(to)}"></label><button>Show</button>
+  ${quick(7)}${quick(14)}${quick(30)}${quick(90)}</form>
+<p class="muted">Days are New York days. Visits and Play presses are counted from ${esc(data.visitsStart || "today")} on (earlier days show only finishes). A "player" is one browser.</p>
+<div class="tiles" id="tiles"></div>
+<h2>When people finish (New York time, 15-minute steps)</h2>
+<div class="card"><div class="ctl"><select id="histDay"></select><span class="seg" id="histMode"><button class="on" data-m="n">Number</button><button data-m="p">Percent</button></span></div>
+<div id="hist"></div><div class="tip" id="tip1"></div></div>
+<h2>Compare days (4-hour blocks, New York time)</h2>
+<div class="card"><div class="ctl"><span class="seg" id="cmpMode"><button class="on" data-m="n">Number</button><button data-m="p">Percent of the day</button></span></div>
+<div class="days" id="cmpDays"></div><div id="cmp"></div><div class="tip" id="tip3"></div>
+<p class="muted" style="margin:6px 0 0">Pick up to 7 days. Each weekday keeps its own color, so two of the same weekday can't be picked together. Percent: the share of that day's finishes in each block.</p></div>
+<h2>Finishes per day</h2>
+<div class="card"><div class="legend"><span><i style="background:var(--ret)"></i>Returning players</span><span><i style="background:var(--new)"></i>First-day players</span></div>
+<div id="daily"></div><div class="tip" id="tip2"></div></div>
+<h2>Do new players come back?</h2>
+<div class="card wrap"><table id="ret"></table><p class="muted" style="margin:6px 0 0">Players grouped by the day they were first seen. "Came back": opened the game or finished it on a later day. A gray number is still counting (that window isn't over yet).</p></div>
+<h2>Ads</h2>
+<div class="card wrap"><table id="ads"></table><p class="muted" style="margin:6px 0 0">Visitors whose link had utm_content (the ad's name), over the range above. Counted from when this was added.</p></div>
+<h2>Each day</h2>
+<div class="card wrap"><table id="tbl"></table></div>
+<script>
+const D = ${json};
+const $ = id => document.getElementById(id);
+const fmtT = ms => ms == null ? "–" : Math.floor(ms / 60000) + ":" + String(Math.floor(ms / 1000) % 60).padStart(2, "0");
+const n1 = v => v == null ? "–" : v.toFixed(1);
+const short = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const wk = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+const days = D.days, withData = days.filter(d => d.finished > 0);
+const maxDay = days.reduce((a, d) => d.finished > (a?.finished ?? -1) ? d : a, null), minDay = days.reduce((a, d) => d.finished < (a?.finished ?? Infinity) ? d : a, null);
+const tile = (v, l) => '<div class="tile"><b>' + v + '</b><span>' + l + '</span></div>';
+$("tiles").innerHTML = [
+  tile(D.finishes, "finishes in range"), tile(D.uniqueFinishers, "players who finished"), tile(D.newInRange, "new players in range"),
+  tile(D.returning, "returning (first seen earlier)"), tile(D.multiDay, "finished on 2+ days"),
+  tile(maxDay ? maxDay.finished : "–", "busiest day" + (maxDay ? " · " + short(maxDay.day) : "")), tile(minDay ? minDay.finished : "–", "quietest day" + (minDay ? " · " + short(minDay.day) : "")),
+  tile(n1(D.finishes / days.length), "finishes per day (avg)"), tile(n1(D.avgGuesses), "avg score (guesses)"), tile(fmtT(D.medianTime), "median time"),
+  tile(D.allPeople, "players ever seen"), tile(D.allFinishers, "players ever finished"), tile(D.speedRuns, "Speed runs")
+].join("");
+// ---- a small bar chart in SVG, with a hover tooltip -----------------------
+function bars(el, tip, series, labels, ticks, tipText, opts = {}) {
+  const W = 960, H = 240, L = 34, R = 8, T = 10, B = 24, n = labels.length;
+  const totals = labels.map((_, i) => series.reduce((a, s) => a + s.values[i], 0));
+  let max = Math.max(1, ...totals); const step = max <= 5 ? 1 : max <= 10 ? 2 : Math.ceil(max / 5 / 5) * 5; max = Math.ceil(max / step) * step;
+  const bw = (W - L - R) / n, y = v => T + (H - T - B) * (1 - v / max);
+  let g = "";
+  for (let v = 0; v <= max; v += step) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--grid)" stroke-width="1"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + (opts.pct ? v + "%" : v) + '</text>';
+  let m = "";
+  labels.forEach((_, i) => {
+    let base = 0; const x = L + i * bw + Math.min(2, bw * .15), w = Math.max(1, bw - Math.min(4, bw * .3));
+    series.forEach((s, k) => { const v = s.values[i]; if (!v) return; const top = y(base + v), h = y(base) - top - (k ? 1 : 0); m += '<rect x="' + x + '" y="' + top + '" width="' + w + '" height="' + Math.max(1, h) + '" rx="' + Math.min(4, w / 2) + '" fill="' + s.color + '"/>'; base += v; });
+    m += '<rect class="hit" data-i="' + i + '" x="' + (L + i * bw) + '" y="' + T + '" width="' + bw + '" height="' + (H - T - B) + '" fill="transparent"/>';
+  });
+  const tk = ticks.map(([i, t]) => '<text x="' + (L + i * bw + (opts.edge ? 0 : bw / 2)) + '" y="' + (H - 6) + '" text-anchor="' + (opts.edge && i >= n ? "end" : opts.edge && i === 0 ? "start" : "middle") + '">' + t + '</text>').join("");
+  el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + (opts.label || "") + '">' + g + m + tk + '</svg>';
+  el.querySelectorAll(".hit").forEach(r => {
+    r.addEventListener("mousemove", e => { const box = el.parentElement.getBoundingClientRect(); tip.innerHTML = tipText(+r.dataset.i); tip.style.display = "block"; tip.style.left = Math.min(box.width - tip.offsetWidth - 8, e.clientX - box.left + 12) + "px"; tip.style.top = (e.clientY - box.top - 10) + "px"; r.setAttribute("fill", "rgba(255,255,255,.06)"); });
+    r.addEventListener("mouseleave", () => { tip.style.display = "none"; r.setAttribute("fill", "transparent"); });
+  });
+}
+// ---- when people finish ---------------------------------------------------
+const clock = b => { const m = b * 15, h = Math.floor(m / 60) % 24, mm = String(m % 60).padStart(2, "0"); return (h % 12 || 12) + ":" + mm + (h < 12 ? " AM" : " PM"); };
+$("histDay").innerHTML = '<option value="all">All ' + days.length + ' days together</option>' + days.slice().reverse().map(d => '<option value="' + d.day + '">' + wk(d.day) + " " + short(d.day) + " (" + d.finished + ")</option>").join("");
+let mode = "n";
+function drawHist() {
+  const pick = $("histDay").value, src = pick === "all" ? days : days.filter(d => d.day === pick);
+  const counts = new Array(96).fill(0); src.forEach(d => d.bins.forEach((v, i) => counts[i] += v));
+  const total = counts.reduce((a, b) => a + b, 0) || 1;
+  const vals = mode === "p" ? counts.map(c => Math.round(c / total * 1000) / 10) : counts;
+  const ticks = []; for (let h = 0; h <= 24; h += 3) ticks.push([h * 4, h === 24 ? "12 AM" : (h % 12 || 12) + (h < 12 ? " AM" : " PM")]);
+  bars($("hist"), $("tip1"), [{ values: vals, color: "var(--ret)" }], counts, ticks, i => "<b>" + clock(i) + "–" + clock(i + 1) + "</b><br>" + counts[i] + " finished · " + (counts[i] / total * 100).toFixed(1) + "%", { pct: mode === "p", edge: true, label: "Finishes by time of day" });
+}
+$("histDay").onchange = drawHist;
+$("histMode").onclick = e => { const b = e.target.closest("button"); if (!b) return; mode = b.dataset.m; $("histMode").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); drawHist(); };
+drawHist();
+// ---- compare days in 4-hour blocks ----------------------------------------
+// One color per weekday (Sun..Sat), so a day keeps its color whatever else is picked.
+const WEEKDAY = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef"];
+const dow = d => new Date(d + "T12:00:00Z").getUTCDay();
+const blocks = ["12–4 AM", "4–8 AM", "8 AM–12", "12–4 PM", "4–8 PM", "8 PM–12"];
+const blockCounts = d => [0, 1, 2, 3, 4, 5].map(b => d.bins.slice(b * 16, b * 16 + 16).reduce((a, v) => a + v, 0));
+let picked = days.slice(-4).map(d => d.day), cmpMode = "n";
+function drawCmp() {
+  $("cmpDays").innerHTML = days.slice().reverse().map(d => {
+    const on = picked.includes(d.day), clash = !on && (picked.length >= 7 || picked.some(p => dow(p) === dow(d.day)));
+    return '<button data-day="' + d.day + '" class="' + (on ? "on" : "") + '"' + (clash ? " disabled" : "") + '><i style="background:' + WEEKDAY[dow(d.day)] + '"></i>' + wk(d.day) + " " + short(d.day) + "</button>";
+  }).join("");
+  const sel = days.filter(d => picked.includes(d.day));
+  const el = $("cmp");
+  if (!sel.length) { el.innerHTML = '<p class="muted">Pick a day above.</p>'; return; }
+  const W = 960, H = 260, L = 38, R = 8, T = 10, B = 26;
+  const vals = sel.map(d => { const c = blockCounts(d), t = c.reduce((a, b) => a + b, 0) || 1; return { d, c, v: cmpMode === "p" ? c.map(x => x / t * 100) : c }; });
+  let max = Math.max(1, ...vals.flatMap(x => x.v)); const step = cmpMode === "p" ? (max > 50 ? 20 : 10) : max <= 5 ? 1 : max <= 10 ? 2 : Math.ceil(max / 5 / 5) * 5; max = Math.ceil(max / step) * step;
+  const y = v => T + (H - T - B) * (1 - v / max), gw = (W - L - R) / 6, inner = gw * .8, bw = inner / sel.length;
+  let g = "";
+  for (let v = 0; v <= max; v += step) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--grid)"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + v + (cmpMode === "p" ? "%" : "") + "</text>";
+  let m = "";
+  vals.forEach((x, k) => x.v.forEach((v, b) => {
+    const bx = L + b * gw + (gw - inner) / 2 + k * bw, w = Math.max(1, bw - 2), top = y(v);
+    if (v > 0) m += '<rect x="' + bx + '" y="' + top + '" width="' + w + '" height="' + Math.max(1, y(0) - top) + '" rx="' + Math.min(4, w / 2) + '" fill="' + WEEKDAY[dow(x.d.day)] + '"/>';
+    m += '<rect class="hit" data-k="' + k + '" data-b="' + b + '" x="' + bx + '" y="' + T + '" width="' + bw + '" height="' + (H - T - B) + '" fill="transparent"/>';
+  }));
+  const tk = blocks.map((t, b) => '<text x="' + (L + b * gw + gw / 2) + '" y="' + (H - 7) + '" text-anchor="middle">' + t + "</text>").join("");
+  el.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Finishes by 4-hour block, compared across days">' + g + m + tk + "</svg>";
+  el.querySelectorAll(".hit").forEach(r => {
+    r.addEventListener("mousemove", e => { const x = vals[+r.dataset.k], b = +r.dataset.b, t = x.c.reduce((a, c) => a + c, 0) || 1, box = el.parentElement.getBoundingClientRect(), tip = $("tip3");
+      tip.innerHTML = "<b>" + wk(x.d.day) + " " + short(x.d.day) + " · " + blocks[b] + "</b><br>" + x.c[b] + " finished · " + (x.c[b] / t * 100).toFixed(0) + "% of the day";
+      tip.style.display = "block"; tip.style.left = Math.min(box.width - tip.offsetWidth - 8, e.clientX - box.left + 12) + "px"; tip.style.top = (e.clientY - box.top - 10) + "px"; r.setAttribute("fill", "rgba(255,255,255,.06)"); });
+    r.addEventListener("mouseleave", () => { $("tip3").style.display = "none"; r.setAttribute("fill", "transparent"); });
+  });
+}
+$("cmpDays").onclick = e => { const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset.day; picked = picked.includes(d) ? picked.filter(x => x !== d) : [...picked, d]; drawCmp(); };
+$("cmpMode").onclick = e => { const b = e.target.closest("button"); if (!b) return; cmpMode = b.dataset.m; $("cmpMode").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); drawCmp(); };
+drawCmp();
+// ---- finishes per day -----------------------------------------------------
+const every = Math.ceil(days.length / 10);
+bars($("daily"), $("tip2"), [{ values: days.map(d => d.finished - d.newFinishers), color: "var(--ret)" }, { values: days.map(d => d.newFinishers), color: "var(--new)" }],
+  days, days.map((d, i) => [i, i % every ? "" : short(d.day)]).filter(t => t[1]),
+  i => "<b>" + wk(days[i].day) + " " + short(days[i].day) + "</b><br>" + days[i].finished + " finished<br>" + (days[i].finished - days[i].newFinishers) + " returning · " + days[i].newFinishers + " first day", { label: "Finishes per day" });
+// ---- the table --------------------------------------------------------------
+const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
+$("ads").innerHTML = D.ads && D.ads.length ? "<tr><th>Ad</th><th>Visitors</th><th>New</th><th>Pressed Play</th><th>Play rate</th><th>Finished</th><th>Finish rate</th></tr>" +
+  D.ads.map(a => "<tr><td>" + a.ad.replace(/[<>&"]/g, "") + "</td><td>" + a.visitors + "</td><td>" + a.newPeople + "</td><td>" + a.played + "</td><td>" + pct(a.played, a.visitors) + "</td><td>" + a.finished + "</td><td>" + pct(a.finished, a.visitors) + "</td></tr>").join("")
+  : '<tr><td class="muted">No ad visitors in this range yet.</td></tr>';
+{
+  const R = D.retention || [], sum = k => R.reduce((a, r) => a + (r[k] || 0), 0);
+  const cell = (n, size, done) => n == null || !size ? "<td>–</td>" : '<td' + (done ? "" : ' style="color:var(--muted)"') + ">" + Math.round(n / size * 100) + "% <span class='muted'>(" + n + ")</span></td>";
+  const full = k => R.filter(r => r[k + "Done"] && r.size);
+  const avg = k => { const rs = full(k), sz = rs.reduce((a, r) => a + r.size, 0); return sz ? Math.round(rs.reduce((a, r) => a + r[k], 0) / sz * 100) + "%" : "–"; };
+  $("ret").innerHTML = "<tr><th>First day</th><th>New players</th><th>Next day</th><th>Within 7 days</th><th>Within 14 days</th></tr>" +
+    "<tr><td><b>All finished windows</b></td><td><b>" + sum("size") + "</b></td><td><b>" + avg("d1") + "</b></td><td><b>" + avg("d7") + "</b></td><td><b>" + avg("d14") + "</b></td></tr>" +
+    R.slice().reverse().map(r => "<tr><td>" + wk(r.day) + " " + short(r.day) + "</td><td>" + r.size + "</td>" + cell(r.d1, r.size, r.d1Done) + cell(r.d7, r.size, r.d7Done) + cell(r.d14, r.size, r.d14Done) + "</tr>").join("");
+}
+const vs = d => d.visitors ? Math.round(d.finished / d.visitors * 100) + "%" : "–";
+$("tbl").innerHTML = "<tr><th>Day</th><th>Visitors</th><th>Pressed Play</th><th>Finished</th><th>Finished / visitors</th><th>New players</th><th>Avg score</th><th>Avg time</th></tr>" +
+  days.slice().reverse().map(d => "<tr><td>" + wk(d.day) + " " + short(d.day) + "</td><td>" + (d.visitors || "–") + "</td><td>" + (d.played || "–") + "</td><td>" + d.finished + "</td><td>" + vs(d) + "</td><td>" + d.newPeople + "</td><td>" + n1(d.avgGuesses) + "</td><td>" + fmtT(d.avgTime) + "</td></tr>").join("");
+</script></body></html>`;
+  return new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+}

@@ -1,0 +1,371 @@
+// worker/leaderboard.js: today's global leaderboard for the Daily.
+//
+// No accounts. Each browser makes up a random device id (kept in its own
+// storage) and sends its first finish of the day: the guesses per grid and
+// the time. A name is optional; without one the score shows without a name.
+// Everything lives in one Durable Object with its own small SQLite database
+// (created by the deploy itself: see "migrations" in wrangler.jsonc).
+//
+// The game runs in the browser, so a determined player could send a made-up
+// score. The checks here keep that honest-ish: scores must add up, times
+// must be humanly possible, one score per device per day (the first one),
+// and only so many new scores per network address per day.
+
+import { DurableObject } from "cloudflare:workers";
+
+const MAX_PER_IP_PER_DAY = 8;
+const SAME_NETWORK_GAP_MS = 30 * 60 * 1000;
+const TOP = 20;
+const MIN_MS_PER_GRID = 4000; // nobody reads 16 words, guesses and confirms in under 4s
+const MAX_MS = 6 * 60 * 60 * 1000;
+
+// Today in US Eastern time, like the game.
+export function easternDate(offsetDays = 0) {
+  const d = new Date(Date.now() + offsetDays * 86400000);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
+
+// The Sunday that starts the Speed week a day falls in.
+export function easternWeekOf(day) {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - d.getUTCDay());
+  return d.toISOString().slice(0, 10);
+}
+// Sunday of the week, in US Eastern time (Speed runs Sunday to Saturday).
+export function easternWeek(offsetWeeks = 0) {
+  const day = easternDate(offsetWeeks * 7);
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - d.getUTCDay());
+  return d.toISOString().slice(0, 10);
+}
+const SPEED_GRIDS = 10;
+const SPEED_MAX_MS = 3 * 60 * 1000 + 15000; // the 3 minutes, plus a little slack
+
+// ---- Names: short, plain, and nothing rude ---------------------------------
+// Matched anywhere in the name (no innocent word contains these)...
+const ANYWHERE = [
+  "fuck", "fuk", "fck", "shit", "cunt", "bitch", "nigg", "niga", "fagot", "fagg", "whore", "slut", "porn", "dildo",
+  "blowjob", "handjob", "asshole", "pussy", "penis", "vagina", "retard", "kike", "wetback", "tranny", "hitler",
+  "molest", "pedo", "jizz", "orgasm", "fellat", "wank", "twat", "killyourself", "bollock", "sexy"
+];
+// ...and these only as a whole word (they hide inside ordinary names:
+// Marseille, Analise, Cumberland, Dickens, Hancock, Scunthorpe).
+const WHOLE = [
+  "sex", "sexy", "cum", "tit", "tits", "boob", "boobs", "dick", "cock", "fag", "spic", "chink", "gook", "dyke", "nazi",
+  "rape", "kys", "nonce", "coon", "paki", "beaner", "anal", "horny", "milf", "nude", "naked", "clit", "shag", "arse",
+  "ass", "bastard", "kkk", "isis", "hoe", "thot", "nig"
+];
+const LEET = { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t", 8: "b", "@": "a", "$": "s", "!": "i", "|": "i" };
+const unleet = text => text.toLowerCase().replace(/[0-9@$!|]/g, c => LEET[c] || c);
+const squash = text => unleet(text).replace(/[^a-z]/g, "").replace(/(.)\1+/g, "$1");
+const SQ_ANYWHERE = ANYWHERE.map(squash);
+const SQ_WHOLE = new Set(WHOLE.map(squash));
+export function cleanName(raw) {
+  const name = String(raw || "").normalize("NFKC").replace(/\s+/g, " ").trim();
+  if (!name) return { name: "" };
+  if (name.length > 16) return { error: "Keep it to 16 characters." };
+  if (!/^[\p{L}\p{N} ._'-]+$/u.test(name)) return { error: "Letters, numbers and spaces only." };
+  if (/https?|www|\.(com|net|org|io|gg)\b/i.test(name)) return { error: "No links, please." };
+  const flat = squash(name);
+  const words = unleet(name).split(/[^a-z]+/).filter(Boolean).map(w => w.replace(/(.)\1+/g, "$1"));
+  const rude = SQ_ANYWHERE.some(w => flat.includes(w)) || words.some(w => SQ_WHOLE.has(w)) || SQ_WHOLE.has(flat);
+  return rude ? { error: "Please pick a different name." } : { name };
+}
+
+// ---- The board --------------------------------------------------------------
+export class Leaderboard extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS scores (
+      day TEXT NOT NULL, device TEXT NOT NULL, guesses INTEGER NOT NULL, time_ms INTEGER NOT NULL,
+      grids TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (day, device))`);
+    this.sql.exec(`CREATE INDEX IF NOT EXISTS scores_rank ON scores (day, guesses, time_ms)`);
+    // ranked = 0: saved (the player sees it) but kept off the public board.
+    try { this.sql.exec(`ALTER TABLE scores ADD COLUMN ranked INTEGER NOT NULL DEFAULT 1`); } catch (e) { /* already there */ }
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS names (device TEXT PRIMARY KEY, name TEXT NOT NULL)`);
+    // For the owner's stats: who came each day (and pressed Play), and the day
+    // each browser was first seen. Anonymous: the same random browser id as the board.
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, device TEXT NOT NULL, played INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (day, device))`);
+    try { this.sql.exec(`ALTER TABLE visits ADD COLUMN ad TEXT NOT NULL DEFAULT ''`); } catch (e) { /* already there */ }
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS people (device TEXT PRIMARY KEY, first_day TEXT NOT NULL, first_at INTEGER NOT NULL)`);
+    // Everyone with a score before this table existed counts from their first score.
+    this.sql.exec(`INSERT OR IGNORE INTO people (device, first_day, first_at) SELECT device, MIN(day), MIN(at) FROM scores GROUP BY device`);
+    // Speed: one run per device per week; most grids solved, then fewest guesses.
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS speed (
+      week TEXT NOT NULL, device TEXT NOT NULL, solved INTEGER NOT NULL, guesses INTEGER NOT NULL, time_ms INTEGER NOT NULL,
+      ip TEXT NOT NULL, at INTEGER NOT NULL, ranked INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (week, device))`);
+    // Week #1 was first keyed by its Monday; the week now starts on Sunday.
+    this.sql.exec(`UPDATE OR IGNORE speed SET week = '2026-11-29' WHERE week = '2026-11-30'`);
+  }
+
+  submitSpeed({ week, device, solved, guesses, timeMs }, ip) {
+    if (week !== easternWeek() && week !== easternWeek(-1)) return { error: "That week isn't open." };
+    if (!Number.isInteger(solved) || solved < 0 || solved > SPEED_GRIDS) return { error: "Bad score." };
+    if (!Number.isInteger(guesses) || guesses < solved || guesses > SPEED_GRIDS * 16) return { error: "Bad score." };
+    if (!Number.isInteger(timeMs) || timeMs < solved * 3000 || timeMs > SPEED_MAX_MS) return { error: "Bad time." };
+    const have = this.sql.exec(`SELECT 1 FROM speed WHERE week = ? AND device = ?`, week, device).toArray();
+    if (have.length) return { ok: true, already: true };
+    const fromIp = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ip = ?`, week, ip).one().n;
+    if (fromIp >= MAX_PER_IP_PER_DAY) return { error: "Too many scores from here this week." };
+    const soon = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ip = ? AND device != ? AND at > ?`,
+      week, ip, device, Date.now() - SAME_NETWORK_GAP_MS).one().n;
+    this.sql.exec(`INSERT INTO speed (week, device, solved, guesses, time_ms, ip, at, ranked) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      week, device, solved, guesses, timeMs, ip, Date.now(), soon ? 0 : 1);
+    this.sql.exec(`DELETE FROM speed WHERE week < ?`, easternWeek(-8));
+    return { ok: true };
+  }
+
+  speedBoard(week, device) {
+    const order = `s.solved DESC, s.guesses, s.time_ms, s.at`;
+    const rows = this.sql.exec(`SELECT s.device, s.solved, s.guesses, s.time_ms AS timeMs, n.name FROM speed s
+      LEFT JOIN names n ON n.device = s.device WHERE s.week = ? AND s.ranked = 1 ORDER BY ${order} LIMIT ?`, week, TOP).toArray();
+    const total = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ranked = 1`, week).one().n;
+    const strip = (r, rank) => ({ rank, name: r.name || "", solved: r.solved, guesses: r.guesses, timeMs: r.timeMs, me: r.device === device });
+    const top = rows.map((r, i) => strip(r, i + 1));
+    let me = top.find(r => r.me) || null;
+    if (!me && device) {
+      const mine = this.sql.exec(`SELECT s.device, s.solved, s.guesses, s.time_ms AS timeMs, s.at, n.name FROM speed s
+        LEFT JOIN names n ON n.device = s.device WHERE s.week = ? AND s.device = ?`, week, device).toArray()[0];
+      if (mine) {
+        const ahead = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ranked = 1 AND (solved > ? OR (solved = ? AND (guesses < ? OR (guesses = ? AND (time_ms < ? OR (time_ms = ? AND at < ?))))))`,
+          week, mine.solved, mine.solved, mine.guesses, mine.guesses, mine.timeMs, mine.timeMs, mine.at).one().n;
+        me = strip(mine, ahead + 1);
+      }
+    }
+    const nameRow = device ? this.sql.exec(`SELECT name FROM names WHERE device = ?`, device).toArray()[0] : null;
+    return { week, total, top, me, name: nameRow?.name || "" };
+  }
+
+  submit({ day, device, grids, timeMs }, ip) {
+    if (day !== easternDate() && day !== easternDate(-1)) return { error: "That day isn't open." };
+    if (!Array.isArray(grids) || grids.length !== 3 || !grids.every(n => Number.isInteger(n) && n >= 1 && n <= 16)) return { error: "Bad score." };
+    if (!Number.isInteger(timeMs) || timeMs < MIN_MS_PER_GRID * 3 || timeMs > MAX_MS) return { error: "Bad time." };
+    const have = this.sql.exec(`SELECT 1 FROM scores WHERE day = ? AND device = ?`, day, device).toArray();
+    if (have.length) return { ok: true, already: true };
+    const fromIp = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ip = ?`, day, ip).one().n;
+    if (fromIp >= MAX_PER_IP_PER_DAY) return { error: "Too many scores from here today." };
+    const guesses = grids.reduce((a, b) => a + b, 0);
+    // A new browser on a network that sent a score in the last 30 minutes:
+    // that's how a replay with the answers already known looks, so it doesn't
+    // rank. (People sharing a home's network who play at other times do.)
+    const soon = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ip = ? AND device != ? AND at > ?`,
+      day, ip, device, Date.now() - SAME_NETWORK_GAP_MS).one().n;
+    this.sql.exec(`INSERT INTO scores (day, device, guesses, time_ms, grids, ip, at, ranked) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      day, device, guesses, timeMs, grids.join(","), ip, Date.now(), soon ? 0 : 1);
+    // Old days go after a while; the board is about today.
+    this.sql.exec(`DELETE FROM scores WHERE day < ?`, easternDate(-400)); // kept for the admin stats
+    this.sql.exec(`INSERT OR IGNORE INTO people (device, first_day, first_at) VALUES (?, ?, ?)`, device, day, Date.now());
+    return { ok: true };
+  }
+
+  // A visit (once a day per browser) and pressing Play, for the stats.
+  seen(device, step, ad = "") {
+    const day = easternDate();
+    // ad: the ad this visit came from (utm_content), kept from the first ping that has one.
+    this.sql.exec(`INSERT INTO visits (day, device, played, at, ad) VALUES (?, ?, ?, ?, ?) ON CONFLICT(day, device) DO UPDATE SET played = MAX(played, excluded.played), ad = CASE WHEN ad = '' THEN excluded.ad ELSE ad END`,
+      day, device, step === "play" ? 1 : 0, Date.now(), ad);
+    this.sql.exec(`INSERT OR IGNORE INTO people (device, first_day, first_at) VALUES (?, ?, ?)`, device, day, Date.now());
+    this.sql.exec(`DELETE FROM visits WHERE day < ?`, easternDate(-400));
+    return { ok: true };
+  }
+
+  // The admin stats for a range of days (owner only).
+  adminStats(from, to) {
+    const days = [];
+    for (let d = from; d <= to && days.length < 120; ) { days.push(d); const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + 1); d = t.toISOString().slice(0, 10); }
+    const scores = this.sql.exec(`SELECT day, device, guesses, time_ms AS timeMs, at FROM scores WHERE day >= ? AND day <= ?`, from, to).toArray();
+    const visits = this.sql.exec(`SELECT day, device, played, ad FROM visits WHERE day >= ? AND day <= ?`, from, to).toArray();
+    const first = Object.fromEntries(this.sql.exec(`SELECT device, first_day FROM people`).toArray().map(r => [r.device, r.first_day]));
+    const allPeople = Object.keys(first).length;
+    const allFinishers = this.sql.exec(`SELECT COUNT(DISTINCT device) AS n FROM scores`).one().n;
+    const speedRuns = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week >= ? AND week <= ?`, easternWeekOf(from), to).one().n;
+    // Minutes past midnight, New York time, of each finish.
+    const fmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "numeric", hourCycle: "h23" });
+    const etMinutes = ms => { const p = fmt.formatToParts(new Date(ms)); return (+p.find(x => x.type === "hour").value % 24) * 60 + +p.find(x => x.type === "minute").value; };
+    const perDay = days.map(day => {
+      const s = scores.filter(r => r.day === day), v = visits.filter(r => r.day === day);
+      const bins = new Array(96).fill(0);
+      for (const r of s) bins[Math.min(95, Math.floor(etMinutes(r.at) / 15))]++;
+      const devices = new Set([...s.map(r => r.device), ...v.map(r => r.device)]);
+      return {
+        day, finished: s.length, visitors: v.length, played: v.filter(r => r.played).length,
+        newPeople: [...devices].filter(d => first[d] === day).length,
+        newFinishers: s.filter(r => first[r.device] === day).length,
+        avgGuesses: s.length ? s.reduce((a, r) => a + r.guesses, 0) / s.length : null,
+        avgTime: s.length ? s.reduce((a, r) => a + r.timeMs, 0) / s.length : null,
+        bins
+      };
+    });
+    const finishers = new Set(scores.map(r => r.device));
+    const daysPlayed = {};
+    for (const r of scores) (daysPlayed[r.device] ||= new Set()).add(r.day);
+    const times = scores.map(r => r.timeMs).sort((a, b) => a - b);
+    const visitorsInRange = new Set(visits.map(r => r.device));
+    return {
+      from, to, days: perDay, allPeople, allFinishers, speedRuns,
+      finishes: scores.length, uniqueFinishers: finishers.size, uniqueVisitors: new Set([...visitorsInRange, ...finishers]).size,
+      newInRange: Object.values(first).filter(d => d >= from && d <= to).length,
+      returning: [...finishers].filter(d => first[d] && first[d] < from).length,
+      multiDay: Object.values(daysPlayed).filter(set => set.size >= 2).length,
+      avgGuesses: scores.length ? scores.reduce((a, r) => a + r.guesses, 0) / scores.length : null,
+      medianTime: times.length ? times[Math.floor(times.length / 2)] : null,
+      visitsStart: this.sql.exec(`SELECT MIN(day) AS d FROM visits`).one().d,
+      // Retention: of the players first seen on a day, how many came back
+      // (opened the game or finished) the next day, within 7 and within 14 days.
+      retention: (() => {
+        const addDays = (d, n) => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+        const until = addDays(to, 14), today = easternDate();
+        const active = new Set([
+          ...this.sql.exec(`SELECT day, device FROM scores WHERE day >= ? AND day <= ?`, from, until).toArray(),
+          ...this.sql.exec(`SELECT day, device FROM visits WHERE day >= ? AND day <= ?`, from, until).toArray()
+        ].map(r => r.day + "|" + r.device));
+        const cohorts = {};
+        for (const [device, day] of Object.entries(first)) if (day >= from && day <= to) (cohorts[day] ||= []).push(device);
+        const back = (devs, d0, a, b) => devs.filter(dev => { for (let k = a; k <= b; k++) if (active.has(addDays(d0, k) + "|" + dev)) return true; return false; }).length;
+        return days.map(day => {
+          const devs = cohorts[day] || [];
+          const ready = n => addDays(day, n) <= today; // that window has started
+          const done = n => addDays(day, n) < today;   // and is over
+          return { day, size: devs.length,
+            d1: devs.length && ready(1) ? back(devs, day, 1, 1) : null, d1Done: done(1),
+            d7: devs.length && ready(1) ? back(devs, day, 1, 7) : null, d7Done: done(7),
+            d14: devs.length && ready(1) ? back(devs, day, 1, 14) : null, d14Done: done(14) };
+        });
+      })(),
+      // Each ad: its visitors that day, how many pressed Play, how many finished.
+      ads: (() => {
+        const done = new Set(scores.map(r => r.day + "|" + r.device)), out = {};
+        for (const v of visits) {
+          if (!v.ad) continue;
+          const a = out[v.ad] ||= { ad: v.ad, visitors: 0, played: 0, finished: 0, newPeople: 0 };
+          a.visitors++; if (v.played) a.played++; if (done.has(v.day + "|" + v.device)) a.finished++; if (first[v.device] === v.day) a.newPeople++;
+        }
+        return Object.values(out).sort((a, b) => b.visitors - a.visitors);
+      })()
+    };
+  }
+
+  // For the owner's admin page only (never sent to players).
+  adminList(days) {
+    const out = {};
+    for (const day of days) {
+      out[day] = this.sql.exec(`SELECT s.device, s.guesses, s.time_ms AS timeMs, s.grids, s.ip, s.at, s.ranked, n.name FROM scores s
+        LEFT JOIN names n ON n.device = s.device WHERE s.day = ? ORDER BY s.guesses, s.time_ms, s.at`, day).toArray();
+    }
+    return out;
+  }
+  adminSpeed(weeks) {
+    const out = {};
+    for (const week of weeks) {
+      out[week] = this.sql.exec(`SELECT s.device, s.solved, s.guesses, s.time_ms AS timeMs, s.ip, s.at, s.ranked, n.name FROM speed s
+        LEFT JOIN names n ON n.device = s.device WHERE s.week = ? ORDER BY s.solved DESC, s.guesses, s.time_ms, s.at`, week).toArray();
+    }
+    return out;
+  }
+  adminRemoveSpeed(week, device) {
+    this.sql.exec(`DELETE FROM speed WHERE week = ? AND device = ?`, week, device);
+    return { ok: true };
+  }
+  adminRemove(day, device) {
+    this.sql.exec(`DELETE FROM scores WHERE day = ? AND device = ?`, day, device);
+    return { ok: true };
+  }
+
+  setName(device, raw) {
+    const { name, error } = cleanName(raw);
+    if (error) return { error };
+    if (name) this.sql.exec(`INSERT INTO names (device, name) VALUES (?, ?) ON CONFLICT(device) DO UPDATE SET name = excluded.name`, device, name);
+    else this.sql.exec(`DELETE FROM names WHERE device = ?`, device);
+    return { ok: true, name };
+  }
+
+  board(day, device) {
+    const rows = this.sql.exec(`SELECT s.device, s.guesses, s.time_ms AS timeMs, s.grids, n.name FROM scores s
+      LEFT JOIN names n ON n.device = s.device WHERE s.day = ? AND s.ranked = 1 ORDER BY s.guesses, s.time_ms, s.at LIMIT ?`, day, TOP).toArray();
+    const total = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ranked = 1`, day).one().n;
+    const strip = (r, rank) => ({ rank, name: r.name || "", guesses: r.guesses, timeMs: r.timeMs, grids: r.grids.split(",").map(Number), me: r.device === device });
+    const top = rows.map((r, i) => strip(r, i + 1));
+    let me = top.find(r => r.me) || null;
+    if (!me && device) {
+      const mine = this.sql.exec(`SELECT s.device, s.guesses, s.time_ms AS timeMs, s.grids, s.at, s.ranked, n.name FROM scores s
+        LEFT JOIN names n ON n.device = s.device WHERE s.day = ? AND s.device = ?`, day, device).toArray()[0];
+      if (mine) {
+        const ahead = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ranked = 1 AND (guesses < ? OR (guesses = ? AND (time_ms < ? OR (time_ms = ? AND at < ?))))`,
+          day, mine.guesses, mine.guesses, mine.timeMs, mine.timeMs, mine.at).one().n;
+        // An unranked score still shows its place, to its own player only.
+        me = strip(mine, ahead + 1);
+      }
+    }
+    const nameRow = device ? this.sql.exec(`SELECT name FROM names WHERE device = ?`, device).toArray()[0] : null;
+    // Everyone's average today (ranked scores), per grid and in total.
+    const all = this.sql.exec(`SELECT grids FROM scores WHERE day = ? AND ranked = 1`, day).toArray().map(r => r.grids.split(",").map(Number));
+    const sum = all.reduce((acc, g) => acc.map((v, i) => v + (g[i] || 0)), [0, 0, 0]);
+    const avg = all.length ? { n: all.length, grids: sum.map(v => v / all.length), total: sum.reduce((a, b) => a + b, 0) / all.length } : { n: 0 };
+    return { day, total, top, me, name: nameRow?.name || "", avg };
+  }
+}
+
+// A network address is kept only as a short one-way tag (enough to limit
+// scores per network and to spot one network posting several scores).
+export async function netTag(ip) {
+  if (/^[0-9a-f]{16}$/.test(ip)) return ip;
+  const data = new TextEncoder().encode(`unstruck:${ip}`);
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+  return Array.from(hash.slice(0, 8), b => b.toString(16).padStart(2, "0")).join("");
+}
+
+// ---- The API: /api/board, /api/score, /api/name ---------------------------
+// The Vowel Play site (on Railway) and local testing call this from another origin.
+const corsOk = origin => /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.up\.railway\.app$/.test(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin)
+  || /^https:\/\/(www\.)?playunstruck\.com$/.test(origin) || origin === "https://play.unstruck.workers.dev";
+let corsOrigin = "";
+const json = (data, status = 200) => new Response(JSON.stringify(data), {
+  status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store",
+    ...(corsOrigin ? { "Access-Control-Allow-Origin": corsOrigin, "Vary": "Origin" } : {}) }
+});
+const deviceOk = d => typeof d === "string" && /^[a-z0-9]{16,40}$/.test(d);
+
+export async function handleApi(request, env) {
+  const url = new URL(request.url);
+  const origin = request.headers.get("Origin") || "";
+  corsOrigin = corsOk(origin) ? origin : "";
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: corsOrigin ? 204 : 403, headers: corsOrigin ? {
+      "Access-Control-Allow-Origin": corsOrigin, "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400", "Vary": "Origin" } : {} });
+  }
+  // The old address asks this before sending players here (see unstruck/index.html).
+  if (url.pathname === "/api/live") return json({ live: true });
+  const stub = env.LEADERBOARD.get(env.LEADERBOARD.idFromName("global"));
+  const ip = await netTag(request.headers.get("CF-Connecting-IP") || "local");
+  try {
+    if (url.pathname === "/api/board" && request.method === "GET") {
+      const speed = url.searchParams.get("game") === "speed";
+      const day = url.searchParams.get("day") || (speed ? easternWeek() : easternDate());
+      const device = url.searchParams.get("device") || "";
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return json({ error: "Bad day." }, 400);
+      const who = deviceOk(device) ? device : "";
+      return json(await (speed ? stub.speedBoard(day, who) : stub.board(day, who)));
+    }
+    if (request.method !== "POST") return json({ error: "Not found." }, 404);
+    if ((request.headers.get("Content-Length") || 0) > 2000) return json({ error: "Too big." }, 413);
+    const body = await request.json().catch(() => null);
+    if (!body || !deviceOk(body.device)) return json({ error: "Bad request." }, 400);
+    if (url.pathname === "/api/score") {
+      const res = await (body.game === "speed" ? stub.submitSpeed(body, ip) : stub.submit(body, ip));
+      return json(res, res.error ? 400 : 200);
+    }
+    if (url.pathname === "/api/seen") {
+      if (!["visit", "play"].includes(body.step)) return json({ error: "Bad request." }, 400);
+      const ad = typeof body.ad === "string" ? body.ad.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 32) : "";
+      return json(await stub.seen(body.device, body.step, ad));
+    }
+    if (url.pathname === "/api/name") {
+      const res = await stub.setName(body.device, body.name);
+      return json(res, res.error ? 400 : 200);
+    }
+    return json({ error: "Not found." }, 404);
+  } catch (e) {
+    return json({ error: "Something went wrong." }, 500);
+  }
+}

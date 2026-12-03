@@ -1,0 +1,460 @@
+/* css/wordsnake.css — Wordsnake (client/wordsnake.js): a calm, modern
+   puzzle-app look. Soft rounded cells, large clean letters, thick rounded
+   colored snakes drawn under the letters. Light by default, dark when the
+   phone is in dark mode. */
+
+#wordsnakeScreen {
+  --ws-bg: #f4f6f9;
+  --ws-bg-2: #e9edf3;
+  --ws-card: #ffffff;
+  --ws-ink: #1f2a37;
+  --ws-ink-soft: #6b7685;
+  --ws-line: #dde3ea;
+  --ws-cell: #ffffff;
+  --ws-cell-edge: #e3e8ef;
+  --ws-board: #e8ecf2;
+  --ws-accent: #3f6fd8;
+  --ws-accent-ink: #ffffff;
+  --ws-good: #2f9a6a;
+  --ws-bad: #d0574e;
+  --ws-hint: #e08a2c;
+  --ws-shadow: 0 8px 28px rgba(31, 42, 55, .10);
+  --ws-on-snake: #18222e;
+  /* Snake colors: soft, distinct, all dark-letter friendly. */
+  --ws-c0: #8fd1b0;
+  --ws-c1: #9fc3ee;
+  --ws-c2: #c8b5ec;
+  --ws-c3: #f6bf91;
+  --ws-c4: #f2a7b8;
+  --ws-c5: #e8d27f;
+  --ws-c6: #86d0d6;
+  --ws-c7: #b9d88a;
+  --ws-c8: #d9b9a0;
+}
+
+@media (prefers-color-scheme: dark) {
+  #wordsnakeScreen {
+    --ws-bg: #14181f;
+    --ws-bg-2: #1b2029;
+    --ws-card: #1f252f;
+    --ws-ink: #eef2f7;
+    --ws-ink-soft: #97a2b1;
+    --ws-line: #2f3743;
+    --ws-cell: #262d38;
+    --ws-cell-edge: #303845;
+    --ws-board: #1b2029;
+    --ws-accent: #7aa2ff;
+    --ws-accent-ink: #0f1420;
+    --ws-good: #5cc896;
+    --ws-bad: #ef7d73;
+    --ws-hint: #f2a65a;
+    --ws-shadow: 0 8px 28px rgba(0, 0, 0, .45);
+    --ws-on-snake: #121820;
+    --ws-c0: #6fbf97;
+    --ws-c1: #84ace0;
+    --ws-c2: #ad98da;
+    --ws-c3: #e3a473;
+    --ws-c4: #e08a9e;
+    --ws-c5: #d3bb62;
+    --ws-c6: #68b9bf;
+    --ws-c7: #9cc26c;
+    --ws-c8: #c39f84;
+  }
+}
+
+/* Full-page screen; the site's panels stay hidden behind it. */
+#wordsnakeScreen.active {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: block;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--ws-ink);
+  background: linear-gradient(180deg, var(--ws-bg) 0%, var(--ws-bg-2) 100%);
+  font-family: "SF Pro Rounded", "Avenir Next", "Segoe UI", "Nunito", system-ui, -apple-system, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+#wordsnakeScreen::before, #wordsnakeScreen::after { display: none !important; }
+#wordsnakeScreen *, #wordsnakeScreen *::before, #wordsnakeScreen *::after { box-sizing: border-box; }
+#wordsnakeScreen [hidden] { display: none !important; }
+
+#wordsnakeScreen button {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: pointer;
+}
+#wordsnakeScreen button:disabled { cursor: default; opacity: .45; }
+#wordsnakeScreen button:focus-visible { outline: 2px solid var(--ws-accent); outline-offset: 2px; }
+
+.ws-wrap {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---- Header ---- */
+.ws-top {
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  gap: 6px;
+}
+.ws-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 1.35rem;
+  font-weight: 750;
+  letter-spacing: .01em;
+  color: var(--ws-ink);
+}
+.ws-logo { display: block; width: 28px; height: 28px; }
+.ws-icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--ws-card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 1.05rem;
+  padding: 0;
+}
+.ws-icon-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- Daily / Practice ---- */
+.ws-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--ws-board);
+  border-radius: 12px;
+  padding: 3px;
+}
+.ws-mode {
+  border: 0;
+  background: transparent;
+  border-radius: 9px;
+  padding: 8px 0;
+  font-weight: 650;
+  font-size: .95rem;
+  color: var(--ws-ink-soft) !important;
+}
+.ws-mode.is-on {
+  background: var(--ws-card);
+  color: var(--ws-ink) !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .1);
+}
+
+/* ---- Time / left / hint ---- */
+.ws-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.ws-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 17px;
+  background: var(--ws-card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+  font-weight: 650;
+  font-size: .92rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ws-chip svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+.ws-chip-btn { border: 0; color: var(--ws-hint) !important; }
+.ws-chip-btn svg { opacity: 1; }
+
+/* ---- Word being drawn ---- */
+.ws-pill {
+  position: relative;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--ws-card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+}
+.ws-pill-text {
+  font-size: 1.15rem;
+  font-weight: 750;
+  letter-spacing: .14em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-pill.is-idle .ws-pill-text { font-size: .92rem; font-weight: 550; letter-spacing: 0; color: var(--ws-ink-soft); }
+.ws-pill.is-solved .ws-pill-text { color: var(--ws-good); font-weight: 700; }
+.ws-pill.is-word .ws-pill-text { color: var(--ws-good); }
+.ws-pill-actions {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  display: none;
+  gap: 4px;
+}
+.ws-pill.is-tap .ws-pill-actions { display: flex; }
+.ws-pill-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--ws-board);
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.ws-pill-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.ws-pill-ok { background: var(--ws-good); color: #fff !important; }
+.ws-pill.is-shaking { animation: ws-shake .42s ease; }
+.ws-pill.is-shaking .ws-pill-text { color: var(--ws-bad); letter-spacing: .02em; font-size: 1rem; }
+
+/* ---- Board ---- */
+.ws-board-wrap { position: relative; }
+.ws-board {
+  --ws-n: 6;
+  position: relative;
+  width: 100%;
+  max-width: min(100%, 440px, calc(100dvh - 300px));
+  min-width: 260px;
+  margin: 0 auto;
+  aspect-ratio: 1;
+  padding: 6px;
+  border-radius: 20px;
+  background: var(--ws-board);
+  box-shadow: var(--ws-shadow);
+  container-type: inline-size;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+}
+.ws-layer {
+  position: absolute;
+  inset: 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+}
+.ws-cells, .ws-letters {
+  display: grid;
+  grid-template-columns: repeat(var(--ws-n), 1fr);
+  grid-template-rows: repeat(var(--ws-n), 1fr);
+}
+.ws-cell { position: relative; }
+.ws-cell::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 12px;
+  background: var(--ws-cell);
+  box-shadow: inset 0 -2px 0 var(--ws-cell-edge);
+}
+.ws-board[data-size="7"] .ws-cell::before { inset: 2.5px; border-radius: 10px; }
+.ws-svg { overflow: visible; pointer-events: none; }
+.ws-letters { pointer-events: none; }
+.ws-letter {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: calc((min(100vw, 440px) - 48px) / var(--ws-n) * .5);
+  font-size: calc(100cqw / var(--ws-n) * .5);
+  line-height: 1;
+  color: var(--ws-ink);
+  transition: color .15s;
+}
+.ws-letter.is-covered, .ws-letter.is-draft { color: var(--ws-on-snake); }
+
+/* Snakes */
+.ws-snake {
+  fill: none;
+  stroke-width: .54;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ws-cap { stroke: none; }
+.ws-snake.ws-c0 { stroke: var(--ws-c0); } .ws-cap.ws-c0 { fill: var(--ws-c0); }
+.ws-snake.ws-c1 { stroke: var(--ws-c1); } .ws-cap.ws-c1 { fill: var(--ws-c1); }
+.ws-snake.ws-c2 { stroke: var(--ws-c2); } .ws-cap.ws-c2 { fill: var(--ws-c2); }
+.ws-snake.ws-c3 { stroke: var(--ws-c3); } .ws-cap.ws-c3 { fill: var(--ws-c3); }
+.ws-snake.ws-c4 { stroke: var(--ws-c4); } .ws-cap.ws-c4 { fill: var(--ws-c4); }
+.ws-snake.ws-c5 { stroke: var(--ws-c5); } .ws-cap.ws-c5 { fill: var(--ws-c5); }
+.ws-snake.ws-c6 { stroke: var(--ws-c6); } .ws-cap.ws-c6 { fill: var(--ws-c6); }
+.ws-snake.ws-c7 { stroke: var(--ws-c7); } .ws-cap.ws-c7 { fill: var(--ws-c7); }
+.ws-snake.ws-c8 { stroke: var(--ws-c8); } .ws-cap.ws-c8 { fill: var(--ws-c8); }
+.ws-snake-g { animation: ws-lock .28s ease-out; transform-box: fill-box; transform-origin: center; }
+.ws-draft { opacity: .55; }
+.ws-draft.is-word { opacity: 1; }
+.ws-draft.is-bad .ws-snake, .ws-draft.is-bad .ws-cap { stroke: var(--ws-bad); fill: none; }
+.ws-draft.is-bad .ws-cap { fill: var(--ws-bad); }
+.ws-board.is-shaking { animation: ws-shake .42s ease; }
+
+/* Hints: a ring on the first letter, a dot on the second. */
+.ws-hint line { stroke: var(--ws-hint); stroke-width: .06; stroke-dasharray: .12 .1; stroke-linecap: round; }
+.ws-hint-ring { fill: none; stroke: var(--ws-hint); stroke-width: .08; animation: ws-pulse 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.ws-hint-dot { fill: var(--ws-hint); }
+
+.ws-board.is-celebrating .ws-snake-g { animation: ws-wave .7s ease-in-out; }
+.ws-board.is-celebrating .ws-snake-g:nth-child(2n) { animation-delay: .08s; }
+.ws-board.is-celebrating .ws-snake-g:nth-child(3n) { animation-delay: .16s; }
+.ws-board.is-solved { cursor: default; }
+
+.ws-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 20px;
+  color: var(--ws-ink-soft);
+  font-weight: 600;
+}
+
+/* ---- Actions ---- */
+.ws-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.ws-sizes {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--ws-board);
+}
+.ws-size {
+  border: 0;
+  background: transparent;
+  border-radius: 9px;
+  padding: 0 10px;
+  height: 38px;
+  font-weight: 650;
+  font-size: .88rem;
+  color: var(--ws-ink-soft) !important;
+}
+.ws-size.is-on { background: var(--ws-card); color: var(--ws-ink) !important; box-shadow: 0 1px 4px rgba(0, 0, 0, .1); }
+.ws-btn {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--ws-card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+  font-weight: 700;
+  font-size: .95rem;
+}
+.ws-btn-main { background: var(--ws-accent); color: var(--ws-accent-ink) !important; }
+
+/* ---- Dialogs ---- */
+.ws-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(20, 26, 36, .38);
+  animation: ws-fade .2s ease;
+}
+.ws-card {
+  width: 100%;
+  max-width: 380px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  border-radius: 20px;
+  background: var(--ws-card);
+  color: var(--ws-ink);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .25);
+  padding: 20px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: ws-pop .24s ease-out;
+}
+.ws-card h3 { margin: 0; font-size: 1.3rem; font-weight: 750; text-align: center; }
+.ws-rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 7px; font-size: .95rem; line-height: 1.4; }
+.ws-note { margin: 0; font-size: .88rem; line-height: 1.4; color: var(--ws-ink-soft); text-align: center; }
+.ws-example { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.ws-example svg {
+  width: 176px;
+  height: 88px;
+  border-radius: 12px;
+  background: var(--ws-board);
+  padding: 0;
+}
+.ws-ex-letters text {
+  font-size: .5px;
+  font-weight: 700;
+  fill: var(--ws-on-snake);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.ws-done-score { display: flex; justify-content: center; gap: 36px; }
+.ws-done-score > div { display: flex; flex-direction: column; align-items: center; }
+.ws-big { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ws-small { font-size: .8rem; color: var(--ws-ink-soft); text-transform: uppercase; letter-spacing: .08em; }
+.ws-done-words { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.ws-word {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: .85rem;
+  letter-spacing: .06em;
+  color: var(--ws-on-snake);
+}
+.ws-bg0 { background: var(--ws-c0); } .ws-bg1 { background: var(--ws-c1); } .ws-bg2 { background: var(--ws-c2); }
+.ws-bg3 { background: var(--ws-c3); } .ws-bg4 { background: var(--ws-c4); } .ws-bg5 { background: var(--ws-c5); }
+.ws-bg6 { background: var(--ws-c6); } .ws-bg7 { background: var(--ws-c7); } .ws-bg8 { background: var(--ws-c8); }
+.ws-done-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+@keyframes ws-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(2px); }
+}
+@keyframes ws-lock { from { opacity: .6; } to { opacity: 1; } }
+@keyframes ws-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.1); opacity: .6; } }
+@keyframes ws-wave { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@keyframes ws-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ws-pop { from { transform: translateY(8px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  #wordsnakeScreen *, #wordsnakeScreen *::before { animation: none !important; transition: none !important; }
+}
+
+@media (max-width: 350px) {
+  .ws-wrap { padding-left: 10px; padding-right: 10px; gap: 8px; }
+  .ws-chip { padding: 0 9px; font-size: .86rem; }
+  .ws-btn { padding: 0 14px; }
+  .ws-size { padding: 0 8px; }
+}
