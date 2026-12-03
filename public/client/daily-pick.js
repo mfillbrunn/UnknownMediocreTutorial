@@ -38,7 +38,11 @@
   const DAY_PAR = 8; // the typical score (median of real players)
   // How long a solved grid stays up (the feedback flip and the little
   // celebration) before the next grid or the scorecard.
-  const ADVANCE_MS = 2600;
+  // ?video: for screen recordings (TikTok, Reels). Fresh grids like ?demo
+  // (nothing counted), each tap drawn as a circle, no clock or header
+  // buttons, and a solved grid holds a little longer before the next.
+  const VIDEO = (() => { try { return new URLSearchParams(location.search).has("video"); } catch (e) { return false; } })();
+  const ADVANCE_MS = VIDEO ? 3800 : 2600;
   const STORE_KEY = "umt.dailyPick.v10";
   // Finished days, kept for good (not reset with STORE_KEY): streaks and stats.
   const HISTORY_KEY = "umt.winnow.history"; // named from an earlier name of the game; kept so stats carry over
@@ -161,8 +165,9 @@
   // Whole days between two YYYY-MM-DD dates.
   const dayIndex = date => Math.round(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / 86400000);
   const addDays = (date, n) => new Date((dayIndex(date) + n) * 86400000).toISOString().slice(0, 10);
-  const DEMO = (() => { try { return new URLSearchParams(location.search).has("demo"); } catch (e) { return false; } })();
-  const DEMO_DATE = addDays("2090-01-01", Math.floor(Math.random() * 3650));
+  const DEMO = VIDEO || (() => { try { return new URLSearchParams(location.search).has("demo"); } catch (e) { return false; } })();
+  // (Never a Friday: those are themed specials.)
+  const DEMO_DATE = (d => (new Date(`${d}T12:00:00Z`).getUTCDay() === 5 ? addDays(d, 1) : d))(addDays("2090-01-01", Math.floor(Math.random() * 3650)));
   const puzzleNumber = date => dayIndex(date) - dayIndex(LAUNCH_DATE) + 1;
   // The Monday that starts the week a date is in (Eastern time, like the day).
   // ---- The Speed pass: sharing your Daily score unlocks Speed (a fresh
@@ -1273,7 +1278,7 @@
       <div class="dp-grid-scores">${grids}</div>
       <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>
 ${game === "daily" ? `<div id="dpBonusSlot">${bonusCard()}</div>` : ""}
-${game === "daily" && DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : game === "daily" && pastDays().length ? `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games →</button>` : ""}
+<div class="dp-link-row">${game === "daily" || game === "archive" ? `<button type="button" class="dp-link dp-past-link" data-share-image>Share as image</button>` : ""}${game === "daily" && DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : game === "daily" && pastDays().length ? `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games →</button>` : ""}</div>
 ${homeHint()}
 ${statsTabs(stats, diff)}
       <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b>${tomorrowTease()}</div>
@@ -2141,6 +2146,78 @@ ${statsTabs(stats, diff)}
       <span class="dp-bonus-txt"><b>Free Speed from a friend</b><span>${played || "Today only. Share to keep it."}</span></span><span class="dp-bonus-go">${played ? "Results" : "Play"}</span></button>`;
     return `<button type="button" class="dp-bonus is-locked" data-bonus-share><span class="dp-bonus-ic">${BOLT}</span>
       <span class="dp-bonus-txt"><b>Unlock Speed <span class="dp-bonus-wk">(weekly)</span></b><span>Share your score to play this week's round.</span></span><span class="dp-bonus-lock">${LOCK}</span></button>`;
+  }
+
+  // ---- The result as an image (Instagram, TikTok, stories) ----------------------
+  // 1080x1920, the main part in the middle 1080x1350 so a 4:5 crop keeps it.
+  // Drawn and shared in the same tap (iPhones only share during the tap).
+  function resultImage() {
+    const W = 1080, H = 1920, c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    // Drawn on a second canvas first, then centered top to bottom.
+    const d = document.createElement("canvas"); d.width = W; d.height = H;
+    const x = d.getContext("2d");
+    const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    const ink = "#f1ece2", muted = "#a39d92", green = settings.colorblind ? "#f5793a" : "#4f9b5c", gold = settings.colorblind ? "#3d8fd9" : "#d9a63a", gray = "#55514a";
+    x.fillStyle = "#1b1a18"; x.fillRect(0, 0, W, H);
+    const rr = (px, py, w, h, r, fill) => { x.beginPath(); x.roundRect ? x.roundRect(px, py, w, h, r) : x.rect(px, py, w, h); x.fillStyle = fill; x.fill(); };
+    const text = (t, px, py, size, color, weight = 700, align = "center", spacing = 0) => { x.font = `${weight} ${size}px ${FONT}`; x.fillStyle = color; x.textAlign = align; x.textBaseline = "alphabetic"; try { x.letterSpacing = `${spacing}px`; } catch (e) { /* older browsers */ } x.fillText(t, px, py); try { x.letterSpacing = "0px"; } catch (e) { /* fine */ } };
+    let y = 0;
+    // The logo: three struck tiles and the one left standing.
+    const s = 74, g = 12, lx = W / 2 - s - g / 2;
+    [[0, 0], [1, 0], [0, 1]].forEach(([i, j]) => { rr(lx + i * (s + g), y + j * (s + g), s, s, 16, "#3a3733"); rr(lx + i * (s + g) + 16, y + j * (s + g) + s / 2 - 4, s - 32, 8, 4, "#e5484d"); });
+    rr(lx + s + g, y + s + g, s, s, 16, green);
+    x.strokeStyle = "#fff"; x.lineWidth = 9; x.lineCap = "round"; x.lineJoin = "round"; x.beginPath(); x.moveTo(lx + s + g + 20, y + s + g + 38); x.lineTo(lx + s + g + 33, y + s + g + 51); x.lineTo(lx + s + g + 56, y + s + g + 24); x.stroke();
+    y += 2 * s + g + 110;
+    text("UNSTRUCK", W / 2, y, 92, ink, 900, "center", 8);
+    const day = new Date(`${DEMO && game === "daily" ? today() : state.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+    y += 62; text(`#${G().number(state.date)} · ${day}`, W / 2, y, 38, muted, 500);
+    const theme = dayTheme();
+    if (theme) { y += 64; text(`Friday special · ${theme.label} ${theme.emoji}`, W / 2, y, 36, gold, 700); }
+    // The score.
+    const diff = totalGuesses() - G().par;
+    y += theme ? 230 : 250; text(String(totalGuesses()), W / 2, y, 230, ink, 900);
+    y += 62; text("GUESSES", W / 2, y, 34, muted, 800, "center", 6);
+    y += 74; text(`${golfTerm(diff)} (${diff === 0 ? "even" : relToPar(diff)} vs par ${G().par})`, W / 2, y, 44, diff <= 0 ? green : gold, 800);
+    // Each grid: a gray square per miss, then the green one.
+    y += 70;
+    state.rounds.forEach((r, i) => {
+      y += 96;
+      const n = r.guesses.length, size = Math.min(56, Math.floor(520 / Math.max(1, n)) - 8);
+      text(`Grid ${i + 1}`, 150, y, 38, muted, 700, "left");
+      for (let k = 0; k < n; k++) rr(320 + k * (size + 8), y - 46 + (56 - size) / 2, size, size, 10, r.lost ? "#e5484d" : k === n - 1 ? green : gray);
+      text(String(n), W - 150, y, 44, ink, 900, "right");
+    });
+    y += 110; text(`Time ${formatTime(elapsed())}`, W / 2, y, 40, muted, 700);
+    const streak = computeStats().current;
+    if (streak >= 2 && !DEMO) { y += 64; text(`🔥 ${streak}-day streak`, W / 2, y, 40, ink, 700); }
+    y += 150; text("Can you beat it?", W / 2, y, 44, ink, 800);
+    y += 70; text("playunstruck.com", W / 2, y, 48, gold, 900);
+    const cx = c.getContext("2d");
+    cx.fillStyle = "#1b1a18"; cx.fillRect(0, 0, W, H);
+    cx.drawImage(d, 0, Math.round((H - (y + 20)) / 2));
+    return c;
+  }
+  function shareImage(button) {
+    track("shared-image");
+    let file;
+    try {
+      const url = resultImage().toDataURL("image/png");
+      const bin = atob(url.split(",")[1]), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      file = new File([bytes], `unstruck-${G().number(state.date)}.png`, { type: "image/png" });
+    } catch (e) { button.textContent = "Couldn't make the image"; return; }
+    if (navigator.canShare?.({ files: [file] })) {
+      navigator.share({ files: [file] }).catch(() => { /* closed the sheet */ });
+      return;
+    }
+    // No sharing files here (most computers): download it instead.
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file); a.download = file.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    button.textContent = "Saved!";
+    setTimeout(() => { button.textContent = "Share as image"; }, 2500);
   }
 
   // The phone's share sheet, else the clipboard; the button says which.
@@ -3689,6 +3766,18 @@ ${statsTabs(stats, diff)}
     const screen = $("dailyPickScreen");
     if (!screen) return;
     screen.innerHTML = MARKUP;
+    if (VIDEO) {
+      screen.classList.add("dp-video");
+      // A circle where each tap lands, so viewers can follow the taps.
+      document.addEventListener("pointerdown", event => {
+        const dot = document.createElement("div");
+        dot.className = "dp-tap-dot";
+        dot.style.left = `${event.clientX}px`;
+        dot.style.top = `${event.clientY}px`;
+        document.body.appendChild(dot);
+        setTimeout(() => dot.remove(), 650);
+      }, true);
+    }
     applyColors();
     syncSettingsUi();
     screen.addEventListener("change", onSettingChange);
@@ -3798,6 +3887,7 @@ ${statsTabs(stats, diff)}
       if (event.target.closest?.("[data-archive-list]")) return showArchive();
       if (event.target.closest?.("[data-contact]")) track("contact");
       if (event.target.closest?.("[data-demo-new]")) return location.reload();
+      if (event.target.closest?.("[data-share-image]")) return shareImage(event.target.closest("[data-share-image]"));
       if (event.target.closest?.("[data-home-hint]")) {
         try { localStorage.setItem(HOME_KEY, JSON.stringify({ done: true })); } catch (e) { /* storage blocked */ }
         track("homescreen-hint-dismiss");
