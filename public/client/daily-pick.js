@@ -300,8 +300,9 @@
   function countsOf(word) {
     let counts = letterCounts.get(word);
     if (!counts) {
-      counts = new Uint8Array(26);
-      for (let i = 0; i < word.length; i++) counts[word.charCodeAt(i) - 97]++;
+      // a-z, then 0-9 (the Numbers special).
+      counts = new Uint8Array(36);
+      for (let i = 0; i < word.length; i++) { const c = word.charCodeAt(i); counts[c >= 97 ? c - 97 : c - 22]++; }
       letterCounts.set(word, counts);
     }
     return counts;
@@ -311,7 +312,7 @@
     const x = countsOf(a);
     const y = countsOf(b);
     let shared = 0;
-    for (let i = 0; i < 26; i++) shared += Math.min(x[i], y[i]);
+    for (let i = 0; i < 36; i++) shared += Math.min(x[i], y[i]);
     return shared;
   }
 
@@ -419,6 +420,7 @@
   // to be words: the colors do the work.
   const FRIDAY_FROM = "2026-12-04";
   const FRIDAY_THEMES = {
+    numbers: { label: "Numbers", short: "Numbers", emoji: "🔢", digits: true, words: "" },
     spanish: { label: "Spanish words", short: "Spanish", emoji: "🇪🇸", lang: "Spanish",
       words: `abeja abril abrir acero actor adios aguja ahora album almas altar amiga amigo ancho angel animo antes apoyo arbol arena arroz asado atras avion ayuda
       bahia baile bajar balon banco barco barro beber besos bolsa botas bravo brazo brisa broma buena bueno burro cable cabra cacao cajas calle calor campo
@@ -482,8 +484,8 @@
   };
   const FRIDAY_PLAN = {
     "2026-12-04": "spanish", "2026-12-11": "winter", "2026-12-18": "food", "2026-12-25": "christmas",
-    "2027-01-01": "animals", "2027-01-08": "french", "2027-01-15": "music", "2027-01-22": "ocean",
-    "2027-01-29": "sports", "2027-02-05": "italian", "2027-02-12": "love"
+    "2027-01-01": "numbers", "2027-01-08": "french", "2027-01-15": "music", "2027-01-22": "ocean",
+    "2027-01-29": "sports", "2027-02-05": "italian", "2027-02-12": "love", "2027-02-19": "animals"
   };
   const themeWords = new Map();
   function fridayTheme(date) {
@@ -498,16 +500,21 @@
     }
     const t = FRIDAY_THEMES[key];
     if (!t) return null;
-    if (!themeWords.has(key)) themeWords.set(key, t.words.split(/\s+/).filter(w => /^[a-z]{5}$/.test(w)));
-    return { key, ...t, list: themeWords.get(key) };
+    // Numbers: 5-digit "words" (no leading 0), a fresh set each time it comes up.
+    const cacheKey = t.digits ? `${key}:${date}` : key;
+    if (!themeWords.has(cacheKey)) {
+      if (t.digits) {
+        const rand = mulberry32(hash(`numbers:${date}`)), set = new Set();
+        while (set.size < 400) set.add(String(10000 + Math.floor(rand() * 90000)));
+        themeWords.set(cacheKey, [...set]);
+      } else themeWords.set(cacheKey, t.words.split(/\s+/).filter(w => /^[a-z]{5}$/.test(w)));
+    }
+    return { key, ...t, list: themeWords.get(cacheKey) };
   }
-  // "Friday special · Spanish words 🇪🇸" (and, for another language, that
-  // knowing it doesn't matter).
-  const themeNote = t => (t.lang ? `All 16 words are ${t.lang}. No ${t.lang} needed: the colors do the work.` : `Every word is about ${t.key === "christmas" ? "Christmas" : t.label.toLowerCase()}.`);
 
   function buildDay(pool, date) {
     const theme = fridayTheme(date);
-    const list = [...new Set((theme ? theme.list : pool).filter(w => /^[a-z]{5}$/.test(w)))].sort();
+    const list = [...new Set((theme ? theme.list : pool).filter(w => /^[a-z0-9]{5}$/.test(w)))].sort();
     // Every word on the day's three grids is different, not just the answers.
     const taken = new Set();
     return Array.from({ length: PUZZLE_COUNT }, (_, i) => {
@@ -2881,7 +2888,7 @@ ${statsTabs(stats, diff)}
     const friend = FRIEND && (FRIEND.day === null || FRIEND.day === n) && !started ? `<div class="dp-start-friend">A friend scored <b>${FRIEND.score}</b> today. Can you beat it?${passOn() ? `<br><span>Plus a free Speed round.</span>` : ""}</div>` : "";
     $("dpStartCard").innerHTML = `${HERO_SVG}<div class="dp-start-title">Unstruck</div>
       ${isNew ? "" : `<div class="dp-start-date">#${n} · ${day}</div>`}
-      ${fridayTheme(state.date) && game === "daily" ? `<div class="dp-start-theme"><div class="dp-theme-pill"><b>Friday special</b> · ${fridayTheme(state.date).label} ${fridayTheme(state.date).emoji}</div><span>${themeNote(fridayTheme(state.date))}</span></div>` : ""}
+      ${fridayTheme(state.date) && game === "daily" ? `<div class="dp-start-theme"><div class="dp-theme-pill"><b>Friday special</b> · ${fridayTheme(state.date).label} ${fridayTheme(state.date).emoji}</div></div>` : ""}
       ${started ? "" : `<div class="dp-start-pitch">16 words. One is the answer.<br>Three grids, about 3 minutes.</div>`}
       ${friend}
       <button type="button" class="dp-next dp-start-play" id="dpStartPlay">${label}</button>
@@ -3750,7 +3757,7 @@ ${statsTabs(stats, diff)}
         </ul>
         <p>Your score is your guesses across all three grids (par is ${DAY_PAR}). Three new grids every day.</p>
         <p>Your <b>streak</b> forgives one missed day; miss two in a row and it starts over.</p>
-        <p><b>Fridays are specials:</b> every word comes from a theme (a language, winter, food...). A new one each week.</p>
+        <p><b>Fridays are specials:</b> every word comes from a theme (a language, winter, food, even numbers). A new one each week.</p>
         ${EXPERIMENTAL_BUTTON && WEEKLY_ENABLED ? `<p><b>Experimental</b> (the button next to Share once you've finished the Daily) has two extras. <b>Flags · Colors · Arrows</b>, new every Monday, is three different grids: <b>Flags</b>, where each flag is split into a grid of colors; <b>Colors</b>, rows of five paints where a paint matches a tile when they have a color in common (white, red and pink all match pink); and <b>Arrows</b>, words where each letter's arrow points to the secret's letter in the alphabet. Each grid explains itself when it starts.</p>` : ""}
         ${EXPERIMENTAL_BUTTON && TWISTS_ENABLED ? `<p><b>One letter · Autopilot · Pick two</b> (also under Experimental, new every Monday): word grids with a twist. <b>One letter</b> shows feedback for just one letter per guess, in turn. In <b>Autopilot</b> the game guesses for you every 10 seconds while you strike words out, and in <b>Pick two</b> you choose between two words it offers. In both, you solve it when only the secret is left, and lose if you strike the secret out. Each grid explains itself when it starts.</p>` : ""}
         ${EXPERIMENTAL_BUTTON && SPEED_ENABLED ? `<p><b>Speed</b> (also under Experimental): 3 minutes to solve as many of the day's ${SPEED_GRIDS} grids as you can, all with full feedback. Every guess costs 2 seconds, right or wrong.</p>` : ""}
