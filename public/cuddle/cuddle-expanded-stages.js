@@ -3306,21 +3306,55 @@
 
     // What an event choice did, shown before the road goes on: a gamble's
     // win or loss and every gain and cost, one per line.
+    // One gain or cost of an event, as a reward chip: what kind it is, a
+    // big figure and a small label.
+    function eventRewardChip(game, line) {
+      const plain = plainEventText(game, line).replace(/\*\*/g, "");
+      let match;
+      if ((match = /^\+\$(\d+)/.exec(plain))) return { kind: "money", icon: "💰", big: `+$${match[1]}`, label: "Money" };
+      if ((match = /^\+(\d+) points?/.exec(plain))) return { kind: "points", icon: "⭐", big: `+${match[1]}`, label: "Points" };
+      if ((match = /^(Common|Rare|Epic|Legendary) badge: (.+?)\.?$/.exec(plain))) {
+        const tree = window.CuddleSkillTree;
+        const node = tree && typeof tree.findNodeByName === "function" ? tree.findNodeByName(match[2]) : null;
+        return { kind: `badge is-${match[1].toLowerCase()}`, icon: (node && node.icon) || "🏅", big: match[2], label: `New ${match[1]} badge` };
+      }
+      if (/^(Paid|Lost|Curse|The next boss)/.test(plain) || /dead card/i.test(plain)) return { kind: "cost", icon: "⚠️", big: "", label: plain, html: eventText(game, line) };
+      return { kind: "note", icon: "✨", big: "", label: plain, html: eventText(game, line) };
+    }
+
+    // What an event choice did: a short reveal (a gift that pops open, then
+    // each gain dealt out as a chip, costs after them) before the road goes
+    // on. Timed from the pick (result.at), so the screen's redraws carry
+    // the animation on instead of replaying it.
     function renderEventResult(game, map) {
       const result = map.expandedEventResult;
       const mood = result.gamble === "won" ? " is-won" : result.gamble === "lost" ? " is-lost" : "";
-      const banner = result.gamble === "won" ? "Fortune smiles" : result.gamble === "lost" ? "Bad luck" : "Done";
-      const lines = (result.lines || []).filter(line => !/^The gamble /.test(line))
-        .map(line => `<li>${eventText(game, line)}</li>`).join("");
+      const chips = (result.lines || []).filter(line => !/^The gamble /.test(line)).map(line => eventRewardChip(game, line));
+      const gains = chips.filter(chip => chip.kind !== "cost" && chip.kind !== "note");
+      const banner = result.gamble === "won" ? "Fortune smiles!" : result.gamble === "lost" ? "Bad luck" : gains.length ? "You got" : "Done";
+      const elapsed = Math.max(0, Date.now() - Number(result.at || 0));
+      const revealing = elapsed < 4000 ? " is-revealing" : "";
+      const ordered = gains.concat(chips.filter(chip => chip.kind === "cost" || chip.kind === "note"));
+      const items = ordered.map((chip, index) => (
+        `<li class="umt-reward-chip is-${chip.kind}" style="--i:${index}">`
+        + `<span class="umt-reward-chip-icon" aria-hidden="true">${escapeHtml(chip.icon)}</span>`
+        + (chip.big
+          ? `<span class="umt-reward-chip-text"><b>${escapeHtml(chip.big)}</b><small>${escapeHtml(chip.label)}</small></span>`
+          : `<span class="umt-reward-chip-text"><span>${chip.html || escapeHtml(chip.label)}</span></span>`)
+        + `</li>`)).join("");
+      const giftIcon = result.gamble === "lost" ? "💨" : "🎁";
       return (
         `<div class="cuddle-shell umt-event-shell">`
         + shellHeader(game, "EVENT")
-        + `<main class="umt-event-page">`
-        + `<section class="umt-stop-panel umt-event-panel umt-event-result${mood}">`
+        + `<main class="umt-event-page umt-event-result-page">`
+        + `<section class="umt-stop-panel umt-event-panel umt-event-result${mood}${revealing}" style="--reveal-elapsed:${Math.min(elapsed, 4000)}ms;--chips:${ordered.length}">`
+        + `<div class="umt-reward-gift" aria-hidden="true"><span class="umt-reward-rays"></span><span class="umt-reward-ring"></span>`
+        + `<span class="umt-reward-gift-icon">${giftIcon}</span>`
+        + `<i style="--a:0deg"></i><i style="--a:45deg"></i><i style="--a:90deg"></i><i style="--a:135deg"></i><i style="--a:180deg"></i><i style="--a:225deg"></i><i style="--a:270deg"></i><i style="--a:315deg"></i></div>`
         + `<span class="umt-event-eyebrow">${escapeHtml(result.title)} · ${escapeHtml(result.option)}</span>`
         + `<h2 class="umt-event-result-title">${banner}</h2>`
-        + `<ul class="umt-event-result-lines">${lines}</ul>`
-        + `<button type="button" class="cuddle-btn cuddle-btn-primary" data-cuddle-campaign-action="expanded-event-done">Back on the road</button>`
+        + `<ul class="umt-event-result-lines umt-reward-chips">${items}</ul>`
+        + `<button type="button" class="cuddle-btn cuddle-btn-primary umt-reward-go" data-cuddle-campaign-action="expanded-event-done">Back on the road</button>`
         + `</section></main></div>`
       );
     }

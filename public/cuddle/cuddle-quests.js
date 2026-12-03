@@ -377,7 +377,7 @@
     { id: "noMulligans", icon: "✋", title: "Steady Hand", kind: "rule", boss: true, challenge: true, mix: true, curse: true, reward: 23, weight: 1.5,
       text: "at most one mulligan per guess." },
     { id: "questEndurance", icon: "🏃", title: "Endurance Trial", kind: "rule", boss: true, challenge: true, mix: true, curse: true, reward: 26,
-      text: "a quest each guess; miss one, hold 1 fewer letter for the rest of the fight." },
+      text: "a quest each guess; miss one, hold 1 fewer card for your next guess." },
     { id: "perfectOpener", icon: "🧩", title: "Perfect Opener", kind: "rule", boss: false, challenge: true, mix: true, curse: false, reward: 22,
       text: "five different letters." },
     { id: "consonantCrunch", icon: "🥨", title: "Consonant Crunch", kind: "rule", boss: false, challenge: true, mix: true, curse: false, reward: 25,
@@ -561,7 +561,7 @@
       id: "questEndurance",
       icon: "🏃",
       title: "Endurance Trial",
-      description: "A quest rides on every guess this round. Miss any and lose one hand size for the round.",
+      description: "A quest rides on every guess this round. Miss one and you hold one card fewer for your next guess.",
       turns: 0,
       rewardId: "questPersistReward"
     },
