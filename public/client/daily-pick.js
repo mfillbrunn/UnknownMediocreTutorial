@@ -668,6 +668,11 @@
   const API = () => (standalonePage() ? "" : "https://play.unstruck.workers.dev");
   let boardGame = "daily"; // which board the Leaderboard tab shows: daily | speed
   const BOARD_SHOWN = 10;
+  // Feedback address under each page's copyright line (forwarded by the
+  // domain's email routing; players only ever see this address). It's put
+  // together here rather than written out, so it's not in the page's text.
+  const CONTACT_MAIL = ["hello", "playunstruck.com"].join("@");
+  const CONTACT_HTML = `Questions or ideas? <a href="mailto:${CONTACT_MAIL}?subject=Unstruck" data-contact>${CONTACT_MAIL}</a>`;
   let boardData = null;
   const boardCache = {}; // daily | speed -> the last board loaded, so switching shows it at once
   function boardDevice() {
@@ -1161,7 +1166,7 @@ ${homeHint()}
 ${statsTabs(stats, diff)}
       <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}
-      <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.</div></div>`;
+      <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
     if (game === "daily") maybeStartTour();
@@ -1181,7 +1186,7 @@ ${statsTabs(stats, diff)}
       <div class="dp-preview-lead">Today's Unstruck <b>#${G().number(state.date)}</b> is waiting.</div>
       <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpPreviewPlay" data-preview-play>Play</button></div>
       ${statsTabs(stats, NaN)}
-      <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.</div></div>`;
+      <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
     if (summaryView === "board" && document.querySelector('#dailyPickRoot [data-pane="board"]')) { boardRender(); boardLoad(); }
   }
   function openStatsPreview() {
@@ -1241,7 +1246,7 @@ ${statsTabs(stats, diff)}
       ${boardOn() ? `<div class="dp-pane dp-pane-board dp-speed-board" data-pane="board"></div>` : ""}
       <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
       <button type="button" class="dp-link" data-game="daily">Back to today's Daily →</button>
-      <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.</div></div>`;
+      <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
     if (boardOn()) { boardRender(); boardLoad(); }
@@ -2561,7 +2566,7 @@ ${statsTabs(stats, diff)}
       <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button></div>
       ${ARCHIVE ? `<button type="button" class="dp-link" data-archive-list>← Back to the archive</button>` : `<button type="button" class="dp-link" data-past>Play another past game</button>
       <button type="button" class="dp-link" data-game="daily">← Back to today's Unstruck</button>`}
-      <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.</div></div>`;
+      <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
   }
 
   // ---- Start screen --------------------------------------------------------
@@ -3456,7 +3461,7 @@ ${statsTabs(stats, diff)}
         <button id="dpHelpClose" class="dp-next" type="button">Got it</button>
         <button id="dpTutorialBtn" class="dp-link" type="button">Replay the tutorial</button>
         <button class="dp-link" type="button" data-practice="start">Play the practice grid</button>
-        <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.</div>
+        <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div>
         ${EXPERIMENTAL_BUTTON && WEEKLY_ENABLED ? `<div class="dp-copyright">Flags: <a href="https://github.com/lipis/flag-icons" target="_blank" rel="noopener">flag-icons</a>, MIT.</div>` : ""}
       </div>
     </div>`;
@@ -3568,6 +3573,7 @@ ${statsTabs(stats, diff)}
       const day = event.target.closest?.("[data-archive-day]");
       if (day) return playArchive(day.dataset.archiveDay);
       if (event.target.closest?.("[data-archive-list]")) return showArchive();
+      if (event.target.closest?.("[data-contact]")) track("contact");
       if (event.target.closest?.("[data-demo-new]")) return location.reload();
       if (event.target.closest?.("[data-home-hint]")) {
         try { localStorage.setItem(HOME_KEY, JSON.stringify({ done: true })); } catch (e) { /* storage blocked */ }
