@@ -1894,18 +1894,44 @@ ${statsTabs(stats, diff)}
   // fetches them once. Days played in either place are kept; the leaderboard
   // name comes along; anything else this browser already has stays as it is.
   const xferMsg = t => { if ($("dpXferMsg")) $("dpXferMsg").innerHTML = t; };
-  async function xferGet() {
+  // The code is copied as soon as it arrives. iPhones only allow copying
+  // during the tap itself, so the copy starts at the tap with the code still
+  // on its way (a ClipboardItem that waits for it), with plain copying as the
+  // fallback elsewhere.
+  function xferGet() {
+    let give, fail;
+    const codeText = new Promise((ok, no) => { give = ok; fail = no; });
+    let copied = Promise.resolve(false);
+    try {
+      if (window.ClipboardItem && navigator.clipboard?.write) {
+        copied = navigator.clipboard.write([new ClipboardItem({ "text/plain": codeText.then(t => new Blob([t], { type: "text/plain" })) })]).then(() => true, () => false);
+      }
+    } catch (e) { /* not supported here */ }
+    codeText.catch(() => {});
+    xferMake(give, fail, copied);
+  }
+  async function xferMake(give, fail, copied) {
     const out = {};
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^umt\./.test(k)) out[k] = localStorage.getItem(k); } } catch (e) { return xferMsg("This browser won't share its saved games."); }
-    if (!Object.keys(out).length) return xferMsg("Nothing to move yet: play a game first.");
+    if (!Object.keys(out).length) { fail(); return xferMsg("Nothing to move yet: play a game first."); }
     xferMsg("Making a code…");
     try {
       const res = await boardPost("transfer", { device: boardDevice() || "anonymousbrowser0000", data: JSON.stringify(out) });
-      if (res.error) return xferMsg(res.error);
-      $("dpXferCode").textContent = `${res.code.slice(0, 3)}-${res.code.slice(3)}`;
-      xferMsg(`In your other browser (or Home Screen icon), open Settings and enter this code. It works once, for ${res.minutes} minutes.`);
+      if (res.error) { fail(); return xferMsg(res.error); }
+      const shown = `${res.code.slice(0, 3)}-${res.code.slice(3)}`;
+      give(shown);
+      $("dpXferCode").textContent = shown;
+      const ok = (await copied) || (await copyText(shown).catch(() => false));
+      xferMsg(`${ok ? "<b>Copied!</b> " : ""}In your other browser (or Home Screen icon), open Settings and ${ok ? "paste" : "enter"} this code. It works once, for ${res.minutes} minutes.${ok ? "" : " Tap the code to copy it."}`);
       track("transfer-code");
-    } catch (e) { xferMsg("Couldn't reach the server. Try again in a bit."); }
+    } catch (e) { fail(); xferMsg("Couldn't reach the server. Try again in a bit."); }
+  }
+  // Tapping the code copies it again.
+  async function xferCopyAgain() {
+    const t = $("dpXferCode")?.textContent;
+    if (!t) return;
+    const ok = await copyText(t).catch(() => false);
+    xferMsg(ok ? "<b>Copied!</b> Paste it in Settings in your other browser." : "Couldn't copy here: type the code in instead.");
   }
   async function xferClaim(event) {
     event.preventDefault();
@@ -3569,6 +3595,7 @@ ${statsTabs(stats, diff)}
     $("dpSettingsBtn")?.addEventListener("click", () => (settingsOpen() ? closeSettings() : openSettings()));
     $("dpSettingsClose")?.addEventListener("click", closeSettings);
     $("dpXferGet")?.addEventListener("click", xferGet);
+    $("dpXferCode")?.addEventListener("click", xferCopyAgain);
     $("dpXferForm")?.addEventListener("submit", xferClaim);
     if (DEMO) $("dpXfer")?.setAttribute("hidden", "");
     $("dpHelpClose")?.addEventListener("click", closeHelp);

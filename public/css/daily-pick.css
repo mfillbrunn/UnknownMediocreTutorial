@@ -2133,3 +2133,4 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 #dailyPickScreen .dp-xfer-btn { flex: none; margin: 0; padding: 9px 14px; font-size: 14px !important; width: auto; }
 .dp-xfer-code { font-size: 22px; font-weight: 900; letter-spacing: .14em; font-variant-numeric: tabular-nums; }
 #dailyPickScreen.dp-light .dp-xfer-row input { border-color: rgba(43,41,37,.2); background: #fff; }
+.dp-xfer-code { cursor: pointer; }
