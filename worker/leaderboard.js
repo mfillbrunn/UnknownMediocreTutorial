@@ -256,25 +256,31 @@ export class Leaderboard extends DurableObject {
       if (lo > to) return null;
       // New players get tips on the real grid 1 (since Dec 4): pick, guess, cross one out.
       const STEPS = ["arrived", "splash-play", "tutorial-start", "tutorial-at-guess", "started", "tutorial-at-free", "solved-grid-1", "solved-grid-2", "finished"];
+      // Ad visitors may first get the ad's own puzzle (since Dec 4): its steps come before the Daily's.
+      const AD_STEPS = ["arrived", "splash-play", "adpuzzle-start", "adpuzzle-picked", "adpuzzle-guessed", "adpuzzle-solved", "adpuzzle-next", ...STEPS.slice(2)];
       const firstDay = `JOIN people p ON p.device = x.device AND x.day = p.first_day WHERE p.first_day >= ? AND p.first_day <= ?`;
       const people = this.sql.exec(`SELECT x.device, x.played, x.ad FROM visits x ${firstDay}`, lo, to).toArray();
       const did = {};
       for (const e of this.sql.exec(`SELECT x.device, x.name FROM events x ${firstDay}`, lo, to).toArray()) (did[e.device] ||= new Set()).add(e.name);
       const finished = new Set(this.sql.exec(`SELECT x.device FROM scores x ${firstDay}`, lo, to).toArray().map(r => r.device));
       const groups = {};
-      const add = (key, flags, furthest, skipped) => {
-        const g = groups[key] ||= { name: key, n: 0, reached: STEPS.map(() => 0), stopped: STEPS.map(() => 0), skipped: 0 };
+      const add = (key, has, played, done, skipped) => {
+        const steps = key === "all" || key === "noad" ? STEPS : AD_STEPS;
+        const g = groups[key] ||= { name: key, steps, n: 0, reached: steps.map(() => 0), stopped: steps.map(() => 0), skipped: 0 };
+        const flags = steps.map(step => step === "arrived" ? true : step === "splash-play" ? played || has.has(step) : step === "finished" ? done
+          : step === "adpuzzle-start" ? [...has].some(n => n.startsWith("adpuzzle-")) : has.has(step));
+        const furthest = flags.lastIndexOf(true);
         g.n++; g.stopped[furthest]++; if (skipped) g.skipped++;
         flags.forEach((f, i) => { if (f) g.reached[i]++; });
       };
       for (const p of people) {
         const has = did[p.device] || new Set();
-        const flags = STEPS.map(step => step === "arrived" ? true : step === "splash-play" ? !!p.played || has.has(step) : step === "finished" ? finished.has(p.device) : has.has(step));
-        const furthest = flags.lastIndexOf(true);
         const skipped = [...has].some(n => n.startsWith("tutorial-skip"));
-        add("all", flags, furthest, skipped);
-        add(p.ad ? "ads" : "noad", flags, furthest, skipped);
-        if (p.ad) add("ad:" + p.ad, flags, furthest, skipped);
+        const args = [has, !!p.played, finished.has(p.device), skipped];
+        add("all", ...args);
+        add(p.ad ? "ads" : "noad", ...args);
+        if (p.ad) add("ad:" + p.ad, ...args);
+        if ([...has].some(n => n.startsWith("adpuzzle-"))) add("adpuzzle", ...args);
       }
       return { from: lo, steps: STEPS, groups: Object.values(groups) };
     })();

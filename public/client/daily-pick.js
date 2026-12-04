@@ -764,7 +764,8 @@
   // stays short. All of them also go to the owner's own stats (/admin: the key
   // ones per day under "Key stats", the rest under "Other events"), once per
   // page load each, with the leaderboard's random browser id.
-  const KEY_EVENTS = new Set(["splash-play", "started", "finished", "tutorial-start", "tutorial-done", "shared", "arrive-friend"]);
+  const KEY_EVENTS = new Set(["splash-play", "started", "finished", "tutorial-start", "tutorial-done", "shared", "arrive-friend",
+    "adpuzzle-start", "adpuzzle-picked", "adpuzzle-guessed", "adpuzzle-solved", "adpuzzle-next", "solved-grid-1"]);
   const eventsSent = new Set();
   function track(name, title) {
     if (DEMO) return;
@@ -1944,6 +1945,7 @@ ${statsTabs(stats, diff)}
     render();
     toggled = null;
     if (coach) coachAfterTap(word);
+    if (state.adPuzzle && selected) track("adpuzzle-picked");
     // Grid 3's example: gone once it's crossed out (or any other word is).
     if (tip?.stage === "pick" && round().struck.includes(word)) tipClear();
     maybePressTip();
@@ -1982,6 +1984,7 @@ ${statsTabs(stats, diff)}
     coachBeforeGuess();
     const coachGuess = !!coach;
     if (playMode === "daily" && totalGuesses() === 0) track("started");
+    if (state.adPuzzle) track("adpuzzle-guessed");
     r.guesses.push(selected);
     if (selected === puzzles[current].answer) {
       r.solved = true;
@@ -3126,6 +3129,7 @@ ${statsTabs(stats, diff)}
     track("splash-play");
     track("splash-skipped");
     track(`adpuzzle-${key.replace(/_/g, "-")}`);
+    track("adpuzzle-start", `ad puzzle: ${key}`);
     adTrack("play");
     seenPing("visit");
     seenPing("play");
@@ -3140,6 +3144,7 @@ ${statsTabs(stats, diff)}
   }
   // Solved: on to today's puzzle (the tips start there).
   function adPuzzleDone() {
+    track("adpuzzle-next");
     try { localStorage.setItem(AD_PUZZLE_KEY, "1"); } catch (e) { /* private mode */ }
     tipClear();
     leavePractice();

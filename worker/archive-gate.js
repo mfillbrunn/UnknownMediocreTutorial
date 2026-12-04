@@ -417,7 +417,7 @@ const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
     contact: ["Other", "Tapped the contact email"]
   };
   const GAMES = { speed: "Speed", sunday: "Sunday", archive: "Past game", mini: "Unstruck 12" };
-  const ORDER = ["Arrivals", "Start screen", "Tutorial", "Daily", "Leaderboard", "Sharing", "Speed", "Past games", "Ratings", "Settings", "Ads (all)", "Moving progress", "Home Screen tip", "Other"];
+  const ORDER = ["Arrivals", "Start screen", "Tutorial", "Daily", "Leaderboard", "Sharing", "Speed", "Past games", "Ratings", "Settings", "Ads (all)", "Ad puzzle", "Moving progress", "Home Screen tip", "Other"];
   const label = name => {
     if (L[name]) return L[name];
     const cut = name.indexOf("-"), g = GAMES[name.slice(0, cut)];
@@ -427,6 +427,10 @@ const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
       if (STEP[rest]) return ["Ads (all)", STEP[rest]];
       const s = Object.keys(STEP).find(k => rest.endsWith("-" + k));
       if (s) return ["Ad: " + rest.slice(0, -s.length - 1), STEP[s]];
+    }
+    if (name.startsWith("adpuzzle-")) {
+      const AP = { start: "Got the ad's puzzle", picked: "Picked a word", guessed: "Made a guess", solved: "Solved it", next: "Went on to the Daily" }, k = name.slice(9);
+      return ["Ad puzzle", AP[k] || "Puzzle: " + k];
     }
     if (name.startsWith("tutorial-skip-")) return ["Tutorial", "Skipped at: " + name.slice(14)];
     if (name.startsWith("rated-")) { const p = name.slice(6).split("-"), n = p.pop(); return ["Ratings", p.join("-") + ": " + n + " star" + (n === "1" ? "" : "s")]; }
@@ -547,20 +551,22 @@ $("byAd").innerHTML = "<tr><th>Ad</th><th>Visitors</th><th>New</th><th>Pressed P
 {
   const F = D.funnel;
   const LABEL = { arrived: "Opened the game", "splash-play": "Pressed Play", "tutorial-start": "Saw the first tip", "tutorial-at-guess": "Picked a word",
+    "adpuzzle-start": "Got the ad's puzzle", "adpuzzle-picked": "Ad puzzle: picked a word", "adpuzzle-guessed": "Ad puzzle: guessed",
+    "adpuzzle-solved": "Ad puzzle: solved", "adpuzzle-next": "Went on to the Daily",
     started: "Made a first guess", "tutorial-at-free": "Crossed one out", "solved-grid-1": "Solved grid 1", "solved-grid-2": "Solved grid 2", finished: "Finished all 3" };
-  const gname = g => g.name === "all" ? "All new players" : g.name === "noad" ? "Not from an ad" : g.name === "ads" ? "From any ad" : "Ad: " + clean(g.name.slice(3));
+  const gname = g => g.name === "all" ? "All new players" : g.name === "noad" ? "Not from an ad" : g.name === "ads" ? "From any ad" : g.name === "adpuzzle" ? "Got an ad's puzzle" : "Ad: " + clean(g.name.slice(3));
   if (!F || !F.groups.length) {
     $("fGroup").style.display = "none";
     $("funnel").innerHTML = '<tr><td class="muted">No new players in this range yet.</td></tr>';
   } else {
-    const rank = g => g.name === "all" ? 0 : g.name === "noad" ? 1 : g.name === "ads" ? 2 : 3;
+    const rank = g => g.name === "all" ? 0 : g.name === "noad" ? 1 : g.name === "ads" ? 2 : g.name === "adpuzzle" ? 3 : 4;
     const groups = F.groups.slice().sort((a, b) => rank(a) - rank(b) || b.n - a.n);
     $("fGroup").innerHTML = groups.map((g, i) => '<option value="' + i + '">' + gname(g) + " (" + g.n + ")</option>").join("");
     const draw = () => {
-      const g = groups[+$("fGroup").value || 0], last = F.steps.length - 1;
+      const g = groups[+$("fGroup").value || 0], steps = g.steps || F.steps, last = steps.length - 1;
       const worst = Math.max(0, ...g.stopped.slice(0, last));
       $("funnel").innerHTML = "<tr><th>Step</th><th>Reached</th><th>%</th><th>Stopped</th></tr>" +
-        F.steps.map((st, i) => "<tr><td>" + LABEL[st] + "</td>" + cell(g.reached[i]) + cell(pct(g.reached[i], g.n)) +
+        steps.map((st, i) => "<tr><td>" + LABEL[st] + "</td>" + cell(g.reached[i]) + cell(pct(g.reached[i], g.n)) +
           (i === last ? cell("") : "<td" + (worst && g.stopped[i] === worst ? ' style="color:#e5484d;font-weight:700"' : "") + ">" + (g.stopped[i] || "–") + "</td>") + "</tr>").join("") +
         '<tr class="dim"><td>Hid the tips</td>' + cell(g.skipped) + cell(pct(g.skipped, g.n)) + cell("") + "</tr>";
     };
@@ -578,7 +584,9 @@ $("byAd").innerHTML = "<tr><th>Ad</th><th>Visitors</th><th>New</th><th>Pressed P
       : "To show GoatCounter's numbers here: in GoatCounter open <b>Settings &rarr; API</b> and make a key with <b>Read statistics</b> ticked. Then in Cloudflare open <b>Workers &amp; Pages &rarr; play &rarr; Settings &rarr; Variables and Secrets</b>, add a <b>Secret</b> named <b>GOATCOUNTER_TOKEN</b> with that key, and deploy.";
   } else {
     const KEY = [["splash-play", "Pressed Play"], ["tutorial-start", "Started the tutorial"], ["tutorial-done", "Finished the tutorial"],
-      ["started", "Started the Daily (first guess)"], ["finished", "Finished the Daily"], ["shared", "Shared"], ["arrive-friend", "Came from a friend's link"]];
+      ["started", "Started the Daily (first guess)"], ["finished", "Finished the Daily"], ["shared", "Shared"], ["arrive-friend", "Came from a friend's link"],
+      ["adpuzzle-start", "Got the ad's puzzle"], ["adpuzzle-picked", "Ad puzzle: picked a word"], ["adpuzzle-guessed", "Ad puzzle: guessed"],
+      ["adpuzzle-solved", "Ad puzzle: solved"], ["adpuzzle-next", "Ad puzzle: went on to the Daily"], ["solved-grid-1", "Solved grid 1"]];
     const GAMES = { speed: "Speed", sunday: "Sunday grid 4", mini: "Unstruck 12", archive: "Past game" };
     const hits = G.hits || [], by = {};
     for (const h of hits) if (h.event) by[h.path] = (by[h.path] || 0) + h.count;
