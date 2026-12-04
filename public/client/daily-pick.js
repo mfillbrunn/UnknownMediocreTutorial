@@ -1305,11 +1305,26 @@
         ${stat(stats.average ? stats.average.toFixed(1) : "–", "Average")}
         ${stat(stats.bestScore || "–", "Best score")}
       </div>
-      ${distributionChart(diff)}</div>
+      ${stats.played >= 4 || game !== "daily" ? distributionChart(diff) : ""}</div>
       </div>`;
   }
 
-  function renderSummary(root) {
+  // The score's verdict. A player's first three Dailies don't get "Over par"
+  // in orange: they're still learning, and par comes from regulars. Under
+  // or at par they get the golf term, cheered.
+  function verdictHtml(diff) {
+    const games = game === "daily" ? Object.keys(loadHistory()).length : 99;
+    const par = G().par;
+    const detail = `<span>${diff === 0 ? `(even with par ${par})` : `(${relToPar(diff)} vs par ${par})`}</span>`;
+    if (games <= 3 && diff > 0) {
+      return `<div class="dp-score-verdict is-good">All 3 grids solved!</div>
+        <div class="dp-score-learn">Par is ${par}. It gets easier once the clues click.</div>`;
+    }
+    if (games <= 3) return `<div class="dp-score-verdict is-good">${golfTerm(diff)}${games === 1 ? " on your first day!" : "!"} ${detail}</div>`;
+    return `<div class="dp-score-verdict ${diff <= 0 ? "is-good" : "is-over"}">${golfTerm(diff)} ${detail}</div>`;
+  }
+
+    function renderSummary(root) {
     $("dailyPickScreen")?.classList.add("is-results");
     if (playMode === "practice") return renderPracticeSummary(root);
     if (game === "speed") return renderSpeedSummary(root);
@@ -1339,7 +1354,7 @@
           <div><div class="dp-score-num">${totalGuesses()}</div><div class="dp-score-label">${G().scoreLabel}</div></div>
           <div><div class="dp-score-num dp-score-time">${formatTime(elapsed())}</div><div class="dp-score-label">time</div></div>
         </div>
-        <div class="dp-score-verdict ${diff <= 0 ? "is-good" : "is-over"}">${golfTerm(diff)} <span>${diff === 0 ? `(even with par ${G().par})` : `(${relToPar(diff)} vs par ${G().par})`}</span></div>
+        ${verdictHtml(diff)}
       </div>
       <div class="dp-grid-scores">${grids}</div>
       <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>

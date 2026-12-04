@@ -2213,3 +2213,5 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 .dp-drop:has(.dp-type) { grid-template-columns: minmax(0, 1fr); }
 .dp-type { min-width: 0; box-sizing: border-box; }
 .dp-type-input { width: 100%; box-sizing: border-box; }
+/* First Dailies: a gentle line about par under "All 3 grids solved!". */
+.dp-score-learn { margin-top: 4px; font-size: 14px; opacity: .7; }
