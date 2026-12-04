@@ -1876,7 +1876,7 @@ ${statsTabs(stats, diff)}
   function onWordClick(word, act = "pick") {
     const r = round();
     if (r.solved || r.guesses.includes(word)) return;
-    if (tip) tipHide();
+    if (tip && tip.stage !== "pick") tipHide();
     if (coach && !coachAllows(word)) return;
     if (ELIM_KINDS.includes(puzzles[current].kind) || puzzles[current].kind === "typed") {
       // No picking here: a tap strikes a word out, or brings it back.
@@ -1933,6 +1933,9 @@ ${statsTabs(stats, diff)}
     render();
     toggled = null;
     if (coach) coachAfterTap(word);
+    // Grid 3's example: gone once it's crossed out (or any other word is).
+    if (tip?.stage === "pick" && round().struck.includes(word)) tipClear();
+    maybePressTip();
   }
 
   // ---- "Type a word" (a Sunday special's grid 4) --------------------------------
@@ -3222,14 +3225,26 @@ ${statsTabs(stats, diff)}
   function newTipsDay() {
     try { return playMode === "daily" && dailyLike() && !coach && localStorage.getItem(NEW_TIPS_KEY) === state.date; } catch (e) { return false; }
   }
-  function gridTip(stage) {
+  function gridTip(stage, extra) {
     const key = `${current}:${stage}`;
     state.pickTips = Array.isArray(state.pickTips) ? {} : state.pickTips || {};
     if (state.pickTips[key]) return;
     state.pickTips[key] = true;
     save();
-    tip = { mode: puzzles[current].mode, grid: current, stage, at: Date.now() };
+    tip = { mode: puzzles[current].mode, grid: current, stage, at: Date.now(), ...extra };
     tipShow();
+  }
+  // Grid 3: a word the first guess's counts rule out (never the answer).
+  const fbCounts = (g, w) => { const f = feedback(g, w); return [f.filter(x => x === "correct").length, f.filter(x => x === "present").length]; };
+  function countsExample() {
+    const r = round(), p = puzzles[current], g = r.guesses[0], want = fbCounts(g, p.answer).join();
+    const w = p.words.find(x => x !== p.answer && !r.guesses.includes(x) && !r.struck.includes(x) && fbCounts(g, x).join() !== want);
+    return w ? { word: w, guess: g, shows: fbCounts(g, w) } : null;
+  }
+  // Grid 2: once a word's picked (tapped twice), the hand points at Guess.
+  function maybePressTip() {
+    if (!newTipsDay() || !selected || round().guesses.length || puzzles[current]?.mode !== "split") return;
+    gridTip("press");
   }
   function maybeStartTip() {
     if (!newTipsDay() || round().guesses.length || puzzles[current]?.mode !== "split") return;
@@ -3239,7 +3254,7 @@ ${statsTabs(stats, diff)}
     const r = round();
     if (!newTipsDay() || r.solved || r.guesses.length !== 1 || !["split", "counts"].includes(puzzles[current]?.mode)) return;
     const grid = current;
-    setTimeout(() => { if (current === grid && round().guesses.length === 1 && !round().solved) gridTip("pick"); }, 650);
+    setTimeout(() => { if (current === grid && round().guesses.length === 1 && !round().solved) gridTip("pick", puzzles[grid].mode === "counts" ? countsExample() : null); }, 650);
   }
 
   function coachEnd(done) {
@@ -3579,7 +3594,7 @@ ${statsTabs(stats, diff)}
   }
   // One tip per grid, at its start, is enough: the first guess ends it.
   function tipAfterGuess() {
-    if (tip && tip.stage === "pick") tipClear();
+    if (tip && ["pick", "press"].includes(tip.stage)) tipClear();
     if (tip && tip.stage === "wait") tip = null;
   }
   const countChip = (n, kind) => `<span class="dp-say-count is-${kind}">${n}</span>`;
@@ -3592,11 +3607,14 @@ ${statsTabs(stats, diff)}
         ? { text: `<b>Grid 2:</b> ${splitTile("a")} could be either<br><b>${colorName("hit")}</b> (right spot) or <b>${colorName("near")}</b> (somewhere else).`, small: tap }
         : { text: `<b>Grid 3</b> shows only counts:<br>${countChip("X", "correct")} right spot, ${countChip("Y", "present")} wrong spot, not which letters.`, small: tap };
     }
-    if (tip.stage === "same") return { text: `Same as before: tap a word <b>twice</b>,<br>then press <b>Guess</b>.`, compact: true, handOn: document.querySelectorAll("#dailyPickRoot .dp-word:not(.is-struck):not(.is-guessed)")[5] };
+    if (tip.stage === "same") return { text: `Same as before: tap a word <b>twice</b>,<br>then press <b>Guess</b>.`, compact: true };
+    if (tip.stage === "press") return { text: `Now press <b>Guess</b>.`, compact: true, handOn: $("dpGuess") };
     if (tip.stage === "pick") {
-      return tip.mode === "split"
-        ? { text: `Now you don't see whether a colored letter is ${colorName("hit")} or ${colorName("near")}.<br>Otherwise, it's similar. <b>Good luck!</b>` }
-        : { text: `Now you only see <b>how many</b> letters are ${colorName("hit")} or ${colorName("near")}, not which ones.<br>Otherwise, it's similar. <b>Good luck!</b>` };
+      if (tip.mode === "split") return { text: `Now you don't see whether a colored letter is ${colorName("hit")} or ${colorName("near")}.<br>Otherwise, it's similar.` };
+      const lead = `This one's trickier: you only see <b>how many</b> letters are ${colorName("hit")} or ${colorName("near")}, not which ones.`;
+      if (!tip.word) return { text: lead };
+      return { text: `${lead}<br>If ${up(tip.word)} were the answer, ${up(tip.guess)} would show ${countChip(tip.shows[0], "correct")} ${countChip(tip.shows[1], "present")}, so it's out.<br><b>Tap it once</b> to cross it out.`,
+        handOn: wordEl(tip.word), single: true };
     }
     return { text: "" };
   }
@@ -3613,14 +3631,14 @@ ${statsTabs(stats, diff)}
     const tb = c.handOn?.getBoundingClientRect();
     if (tb?.width) {
       const hand = document.createElement("div");
-      hand.id = "dpTipHand"; hand.className = "dp-coach-hand is-double"; hand.innerHTML = HAND_HTML;
-      const x = tb.left + tb.width / 2, y = tb.top + tb.height * .62;
+      hand.id = "dpTipHand"; hand.className = "dp-coach-hand"; hand.innerHTML = HAND_HTML;
+      const x = tb.left + tb.width / 2, y = tb.top + tb.height * (c.handOn.id === "dpGuess" ? .6 : .62);
       hand.style.left = `${x}px`; hand.style.top = `${y}px`;
       $("dailyPickScreen").appendChild(hand);
       handBox = { left: x - 24, right: x + 46, top: y - 6, bottom: y + 72 };
     }
     const drop = $("dpDrop");
-    placeThink(say, c.handOn || drop, handBox ? [{ b: handBox, weight: 12 }] : [], [document.querySelector(".dp-key-row"), $("dpGuess")], [...document.querySelectorAll("#dailyPickRoot .dp-word")]);
+    placeThink(say, c.handOn || drop, handBox ? [{ b: handBox, weight: 12 }] : [], [document.querySelector(".dp-key-row"), $("dpGuess"), ...(c.handOn && c.handOn !== drop ? [drop] : [])], [...document.querySelectorAll("#dailyPickRoot .dp-word")]);
   }
 
   async function startPractice(custom) {
