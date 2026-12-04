@@ -758,11 +758,23 @@
   }
 
   // ---- Analytics -----------------------------------------------------------------
-  // A handful of anonymous moments (no personal data), sent to GoatCounter when
-  // its script is on the page (see unstruck/index.html); otherwise nothing.
+  // Anonymous moments (no personal data). Only the key ones go to GoatCounter
+  // (when its script is on the page, see unstruck/index.html), so its dashboard
+  // stays short; the rest go to the owner's own stats (/admin, "Other events"),
+  // once per page load each, with the leaderboard's random browser id.
+  const KEY_EVENTS = new Set(["splash-play", "started", "finished", "tutorial-start", "tutorial-done", "shared", "arrive-friend"]);
+  const eventsSent = new Set();
   function track(name, title) {
     if (DEMO) return;
-    try { window.goatcounter?.count?.({ path: `unstruck-${game === "daily" ? "" : `${game}-`}${name}`, title: title || name, event: true }); } catch (e) { /* never break the game */ }
+    const path = `${game === "daily" ? "" : `${game}-`}${name}`;
+    try {
+      if (KEY_EVENTS.has(name)) return window.goatcounter?.count?.({ path: `unstruck-${path}`, title: title || name, event: true });
+      const ev = path.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 48);
+      const device = boardDevice();
+      if (!ev || !device || eventsSent.has(ev)) return;
+      eventsSent.add(ev);
+      boardPost("event", { device, name: ev }).catch(() => { /* offline: skip */ });
+    } catch (e) { /* never break the game */ }
   }
 
   // Visitors from an ad (a link with ?utm_source=...): their arrival, then

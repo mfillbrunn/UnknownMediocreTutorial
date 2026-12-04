@@ -93,6 +93,9 @@ export class Leaderboard extends DurableObject {
     // games for 15 minutes, and is gone once used.
     this.sql.exec(`CREATE TABLE IF NOT EXISTS transfers (code TEXT PRIMARY KEY, data TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS people (device TEXT PRIMARY KEY, first_day TEXT NOT NULL, first_at INTEGER NOT NULL)`);
+    // The smaller moments (opened the leaderboard, a setting changed...), kept
+    // here instead of on GoatCounter: one row per browser, event and day.
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS events (day TEXT NOT NULL, name TEXT NOT NULL, device TEXT NOT NULL, PRIMARY KEY (day, name, device))`);
     // Everyone with a score before this table existed counts from their first score.
     this.sql.exec(`INSERT OR IGNORE INTO people (device, first_day, first_at) SELECT device, MIN(day), MIN(at) FROM scores GROUP BY device`);
     // Speed: one run per device per week; most grids solved, then fewest guesses.
@@ -196,6 +199,16 @@ export class Leaderboard extends DurableObject {
     return { ok: true };
   }
 
+  // One of the smaller moments (see the events table), once per browser a day.
+  event(device, name) {
+    const day = easternDate();
+    const known = this.sql.exec(`SELECT 1 FROM events WHERE day = ? AND name = ? LIMIT 1`, day, name).toArray().length;
+    if (!known && this.sql.exec(`SELECT COUNT(DISTINCT name) AS n FROM events WHERE day = ?`, day).one().n >= 300) return { ok: true };
+    this.sql.exec(`INSERT OR IGNORE INTO events (day, name, device) VALUES (?, ?, ?)`, day, name, device);
+    this.sql.exec(`DELETE FROM events WHERE day < ?`, easternDate(-400));
+    return { ok: true };
+  }
+
   // The admin stats for a range of days (owner only).
   adminStats(from, to) {
     const days = [];
@@ -228,8 +241,10 @@ export class Leaderboard extends DurableObject {
     for (const r of scores) (daysPlayed[r.device] ||= new Set()).add(r.day);
     const times = scores.map(r => r.timeMs).sort((a, b) => a - b);
     const visitorsInRange = new Set(visits.map(r => r.device));
+    const events = this.sql.exec(`SELECT name, COUNT(DISTINCT device) AS players, COUNT(*) AS playerDays FROM events WHERE day >= ? AND day <= ? GROUP BY name ORDER BY players DESC, name`, from, to).toArray();
+    const eventsStart = this.sql.exec(`SELECT MIN(day) AS d FROM events`).one().d;
     return {
-      from, to, days: perDay, allPeople, allFinishers, speedRuns,
+      from, to, days: perDay, allPeople, allFinishers, speedRuns, events, eventsStart,
       finishes: scores.length, uniqueFinishers: finishers.size, uniqueVisitors: new Set([...visitorsInRange, ...finishers]).size,
       newInRange: Object.values(first).filter(d => d >= from && d <= to).length,
       returning: [...finishers].filter(d => first[d] && first[d] < from).length,
@@ -398,6 +413,11 @@ export async function handleApi(request, env) {
       if (!["visit", "play"].includes(body.step)) return json({ error: "Bad request." }, 400);
       const ad = typeof body.ad === "string" ? body.ad.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 32) : "";
       return json(await stub.seen(body.device, body.step, ad));
+    }
+    if (url.pathname === "/api/event") {
+      const name = typeof body.name === "string" ? body.name : "";
+      if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(name)) return json({ error: "Bad request." }, 400);
+      return json(await stub.event(body.device, name));
     }
     if (url.pathname === "/api/name") {
       const res = await stub.setName(body.device, body.name);

@@ -212,6 +212,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 6px;b
 <div class="card wrap"><table id="ads"></table><p class="muted" style="margin:6px 0 0">Visitors whose link had utm_content (the ad's name), over the range above. Counted from when this was added.</p></div>
 <h2>Each day</h2>
 <div class="card wrap"><table id="tbl"></table></div>
+<h2>Other events</h2>
+<div class="card wrap"><table id="ev"></table><p class="muted" style="margin:6px 0 0">The smaller moments, kept here so GoatCounter shows only the key ones (visits, pressed Play, started, finished, tutorial started and finished, shared, came from a friend's link). Players: different browsers. Days: player-days (a browser counts once a day per event). Counted from ${esc(data.eventsStart || "today")} on.</p></div>
 <script>
 const D = ${json};
 const $ = id => document.getElementById(id);
@@ -314,6 +316,50 @@ const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
 $("ads").innerHTML = D.ads && D.ads.length ? "<tr><th>Ad</th><th>Visitors</th><th>New</th><th>Pressed Play</th><th>Play rate</th><th>Finished</th><th>Finish rate</th></tr>" +
   D.ads.map(a => "<tr><td>" + a.ad.replace(/[<>&"]/g, "") + "</td><td>" + a.visitors + "</td><td>" + a.newPeople + "</td><td>" + a.played + "</td><td>" + pct(a.played, a.visitors) + "</td><td>" + a.finished + "</td><td>" + pct(a.finished, a.visitors) + "</td></tr>").join("")
   : '<tr><td class="muted">No ad visitors in this range yet.</td></tr>';
+// ---- other events (off GoatCounter) ---------------------------------------
+{
+  const STEP = { "arrive-new": "arrived (new)", "arrive-unplayed": "arrived (hadn't played)", "arrive-inprogress": "arrived (mid-game)", "arrive-finished": "arrived (already done)",
+    play: "pressed Play", "tutorial-done": "finished the tutorial", "tutorial-skip": "skipped the tutorial", finished: "finished the Daily" };
+  const L = {
+    "load-new": ["Arrivals", "Opened the page: brand-new visitor"], "load-unplayed": ["Arrivals", "Opened the page: hadn't played today"],
+    "load-inprogress": ["Arrivals", "Opened the page: game in progress"], "load-finished": ["Arrivals", "Opened the page: already done today"],
+    "arrive-homescreen": ["Arrivals", "Opened from the Home Screen icon"],
+    practice: ["Tutorial", "Started practice"], "tutorial-replay": ["Tutorial", "Replayed the tutorial"],
+    "splash-stats": ["Start screen", "Opened stats"], "splash-help": ["Start screen", "Opened How to play"], "preview-play": ["Start screen", "Stats preview: pressed Play"],
+    "board-open": ["Leaderboard", "Opened the leaderboard"], "board-name": ["Leaderboard", "Saved a name"], "board-daily": ["Leaderboard", "Picked the Daily board"], "board-speed": ["Leaderboard", "Picked the Speed board"],
+    "shared-image": ["Sharing", "Shared the score picture"], "ratings-shared": ["Sharing", "Shared their grid ratings"],
+    "speed-unlock-share": ["Speed", "Shared to unlock Speed"], "speed-locked-tap": ["Speed", "Tapped Speed while locked"], "speed-gift": ["Speed", "Got Speed from a friend's link"],
+    "past-open": ["Past games", "Opened past games"], "past-play": ["Past games", "Played a past game"],
+    "transfer-code": ["Moving progress", "Made a code"], "transfer-claim": ["Moving progress", "Used a code"],
+    "homescreen-hint-shown": ["Home Screen tip", "Saw the tip"], "homescreen-hint-dismiss": ["Home Screen tip", "Closed the tip"],
+    contact: ["Other", "Tapped the contact email"]
+  };
+  const GAMES = { speed: "Speed", sunday: "Sunday", archive: "Past game", mini: "Unstruck 12" };
+  const ORDER = ["Arrivals", "Start screen", "Tutorial", "Leaderboard", "Sharing", "Speed", "Past games", "Ratings", "Settings", "Ads (all)", "Moving progress", "Home Screen tip", "Other"];
+  const label = name => {
+    if (L[name]) return L[name];
+    const cut = name.indexOf("-"), g = GAMES[name.slice(0, cut)];
+    if (g && L[name.slice(cut + 1)]) return [L[name.slice(cut + 1)][0], L[name.slice(cut + 1)][1] + " (" + g + ")"];
+    if (name.startsWith("ad-")) {
+      const rest = name.slice(3);
+      if (STEP[rest]) return ["Ads (all)", STEP[rest]];
+      const s = Object.keys(STEP).find(k => rest.endsWith("-" + k));
+      if (s) return ["Ad: " + rest.slice(0, -s.length - 1), STEP[s]];
+    }
+    if (name.startsWith("tutorial-skip-")) return ["Tutorial", "Skipped at: " + name.slice(14)];
+    if (name.startsWith("rated-")) { const p = name.slice(6).split("-"), n = p.pop(); return ["Ratings", p.join("-") + ": " + n + " star" + (n === "1" ? "" : "s")]; }
+    if (name.startsWith("setting-board-grids-")) return ["Settings", "Leaderboard grids: " + name.slice(20)];
+    if (name.startsWith("setting-board-avg-")) return ["Settings", "Leaderboard averages: " + name.slice(18)];
+    return ["Other", name];
+  };
+  const groups = {};
+  for (const e of D.events || []) { const [g, l] = label(e.name); (groups[g] ||= []).push({ ...e, l }); }
+  const names = Object.keys(groups).sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99) || a.localeCompare(b));
+  $("ev").innerHTML = names.length ? "<tr><th>Event</th><th>Players</th><th>Days</th></tr>" + names.map(g =>
+    '<tr><th colspan="3" style="text-align:left;color:var(--text);padding-top:12px">' + g + "</th></tr>" +
+    groups[g].map(e => '<tr><td title="' + e.name + '">' + e.l + "</td><td>" + e.players + "</td><td>" + e.playerDays + "</td></tr>").join("")).join("")
+    : '<tr><td class="muted">Nothing yet in this range.</td></tr>';
+}
 {
   const R = D.retention || [], sum = k => R.reduce((a, r) => a + (r[k] || 0), 0);
   const cell = (n, size, done) => n == null || !size ? "<td>–</td>" : '<td' + (done ? "" : ' style="color:var(--muted)"') + ">" + Math.round(n / size * 100) + "% <span class='muted'>(" + n + ")</span></td>";
