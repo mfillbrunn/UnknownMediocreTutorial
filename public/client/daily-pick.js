@@ -1971,6 +1971,7 @@ ${statsTabs(stats, diff)}
     r.guesses.push(selected);
     if (selected === puzzles[current].answer) {
       r.solved = true;
+      if (playMode === "daily" && !coach) track(`solved-grid-${current + 1}`);
       // The clock when this grid was solved: its own time is the gap since
       // the grid before.
       r.solvedAt = Math.round(elapsed());
@@ -3206,6 +3207,9 @@ ${statsTabs(stats, diff)}
   const firstGuess = () => round().guesses[0];
 
   function coachSet(phase, msg = "") {
+    // How far new players get (admin "Where new players stop"): picked a
+    // word, made a guess, crossed one out.
+    if (phase !== coach.phase && ["guess", "cross", "free"].includes(phase)) track(`tutorial-at-${phase}`);
     coach.phase = phase;
     coach.msg = msg;
     coachShow();

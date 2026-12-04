@@ -405,6 +405,8 @@ const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
     "load-inprogress": ["Arrivals", "Opened the page: game in progress"], "load-finished": ["Arrivals", "Opened the page: already done today"],
     "arrive-homescreen": ["Arrivals", "Opened from the Home Screen icon"],
     practice: ["Tutorial", "Started practice"], "tutorial-replay": ["Tutorial", "Replayed the tutorial"],
+    "tutorial-at-guess": ["Tutorial", "Step reached: picked a word"], "tutorial-at-cross": ["Tutorial", "Step reached: pressed Guess"], "tutorial-at-free": ["Tutorial", "Step reached: crossed a word out"],
+    "solved-grid-1": ["Daily", "Solved grid 1"], "solved-grid-2": ["Daily", "Solved grid 2"], "solved-grid-3": ["Daily", "Solved grid 3"],
     "splash-stats": ["Start screen", "Opened stats"], "splash-help": ["Start screen", "Opened How to play"], "preview-play": ["Start screen", "Stats preview: pressed Play"],
     "board-open": ["Leaderboard", "Opened the leaderboard"], "board-name": ["Leaderboard", "Saved a name"], "board-daily": ["Leaderboard", "Picked the Daily board"], "board-speed": ["Leaderboard", "Picked the Speed board"],
     "shared-image": ["Sharing", "Shared the score picture"], "ratings-shared": ["Sharing", "Shared their grid ratings"],
@@ -415,7 +417,7 @@ const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
     contact: ["Other", "Tapped the contact email"]
   };
   const GAMES = { speed: "Speed", sunday: "Sunday", archive: "Past game", mini: "Unstruck 12" };
-  const ORDER = ["Arrivals", "Start screen", "Tutorial", "Leaderboard", "Sharing", "Speed", "Past games", "Ratings", "Settings", "Ads (all)", "Moving progress", "Home Screen tip", "Other"];
+  const ORDER = ["Arrivals", "Start screen", "Tutorial", "Daily", "Leaderboard", "Sharing", "Speed", "Past games", "Ratings", "Settings", "Ads (all)", "Moving progress", "Home Screen tip", "Other"];
   const label = name => {
     if (L[name]) return L[name];
     const cut = name.indexOf("-"), g = GAMES[name.slice(0, cut)];
@@ -467,7 +469,7 @@ async function adminKey(url, stub, env = {}, loggedIn = false) {
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const K = {
     days: data.days.map(d => ({ day: d.day, visitors: d.visitors, newPeople: d.newPeople, played: d.played, finished: d.finished })),
-    keyEvents: data.keyEvents || [], ads: data.ads || [], noAd: data.noAd || null,
+    keyEvents: data.keyEvents || [], ads: data.ads || [], noAd: data.noAd || null, funnel: data.funnel || null,
     uniqueVisitors: data.uniqueVisitors, newInRange: data.newInRange, visitsStart: data.visitsStart, eventsStart: data.eventsStart, goat
   };
   const json = JSON.stringify(K).replace(/</g, "\\u003c");
@@ -491,6 +493,9 @@ ${adminTabs("key", loggedIn)}
 <div class="card wrap"><table id="byDay"></table></div>
 <h2>By ad</h2>
 <div class="card wrap"><table id="byAd"></table><p class="muted" style="margin:6px 0 0">An ad is the utm_content name in its link. Each visitor counts once a day.</p></div>
+<h2>Where new players stop</h2>
+<div class="card wrap"><div class="ctl"><select id="fGroup" aria-label="Which new players"></select></div><table id="funnel"></table>
+<p class="muted" style="margin:6px 0 0">Players seen for the first time in this range (from ${esc((data.funnel && data.funnel.from) || data.eventsStart || "today")}), on their first day. <b>Reached</b>: got to that step. <b>Stopped</b>: it was the furthest they got (red: where the most stop). The tutorial steps and solved grids are counted from Dec 4, afternoon.</p></div>
 <h2>GoatCounter</h2>
 <div class="card wrap"><table id="goat"></table><div id="goatRefs"></div><p class="muted" style="margin:6px 0 0" id="goatNote">GoatCounter counts a person once per page or event, per visit, and misses people with ad blockers, so its numbers differ a little from the tables above. Share: compared with its visitors (first row).</p></div>
 <h2>What the columns mean</h2>
@@ -504,6 +509,7 @@ ${adminTabs("key", loggedIn)}
 <dt>Tutorial done</dt><dd>Finished the practice tutorial (new players).</dd>
 <dt>Shared</dt><dd>Pressed Share on the results.</dd>
 <dt>From a friend</dt><dd>Opened a link a friend shared.</dd>
+<dt>Stopped</dt><dd>New players whose furthest step on their first day was this one.</dd>
 </dl></div>
 <script>
 const D = ${json};
@@ -537,6 +543,32 @@ const adRow = (a, label, cls) => "<tr" + (cls ? ' class="' + cls + '"' : "") + "
 $("byAd").innerHTML = "<tr><th>Ad</th><th>Visitors</th><th>New</th><th>Pressed Play</th><th>Play rate</th><th>Finished</th><th>Finish rate</th></tr>" +
   (D.ads.length ? D.ads.map(a => adRow(a, clean(a.ad))).join("") : '<tr><td class="muted" colspan="7">No ad visitors in this range yet.</td></tr>') +
   (D.noAd && D.noAd.visitors ? adRow(D.noAd, "Not from an ad", "dim") : "");
+// ---- where new players stop ---------------------------------------------------
+{
+  const F = D.funnel;
+  const LABEL = { arrived: "Opened the game", "splash-play": "Pressed Play", "tutorial-start": "Tutorial: started", "tutorial-at-guess": "Tutorial: picked a word",
+    "tutorial-at-cross": "Tutorial: pressed Guess", "tutorial-at-free": "Tutorial: crossed one out", "tutorial-done": "Tutorial: finished",
+    started: "Daily: first guess", "solved-grid-1": "Daily: solved grid 1", "solved-grid-2": "Daily: solved grid 2", finished: "Daily: finished all 3" };
+  const gname = g => g.name === "all" ? "All new players" : g.name === "noad" ? "Not from an ad" : g.name === "ads" ? "From any ad" : "Ad: " + clean(g.name.slice(3));
+  if (!F || !F.groups.length) {
+    $("fGroup").style.display = "none";
+    $("funnel").innerHTML = '<tr><td class="muted">No new players in this range yet.</td></tr>';
+  } else {
+    const rank = g => g.name === "all" ? 0 : g.name === "noad" ? 1 : g.name === "ads" ? 2 : 3;
+    const groups = F.groups.slice().sort((a, b) => rank(a) - rank(b) || b.n - a.n);
+    $("fGroup").innerHTML = groups.map((g, i) => '<option value="' + i + '">' + gname(g) + " (" + g.n + ")</option>").join("");
+    const draw = () => {
+      const g = groups[+$("fGroup").value || 0], last = F.steps.length - 1;
+      const worst = Math.max(0, ...g.stopped.slice(0, last));
+      $("funnel").innerHTML = "<tr><th>Step</th><th>Reached</th><th>%</th><th>Stopped</th></tr>" +
+        F.steps.map((st, i) => "<tr><td>" + LABEL[st] + "</td>" + cell(g.reached[i]) + cell(pct(g.reached[i], g.n)) +
+          (i === last ? cell("") : "<td" + (worst && g.stopped[i] === worst ? ' style="color:#e5484d;font-weight:700"' : "") + ">" + (g.stopped[i] || "–") + "</td>") + "</tr>").join("") +
+        '<tr class="dim"><td>Skipped the tutorial</td>' + cell(g.skipped) + cell(pct(g.skipped, g.n)) + cell("") + "</tr>";
+    };
+    $("fGroup").addEventListener("change", draw);
+    draw();
+  }
+}
 // ---- GoatCounter's key numbers ----------------------------------------------
 {
   const G = D.goat || {}, nDays = days.length || 1;

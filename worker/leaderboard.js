@@ -248,8 +248,37 @@ export class Leaderboard extends DurableObject {
     const keyEvents = this.sql.exec(`SELECT day, name, COUNT(*) AS n FROM events WHERE day >= ? AND day <= ? AND name IN (${keyNames.map(() => "?").join(",")}) GROUP BY day, name`, from, to, ...keyNames).toArray();
     const events = this.sql.exec(`SELECT name, COUNT(DISTINCT device) AS players, COUNT(*) AS playerDays FROM events WHERE day >= ? AND day <= ? GROUP BY name ORDER BY players DESC, name`, from, to).toArray();
     const eventsStart = this.sql.exec(`SELECT MIN(day) AS d FROM events`).one().d;
+    // Where new players stop: each browser first seen in the range (from when
+    // the events began), on that first day, and the furthest step it reached.
+    const funnel = (() => {
+      if (!eventsStart) return null;
+      const lo = from > eventsStart ? from : eventsStart;
+      if (lo > to) return null;
+      const STEPS = ["arrived", "splash-play", "tutorial-start", "tutorial-at-guess", "tutorial-at-cross", "tutorial-at-free", "tutorial-done", "started", "solved-grid-1", "solved-grid-2", "finished"];
+      const firstDay = `JOIN people p ON p.device = x.device AND x.day = p.first_day WHERE p.first_day >= ? AND p.first_day <= ?`;
+      const people = this.sql.exec(`SELECT x.device, x.played, x.ad FROM visits x ${firstDay}`, lo, to).toArray();
+      const did = {};
+      for (const e of this.sql.exec(`SELECT x.device, x.name FROM events x ${firstDay}`, lo, to).toArray()) (did[e.device] ||= new Set()).add(e.name);
+      const finished = new Set(this.sql.exec(`SELECT x.device FROM scores x ${firstDay}`, lo, to).toArray().map(r => r.device));
+      const groups = {};
+      const add = (key, flags, furthest, skipped) => {
+        const g = groups[key] ||= { name: key, n: 0, reached: STEPS.map(() => 0), stopped: STEPS.map(() => 0), skipped: 0 };
+        g.n++; g.stopped[furthest]++; if (skipped) g.skipped++;
+        flags.forEach((f, i) => { if (f) g.reached[i]++; });
+      };
+      for (const p of people) {
+        const has = did[p.device] || new Set();
+        const flags = STEPS.map(step => step === "arrived" ? true : step === "splash-play" ? !!p.played || has.has(step) : step === "finished" ? finished.has(p.device) : has.has(step));
+        const furthest = flags.lastIndexOf(true);
+        const skipped = [...has].some(n => n.startsWith("tutorial-skip"));
+        add("all", flags, furthest, skipped);
+        add(p.ad ? "ads" : "noad", flags, furthest, skipped);
+        if (p.ad) add("ad:" + p.ad, flags, furthest, skipped);
+      }
+      return { from: lo, steps: STEPS, groups: Object.values(groups) };
+    })();
     return {
-      from, to, days: perDay, allPeople, allFinishers, speedRuns, events, eventsStart, keyEvents, noAd,
+      from, to, days: perDay, allPeople, allFinishers, speedRuns, events, eventsStart, keyEvents, noAd, funnel,
       finishes: scores.length, uniqueFinishers: finishers.size, uniqueVisitors: new Set([...visitorsInRange, ...finishers]).size,
       newInRange: Object.values(first).filter(d => d >= from && d <= to).length,
       returning: [...finishers].filter(d => first[d] && first[d] < from).length,
