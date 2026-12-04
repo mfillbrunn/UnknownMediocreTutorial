@@ -50,6 +50,8 @@
   const LAUNCH_DATE = "2026-11-07";
   const WORDS_URL = document.currentScript?.dataset.words || "wordlists/daily-pick-words.txt";
   const MEDIA_URL = document.currentScript?.dataset.media || "unstruck-media/";
+  // The words a typed guess may be (Grid 4 "Type a word"): next to the word list.
+  const GUESSES_URL = WORDS_URL.split("?")[0].replace(/[^/]*$/, "guesses.txt");
   // Weekly puzzle #1 is the week starting Monday 9 November 2026.
   const WEEKLY_LAUNCH = "2026-11-09";
   // The Weekly's three grids: flag pictures, rows of five paint colors, and
@@ -531,9 +533,9 @@
   // order. It's its own little game ("sunday"): its own score and results,
   // and the Daily's score, streak and leaderboard stay as they are.
   const SUNDAY_FROM = "2026-12-06";
-  const SUNDAY_KINDS = ["arrows", "big", "flags", "oneletter", "colors", "small", "auto", "choice"];
+  const SUNDAY_KINDS = ["typed", "arrows", "big", "flags", "oneletter", "colors", "small", "auto", "choice"];
   // Par for each twist (one grid).
-  const SUNDAY_PAR = { arrows: 4, big: 4, flags: 3, oneletter: 5, colors: 3, small: 3, auto: 5, choice: 4 };
+  const SUNDAY_PAR = { typed: 3, arrows: 4, big: 4, flags: 3, oneletter: 5, colors: 3, small: 3, auto: 5, choice: 4 };
   function sundaySpecial(date) {
     if (!date || date < SUNDAY_FROM) return null;
     const d = new Date(`${date}T12:00:00Z`);
@@ -610,6 +612,7 @@
     auto: { label: "Autopilot", noun: "word" },
     choice: { label: "Pick two", noun: "word" },
     big: { label: "Big grid", noun: "word" },
+    typed: { label: "Type a word", noun: "word" },
     small: { label: "Small grid", noun: "word" }
   };
 
@@ -1467,6 +1470,7 @@ ${statsTabs(stats, diff)}
     const arrows = kind === "arrows" || mode === "arrows";
     const oneLetter = kind === "oneletter" || mode === "oneletter";
     const elim = ELIM_KINDS.includes(kind);
+    const typed = kind === "typed";
     const info = pics ? catalog[kind] : null;
     const r = round();
     const lastGuess = r.guesses[r.guesses.length - 1];
@@ -1634,7 +1638,9 @@ ${statsTabs(stats, diff)}
     const pickName = !selected ? "" : pics ? name(selected) : paints ? paintRow(selected, "dp-paints dp-paints-inline") : selected.toUpperCase();
     const sideGuess = tapping && !done
       ? `<button type="button" class="dp-next dp-side-guess" id="dpGuess"${selected ? "" : " disabled"}>Guess</button>` : "";
-    const inMiddle = guessButton || (lastGuess && wordCards ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : `<span class="dp-drop-text">${dropText}</span>`);
+    const typeForm = `<form class="dp-type" id="dpTypeForm" autocomplete="off"><input id="dpTypeInput" class="dp-type-input" size="5" maxlength="5" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Type a word" aria-label="Type a five-letter word" value="${typedDraft.toUpperCase()}"><button type="submit" class="dp-next dp-type-go">Guess</button></form>`;
+    const inMiddle = typed ? (done ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : typeForm)
+      : guessButton || (lastGuess && wordCards ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : `<span class="dp-drop-text">${dropText}</span>`);
     // With 16 words the third row is free, so the spot takes all of it.
     const middle = `<div class="dp-drop${lastGuess && wordCards && !guessButton ? " has-guess" : ""}${guessButton ? " has-button" : ""}${full ? "" : " is-wide"}${bottom ? " is-bottom" : ""}" id="dpDrop" style="grid-row:${spotRow + 1};grid-column:${full ? "2 / 4" : "1 / 5"}">${inMiddle}</div>`;
     // Autopilot's countdown to its next guess: big, red, see-through, behind play.
@@ -1642,7 +1648,7 @@ ${statsTabs(stats, diff)}
     requestAnimationFrame(fitWords);
     if (coach) requestAnimationFrame(coachShow);
     root.innerHTML = `<div class="dp-board is-diamond${full ? " is-full" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>
-      <div class="dp-center">${lastGuess && !wordCards ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div>${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div>` : `<div class="dp-key">${key}</div>`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
+      <div class="dp-center">${typed ? `${typedMsg ? `<div class="dp-type-msg">${typedMsg}</div>` : ""}${r.guesses.length ? `<div class="dp-type-list">${r.guesses.map(g => tiles(g)).join("")}</div>` : `<div class="dp-type-help">Type any 5-letter word. Tap cards to cross them out.</div>`}<div class="dp-key">${key}</div>` : `${lastGuess && !wordCards ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div>${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div>` : `<div class="dp-key">${key}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
   }
 
   // ---- Tap to cross out, drag to the middle to guess ------------------------
@@ -1844,7 +1850,7 @@ ${statsTabs(stats, diff)}
     if (r.solved || r.guesses.includes(word)) return;
     if (tip) tipHide();
     if (coach && !coachAllows(word)) return;
-    if (ELIM_KINDS.includes(puzzles[current].kind)) {
+    if (ELIM_KINDS.includes(puzzles[current].kind) || puzzles[current].kind === "typed") {
       // No picking here: a tap strikes a word out, or brings it back.
       const at = r.struck.indexOf(word);
       if (at >= 0) { r.struck.splice(at, 1); toggled = { word, kind: "freed" }; }
@@ -1901,8 +1907,34 @@ ${statsTabs(stats, diff)}
     if (coach) coachAfterTap(word);
   }
 
+  // ---- "Type a word" (a Sunday special's grid 4) --------------------------------
+  let guessDict = null, typingGuess = false, typedDraft = "", typedMsg = "";
+  function typedSubmit(event) {
+    event.preventDefault();
+    const r = round();
+    if (r.solved) return;
+    const word = ($("dpTypeInput")?.value || "").toLowerCase().replace(/[^a-z]/g, "");
+    typedDraft = word;
+    if (word.length !== 5) typedMsg = "Five letters, please.";
+    else if (r.guesses.includes(word)) typedMsg = `You've guessed ${word.toUpperCase()} already.`;
+    else if (!puzzles[current].words.includes(word) && !(guessDict || new Set(wordList)).has(word)) typedMsg = `${word.toUpperCase()} isn't in the word list.`;
+    else {
+      typedDraft = ""; typedMsg = "";
+      selected = word;
+      typingGuess = true;
+      guessSelected();
+      typingGuess = false;
+      if (!round().solved) requestAnimationFrame(() => $("dpTypeInput")?.focus({ preventScroll: true }));
+      return;
+    }
+    render();
+    requestAnimationFrame(() => { const el = $("dpTypeInput"); if (el) { el.focus({ preventScroll: true }); el.select(); } });
+  }
+
   function guessSelected() {
     const r = round();
+    // "Type a word": only a typed word is a guess (never a picked card).
+    if (puzzles[current]?.kind === "typed" && !typingGuess) { if (selected) { selected = ""; render(); } return; }
     if (!selected || r.solved) return;
     if (!coachCanGuess()) return;
     coachBeforeGuess();
@@ -1916,7 +1948,7 @@ ${statsTabs(stats, diff)}
       r.solvedAt = Math.round(elapsed());
       if (allSolved()) stopClock();
       advanceTimer = setTimeout(nextPuzzle, game === "speed" ? SPEED_ADVANCE_MS : ADVANCE_MS);
-    } else if (!r.struck.includes(selected)) {
+    } else if (!r.struck.includes(selected) && puzzles[current].words.includes(selected)) {
       r.struck.push(selected);
     }
     selected = "";
@@ -2393,6 +2425,9 @@ ${statsTabs(stats, diff)}
   // why each tile came out the way it did.
   const fbName = f => ({ correct: `<b data-c="hit">${colorName("hit")}</b>`, present: `<b data-c="near">${colorName("near")}</b>`, absent: "<b>gray</b>" })[f];
   const WEEKLY_RULES = {
+    typed: () => `<p>The secret is one of the 16 words, but you <b>don't pick a card</b> here: <b>type any 5-letter word</b> in the box and press Guess. Your word gets the colors of grid 1:</p>
+      <p>${fbName("correct")}: right letter, right spot.<br>${fbName("present")}: in the word, another spot.<br><b>Gray</b>: not in the word.</p>
+      <p>So pick words that <b>tell the 16 apart best</b>, tap cards to cross them out, and type the secret to solve it. Fewest guesses wins.</p>`,
     big: () => `<p>A <b>big grid</b>: 18 words instead of 16, with the full colors of grid 1.</p>
       <p>${fbName("correct")}: right letter, right spot.<br>${fbName("present")}: in the word, another spot.<br><b>Gray</b>: not in the word.</p>`,
     small: () => `<p>A <b>small grid</b>: just 12 words, but you only get the <b>counts</b>, like grid 3: how many letters are in the right spot ${countChip("X", "correct")} and in the wrong spot ${countChip("Y", "present")}, not which ones.</p>`,
@@ -2691,6 +2726,10 @@ ${statsTabs(stats, diff)}
         }
         slot.puzzles = buildSunday(catalog, period, wordList);
         slot.state = load(1);
+        if (sundaySpecial(period)?.kind === "typed" && !guessDict) {
+          guessDict = new Set(wordList);
+          try { (await (await fetch(GUESSES_URL)).text()).split(/\s+/).forEach(w => /^[a-z]{5}$/.test(w) && guessDict.add(w)); } catch (e) { /* the word list alone */ }
+        }
       } else {
         if (!catalog) {
           catalog = await (await fetch(`${MEDIA_URL}weekly.json`)).json();
@@ -3961,7 +4000,14 @@ ${statsTabs(stats, diff)}
     document.addEventListener("keydown", event => {
       if (event.key === "Escape") { closeRule(); closeIntro(); closeHelp(); closeSettings(); closeChooser(); }
     });
-    $("dailyPickRoot")?.addEventListener("submit", event => { if (event.target.id === "dpLbForm") boardSaveName(event); });
+    $("dailyPickRoot")?.addEventListener("submit", event => { if (event.target.id === "dpLbForm") boardSaveName(event); if (event.target.id === "dpTypeForm") typedSubmit(event); });
+    $("dailyPickRoot")?.addEventListener("input", event => {
+      if (event.target.id !== "dpTypeInput") return;
+      const clean = event.target.value.replace(/[^a-z]/gi, "").slice(0, 5).toUpperCase();
+      if (clean !== event.target.value) event.target.value = clean;
+      typedDraft = clean.toLowerCase();
+      if (typedMsg) { typedMsg = ""; document.querySelector("#dailyPickRoot .dp-type-msg")?.remove(); }
+    });
     $("dailyPickRoot")?.addEventListener("click", event => {
       if (event.target.closest?.("#dpGuess")) return guessSelected();
       // Taps on the board are handled with dragging (initDrag).

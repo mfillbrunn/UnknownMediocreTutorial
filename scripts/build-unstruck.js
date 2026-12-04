@@ -25,6 +25,7 @@ const files = [
   ["css/daily-pick.css", "game.css"],
   ["unstruck/unstruck.css", "unstruck.css"],
   ["wordlists/daily-pick-words.txt", "words.txt"],
+  ["wordlists/guesses.txt", "guesses.txt"], // typed guesses (a Sunday special's "Type a word")
   ["assets/unstruck/unstruck-logo.svg", "logo.svg"],
   ["unstruck/og-image.png", "og-image.png"],
   ["unstruck/apple-touch-icon.png", "apple-touch-icon.png"],

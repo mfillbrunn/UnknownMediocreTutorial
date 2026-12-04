@@ -2194,3 +2194,22 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 .dp-bonus.is-sunday .dp-bonus-ic, .dp-bonus.is-sunday .dp-bonus-go { background: var(--dp-hit); color: #fff; }
 .dp-four { font-size: 20px; font-weight: 900; }
 .dp-theme-pill.is-sunday { background: color-mix(in srgb, var(--dp-hit) 18%, transparent); border-color: color-mix(in srgb, var(--dp-hit) 45%, transparent); }
+
+/* Grid 4 "Type a word": a text box and Guess in the box under the grid, and
+   the typed guesses listed with their colors. */
+.dp-drop:has(.dp-type) { border-style: solid; padding: 8px; }
+.dp-type { display: flex; gap: 8px; width: 100%; }
+.dp-type-input { flex: 1; min-width: 0; font: inherit; font-size: 20px; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; text-align: center;
+  padding: 10px 8px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.25); background: rgba(0,0,0,.25); color: inherit; }
+.dp-type-input::placeholder { letter-spacing: .02em; font-weight: 600; font-size: 15px; opacity: .55; text-transform: none; }
+.dp-type-input:focus { outline: none; border-color: var(--dp-accent); }
+#dailyPickScreen .dp-type-go { flex: none; margin: 0; padding: 0 18px; font-size: 16px !important; width: auto; }
+.dp-type-list { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.dp-type-list .dp-row { gap: 4px; }
+.dp-type-list .dp-tile { width: 34px; height: 34px; font-size: 17px; }
+.dp-type-msg { text-align: center; font-size: 14px; font-weight: 700; color: #f0a35e; }
+.dp-type-help { text-align: center; font-size: 14px; opacity: .75; }
+#dailyPickScreen.dp-light .dp-type-input { border-color: rgba(43,41,37,.25); background: #fff; }
+.dp-drop:has(.dp-type) { grid-template-columns: minmax(0, 1fr); }
+.dp-type { min-width: 0; box-sizing: border-box; }
+.dp-type-input { width: 100%; box-sizing: border-box; }
