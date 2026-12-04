@@ -1709,7 +1709,7 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 
 /* ---------- Tutorial: a thought bubble over the screen (it never moves
    the board), placed clear of what to tap, its dots trailing toward it ---------- */
-#dailyPickScreen.is-coaching .dp-clock { visibility: hidden; }
+#dailyPickScreen.is-coaching:not(.is-live) .dp-clock { visibility: hidden; }
 #dailyPickScreen.is-coaching #dailyPickRoot > .dp-link[data-practice="end"] { visibility: hidden; }
 .dp-coach-say.dp-think {
   position: fixed; z-index: 63; transform: none; bottom: auto;
@@ -1759,7 +1759,7 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 #dailyPickScreen .dp-head { position: relative; }
 .dp-coach-skipwrap { position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 5; }
 .dp-coach-skipwrap .dp-coach-skip { margin: 0; padding: 8px 4px; font-size: 13px; color: inherit; opacity: .6; }
-#dailyPickScreen.is-coaching #dpTitle .dp-title-grid { display: none; }
+#dailyPickScreen.is-coaching:not(.is-live) #dpTitle .dp-title-grid { display: none; }
 #dpTourSay.dp-coach-say { border: 2.5px solid #2b2925; border-radius: 28px; }
 #dailyPickScreen .dp-board .dp-word.has-xbtn .dp-card-word { letter-spacing: -.03em; }
 /* Count chips in the tips (grid 3). */

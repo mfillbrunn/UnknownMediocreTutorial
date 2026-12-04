@@ -1971,7 +1971,7 @@ ${statsTabs(stats, diff)}
     r.guesses.push(selected);
     if (selected === puzzles[current].answer) {
       r.solved = true;
-      if (playMode === "daily" && !coach) track(`solved-grid-${current + 1}`);
+      if (playMode === "daily") track(`solved-grid-${current + 1}`);
       // The clock when this grid was solved: its own time is the gap since
       // the grid before.
       r.solvedAt = Math.round(elapsed());
@@ -2839,7 +2839,15 @@ ${statsTabs(stats, diff)}
   // Off the start screen: the tutorial for newcomers, else the clock and the
   // grid's banner (or its rule, the first time).
   function beginPlay() {
-    if (dailyLike() && !introSeen()) return startCoach();
+    if (dailyLike() && !introSeen()) {
+      // New players learn on the real puzzle: tips on grid 1 as they play
+      // (the practice tutorial is only for a grid 1 that isn't plain words).
+      const played = state.rounds?.some(r => r.guesses.length);
+      const p = puzzles[0];
+      if (!played && current === 0 && !p.kind && p.mode === "full") { startClock(); return startLiveCoach(); }
+      if (!played) return startCoach();
+      try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch (e) { /* private mode */ }
+    }
     startClock();
     maybeAnnounceRule();
   }
@@ -3176,6 +3184,7 @@ ${statsTabs(stats, diff)}
   let coach = null; // { phase, prevInput, msg, examples, sug }
 
   async function startCoach() {
+    if (coach?.live) coachEnd(false);
     await startPractice({ grids: COACH_GRIDS });
     if (playMode !== "practice") return;
     coach = { phase: "pick", prevInput: settings.input, msg: "" };
@@ -3186,12 +3195,29 @@ ${statsTabs(stats, diff)}
     coachShow();
   }
 
+  // The same tips on the real Daily's grid 1: never blocking a tap, never
+  // touching the answer or crossing anything out for the player.
+  function startLiveCoach() {
+    state.announced = state.announced || [];
+    state.announced[0] = true; // the tips explain grid 1 (no rule card)
+    ruleSeen("full");
+    save();
+    track("tutorial-start");
+    adTrack("tutorial-start");
+    coach = { phase: "pick", live: true, prevInput: settings.input, msg: "" };
+    settings.input = "tap";
+    selected = "";
+    $("dailyPickScreen").classList.add("is-coaching", "is-live");
+    render();
+    coachShow();
+  }
+
   function coachEnd(done) {
     if (!coach) return;
     settings.input = coach.prevInput;
     clearTimeout(coach.timer);
     coach = null;
-    $("dailyPickScreen")?.classList.remove("is-coaching");
+    $("dailyPickScreen")?.classList.remove("is-coaching", "is-live");
     ["dpCoachHand", "dpCoachSay", "dpCoachDim", "dpCoachSplash", "dpCoachSkipWrap"].forEach(id => $(id)?.remove());
     document.querySelectorAll(".dp-coach-focus").forEach(el => el.classList.remove("dp-coach-focus"));
     try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch (e) { /* private mode */ }
@@ -3214,11 +3240,11 @@ ${statsTabs(stats, diff)}
     coach.msg = msg;
     coachShow();
   }
-  const coachCanGuess = () => !coach || ["guess", "free"].includes(coach.phase);
+  const coachCanGuess = () => !coach || coach.live || ["guess", "free"].includes(coach.phase);
 
   // Before a word tap goes through: is it one the tutorial wants now?
   function coachAllows(word) {
-    if (!coach) return true;
+    if (!coach || coach.live) return true;
     const r = round();
     const struck = r.struck.includes(word);
     if (coach.phase === "pick" || coach.phase === "guess") {
@@ -3251,6 +3277,12 @@ ${statsTabs(stats, diff)}
     // On their own now: once they tap a word, the bubble gets out of the way.
     if (coach.phase === "free") { coach.quiet = true; return coachShow(); }
     if (coach.phase === "pick" || coach.phase === "guess") return coachSet(selected ? "guess" : "pick", r.struck.includes(word) ? "pickAgain" : "");
+    if (coach.live && coach.phase === "cross") {
+      if (selected) return coachSet("free");
+      if (!r.struck.includes(word)) return;
+      return coachOut().includes(word) ? coachSet("free", "yes")
+        : coachSet("cross", `<span class="dp-say-no">${up(word)} still fits, so it could be it<br>(tap it again to pick it).</span>`);
+    }
     // One right cross-out is enough: the rest go by themselves, then it's
     // the player's game.
     if (coach.phase === "cross" && r.struck.includes(word)) return coachLeft().length ? coachAutoCross() : coachSet("free");
@@ -3276,9 +3308,9 @@ ${statsTabs(stats, diff)}
 
   // After a guess: the first one decides the secret (before its feedback).
   function coachBeforeGuess() {
-    if (coach && coach.phase === "guess" && !round().guesses.length) {
+    if (coach && (coach.live || coach.phase === "guess") && !round().guesses.length) {
       const p = puzzles[current];
-      p.answer = coachSecret(p.words, selected);
+      if (!coach.live) p.answer = coachSecret(p.words, selected);
       const f = feedback(selected, p.answer);
       // Two worked examples: a word out for a gray letter, one out for a
       // green or yellow one.
@@ -3293,9 +3325,10 @@ ${statsTabs(stats, diff)}
   function coachAfterGuess() {
     if (!coach) return;
     const r = round();
-    if (r.solved) return coachSet("found");
+    if (r.solved) return coach.live ? coachEnd(true) : coachSet("found");
     // The bubble steps aside while the tiles flip in, then explains them.
-    if (coach.phase === "guess") { coachSet("wait"); return setTimeout(() => coach && coachSet("cross"), 650); }
+    if (coach.phase === "guess" && r.guesses.length === 1) { coachSet("wait"); return setTimeout(() => coach && coachSet("cross"), 650); }
+    if (coach.live) coach.quiet = true;
     return coachSet("free");
   }
 
@@ -3303,7 +3336,7 @@ ${statsTabs(stats, diff)}
   function coachScreenTap(event) {
     if (tip && $("dpTipSay") && !event.target.closest?.(".dp-word")) tipHide();
     if (!coach) return;
-    if (event.target.closest?.("#dpCoachSkip")) { event.stopPropagation(); track(`tutorial-skip-${coach.phase}`, `skipped at: ${coach.phase}`); adTrack("tutorial-skip"); coachEnd(false); endPractice(); return; }
+    if (event.target.closest?.("#dpCoachSkip")) { event.stopPropagation(); track(`tutorial-skip-${coach.phase}`, `skipped at: ${coach.phase}`); adTrack("tutorial-skip"); const live = coach.live; coachEnd(false); if (!live) endPractice(); return; }
   }
 
   function coachEl(id, cls, parent = $("dailyPickScreen")) {
@@ -3325,7 +3358,7 @@ ${statsTabs(stats, diff)}
       case "pick": {
         const demo = p.words[5];
         if (coach.msg === "pickAgain") return { text: `<b>Once more</b> to pick it!`, target: wordEl(coach.last), beside: true, avoid: [...unstruck.map(wordEl), $("dpGuess")] };
-        return { text: `Find the <b>secret word</b>. It's one of these 16.<br>${twice ? "Tap any word <b>twice</b> to pick it,<br>then press <b>Guess</b>." : "Tap any word to pick it,<br>then press <b>Guess</b>."}`,
+        return { text: `Find the <b>secret word</b>. It's one of these ${p.words.length}.<br>${twice ? "Tap any word <b>twice</b> to pick it,<br>then press <b>Guess</b>." : "Tap any word to pick it,<br>then press <b>Guess</b>."}`,
           target: wordEl(demo), double: twice, avoid: [...unstruck.map(wordEl), $("dpGuess")] };
       }
       case "guess":
@@ -3345,6 +3378,9 @@ ${statsTabs(stats, diff)}
         return { text: `<b>Yes!</b> I'll cross out the rest that can't be it.`, avoid: [lit, ...p.words.map(wordEl)] };
       case "free": {
         if (coach.quiet) return { hide: true };
+        if (coach.live && selected) return { text: `Now press <b>Guess</b>.`, target: $("dpGuess") };
+        if (coach.live) return { text: `${coach.msg === "yes" ? "<b>Yes!</b> " : ""}Cross out the rest that can't be it,<br>then tap your next guess <b>twice</b> to pick it.`,
+          avoid: [lit, $("dpGuess"), ...unstruck.map(wordEl)] };
         return { text: `<b>Your turn!</b> Now pick your next word,<br>and finish it from here.`,
           avoid: [lit, $("dpGuess"), ...unstruck.map(wordEl)] };
       }
@@ -3366,7 +3402,7 @@ ${statsTabs(stats, diff)}
     if (!hand.firstChild) hand.innerHTML = HAND_HTML;
     if (c.hide) { say.hidden = true; hand.hidden = true; return; }
     const skip = coachEl("dpCoachSkipWrap", "dp-coach-skipwrap", $("dailyPickScreen").querySelector(".dp-head") || $("dailyPickScreen"));
-    if (!skip.firstChild) skip.innerHTML = `<button type="button" class="dp-coach-skip" id="dpCoachSkip">Skip tutorial</button>`;
+    if (!skip.firstChild) skip.innerHTML = `<button type="button" class="dp-coach-skip" id="dpCoachSkip">${coach.live ? "Hide tips" : "Skip tutorial"}</button>`;
     const html = `<span class="dp-say-text">${clk(c.text)}</span>${c.small ? `<small>${clk(c.small)}</small>` : ""}<i class="dp-think-dot is-1"></i><i class="dp-think-dot is-2"></i>`;
     if (say.dataset.html !== html) { say.innerHTML = html; say.dataset.html = html; say.classList.remove("is-pop"); void say.offsetWidth; say.classList.add("is-pop"); }
     say.hidden = false;

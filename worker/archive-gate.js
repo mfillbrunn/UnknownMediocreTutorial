@@ -546,9 +546,8 @@ $("byAd").innerHTML = "<tr><th>Ad</th><th>Visitors</th><th>New</th><th>Pressed P
 // ---- where new players stop ---------------------------------------------------
 {
   const F = D.funnel;
-  const LABEL = { arrived: "Opened the game", "splash-play": "Pressed Play", "tutorial-start": "Tutorial: started", "tutorial-at-guess": "Tutorial: picked a word",
-    "tutorial-at-cross": "Tutorial: pressed Guess", "tutorial-at-free": "Tutorial: crossed one out", "tutorial-done": "Tutorial: finished",
-    started: "Daily: first guess", "solved-grid-1": "Daily: solved grid 1", "solved-grid-2": "Daily: solved grid 2", finished: "Daily: finished all 3" };
+  const LABEL = { arrived: "Opened the game", "splash-play": "Pressed Play", "tutorial-start": "Saw the first tip", "tutorial-at-guess": "Picked a word",
+    started: "Made a first guess", "tutorial-at-free": "Crossed one out", "solved-grid-1": "Solved grid 1", "solved-grid-2": "Solved grid 2", finished: "Finished all 3" };
   const gname = g => g.name === "all" ? "All new players" : g.name === "noad" ? "Not from an ad" : g.name === "ads" ? "From any ad" : "Ad: " + clean(g.name.slice(3));
   if (!F || !F.groups.length) {
     $("fGroup").style.display = "none";
@@ -563,7 +562,7 @@ $("byAd").innerHTML = "<tr><th>Ad</th><th>Visitors</th><th>New</th><th>Pressed P
       $("funnel").innerHTML = "<tr><th>Step</th><th>Reached</th><th>%</th><th>Stopped</th></tr>" +
         F.steps.map((st, i) => "<tr><td>" + LABEL[st] + "</td>" + cell(g.reached[i]) + cell(pct(g.reached[i], g.n)) +
           (i === last ? cell("") : "<td" + (worst && g.stopped[i] === worst ? ' style="color:#e5484d;font-weight:700"' : "") + ">" + (g.stopped[i] || "–") + "</td>") + "</tr>").join("") +
-        '<tr class="dim"><td>Skipped the tutorial</td>' + cell(g.skipped) + cell(pct(g.skipped, g.n)) + cell("") + "</tr>";
+        '<tr class="dim"><td>Hid the tips</td>' + cell(g.skipped) + cell(pct(g.skipped, g.n)) + cell("") + "</tr>";
     };
     $("fGroup").addEventListener("change", draw);
     draw();

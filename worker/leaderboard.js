@@ -254,7 +254,8 @@ export class Leaderboard extends DurableObject {
       if (!eventsStart) return null;
       const lo = from > eventsStart ? from : eventsStart;
       if (lo > to) return null;
-      const STEPS = ["arrived", "splash-play", "tutorial-start", "tutorial-at-guess", "tutorial-at-cross", "tutorial-at-free", "tutorial-done", "started", "solved-grid-1", "solved-grid-2", "finished"];
+      // New players get tips on the real grid 1 (since Dec 4): pick, guess, cross one out.
+      const STEPS = ["arrived", "splash-play", "tutorial-start", "tutorial-at-guess", "started", "tutorial-at-free", "solved-grid-1", "solved-grid-2", "finished"];
       const firstDay = `JOIN people p ON p.device = x.device AND x.day = p.first_day WHERE p.first_day >= ? AND p.first_day <= ?`;
       const people = this.sql.exec(`SELECT x.device, x.played, x.ad FROM visits x ${firstDay}`, lo, to).toArray();
       const did = {};
