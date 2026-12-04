@@ -2841,11 +2841,10 @@ ${statsTabs(stats, diff)}
   function beginPlay() {
     if (dailyLike() && !introSeen()) {
       // New players learn on the real puzzle: tips on grid 1 as they play
-      // (the practice tutorial is only for a grid 1 that isn't plain words).
+      // (no practice round; it's only in How to play).
       const played = state.rounds?.some(r => r.guesses.length);
       const p = puzzles[0];
       if (!played && current === 0 && !p.kind && p.mode === "full") { startClock(); return startLiveCoach(); }
-      if (!played) return startCoach();
       try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch (e) { /* private mode */ }
     }
     startClock();
@@ -3042,7 +3041,7 @@ ${statsTabs(stats, diff)}
     const isNew = !introSeen() && !Object.keys(loadHistory()).length;
     // A streak only reads as one from 2 days on.
     const label = started ? `Continue Unstruck #${n}` : streak >= 2 ? `Continue your ${streak}-day streak` : isNew ? "Play today's puzzle" : `Play Unstruck #${n}`;
-    const sub = started ? `Grid ${current + 1} of ${puzzles.length}${firstGame() ? "" : ` · ${formatTime(elapsed())}`}` : streak >= 2 ? (atRisk ? "You missed a day. Play today to keep it." : `Play Unstruck #${n}`) : isNew ? "1-minute tutorial. No sign-up." : "";
+    const sub = started ? `Grid ${current + 1} of ${puzzles.length}${firstGame() ? "" : ` · ${formatTime(elapsed())}`}` : streak >= 2 ? (atRisk ? "You missed a day. Play today to keep it." : `Play Unstruck #${n}`) : isNew ? "No sign-up." : "";
     const friend = FRIEND && (FRIEND.day === null || FRIEND.day === n) && !started ? `<div class="dp-start-friend">A friend scored <b>${FRIEND.score}</b> today. Can you beat it?${passOn() ? `<br><span>Plus a free Speed round.</span>` : ""}</div>` : "";
     $("dpStartCard").innerHTML = `${HERO_SVG}<div class="dp-start-title">Unstruck</div>
       ${isNew ? "" : `<div class="dp-start-date">#${n} · ${day}</div>`}
@@ -3328,8 +3327,8 @@ ${statsTabs(stats, diff)}
     if (r.solved) return coach.live ? coachEnd(true) : coachSet("found");
     // The bubble steps aside while the tiles flip in, then explains them.
     if (coach.phase === "guess" && r.guesses.length === 1) { coachSet("wait"); return setTimeout(() => coach && coachSet("cross"), 650); }
-    if (coach.live) coach.quiet = true;
-    return coachSet("free");
+    if (coach.live) { coach.quiet = r.guesses.length > 2; coach.msg = coach.quiet ? "" : "own"; }
+    return coachSet("free", coach.msg);
   }
 
   // A tap anywhere (not on a word) moves past a message.
@@ -3357,9 +3356,9 @@ ${statsTabs(stats, diff)}
     switch (coach.phase) {
       case "pick": {
         const demo = p.words[5];
-        if (coach.msg === "pickAgain") return { text: `<b>Once more</b> to pick it!`, target: wordEl(coach.last), beside: true, avoid: [...unstruck.map(wordEl), $("dpGuess")] };
+        if (coach.msg === "pickAgain") return { text: `<b>Once more</b> to pick it!`, target: wordEl(coach.last), beside: true, noHand: coach.live, avoid: [...unstruck.map(wordEl), $("dpGuess")] };
         return { text: `Find the <b>secret word</b>. It's one of these ${p.words.length}.<br>${twice ? "Tap any word <b>twice</b> to pick it,<br>then press <b>Guess</b>." : "Tap any word to pick it,<br>then press <b>Guess</b>."}`,
-          target: wordEl(demo), double: twice, avoid: [...unstruck.map(wordEl), $("dpGuess")] };
+          target: coach.live ? null : wordEl(demo), double: twice, avoid: [...unstruck.map(wordEl), $("dpGuess")] };
       }
       case "guess":
         return { text: `Now press <b>Guess</b>.`, target: $("dpGuess") };
@@ -3372,12 +3371,13 @@ ${statsTabs(stats, diff)}
         const lead = coach.msg ? `<span class="dp-say-lead">${coach.msg}</span>` : "";
         const why = ex ? (whyOut(ex, g, f, exo.kind) || whyOut(ex, g, f)) : null;
         return { text: `${lead}${why ? `${why.short}.<br><b>Tap it once</b> to cross it out.` : "Cross out a word that can't be it: <b>tap it once</b>."}`,
-          target: ex ? wordEl(ex) : null, avoid: [lit, document.querySelector("#dailyPickRoot .dp-key"), ...coachLeft().map(wordEl)], soft: unstruck.map(wordEl) };
+          target: ex ? wordEl(ex) : null, noHand: coach.live, avoid: [lit, document.querySelector("#dailyPickRoot .dp-key"), ...coachLeft().map(wordEl)], soft: unstruck.map(wordEl) };
       }
       case "auto":
         return { text: `<b>Yes!</b> I'll cross out the rest that can't be it.`, avoid: [lit, ...p.words.map(wordEl)] };
       case "free": {
         if (coach.quiet) return { hide: true };
+        if (coach.live && coach.msg === "own") return { text: `<b>Nice!</b> You've got it now.<br>Finish it from here.`, avoid: [lit, $("dpGuess"), ...unstruck.map(wordEl)] };
         if (coach.live && selected) return { text: `Now press <b>Guess</b>.`, target: $("dpGuess") };
         if (coach.live) return { text: `${coach.msg === "yes" ? "<b>Yes!</b> " : ""}Cross out the rest that can't be it,<br>then tap your next guess <b>twice</b> to pick it.`,
           avoid: [lit, $("dpGuess"), ...unstruck.map(wordEl)] };
