@@ -1244,7 +1244,7 @@
     hand.innerHTML = HAND_HTML;
     dim.hidden = false;
     const last = tour.i === tour.steps.length - 1;
-    say.innerHTML = `${st.text}${st.tap ? "" : `<small>${last ? "Tap to finish" : "Tap anywhere to continue"}</small>`}${last ? "" : `<button type="button" class="dp-coach-skip" id="dpTourSkip">Skip</button>`}`;
+    say.innerHTML = `${st.text}${st.tap ? "" : `<small>${clk(last ? "Tap to finish" : "Tap anywhere to continue")}</small>`}${last ? "" : `<button type="button" class="dp-coach-skip" id="dpTourSkip">Skip</button>`}`;
     const target = st.target ? document.querySelector(st.target) : null;
     if (target) {
       if (!st.tap) target.scrollIntoView({ block: "center", behavior: "instant" });
@@ -1655,7 +1655,7 @@ ${statsTabs(stats, diff)}
       ? `<button type="button" class="dp-next dp-side-guess" id="dpGuess"${selected ? "" : " disabled"}>Guess</button>` : "";
     const typeForm = `<form class="dp-type" id="dpTypeForm" autocomplete="off"><input id="dpTypeInput" class="dp-type-input" size="5" maxlength="5" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Type a word" aria-label="Type a five-letter word" value="${typedDraft.toUpperCase()}"><button type="submit" class="dp-next dp-type-go">Guess</button></form>`;
     const inMiddle = typed ? (done ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : typeForm)
-      : guessButton || (lastGuess && wordCards ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : `<span class="dp-drop-text">${dropText}</span>`);
+      : guessButton || (lastGuess && wordCards ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : `<span class="dp-drop-text">${clk(dropText)}</span>`);
     // With 16 words the third row is free, so the spot takes all of it.
     const middle = `<div class="dp-drop${lastGuess && wordCards && !guessButton ? " has-guess" : ""}${guessButton ? " has-button" : ""}${full ? "" : " is-wide"}${bottom ? " is-bottom" : ""}" id="dpDrop" style="grid-row:${spotRow + 1};grid-column:${full ? "2 / 4" : "1 / 5"}">${inMiddle}</div>`;
     // Autopilot's countdown to its next guess: big, red, see-through, behind play.
@@ -2217,6 +2217,9 @@ ${statsTabs(stats, diff)}
   function clearMoveHash() {
     try { if (/^#move=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* fine */ }
   }
+  // With a mouse, the words say "click" instead of "tap".
+  const mouse = () => !!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
+  const clk = html => mouse() ? String(html).replace(/\bTap\b/g, "Click").replace(/\btap\b/g, "click") : html;
   const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const isAndroid = () => /Android/.test(navigator.userAgent);
   const inAppBrowser = () => /FBAN|FBAV|Instagram|Reddit|Snapchat|Line\/|TikTok|musical_ly|Twitter|LinkedIn|GSA\//i.test(navigator.userAgent);
@@ -3304,8 +3307,8 @@ ${statsTabs(stats, diff)}
     switch (coach.phase) {
       case "pick": {
         const demo = p.words[5];
-        if (coach.msg === "pickAgain") return { text: `<b>Once more</b> to pick it!`, target: wordEl(coach.last), avoid: [...unstruck.map(wordEl), $("dpGuess")] };
-        return { text: `Find the <b>secret word</b>. It's one of these 16.<br>${twice ? "Tap any word <b>twice</b> to pick it." : "Tap any word to pick it."}`,
+        if (coach.msg === "pickAgain") return { text: `<b>Once more</b> to pick it!`, target: wordEl(coach.last), beside: true, avoid: [...unstruck.map(wordEl), $("dpGuess")] };
+        return { text: `Find the <b>secret word</b>. It's one of these 16.<br>${twice ? "Tap any word <b>twice</b> to pick it,<br>then press <b>Guess</b>." : "Tap any word to pick it,<br>then press <b>Guess</b>."}`,
           target: wordEl(demo), double: twice, avoid: [...unstruck.map(wordEl), $("dpGuess")] };
       }
       case "guess":
@@ -3347,7 +3350,7 @@ ${statsTabs(stats, diff)}
     if (c.hide) { say.hidden = true; hand.hidden = true; return; }
     const skip = coachEl("dpCoachSkipWrap", "dp-coach-skipwrap", $("dailyPickScreen").querySelector(".dp-head") || $("dailyPickScreen"));
     if (!skip.firstChild) skip.innerHTML = `<button type="button" class="dp-coach-skip" id="dpCoachSkip">Skip tutorial</button>`;
-    const html = `<span class="dp-say-text">${c.text}</span>${c.small ? `<small>${c.small}</small>` : ""}<i class="dp-think-dot is-1"></i><i class="dp-think-dot is-2"></i>`;
+    const html = `<span class="dp-say-text">${clk(c.text)}</span>${c.small ? `<small>${clk(c.small)}</small>` : ""}<i class="dp-think-dot is-1"></i><i class="dp-think-dot is-2"></i>`;
     if (say.dataset.html !== html) { say.innerHTML = html; say.dataset.html = html; say.classList.remove("is-pop"); void say.offsetWidth; say.classList.add("is-pop"); }
     say.hidden = false;
     // A message (no action yet) takes taps; otherwise taps go through it.
@@ -3365,7 +3368,42 @@ ${statsTabs(stats, diff)}
       handBox = { left: x - 24, right: x + 46, top: y - 6, bottom: y + 72 };
     }
     const skipBox = $("dpCoachSkipWrap")?.getBoundingClientRect();
+    // (with a mouse; on a phone the whole board is in view anyway)
+    if (c.beside && mouse() && placeBeside(say, target, handBox)) return;
     placeThink(say, target, [...(handBox ? [{ b: handBox, weight: 12 }] : []), ...(skipBox?.width ? [{ b: skipBox, weight: 12 }] : [])], c.avoid, c.soft);
+  }
+
+  // A short nudge right beside the word just tapped (where the eyes are):
+  // to its right, its left or just above it, whichever hides the fewest
+  // other words. Returns false when none fits, so the usual spot is used.
+  function placeBeside(say, target, handBox) {
+    const tb = target?.getBoundingClientRect();
+    if (!tb?.width) return false;
+    const vw = window.innerWidth, vh = window.innerHeight, GAP = 34;
+    say.classList.add("is-beside");
+    say.classList.remove("is-tail-down", "is-tail-up", "is-tail-left", "is-tail-right");
+    say.querySelectorAll(".dp-think-dot").forEach(d => { d.style.top = d.style.bottom = d.style.display = ""; });
+    say.style.width = "max-content";
+    say.style.maxWidth = `${Math.min(260, vw - 16)}px`;
+    const W = say.offsetWidth, H = say.offsetHeight;
+    const midY = Math.round(Math.max(8, Math.min(vh - H - 8, tb.top + tb.height / 2 - H / 2)));
+    const rightEdge = Math.max(tb.right, handBox?.right || 0);
+    const spots = [
+      { left: Math.max(tb.right + GAP, rightEdge + 8), top: midY, tail: "is-tail-left" },
+      { left: tb.left - GAP - W, top: midY, tail: "is-tail-right" },
+      { left: Math.max(8, Math.min(vw - W - 8, tb.left + tb.width / 2 - W / 2)), top: Math.round(tb.top - H - 38), tail: "is-tail-down" }
+    ].filter(o => o.left >= 8 && o.left + W <= vw - 8 && o.top >= 8);
+    if (!spots.length) { say.classList.remove("is-beside"); say.style.maxWidth = ""; return false; }
+    // the side that hides the fewest other words (and never the hand)
+    const others = [...document.querySelectorAll("#dailyPickRoot .dp-word, #dpGuess")].filter(el => el !== target).map(el => el.getBoundingClientRect());
+    if (handBox) others.push(handBox, handBox, handBox);
+    const cost = o => others.reduce((sum, r) => sum + Math.max(0, Math.min(o.left + W, r.right) - Math.max(o.left, r.left)) * Math.max(0, Math.min(o.top + H, r.bottom) - Math.max(o.top, r.top)), 0);
+    const { left, top, tail } = spots.reduce((best, o) => cost(o) < cost(best) ? o : best);
+    if (tail === "is-tail-down") say.style.setProperty("--tail-x", `${Math.max(22, Math.min(W - 22, tb.left + tb.width / 2 - left))}px`);
+    say.style.left = `${Math.round(left)}px`;
+    say.style.top = `${top}px`;
+    say.classList.add(tail);
+    return true;
   }
 
   // Where a thought bubble goes: the spot that covers the least of what
@@ -3374,6 +3412,8 @@ ${statsTabs(stats, diff)}
   function placeThink(say, target, extra = [], avoid = [], soft = []) {
     const tb = target?.getBoundingClientRect();
     const vw = window.innerWidth, vh = window.innerHeight;
+    say.classList.remove("is-beside", "is-tail-left", "is-tail-right");
+    say.style.maxWidth = "";
     const W = Math.min(350, vw - 16);
     const left = Math.round((vw - W) / 2);
     say.style.width = `${W}px`;
@@ -3471,7 +3511,7 @@ ${statsTabs(stats, diff)}
     const c = tipContent();
     let say = $("dpTipSay");
     if (!say) { say = document.createElement("div"); say.id = "dpTipSay"; say.className = "dp-coach-say dp-think is-pop is-tip"; $("dailyPickScreen").appendChild(say); }
-    say.innerHTML = `<span class="dp-say-text">${c.text}</span>${c.small ? `<small>${c.small}</small>` : ""}<i class="dp-think-dot is-1"></i><i class="dp-think-dot is-2"></i>`;
+    say.innerHTML = `<span class="dp-say-text">${clk(c.text)}</span>${c.small ? `<small>${clk(c.small)}</small>` : ""}<i class="dp-think-dot is-1"></i><i class="dp-think-dot is-2"></i>`;
     const drop = $("dpDrop");
     placeThink(say, drop, [], [document.querySelector(".dp-key-row")], [...document.querySelectorAll("#dailyPickRoot .dp-word")]);
   }
@@ -3634,7 +3674,7 @@ ${statsTabs(stats, diff)}
     $("dpIntroCard").innerHTML = `
       ${many ? `<div class="dp-tut-step">Step ${tutorialStep + 1} of ${TUTORIAL.length}</div>` : ""}
       <h3>${step.title}</h3>
-      <div class="dp-tut-body">${step.body}</div>
+      <div class="dp-tut-body">${clk(step.body)}</div>
       ${many ? `<div class="dp-tut-dots">${dots}</div>` : ""}
       <div class="dp-tut-nav">
         ${!many ? "" : tutorialStep ? `<button type="button" class="dp-link" data-tut="back">← Back</button>` : `<button type="button" class="dp-link" data-tut="skip">Skip</button>`}
@@ -3883,7 +3923,7 @@ ${statsTabs(stats, diff)}
       <div id="dpHelp" class="dp-help" role="dialog" aria-modal="true" aria-labelledby="dpHelpTitle" hidden>
         <h3 id="dpHelpTitle">How to play</h3>
         <p>Find the <b>secret word</b> among the 16.</p>
-        <p><b>Tap a word twice</b> to pick it, then press <b>Guess</b>. Your guess shows how close it is.<br><b>Tap a word once</b> to cross it out when it can't be the secret.</p>
+        <p>${clk(`<b>Tap a word twice</b> to pick it, then press <b>Guess</b>. Your guess shows how close it is.<br><b>Tap a word once</b> to cross it out when it can't be the secret.`)}</p>
         <ul class="dp-help-grids">
           <li><b>Grid 1:</b> <span class="dp-help-chip" style="background:var(--dp-hit)"></span> right spot, <span class="dp-help-chip" style="background:var(--dp-near)"></span> wrong spot, <span class="dp-help-chip" style="background:var(--dp-miss)"></span> not in the word.</li>
           <li><b>Grid 2:</b> <span class="dp-help-chip" style="background:${SPLIT_CHIP}"></span> in the word, but the spot isn't shown.</li>

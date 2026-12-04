@@ -2215,3 +2215,11 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 .dp-type-input { width: 100%; box-sizing: border-box; }
 /* First Dailies: a gentle line about par under "All 3 grids solved!". */
 .dp-score-learn { margin-top: 4px; font-size: 14px; opacity: .7; }
+/* "Once more to pick it!": a small bubble beside the word just tapped,
+   its dots trailing sideways to it. */
+.dp-think.is-beside { padding: 10px 16px; text-align: center; }
+.dp-think.is-tail-left .dp-think-dot, .dp-think.is-tail-right .dp-think-dot { display: block; top: 50%; left: auto; right: auto; transform: translateY(-50%); margin: 0; }
+.dp-think.is-tail-left .dp-think-dot.is-1 { right: calc(100% + 3px); }
+.dp-think.is-tail-left .dp-think-dot.is-2 { right: calc(100% + 22px); margin-top: 4px; }
+.dp-think.is-tail-right .dp-think-dot.is-1 { left: calc(100% + 3px); }
+.dp-think.is-tail-right .dp-think-dot.is-2 { left: calc(100% + 22px); margin-top: 4px; }
