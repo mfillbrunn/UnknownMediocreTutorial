@@ -425,7 +425,7 @@
   // To add a theme: a key below with 55+ five-letter words (a-z only, no
   // accents), then put it in the plan. Words in other languages only need
   // to be words: the colors do the work.
-  const FRIDAY_FROM = "2026-12-04";
+  const FRIDAY_FROM = "2026-12-11"; // (Dec 4 stayed a normal Daily: the ads started that day)
   const FRIDAY_THEMES = {
     numbers: { label: "Numbers", short: "Numbers", emoji: "🔢", digits: true, words: "" },
     birthday: { label: "Birthday", short: "Birthday", emoji: "🎂",
@@ -496,9 +496,9 @@
       spark sweet swoon toast treat truly trust tulip unity waltz` }
   };
   const FRIDAY_PLAN = {
-    "2026-12-04": "spanish", "2026-12-11": "winter", "2026-12-18": "food", "2026-12-25": "christmas",
+    "2026-12-11": "spanish", "2026-12-18": "winter", "2026-12-25": "christmas",
     "2027-01-01": "numbers", "2027-01-08": "french", "2027-01-15": "birthday", "2027-01-22": "ocean",
-    "2027-01-29": "sports", "2027-02-05": "italian", "2027-02-12": "love", "2027-02-19": "animals"
+    "2027-01-29": "sports", "2027-02-05": "italian", "2027-02-12": "love", "2027-02-19": "animals", "2027-02-26": "food"
   };
   const themeWords = new Map();
   function fridayTheme(date) {
