@@ -1933,7 +1933,6 @@ ${statsTabs(stats, diff)}
     render();
     toggled = null;
     if (coach) coachAfterTap(word);
-    else maybePickTip();
   }
 
   // ---- "Type a word" (a Sunday special's grid 4) --------------------------------
@@ -3218,8 +3217,8 @@ ${statsTabs(stats, diff)}
   // A new player's first day: on grids 2 and 3, one bubble once they've
   // picked their first word there, on what's different.
   const NEW_TIPS_KEY = "umt.unstruck.newTipsDay";
-  // (grid 2: a small "same as before" at its start, and the colors bubble
-  // after the first guess; grid 3: the counts bubble once a word's picked)
+  // (grid 2: a small "same as before" at its start, with the hand; grids 2
+  // and 3: what's different, after the first guess)
   function newTipsDay() {
     try { return playMode === "daily" && dailyLike() && !coach && localStorage.getItem(NEW_TIPS_KEY) === state.date; } catch (e) { return false; }
   }
@@ -3232,17 +3231,13 @@ ${statsTabs(stats, diff)}
     tip = { mode: puzzles[current].mode, grid: current, stage, at: Date.now() };
     tipShow();
   }
-  function maybePickTip() {
-    if (!newTipsDay() || !selected || round().guesses.length || puzzles[current]?.mode !== "counts") return;
-    gridTip("pick");
-  }
   function maybeStartTip() {
     if (!newTipsDay() || round().guesses.length || puzzles[current]?.mode !== "split") return;
     gridTip("same");
   }
   function maybeGuessTip() {
     const r = round();
-    if (!newTipsDay() || r.solved || r.guesses.length !== 1 || puzzles[current]?.mode !== "split") return;
+    if (!newTipsDay() || r.solved || r.guesses.length !== 1 || !["split", "counts"].includes(puzzles[current]?.mode)) return;
     const grid = current;
     setTimeout(() => { if (current === grid && round().guesses.length === 1 && !round().solved) gridTip("pick"); }, 650);
   }
@@ -3573,11 +3568,13 @@ ${statsTabs(stats, diff)}
   }
   function tipClear() {
     $("dpTipSay")?.remove();
+    $("dpTipHand")?.remove();
     tip = null;
   }
   function tipHide() {
     if (!tip || !$("dpTipSay")) return;
     $("dpTipSay").remove();
+    $("dpTipHand")?.remove();
     if (tip.stage === "start") { tip.stage = "wait"; startClock(); } else tip = null;
   }
   // One tip per grid, at its start, is enough: the first guess ends it.
@@ -3595,7 +3592,7 @@ ${statsTabs(stats, diff)}
         ? { text: `<b>Grid 2:</b> ${splitTile("a")} could be either<br><b>${colorName("hit")}</b> (right spot) or <b>${colorName("near")}</b> (somewhere else).`, small: tap }
         : { text: `<b>Grid 3</b> shows only counts:<br>${countChip("X", "correct")} right spot, ${countChip("Y", "present")} wrong spot, not which letters.`, small: tap };
     }
-    if (tip.stage === "same") return { text: `Same as before: tap a word <b>twice</b>,<br>then press <b>Guess</b>.`, compact: true };
+    if (tip.stage === "same") return { text: `Same as before: tap a word <b>twice</b>,<br>then press <b>Guess</b>.`, compact: true, handOn: document.querySelectorAll("#dailyPickRoot .dp-word:not(.is-struck):not(.is-guessed)")[5] };
     if (tip.stage === "pick") {
       return tip.mode === "split"
         ? { text: `Now you don't see whether a colored letter is ${colorName("hit")} or ${colorName("near")}.<br>Otherwise, it's similar. <b>Good luck!</b>` }
@@ -3608,10 +3605,22 @@ ${statsTabs(stats, diff)}
     const c = tipContent();
     let say = $("dpTipSay");
     if (!say) { say = document.createElement("div"); say.id = "dpTipSay"; say.className = "dp-coach-say dp-think is-pop is-tip"; $("dailyPickScreen").appendChild(say); }
-    say.innerHTML = `<span class="dp-say-text">${clk(c.text)}</span>${c.small ? `<small>${clk(c.small)}</small>` : ""}<i class="dp-think-dot is-1"></i><i class="dp-think-dot is-2"></i>`;
+    say.innerHTML = `<span class="dp-say-text">${clk(c.text)}</span>${c.small ? `<small>${clk(c.small)}</small>` : ""}${c.compact ? "" : `<i class="dp-think-dot is-1"></i><i class="dp-think-dot is-2"></i>`}`;
     say.classList.toggle("is-small", !!c.compact);
+    // The "same as before" one: the hand double-taps a word.
+    let handBox = null;
+    $("dpTipHand")?.remove();
+    const tb = c.handOn?.getBoundingClientRect();
+    if (tb?.width) {
+      const hand = document.createElement("div");
+      hand.id = "dpTipHand"; hand.className = "dp-coach-hand is-double"; hand.innerHTML = HAND_HTML;
+      const x = tb.left + tb.width / 2, y = tb.top + tb.height * .62;
+      hand.style.left = `${x}px`; hand.style.top = `${y}px`;
+      $("dailyPickScreen").appendChild(hand);
+      handBox = { left: x - 24, right: x + 46, top: y - 6, bottom: y + 72 };
+    }
     const drop = $("dpDrop");
-    placeThink(say, drop, [], [document.querySelector(".dp-key-row"), $("dpGuess")], [...document.querySelectorAll("#dailyPickRoot .dp-word")]);
+    placeThink(say, c.handOn || drop, handBox ? [{ b: handBox, weight: 12 }] : [], [document.querySelector(".dp-key-row"), $("dpGuess")], [...document.querySelectorAll("#dailyPickRoot .dp-word")]);
   }
 
   async function startPractice(custom) {
