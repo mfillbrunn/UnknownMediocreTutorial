@@ -106,7 +106,7 @@ async function admin(request, env) {
     else await stub.adminRemove(String(form.get("day")), String(form.get("device")));
     return Response.redirect(`${url.origin}/admin`, 303);
   }
-  if (url.searchParams.get("view") === "stats") return adminStats(url, stub);
+  if (url.searchParams.get("view") === "stats") return adminStats(url, stub, env);
   const days = [easternDate(), easternDate(-1), easternDate(-2)];
   const data = await stub.adminList(days);
   const weeks = [easternWeek(), easternWeek(-1)];
@@ -156,13 +156,43 @@ tr.fast td{background:rgba(229,72,77,.18)}tr.off td{opacity:.55}.tag{font-size:1
   return new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
 }
 
+// ---- GoatCounter's key numbers, for the stats page ---------------------------
+// Read with a GoatCounter API key that has "Read statistics" (GoatCounter:
+// Settings > API), saved on Cloudflare as a Secret named GOATCOUNTER_TOKEN.
+// Without it the stats page says how to set it up. Days are New York days.
+async function goatStats(env, from, to) {
+  const token = (env.GOATCOUNTER_TOKEN || "").trim();
+  if (!token) return { missing: true };
+  const site = (env.GOATCOUNTER_SITE || "unstruck").trim().replace(/[^a-z0-9-]/gi, "");
+  const hourFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" });
+  const nyMidnight = day => { const t = new Date(`${day}T05:00:00Z`); return new Date(t.getTime() - (+hourFmt.format(t) % 24) * 3600e3); };
+  const next = day => { const t = new Date(`${day}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); };
+  const stamp = t => t.toISOString().slice(0, 19) + "Z";
+  const q = `start=${stamp(nyMidnight(from))}&end=${stamp(new Date(nyMidnight(next(to)).getTime() - 3600e3))}`;
+  const get = async path => {
+    const res = await fetch(`https://${site}.goatcounter.com/api/v0/${path}`, { headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } });
+    if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? "GoatCounter refused the API key (it needs the \"Read statistics\" permission)." : `GoatCounter answered ${res.status}.`);
+    return res.json();
+  };
+  try {
+    const [hits, refs] = await Promise.all([get(`stats/hits?${q}&limit=100`), get(`stats/toprefs?${q}&limit=8`).catch(() => ({ stats: [] }))]);
+    return {
+      hits: (hits.hits || []).map(h => ({ path: String(h.path || "").replace(/^\//, ""), event: !!h.event, count: +h.count || 0 })),
+      refs: (refs.stats || []).map(r => ({ name: String(r.name || ""), count: +r.count || 0 }))
+    };
+  } catch (e) {
+    return { error: (e && e.message) || "Couldn't reach GoatCounter." };
+  }
+}
+
 // ---- /admin?view=stats: the player base over a range of days -------------
-async function adminStats(url, stub) {
+async function adminStats(url, stub, env = {}) {
   const iso = /^\d{4}-\d{2}-\d{2}$/;
   const to = iso.test(url.searchParams.get("to") || "") ? url.searchParams.get("to") : easternDate();
   let from = iso.test(url.searchParams.get("from") || "") ? url.searchParams.get("from") : easternDate(-6);
   if (from > to) from = to;
-  const data = await stub.adminStats(from, to);
+  const [data, goat] = await Promise.all([stub.adminStats(from, to), goatStats(env, from, to)]);
+  data.goat = goat;
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const json = JSON.stringify(data).replace(/</g, "\\u003c");
   const quick = n => { const f = easternDate(-(n - 1)); return `<a class="chip${from === f && to === easternDate() ? " on" : ""}" href="/admin?view=stats&from=${f}&to=${easternDate()}">${n} days</a>`; };
@@ -196,6 +226,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 6px;b
 <form method="post" action="/admin" style="margin:6px 0 10px"><input type="hidden" name="action" value="report"><button type="submit">Email me last week's report now</button> <span class="muted">(it also comes by itself every Monday morning)</span></form>
 <p class="muted">Days are New York days. Visits and Play presses are counted from ${esc(data.visitsStart || "today")} on (earlier days show only finishes). A "player" is one browser.</p>
 <div class="tiles" id="tiles"></div>
+<h2>Key numbers (GoatCounter)</h2>
+<div class="card wrap"><table id="goat"></table><div id="goatRefs"></div><p class="muted" style="margin:6px 0 0" id="goatNote">GoatCounter counts visitors: a person counts once per page or event, per visit. Share: compared with the visitors in the first row.</p></div>
 <h2>When people finish (New York time, 15-minute steps)</h2>
 <div class="card"><div class="ctl"><select id="histDay"></select><span class="seg" id="histMode"><button class="on" data-m="n">Number</button><button data-m="p">Percent</button></span></div>
 <div id="hist"></div><div class="tip" id="tip1"></div></div>
@@ -316,6 +348,31 @@ const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
 $("ads").innerHTML = D.ads && D.ads.length ? "<tr><th>Ad</th><th>Visitors</th><th>New</th><th>Pressed Play</th><th>Play rate</th><th>Finished</th><th>Finish rate</th></tr>" +
   D.ads.map(a => "<tr><td>" + a.ad.replace(/[<>&"]/g, "") + "</td><td>" + a.visitors + "</td><td>" + a.newPeople + "</td><td>" + a.played + "</td><td>" + pct(a.played, a.visitors) + "</td><td>" + a.finished + "</td><td>" + pct(a.finished, a.visitors) + "</td></tr>").join("")
   : '<tr><td class="muted">No ad visitors in this range yet.</td></tr>';
+// ---- GoatCounter's key numbers ----------------------------------------------
+{
+  const G = D.goat || {}, nDays = days.length || 1;
+  const clean = t => String(t).replace(/[<>&"]/g, "");
+  if (G.missing || G.error) {
+    $("goat").innerHTML = "";
+    $("goatNote").innerHTML = G.error ? "Couldn't load GoatCounter: " + clean(G.error)
+      : "To show GoatCounter's numbers here: in GoatCounter open <b>Settings &rarr; API</b> and make a key with <b>Read statistics</b> ticked. Then in Cloudflare open <b>Workers &amp; Pages &rarr; play &rarr; Settings &rarr; Variables and Secrets</b>, add a <b>Secret</b> named <b>GOATCOUNTER_TOKEN</b> with that key, and deploy.";
+  } else {
+    const KEY = [["splash-play", "Pressed Play"], ["tutorial-start", "Started the tutorial"], ["tutorial-done", "Finished the tutorial"],
+      ["started", "Started the Daily (first guess)"], ["finished", "Finished the Daily"], ["shared", "Shared"], ["arrive-friend", "Came from a friend's link"]];
+    const GAMES = { speed: "Speed", sunday: "Sunday grid 4", mini: "Unstruck 12", archive: "Past game" };
+    const hits = G.hits || [], by = {};
+    for (const h of hits) if (h.event) by[h.path] = (by[h.path] || 0) + h.count;
+    const visitors = hits.filter(h => !h.event).reduce((a, h) => a + h.count, 0);
+    const rows = [["Visitors (opened the page)", visitors, true]];
+    for (const [k, l] of KEY) rows.push([l, by["unstruck-" + k] || 0]);
+    for (const g of Object.keys(GAMES)) for (const [k, l] of KEY) { const n = by["unstruck-" + g + "-" + k]; if (n) rows.push([l.replace(" the Daily", "").replace(" (first guess)", "") + " (" + GAMES[g] + ")", n]); }
+    $("goat").innerHTML = "<tr><th>Key numbers</th><th>Total</th><th>Per day</th><th>Share</th></tr>" +
+      rows.map(([l, n, top]) => "<tr><td>" + (top ? "<b>" + l + "</b>" : l) + "</td><td>" + n + "</td><td>" + n1(n / nDays) + "</td><td>" + (top ? "–" : pct(n, visitors)) + "</td></tr>").join("");
+    const refs = (G.refs || []).filter(r => r.count).sort((a, b) => b.count - a.count);
+    $("goatRefs").innerHTML = refs.length ? '<table style="margin-top:12px"><tr><th>Where visitors came from</th><th>Visitors</th></tr>' +
+      refs.map(r => "<tr><td>" + (clean(r.name) || "Direct / unknown") + "</td><td>" + r.count + "</td></tr>").join("") + "</table>" : "";
+  }
+}
 // ---- other events (off GoatCounter) ---------------------------------------
 {
   const STEP = { "arrive-new": "arrived (new)", "arrive-unplayed": "arrived (hadn't played)", "arrive-inprogress": "arrived (mid-game)", "arrive-finished": "arrived (already done)",
