@@ -1933,6 +1933,7 @@ ${statsTabs(stats, diff)}
     render();
     toggled = null;
     if (coach) coachAfterTap(word);
+    else maybePickTip();
   }
 
   // ---- "Type a word" (a Sunday special's grid 4) --------------------------------
@@ -3203,12 +3204,28 @@ ${statsTabs(stats, diff)}
     save();
     track("tutorial-start");
     adTrack("tutorial-start");
+    try { localStorage.setItem(NEW_TIPS_KEY, state.date); } catch (e) { /* private mode */ }
     coach = { phase: "pick", live: true, prevInput: settings.input, msg: "" };
     settings.input = "tap";
     selected = "";
     $("dailyPickScreen").classList.add("is-coaching", "is-live");
     render();
     coachShow();
+  }
+
+  // A new player's first day: on grids 2 and 3, one bubble once they've
+  // picked their first word there, on what's different.
+  const NEW_TIPS_KEY = "umt.unstruck.newTipsDay";
+  function maybePickTip() {
+    const r = round(), mode = puzzles[current]?.mode;
+    if (coach || playMode !== "daily" || !dailyLike() || !selected || r.guesses.length || !["split", "counts"].includes(mode)) return;
+    try { if (localStorage.getItem(NEW_TIPS_KEY) !== state.date) return; } catch (e) { return; }
+    state.pickTips = state.pickTips || [];
+    if (state.pickTips[current]) return;
+    state.pickTips[current] = true;
+    save();
+    tip = { mode, grid: current, stage: "pick" };
+    tipShow();
   }
 
   function coachEnd(done) {
@@ -3545,6 +3562,7 @@ ${statsTabs(stats, diff)}
   }
   // One tip per grid, at its start, is enough: the first guess ends it.
   function tipAfterGuess() {
+    if (tip && tip.stage === "pick") tipClear();
     if (tip && tip.stage === "wait") tip = null;
   }
   const countChip = (n, kind) => `<span class="dp-say-count is-${kind}">${n}</span>`;
@@ -3557,6 +3575,11 @@ ${statsTabs(stats, diff)}
         ? { text: `<b>Grid 2:</b> ${splitTile("a")} could be either<br><b>${colorName("hit")}</b> (right spot) or <b>${colorName("near")}</b> (somewhere else).`, small: tap }
         : { text: `<b>Grid 3</b> shows only counts:<br>${countChip("X", "correct")} right spot, ${countChip("Y", "present")} wrong spot, not which letters.`, small: tap };
     }
+    if (tip.stage === "pick") {
+      return tip.mode === "split"
+        ? { text: `Now you don't see whether a colored letter is ${colorName("hit")} or ${colorName("near")}.<br>Otherwise, it's similar. <b>Good luck!</b>` }
+        : { text: `Now you only see <b>how many</b> letters are ${colorName("hit")} or ${colorName("near")}, not which ones.<br>Otherwise, it's similar. <b>Good luck!</b>` };
+    }
     return { text: "" };
   }
   function tipShow() {
@@ -3566,7 +3589,7 @@ ${statsTabs(stats, diff)}
     if (!say) { say = document.createElement("div"); say.id = "dpTipSay"; say.className = "dp-coach-say dp-think is-pop is-tip"; $("dailyPickScreen").appendChild(say); }
     say.innerHTML = `<span class="dp-say-text">${clk(c.text)}</span>${c.small ? `<small>${clk(c.small)}</small>` : ""}<i class="dp-think-dot is-1"></i><i class="dp-think-dot is-2"></i>`;
     const drop = $("dpDrop");
-    placeThink(say, drop, [], [document.querySelector(".dp-key-row")], [...document.querySelectorAll("#dailyPickRoot .dp-word")]);
+    placeThink(say, drop, [], [document.querySelector(".dp-key-row"), $("dpGuess")], [...document.querySelectorAll("#dailyPickRoot .dp-word")]);
   }
 
   async function startPractice(custom) {
