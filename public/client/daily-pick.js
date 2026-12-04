@@ -1192,6 +1192,16 @@
       return;
     }
     const n = state.rounds[0].guesses.length;
+    if (state.adPuzzle) {
+      track(`adpuzzle-solved`);
+      root.innerHTML = `<div class="dp-summary dp-coach-done">
+        <div class="dp-done-badge" aria-hidden="true">✓</div>
+        <div class="dp-verdict">You got it: ${up(puzzles[0].answer)}!</div>
+        <p class="dp-done-lead">That's Unstruck. Today's puzzle has 3 grids,<br>each a little trickier.</p>
+        <button type="button" class="dp-next dp-brag dp-done-play" data-ad-done>Play today's puzzle</button>
+      </div>`;
+      return;
+    }
     root.innerHTML = `<div class="dp-summary">
       <div class="dp-verdict">Practice solved!</div>
       <div class="dp-verdict-sub">${n} ${n === 1 ? "guess" : "guesses"} · ${formatTime(elapsed())} · doesn't count toward your stats</div>
@@ -3064,7 +3074,7 @@ ${statsTabs(stats, diff)}
     fitSplash();
     // New players (not sent by a friend's score) skip it: straight into
     // today's grid, tips and all.
-    if (isNew && !friend && !started && game === "daily" && !DEMO && !ARCHIVE) setTimeout(() => { if (splashOpen()) playFromSplash(true); }, 0);
+    if (isNew && !friend && !started && game === "daily" && !DEMO && !ARCHIVE) setTimeout(() => { if (splashOpen()) (adPuzzleFor() ? playAdPuzzle() : playFromSplash(true)); }, 0);
   }
   // The start card floats over the (hidden) grid; when it's taller than the
   // grid (a friend's score, a short phone), the frame grows to hold it.
@@ -3092,6 +3102,51 @@ ${statsTabs(stats, diff)}
     $("dailyPickScreen").classList.add("is-splash");
     setTitle(0);
     return true;
+  }
+
+  // A Reddit ad's own puzzle, just as its picture shows it (one guess made,
+  // some words crossed out): someone who clicked it gets to finish it first,
+  // then today's puzzle with the tips.
+  const AD_PUZZLES = {
+    shill_slake: { answer: "slake", guess: "shill", ask: "Only one of the 4 words left fits the clues.<br>Which one?",
+      words: ["shank", "stack", "stent", "stilt", "spate", "spent", "steak", "stalk", "slake", "smelt", "shaky", "shill", "spine", "small", "smart", "skeet"],
+      struck: ["shank", "stack", "stent", "spate", "steak", "stalk", "smelt", "shaky", "spine", "small", "skeet"] },
+    yacht: { answer: "toast", guess: "yacht", ask: "Can you find the secret word?<br>Cross out what can't be it, then guess.",
+      words: ["robot", "table", "toast", "yacht", "pilot", "coast", "spoon", "skate", "boost", "piano", "pasta", "smoke", "wagon", "shark", "storm", "raise"], struck: ["robot", "spoon", "shark"] }
+  };
+  const AD_PUZZLE_KEY = "umt.unstruck.adPuzzleDone";
+  function adPuzzleFor() {
+    const key = adTag();
+    try { if (localStorage.getItem(AD_PUZZLE_KEY)) return null; } catch (e) { return null; }
+    return AD_PUZZLES[key] ? key : null;
+  }
+  async function playAdPuzzle() {
+    const key = adPuzzleFor(), ad = AD_PUZZLES[key];
+    track("splash-play");
+    track("splash-skipped");
+    track(`adpuzzle-${key.replace(/_/g, "-")}`);
+    adTrack("play");
+    seenPing("visit");
+    seenPing("play");
+    $("dpStart").hidden = true;
+    $("dailyPickScreen").classList.remove("is-splash");
+    await startPractice({ showcase: true, ad: key, grids: [{ mode: "full", answer: ad.answer, words: ad.words }] });
+    if (playMode !== "practice") return;
+    state.rounds[0].guesses = [ad.guess];
+    state.rounds[0].struck = [ad.guess, ...ad.struck];
+    render();
+    setTimeout(() => { if (playMode === "practice" && !round().solved) { tip = { stage: "ad", ask: ad.ask, at: Date.now() }; tipShow(); } }, 300);
+  }
+  // Solved: on to today's puzzle (the tips start there).
+  function adPuzzleDone() {
+    try { localStorage.setItem(AD_PUZZLE_KEY, "1"); } catch (e) { /* private mode */ }
+    tipClear();
+    leavePractice();
+    current = firstUnsolved();
+    selected = "";
+    setTitle(current + 1);
+    render();
+    beginPlay();
   }
 
   function playFromSplash(auto) {
@@ -3619,6 +3674,7 @@ ${statsTabs(stats, diff)}
         ? { text: `<b>Grid 2:</b> ${splitTile("a")} could be either<br><b>${colorName("hit")}</b> (right spot) or <b>${colorName("near")}</b> (somewhere else).`, small: tap }
         : { text: `<b>Grid 3</b> shows only counts:<br>${countChip("X", "correct")} right spot, ${countChip("Y", "present")} wrong spot, not which letters.`, small: tap };
     }
+    if (tip.stage === "ad") return { text: `${tip.ask}<br><span class="dp-say-sub">Tap a word <b>twice</b> to pick it, then press <b>Guess</b>.</span>` };
     if (tip.stage === "same") return { text: `Same as before: tap a word <b>twice</b>,<br>then press <b>Guess</b>.`, compact: true };
     if (tip.stage === "press") return { text: `Now press <b>Guess</b>.`, compact: true, handOn: $("dpGuess") };
     if (tip.stage === "pick") {
@@ -3676,7 +3732,7 @@ ${statsTabs(stats, diff)}
     if (coach && !custom) coachEnd(false);
     puzzles = custom?.grids ? custom.grids.map(g => ({ answer: g.answer, words: g.words.slice(), mode: g.mode }))
       : [{ ...buildPuzzle(wordList, PRACTICE_SEED, new Set(), RECIPES[0], PRACTICE_WORDS), ...LEVELS[0] }];
-    state = { date: "practice", coached: !!custom && !custom.showcase, showcase: !!custom?.showcase, rounds: puzzles.map(() => ({ guesses: [], struck: [], solved: false })) };
+    state = { date: "practice", coached: !!custom && !custom.showcase, showcase: !!custom?.showcase, adPuzzle: custom?.ad || "", rounds: puzzles.map(() => ({ guesses: [], struck: [], solved: false })) };
     current = 0;
     selected = "";
     render();
@@ -4109,6 +4165,7 @@ ${statsTabs(stats, diff)}
       }
       if (event.target.closest?.('[data-coach="again"]')) return startCoach();
       if (event.target.closest?.("[data-showcase]")) return startPractice(SHOWCASE_GRID);
+      if (event.target.closest?.("[data-ad-done]")) return adPuzzleDone();
       const past = event.target.closest?.("[data-past-day]");
       if (past) { track("past-play"); return playArchive(past.dataset.pastDay); }
       if (event.target.closest?.("[data-past]")) return openPast();
