@@ -3062,6 +3062,9 @@ ${statsTabs(stats, diff)}
     $("dpStart").hidden = false;
     setTitle(0);
     fitSplash();
+    // New players (not sent by a friend's score) skip it: straight into
+    // today's grid, tips and all.
+    if (isNew && !friend && !started && game === "daily" && !DEMO && !ARCHIVE) setTimeout(() => { if (splashOpen()) playFromSplash(true); }, 0);
   }
   // The start card floats over the (hidden) grid; when it's taller than the
   // grid (a friend's score, a short phone), the frame grows to hold it.
@@ -3089,6 +3092,15 @@ ${statsTabs(stats, diff)}
     $("dailyPickScreen").classList.add("is-splash");
     setTitle(0);
     return true;
+  }
+
+  function playFromSplash(auto) {
+    track("splash-play");
+    if (auto) track("splash-skipped");
+    adTrack("play");
+    seenPing("visit");
+    seenPing("play");
+    closeSplash();
   }
 
   function closeSplash() {
@@ -4164,7 +4176,7 @@ ${statsTabs(stats, diff)}
       }
     });
     $("dpStart")?.addEventListener("click", event => {
-      if (event.target.closest("#dpStartPlay")) { track("splash-play"); adTrack("play"); seenPing("visit"); seenPing("play"); closeSplash(); }
+      if (event.target.closest("#dpStartPlay")) playFromSplash();
       else if (event.target.closest("#dpStartHelp")) { track("splash-help"); openHelp(); }
       else if (event.target.closest("#dpStartStats")) openStatsPreview();
     });
