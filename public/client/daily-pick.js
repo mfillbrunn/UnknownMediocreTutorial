@@ -179,7 +179,8 @@
   const SPEED_GIFT_KEY = "umt.unstruck.speedGift";
   const ARRIVED_SHARED = (() => { try { return new URLSearchParams(location.search).get("ref") === "share"; } catch (e) { return false; } })();
   const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
-  const speedPassOwn = () => store.get(SPEED_PASS_KEY) === speedWeek(today());
+  // (Since Dec 4 there's no lock: Speed is open to everyone, no share needed.)
+  const speedPassOwn = () => true;
   const speedGift = () => store.get(SPEED_GIFT_KEY) === today();
   // On everywhere (it was tried on the Vowel Play site first).
   const passOn = () => true;
@@ -2294,7 +2295,7 @@ ${statsTabs(stats, diff)}
     if (game !== "daily" || !passOn()) return "";
     const played = playedNote("speed");
     if (speedPassOwn()) return `<button type="button" class="dp-bonus is-open" data-game="speed"><span class="dp-bonus-ic">${BOLT}</span>
-      <span class="dp-bonus-txt"><b>Speed #${speedNumber(speedWeek(today()))} <span class="dp-bonus-wk">(weekly)</span> unlocked</b><span>${played || "New grids every week"}</span></span><span class="dp-bonus-go">${played ? "Results" : "Play"}</span></button>`;
+      <span class="dp-bonus-txt"><b>Speed #${speedNumber(speedWeek(today()))} <span class="dp-bonus-wk">(weekly)</span></b><span>${played || "10 quick grids against the clock. New every week."}</span></span><span class="dp-bonus-go">${played ? "Results" : "Play"}</span></button>`;
     if (speedGift()) return `<button type="button" class="dp-bonus is-open" data-game="speed"><span class="dp-bonus-ic">${BOLT}</span>
       <span class="dp-bonus-txt"><b>Free Speed from a friend</b><span>${played || "Today only. Share to keep it."}</span></span><span class="dp-bonus-go">${played ? "Results" : "Play"}</span></button>`;
     return `<button type="button" class="dp-bonus is-locked" data-bonus-share><span class="dp-bonus-ic">${BOLT}</span>
@@ -3057,7 +3058,7 @@ ${statsTabs(stats, diff)}
     // A streak only reads as one from 2 days on.
     const label = started ? `Continue Unstruck #${n}` : streak >= 2 ? `Continue your ${streak}-day streak` : isNew ? "Play today's puzzle" : `Play Unstruck #${n}`;
     const sub = started ? `Grid ${current + 1} of ${puzzles.length}${firstGame() ? "" : ` · ${formatTime(elapsed())}`}` : streak >= 2 ? (atRisk ? "You missed a day. Play today to keep it." : `Play Unstruck #${n}`) : isNew ? "No sign-up." : "";
-    const friend = FRIEND && (FRIEND.day === null || FRIEND.day === n) && !started ? `<div class="dp-start-friend">A friend scored <b>${FRIEND.score}</b> today. Can you beat it?${passOn() ? `<br><span>Plus a free Speed round.</span>` : ""}</div>` : "";
+    const friend = FRIEND && (FRIEND.day === null || FRIEND.day === n) && !started ? `<div class="dp-start-friend">A friend scored <b>${FRIEND.score}</b> today. Can you beat it?</div>` : "";
     $("dpStartCard").innerHTML = `${HERO_SVG}<div class="dp-start-title">Unstruck</div>
       ${isNew ? "" : `<div class="dp-start-date">#${n} · ${day}</div>`}
       ${sundaySpecial(state.date) && game === "daily" ? `<div class="dp-start-theme"><div class="dp-theme-pill is-sunday"><b>Sunday special</b> · bonus grid 4: ${sundaySpecial(state.date).label}</div></div>` : ""}
