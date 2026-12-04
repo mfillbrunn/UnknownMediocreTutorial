@@ -760,15 +760,16 @@
   // ---- Analytics -----------------------------------------------------------------
   // Anonymous moments (no personal data). Only the key ones go to GoatCounter
   // (when its script is on the page, see unstruck/index.html), so its dashboard
-  // stays short; the rest go to the owner's own stats (/admin, "Other events"),
-  // once per page load each, with the leaderboard's random browser id.
+  // stays short. All of them also go to the owner's own stats (/admin: the key
+  // ones per day under "Key stats", the rest under "Other events"), once per
+  // page load each, with the leaderboard's random browser id.
   const KEY_EVENTS = new Set(["splash-play", "started", "finished", "tutorial-start", "tutorial-done", "shared", "arrive-friend"]);
   const eventsSent = new Set();
   function track(name, title) {
     if (DEMO) return;
     const path = `${game === "daily" ? "" : `${game}-`}${name}`;
     try {
-      if (KEY_EVENTS.has(name)) return window.goatcounter?.count?.({ path: `unstruck-${path}`, title: title || name, event: true });
+      if (KEY_EVENTS.has(name)) window.goatcounter?.count?.({ path: `unstruck-${path}`, title: title || name, event: true });
       const ev = path.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 48);
       const device = boardDevice();
       if (!ev || !device || eventsSent.has(ev)) return;

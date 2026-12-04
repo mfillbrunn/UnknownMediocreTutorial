@@ -101,16 +101,23 @@ async function adminLoggedIn(request, password) {
   const got = (request.headers.get("Cookie") || "").split(/;\s*/).find(c => c.startsWith(ADMIN_COOKIE + "="));
   return !!got && sameText(got.slice(ADMIN_COOKIE.length + 1), await adminToken(password));
 }
+// The admin tabs: "" (scores), "key" and "stats"; anything else is the scores.
+const adminView = v => (v === "key" || v === "stats" ? v : "");
+const adminHref = v => (adminView(v) ? `/admin?view=${adminView(v)}` : "/admin");
+function adminTabs(on, loggedIn) {
+  const tab = (v, label) => `<a href="${adminHref(v)}" style="text-decoration:none;padding:6px 12px;border-radius:999px;${v === on ? "background:#f1ece2;color:#1b1a18" : "color:#f1ece2;border:1px solid #34312d"}">${label}</a>`;
+  return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px">${tab("key", "Key stats")}${tab("", "Scores")}${tab("stats", "All stats")}${adminLoginBar(loggedIn, on)}</div>`;
+}
 function adminLogin(status, message, back = "") {
   return page(status, "Admin log in", `${message ? `<p>${message}</p>` : ""}
     <form method="post" action="/admin" style="display:flex;flex-direction:column;gap:10px;margin:14px 0">
-      <input type="hidden" name="action" value="login"><input type="hidden" name="back" value="${back === "stats" ? "stats" : ""}">
+      <input type="hidden" name="action" value="login"><input type="hidden" name="back" value="${adminView(back)}">
       <input type="password" name="password" autocomplete="current-password" placeholder="Archive password" aria-label="Archive password" required
         style="font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #55606e;background:#16202e;color:inherit">
       <button style="font:inherit;font-weight:700;padding:10px;border:0;border-radius:10px;background:#eef1f5;color:#0e1520">Log in</button>
     </form>
     <p class="small">Only needed to remove scores or send the report. This device then stays logged in for a year.</p>
-    <p><a href="/admin${back === "stats" ? "?view=stats" : ""}">Back to the admin page</a></p>`);
+    <p><a href="${adminHref(back)}">Back to the admin page</a></p>`);
 }
 async function admin(request, env) {
   const password = (env.ARCHIVE_PASSWORD || "").trim();
@@ -119,15 +126,15 @@ async function admin(request, env) {
   const loggedIn = await adminLoggedIn(request, password);
   if (request.method === "POST") {
     const form = await request.formData();
-    const back = form.get("back") === "stats" ? "stats" : "";
+    const back = adminView(form.get("back"));
     if (form.get("action") === "login") {
       if (!password) return adminLogin(503, "The password isn't set up yet (ARCHIVE_PASSWORD in Cloudflare).", back);
       if (!sameText(String(form.get("password") || ""), password)) return adminLogin(401, "That password didn't work.", back);
-      return new Response(null, { status: 303, headers: { Location: `${url.origin}/admin${back ? "?view=stats" : ""}`,
+      return new Response(null, { status: 303, headers: { Location: url.origin + adminHref(back),
         "Set-Cookie": `${ADMIN_COOKIE}=${await adminToken(password)}; Path=/admin; Max-Age=31536000; HttpOnly; Secure; SameSite=Strict` } });
     }
     if (form.get("action") === "logout") {
-      return new Response(null, { status: 303, headers: { Location: `${url.origin}/admin${back ? "?view=stats" : ""}`,
+      return new Response(null, { status: 303, headers: { Location: url.origin + adminHref(back),
         "Set-Cookie": `${ADMIN_COOKIE}=; Path=/admin; Max-Age=0; HttpOnly; Secure; SameSite=Strict` } });
     }
     if (!loggedIn) return adminLogin(401, "Log in first to remove scores or send the report.", back);
@@ -142,6 +149,7 @@ async function admin(request, env) {
   }
   if (url.searchParams.get("view") === "login") return adminLogin(200, "", url.searchParams.get("back"));
   if (url.searchParams.get("view") === "stats") return adminStats(url, stub, env, loggedIn);
+  if (url.searchParams.get("view") === "key") return adminKey(url, stub, env, loggedIn);
   const days = [easternDate(), easternDate(-1), easternDate(-2)];
   const data = await stub.adminList(days);
   const weeks = [easternWeek(), easternWeek(-1)];
@@ -185,7 +193,7 @@ async function admin(request, env) {
 <style>body{margin:0;padding:16px;background:#1b1a18;color:#f1ece2;font:14px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif}h1{font-size:20px}h2{font-size:16px;margin:22px 0 6px}small{opacity:.6;font-weight:400}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 6px;border-bottom:1px solid #34312d;text-align:left;white-space:nowrap}th{opacity:.6;font-weight:600}
 tr.fast td{background:rgba(229,72,77,.18)}tr.off td{opacity:.55}.tag{font-size:11px;background:#57524b;padding:1px 5px;border-radius:4px}code{font-size:12px}code.dup{background:#e8b83a;color:#1c1b19;padding:1px 4px;border-radius:4px}button{background:#e5484d;color:#fff;border:0;border-radius:6px;padding:4px 8px}
-.key{opacity:.7;font-size:13px}.wrap{overflow-x:auto}</style></head><body><div style="display:flex;gap:8px;margin:0 0 14px"><a href="/admin" style="color:#1b1a18;background:#f1ece2;text-decoration:none;padding:6px 12px;border-radius:999px">Scores</a><a href="/admin?view=stats" style="color:#f1ece2;text-decoration:none;padding:6px 12px;border-radius:999px;border:1px solid #34312d">Stats</a>${adminLoginBar(loggedIn, "")}</div><h1>Unstruck leaderboard: last 3 days</h1>
+.key{opacity:.7;font-size:13px}.wrap{overflow-x:auto}</style></head><body>${adminTabs("", loggedIn)}<h1>Unstruck leaderboard: last 3 days</h1>
 <p class="key">Red rows: under 5 seconds per guess. A yellow network tag: that network sent more than one score in these 3 days (one person on several browsers, or a shared home or office network). Browser is the same 6 letters every day for the same browser. Not ranked: a new browser on a network that sent a score in the 30 minutes before (kept off the public board automatically). For Speed, red means under 6 seconds per solved grid.</p>
 <div class="wrap">${html}</div></body></html>`;
   return new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
@@ -193,10 +201,11 @@ tr.fast td{background:rgba(229,72,77,.18)}tr.off td{opacity:.55}.tag{font-size:1
 
 // Logged in or not, at the end of the admin tabs.
 function adminLoginBar(loggedIn, back) {
+  back = adminView(back);
   const field = back ? `<input type="hidden" name="back" value="${back}">` : "";
   return loggedIn
     ? `<form method="post" action="/admin" style="margin:0 0 0 auto;display:flex;align-items:center;gap:8px"><input type="hidden" name="action" value="logout">${field}<span style="opacity:.6;font-size:13px">Logged in</span><button style="background:transparent;color:inherit;border:1px solid #34312d;border-radius:999px;padding:5px 10px;font:inherit;font-size:13px;font-weight:600">Log out</button></form>`
-    : `<a href="/admin?view=login${back ? "&back=" + back : ""}" style="margin-left:auto;align-self:center;color:#f1ece2;font-size:13px">${back ? "Log in" : "Log in to remove scores"}</a>`;
+    : `<a href="/admin?view=login${back ? "&back=" + back : ""}" style="margin-left:auto;align-self:center;color:#f1ece2;font-size:13px">Log in</a>`;
 }
 
 // ---- GoatCounter's key numbers, for the stats page ---------------------------
@@ -228,20 +237,8 @@ async function goatStats(env, from, to) {
   }
 }
 
-// ---- /admin?view=stats: the player base over a range of days -------------
-async function adminStats(url, stub, env = {}, loggedIn = false) {
-  const iso = /^\d{4}-\d{2}-\d{2}$/;
-  const to = iso.test(url.searchParams.get("to") || "") ? url.searchParams.get("to") : easternDate();
-  let from = iso.test(url.searchParams.get("from") || "") ? url.searchParams.get("from") : easternDate(-6);
-  if (from > to) from = to;
-  const [data, goat] = await Promise.all([stub.adminStats(from, to), goatStats(env, from, to)]);
-  data.goat = goat;
-  const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const json = JSON.stringify(data).replace(/</g, "\\u003c");
-  const quick = n => { const f = easternDate(-(n - 1)); return `<a class="chip${from === f && to === easternDate() ? " on" : ""}" href="/admin?view=stats&from=${f}&to=${easternDate()}">${n} days</a>`; };
-  const body = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unstruck stats</title>
-<style>
-:root{--bg:#1b1a18;--panel:#24221f;--line:#34312d;--text:#f1ece2;--muted:#a39d92;--new:#5b8fd6;--ret:#4f9b5c;--grid:#34312d}
+// The stats pages' look (All stats and Key stats).
+const STATS_CSS = `:root{--bg:#1b1a18;--panel:#24221f;--line:#34312d;--text:#f1ece2;--muted:#a39d92;--new:#5b8fd6;--ret:#4f9b5c;--grid:#34312d}
 *{box-sizing:border-box}body{margin:0;padding:16px;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:1000px}
 h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:26px 0 8px}.muted{color:var(--muted);font-size:13px}
 .tabs{display:flex;gap:8px;margin:0 0 14px}.tabs a{color:var(--text);text-decoration:none;padding:6px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}.tabs a.on{background:var(--text);color:var(--bg)}
@@ -259,8 +256,22 @@ svg{display:block;width:100%;height:auto}svg text{fill:var(--muted);font-size:11
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:600}
 .wrap{overflow-x:auto}
 .days{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.days button{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-weight:600;font-size:12px}.days button i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px;opacity:.35}.days button.on{color:var(--text);border-color:var(--muted)}.days button.on i{opacity:1}.days button:disabled{opacity:.35}
-</style></head><body>
-<div class="tabs"><a href="/admin">Scores</a><a class="on" href="/admin?view=stats">Stats</a>${adminLoginBar(loggedIn, "stats")}</div>
+`;
+
+// ---- /admin?view=stats: the player base over a range of days -------------
+async function adminStats(url, stub, env = {}, loggedIn = false) {
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  const to = iso.test(url.searchParams.get("to") || "") ? url.searchParams.get("to") : easternDate();
+  let from = iso.test(url.searchParams.get("from") || "") ? url.searchParams.get("from") : easternDate(-6);
+  if (from > to) from = to;
+  const data = await stub.adminStats(from, to);
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const json = JSON.stringify(data).replace(/</g, "\\u003c");
+  const quick = n => { const f = easternDate(-(n - 1)); return `<a class="chip${from === f && to === easternDate() ? " on" : ""}" href="/admin?view=stats&from=${f}&to=${easternDate()}">${n} days</a>`; };
+  const body = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unstruck stats</title>
+<style>
+${STATS_CSS}</style></head><body>
+${adminTabs("stats", loggedIn)}
 <h1>Unstruck players</h1>
 <form method="get" action="/admin"><input type="hidden" name="view" value="stats">
   <label class="muted">From <input type="date" name="from" value="${esc(from)}"></label>
@@ -269,8 +280,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 6px;b
 ${loggedIn ? `<form method="post" action="/admin" style="margin:6px 0 10px"><input type="hidden" name="action" value="report"><input type="hidden" name="back" value="stats"><button type="submit">Email me last week's report now</button> <span class="muted">(it also comes by itself every Monday morning)</span></form>` : `<p class="muted">The weekly report comes by email every Monday morning.</p>`}
 <p class="muted">Days are New York days. Visits and Play presses are counted from ${esc(data.visitsStart || "today")} on (earlier days show only finishes). A "player" is one browser.</p>
 <div class="tiles" id="tiles"></div>
-<h2>Key numbers (GoatCounter)</h2>
-<div class="card wrap"><table id="goat"></table><div id="goatRefs"></div><p class="muted" style="margin:6px 0 0" id="goatNote">GoatCounter counts visitors: a person counts once per page or event, per visit. Share: compared with the visitors in the first row.</p></div>
+<p class="muted">Visitors, play rate, ads and GoatCounter: see <a href="/admin?view=key" style="color:inherit">Key stats</a>.</p>
 <h2>When people finish (New York time, 15-minute steps)</h2>
 <div class="card"><div class="ctl"><select id="histDay"></select><span class="seg" id="histMode"><button class="on" data-m="n">Number</button><button data-m="p">Percent</button></span></div>
 <div id="hist"></div><div class="tip" id="tip1"></div></div>
@@ -283,12 +293,10 @@ ${loggedIn ? `<form method="post" action="/admin" style="margin:6px 0 10px"><inp
 <div id="daily"></div><div class="tip" id="tip2"></div></div>
 <h2>Do new players come back?</h2>
 <div class="card wrap"><table id="ret"></table><p class="muted" style="margin:6px 0 0">Players grouped by the day they were first seen. "Came back": opened the game or finished it on a later day. A gray number is still counting (that window isn't over yet).</p></div>
-<h2>Ads</h2>
-<div class="card wrap"><table id="ads"></table><p class="muted" style="margin:6px 0 0">Visitors whose link had utm_content (the ad's name), over the range above. Counted from when this was added.</p></div>
 <h2>Each day</h2>
 <div class="card wrap"><table id="tbl"></table></div>
 <h2>Other events</h2>
-<div class="card wrap"><table id="ev"></table><p class="muted" style="margin:6px 0 0">The smaller moments, kept here so GoatCounter shows only the key ones (visits, pressed Play, started, finished, tutorial started and finished, shared, came from a friend's link). Players: different browsers. Days: player-days (a browser counts once a day per event). Counted from ${esc(data.eventsStart || "today")} on.</p></div>
+<div class="card wrap"><table id="ev"></table><p class="muted" style="margin:6px 0 0">The smaller moments (the key ones are on Key stats). Players: different browsers. Days: player-days (a browser counts once a day per event). Counted from ${esc(data.eventsStart || "today")} on.</p></div>
 <script>
 const D = ${json};
 const $ = id => document.getElementById(id);
@@ -388,34 +396,6 @@ bars($("daily"), $("tip2"), [{ values: days.map(d => d.finished - d.newFinishers
   i => "<b>" + wk(days[i].day) + " " + short(days[i].day) + "</b><br>" + days[i].finished + " finished<br>" + (days[i].finished - days[i].newFinishers) + " returning · " + days[i].newFinishers + " first day", { label: "Finishes per day" });
 // ---- the table --------------------------------------------------------------
 const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
-$("ads").innerHTML = D.ads && D.ads.length ? "<tr><th>Ad</th><th>Visitors</th><th>New</th><th>Pressed Play</th><th>Play rate</th><th>Finished</th><th>Finish rate</th></tr>" +
-  D.ads.map(a => "<tr><td>" + a.ad.replace(/[<>&"]/g, "") + "</td><td>" + a.visitors + "</td><td>" + a.newPeople + "</td><td>" + a.played + "</td><td>" + pct(a.played, a.visitors) + "</td><td>" + a.finished + "</td><td>" + pct(a.finished, a.visitors) + "</td></tr>").join("")
-  : '<tr><td class="muted">No ad visitors in this range yet.</td></tr>';
-// ---- GoatCounter's key numbers ----------------------------------------------
-{
-  const G = D.goat || {}, nDays = days.length || 1;
-  const clean = t => String(t).replace(/[<>&"]/g, "");
-  if (G.missing || G.error) {
-    $("goat").innerHTML = "";
-    $("goatNote").innerHTML = G.error ? "Couldn't load GoatCounter: " + clean(G.error)
-      : "To show GoatCounter's numbers here: in GoatCounter open <b>Settings &rarr; API</b> and make a key with <b>Read statistics</b> ticked. Then in Cloudflare open <b>Workers &amp; Pages &rarr; play &rarr; Settings &rarr; Variables and Secrets</b>, add a <b>Secret</b> named <b>GOATCOUNTER_TOKEN</b> with that key, and deploy.";
-  } else {
-    const KEY = [["splash-play", "Pressed Play"], ["tutorial-start", "Started the tutorial"], ["tutorial-done", "Finished the tutorial"],
-      ["started", "Started the Daily (first guess)"], ["finished", "Finished the Daily"], ["shared", "Shared"], ["arrive-friend", "Came from a friend's link"]];
-    const GAMES = { speed: "Speed", sunday: "Sunday grid 4", mini: "Unstruck 12", archive: "Past game" };
-    const hits = G.hits || [], by = {};
-    for (const h of hits) if (h.event) by[h.path] = (by[h.path] || 0) + h.count;
-    const visitors = hits.filter(h => !h.event).reduce((a, h) => a + h.count, 0);
-    const rows = [["Visitors (opened the page)", visitors, true]];
-    for (const [k, l] of KEY) rows.push([l, by["unstruck-" + k] || 0]);
-    for (const g of Object.keys(GAMES)) for (const [k, l] of KEY) { const n = by["unstruck-" + g + "-" + k]; if (n) rows.push([l.replace(" the Daily", "").replace(" (first guess)", "") + " (" + GAMES[g] + ")", n]); }
-    $("goat").innerHTML = "<tr><th>Key numbers</th><th>Total</th><th>Per day</th><th>Share</th></tr>" +
-      rows.map(([l, n, top]) => "<tr><td>" + (top ? "<b>" + l + "</b>" : l) + "</td><td>" + n + "</td><td>" + n1(n / nDays) + "</td><td>" + (top ? "–" : pct(n, visitors)) + "</td></tr>").join("");
-    const refs = (G.refs || []).filter(r => r.count).sort((a, b) => b.count - a.count);
-    $("goatRefs").innerHTML = refs.length ? '<table style="margin-top:12px"><tr><th>Where visitors came from</th><th>Visitors</th></tr>' +
-      refs.map(r => "<tr><td>" + (clean(r.name) || "Direct / unknown") + "</td><td>" + r.count + "</td></tr>").join("") + "</table>" : "";
-  }
-}
 // ---- other events (off GoatCounter) ---------------------------------------
 {
   const STEP = { "arrive-new": "arrived (new)", "arrive-unplayed": "arrived (hadn't played)", "arrive-inprogress": "arrived (mid-game)", "arrive-finished": "arrived (already done)",
@@ -453,7 +433,8 @@ $("ads").innerHTML = D.ads && D.ads.length ? "<tr><th>Ad</th><th>Visitors</th><t
     return ["Other", name];
   };
   const groups = {};
-  for (const e of D.events || []) { const [g, l] = label(e.name); (groups[g] ||= []).push({ ...e, l }); }
+  const KEYS = ["splash-play", "started", "finished", "tutorial-start", "tutorial-done", "shared", "arrive-friend"];
+  for (const e of D.events || []) { if (KEYS.includes(e.name)) continue; const [g, l] = label(e.name); (groups[g] ||= []).push({ ...e, l }); }
   const names = Object.keys(groups).sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99) || a.localeCompare(b));
   $("ev").innerHTML = names.length ? "<tr><th>Event</th><th>Players</th><th>Days</th></tr>" + names.map(g =>
     '<tr><th colspan="3" style="text-align:left;color:var(--text);padding-top:12px">' + g + "</th></tr>" +
@@ -472,6 +453,115 @@ $("ads").innerHTML = D.ads && D.ads.length ? "<tr><th>Ad</th><th>Visitors</th><t
 const vs = d => d.visitors ? Math.round(d.finished / d.visitors * 100) + "%" : "–";
 $("tbl").innerHTML = "<tr><th>Day</th><th>Visitors</th><th>Pressed Play</th><th>Finished</th><th>Finished / visitors</th><th>New players</th><th>Avg score</th><th>Avg time</th></tr>" +
   days.slice().reverse().map(d => "<tr><td>" + wk(d.day) + " " + short(d.day) + "</td><td>" + (d.visitors || "–") + "</td><td>" + (d.played || "–") + "</td><td>" + d.finished + "</td><td>" + vs(d) + "</td><td>" + d.newPeople + "</td><td>" + n1(d.avgGuesses) + "</td><td>" + fmtT(d.avgTime) + "</td></tr>").join("");
+</script></body></html>`;
+  return new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+}
+
+// ---- /admin?view=key: the numbers that matter, by day and by ad -------------
+async function adminKey(url, stub, env = {}, loggedIn = false) {
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  const to = iso.test(url.searchParams.get("to") || "") ? url.searchParams.get("to") : easternDate();
+  let from = iso.test(url.searchParams.get("from") || "") ? url.searchParams.get("from") : easternDate(-6);
+  if (from > to) from = to;
+  const [data, goat] = await Promise.all([stub.adminStats(from, to), goatStats(env, from, to)]);
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const K = {
+    days: data.days.map(d => ({ day: d.day, visitors: d.visitors, newPeople: d.newPeople, played: d.played, finished: d.finished })),
+    keyEvents: data.keyEvents || [], ads: data.ads || [], noAd: data.noAd || null,
+    uniqueVisitors: data.uniqueVisitors, newInRange: data.newInRange, visitsStart: data.visitsStart, eventsStart: data.eventsStart, goat
+  };
+  const json = JSON.stringify(K).replace(/</g, "\\u003c");
+  const quick = n => { const f = easternDate(-(n - 1)); return `<a class="chip${from === f && to === easternDate() ? " on" : ""}" href="/admin?view=key&from=${f}&to=${easternDate()}">${n} days</a>`; };
+  const body = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unstruck key stats</title>
+<style>
+${STATS_CSS}
+dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;font-size:13px}dt{font-weight:700}dd{margin:0;color:var(--muted)}
+tr.sum td{font-weight:700;border-top:2px solid var(--line)}tr.dim td{color:var(--muted)}
+#byDay td:first-child,#byDay th:first-child,#byAd td:first-child,#byAd th:first-child{position:sticky;left:0;background:var(--panel);z-index:1}
+</style></head><body>
+${adminTabs("key", loggedIn)}
+<h1>Key stats</h1>
+<form method="get" action="/admin"><input type="hidden" name="view" value="key">
+  <label class="muted">From <input type="date" name="from" value="${esc(from)}"></label>
+  <label class="muted">To <input type="date" name="to" value="${esc(to)}"></label><button>Show</button>
+  ${quick(7)}${quick(14)}${quick(30)}${quick(90)}</form>
+<p class="muted">New York days. A visitor is one browser that opened the game that day (counted from ${esc(data.visitsStart || "today")}; tutorial, shared and friend columns from ${esc(data.eventsStart || "today")}).</p>
+<div class="tiles" id="tiles"></div>
+<h2>By day</h2>
+<div class="card wrap"><table id="byDay"></table></div>
+<h2>By ad</h2>
+<div class="card wrap"><table id="byAd"></table><p class="muted" style="margin:6px 0 0">An ad is the utm_content name in its link. Each visitor counts once a day.</p></div>
+<h2>GoatCounter</h2>
+<div class="card wrap"><table id="goat"></table><div id="goatRefs"></div><p class="muted" style="margin:6px 0 0" id="goatNote">GoatCounter counts a person once per page or event, per visit, and misses people with ad blockers, so its numbers differ a little from the tables above. Share: compared with its visitors (first row).</p></div>
+<h2>What the columns mean</h2>
+<div class="card"><dl>
+<dt>Visitors</dt><dd>Browsers that opened the game that day (each once a day).</dd>
+<dt>New</dt><dd>Visitors seen for the first time ever that day.</dd>
+<dt>Pressed Play</dt><dd>Tapped Play on the start screen.</dd>
+<dt>Play rate</dt><dd>Pressed Play ÷ Visitors.</dd>
+<dt>Finished</dt><dd>Finished all three grids of the Daily.</dd>
+<dt>Finish rate</dt><dd>Finished ÷ Visitors.</dd>
+<dt>Tutorial done</dt><dd>Finished the practice tutorial (new players).</dd>
+<dt>Shared</dt><dd>Pressed Share on the results.</dd>
+<dt>From a friend</dt><dd>Opened a link a friend shared.</dd>
+</dl></div>
+<script>
+const D = ${json};
+const $ = id => document.getElementById(id);
+const days = D.days;
+const n1 = v => v == null || !isFinite(v) ? "–" : v.toFixed(1);
+const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
+const short = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const wk = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+const ev = {};
+for (const e of D.keyEvents) (ev[e.day] ||= {})[e.name] = e.n;
+const hasVisits = d => D.visitsStart && d >= D.visitsStart, hasEvents = d => D.eventsStart && d >= D.eventsStart;
+const sum = (k, f) => days.reduce((a, d) => a + (f ? f(d) : d[k] || 0), 0);
+const tv = sum("visitors"), tp = sum("played"), tf = days.filter(d => hasVisits(d.day)).reduce((a, d) => a + d.finished, 0);
+const te = k => days.reduce((a, d) => a + ((ev[d.day] || {})[k] || 0), 0);
+const tile = (v, l) => '<div class="tile"><b>' + v + '</b><span>' + l + '</span></div>';
+$("tiles").innerHTML = [tile(D.uniqueVisitors, "unique visitors"), tile(D.newInRange, "new visitors"), tile(pct(tp, tv), "play rate"), tile(pct(tf, tv), "finish rate"),
+  tile(n1(tv / days.length), "visitors per day"), tile(te("shared"), "shares")].join("");
+const cell = v => "<td>" + v + "</td>";
+const row = (label, d, cls) => {
+  const v = hasVisits(d.day), e = hasEvents(d.day), x = ev[d.day] || {};
+  return "<tr" + (cls ? ' class="' + cls + '"' : "") + "><td>" + label + "</td>" + cell(v ? d.visitors : "–") + cell(v ? d.newPeople : "–") + cell(v ? d.played : "–") + cell(v ? pct(d.played, d.visitors) : "–") +
+    cell(d.finished) + cell(v ? pct(d.finished, d.visitors) : "–") + cell(e ? x["tutorial-done"] || 0 : "–") + cell(e ? x.shared || 0 : "–") + cell(e ? x["arrive-friend"] || 0 : "–") + "</tr>";
+};
+const head = "<tr><th>Day</th><th>Visitors</th><th>New</th><th>Pressed Play</th><th>Play rate</th><th>Finished</th><th>Finish rate</th><th>Tutorial done</th><th>Shared</th><th>From a friend</th></tr>";
+const total = { day: D.visitsStart || "9999", visitors: tv, newPeople: sum("newPeople"), played: tp, finished: tf };
+const totalRow = '<tr class="sum"><td>All days</td>' + cell(tv) + cell(total.newPeople) + cell(tp) + cell(pct(tp, tv)) + cell(tf) + cell(pct(tf, tv)) + cell(te("tutorial-done")) + cell(te("shared")) + cell(te("arrive-friend")) + "</tr>";
+$("byDay").innerHTML = head + days.slice().reverse().map(d => row(wk(d.day) + " " + short(d.day), d)).join("") + totalRow;
+const clean = t => String(t).replace(/[<>&"]/g, "");
+const adRow = (a, label, cls) => "<tr" + (cls ? ' class="' + cls + '"' : "") + "><td>" + label + "</td>" + cell(a.visitors) + cell(a.newPeople) + cell(a.played) + cell(pct(a.played, a.visitors)) + cell(a.finished) + cell(pct(a.finished, a.visitors)) + "</tr>";
+$("byAd").innerHTML = "<tr><th>Ad</th><th>Visitors</th><th>New</th><th>Pressed Play</th><th>Play rate</th><th>Finished</th><th>Finish rate</th></tr>" +
+  (D.ads.length ? D.ads.map(a => adRow(a, clean(a.ad))).join("") : '<tr><td class="muted" colspan="7">No ad visitors in this range yet.</td></tr>') +
+  (D.noAd && D.noAd.visitors ? adRow(D.noAd, "Not from an ad", "dim") : "");
+// ---- GoatCounter's key numbers ----------------------------------------------
+{
+  const G = D.goat || {}, nDays = days.length || 1;
+  const clean = t => String(t).replace(/[<>&"]/g, "");
+  if (G.missing || G.error) {
+    $("goat").innerHTML = "";
+    $("goatNote").innerHTML = G.error ? "Couldn't load GoatCounter: " + clean(G.error)
+      : "To show GoatCounter's numbers here: in GoatCounter open <b>Settings &rarr; API</b> and make a key with <b>Read statistics</b> ticked. Then in Cloudflare open <b>Workers &amp; Pages &rarr; play &rarr; Settings &rarr; Variables and Secrets</b>, add a <b>Secret</b> named <b>GOATCOUNTER_TOKEN</b> with that key, and deploy.";
+  } else {
+    const KEY = [["splash-play", "Pressed Play"], ["tutorial-start", "Started the tutorial"], ["tutorial-done", "Finished the tutorial"],
+      ["started", "Started the Daily (first guess)"], ["finished", "Finished the Daily"], ["shared", "Shared"], ["arrive-friend", "Came from a friend's link"]];
+    const GAMES = { speed: "Speed", sunday: "Sunday grid 4", mini: "Unstruck 12", archive: "Past game" };
+    const hits = G.hits || [], by = {};
+    for (const h of hits) if (h.event) by[h.path] = (by[h.path] || 0) + h.count;
+    const visitors = hits.filter(h => !h.event).reduce((a, h) => a + h.count, 0);
+    const rows = [["Visitors (opened the page)", visitors, true]];
+    for (const [k, l] of KEY) rows.push([l, by["unstruck-" + k] || 0]);
+    for (const g of Object.keys(GAMES)) for (const [k, l] of KEY) { const n = by["unstruck-" + g + "-" + k]; if (n) rows.push([l.replace(" the Daily", "").replace(" (first guess)", "") + " (" + GAMES[g] + ")", n]); }
+    $("goat").innerHTML = "<tr><th>Key numbers</th><th>Total</th><th>Per day</th><th>Share</th></tr>" +
+      rows.map(([l, n, top]) => "<tr><td>" + (top ? "<b>" + l + "</b>" : l) + "</td><td>" + n + "</td><td>" + n1(n / nDays) + "</td><td>" + (top ? "–" : pct(n, visitors)) + "</td></tr>").join("");
+    const refs = (G.refs || []).filter(r => r.count).sort((a, b) => b.count - a.count);
+    $("goatRefs").innerHTML = refs.length ? '<table style="margin-top:12px"><tr><th>Where visitors came from</th><th>Visitors</th></tr>' +
+      refs.map(r => "<tr><td>" + (clean(r.name) || "Direct / unknown") + "</td><td>" + r.count + "</td></tr>").join("") + "</table>" : "";
+  }
+}
 </script></body></html>`;
   return new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
 }

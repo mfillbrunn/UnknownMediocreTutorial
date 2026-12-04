@@ -241,10 +241,15 @@ export class Leaderboard extends DurableObject {
     for (const r of scores) (daysPlayed[r.device] ||= new Set()).add(r.day);
     const times = scores.map(r => r.timeMs).sort((a, b) => a - b);
     const visitorsInRange = new Set(visits.map(r => r.device));
+    // Visitors who didn't come from an ad (filled in with the ads below).
+    const noAd = { ad: "", visitors: 0, played: 0, finished: 0, newPeople: 0 };
+    // The key moments per day (the same ones GoatCounter gets).
+    const keyNames = ["splash-play", "started", "finished", "tutorial-start", "tutorial-done", "shared", "arrive-friend"];
+    const keyEvents = this.sql.exec(`SELECT day, name, COUNT(*) AS n FROM events WHERE day >= ? AND day <= ? AND name IN (${keyNames.map(() => "?").join(",")}) GROUP BY day, name`, from, to, ...keyNames).toArray();
     const events = this.sql.exec(`SELECT name, COUNT(DISTINCT device) AS players, COUNT(*) AS playerDays FROM events WHERE day >= ? AND day <= ? GROUP BY name ORDER BY players DESC, name`, from, to).toArray();
     const eventsStart = this.sql.exec(`SELECT MIN(day) AS d FROM events`).one().d;
     return {
-      from, to, days: perDay, allPeople, allFinishers, speedRuns, events, eventsStart,
+      from, to, days: perDay, allPeople, allFinishers, speedRuns, events, eventsStart, keyEvents, noAd,
       finishes: scores.length, uniqueFinishers: finishers.size, uniqueVisitors: new Set([...visitorsInRange, ...finishers]).size,
       newInRange: Object.values(first).filter(d => d >= from && d <= to).length,
       returning: [...finishers].filter(d => first[d] && first[d] < from).length,
@@ -278,7 +283,7 @@ export class Leaderboard extends DurableObject {
       ads: (() => {
         const done = new Set(scores.map(r => r.day + "|" + r.device)), out = {};
         for (const v of visits) {
-          if (!v.ad) continue;
+          if (!v.ad) { const a = noAd; a.visitors++; if (v.played) a.played++; if (done.has(v.day + "|" + v.device)) a.finished++; if (first[v.device] === v.day) a.newPeople++; continue; }
           const a = out[v.ad] ||= { ad: v.ad, visitors: 0, played: 0, finished: 0, newPeople: 0 };
           a.visitors++; if (v.played) a.played++; if (done.has(v.day + "|" + v.device)) a.finished++; if (first[v.device] === v.day) a.newPeople++;
         }
