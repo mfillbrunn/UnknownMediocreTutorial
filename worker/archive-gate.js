@@ -84,19 +84,53 @@ function sameText(a, b) {
 }
 
 // ---- /admin: the leaderboard's scores, for the site's owner ----------------
-// Same password as the archive. Shows the last three days with a short tag
-// for each browser and each network, so one person posting from several
-// browsers stands out, and a button to remove a score.
+// Open to view: the scores (short tags only, never a browser's full id) and
+// the stats. Removing a score or sending the report needs the archive
+// password, entered once per device: a cookie then keeps it logged in for a
+// year (it holds a code made from the password, so changing the password
+// logs every device out).
+const ADMIN_COOKIE = "unstruck_admin";
+async function adminToken(password) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("unstruck-admin-v1"));
+  return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function adminLoggedIn(request, password) {
+  if (!password) return false;
+  if (passwordOk(request, password)) return true;
+  const got = (request.headers.get("Cookie") || "").split(/;\s*/).find(c => c.startsWith(ADMIN_COOKIE + "="));
+  return !!got && sameText(got.slice(ADMIN_COOKIE.length + 1), await adminToken(password));
+}
+function adminLogin(status, message, back = "") {
+  return page(status, "Admin log in", `${message ? `<p>${message}</p>` : ""}
+    <form method="post" action="/admin" style="display:flex;flex-direction:column;gap:10px;margin:14px 0">
+      <input type="hidden" name="action" value="login"><input type="hidden" name="back" value="${back === "stats" ? "stats" : ""}">
+      <input type="password" name="password" autocomplete="current-password" placeholder="Archive password" aria-label="Archive password" required
+        style="font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #55606e;background:#16202e;color:inherit">
+      <button style="font:inherit;font-weight:700;padding:10px;border:0;border-radius:10px;background:#eef1f5;color:#0e1520">Log in</button>
+    </form>
+    <p class="small">Only needed to remove scores or send the report. This device then stays logged in for a year.</p>
+    <p><a href="/admin${back === "stats" ? "?view=stats" : ""}">Back to the admin page</a></p>`);
+}
 async function admin(request, env) {
   const password = (env.ARCHIVE_PASSWORD || "").trim();
-  if (!password || !passwordOk(request, password)) {
-    return page(401, "Admin password needed", `<p>Use the archive password (any username).</p>`,
-      { "WWW-Authenticate": 'Basic realm="Unstruck admin", charset="UTF-8"' });
-  }
   const stub = env.LEADERBOARD.get(env.LEADERBOARD.idFromName("global"));
   const url = new URL(request.url);
+  const loggedIn = await adminLoggedIn(request, password);
   if (request.method === "POST") {
     const form = await request.formData();
+    const back = form.get("back") === "stats" ? "stats" : "";
+    if (form.get("action") === "login") {
+      if (!password) return adminLogin(503, "The password isn't set up yet (ARCHIVE_PASSWORD in Cloudflare).", back);
+      if (!sameText(String(form.get("password") || ""), password)) return adminLogin(401, "That password didn't work.", back);
+      return new Response(null, { status: 303, headers: { Location: `${url.origin}/admin${back ? "?view=stats" : ""}`,
+        "Set-Cookie": `${ADMIN_COOKIE}=${await adminToken(password)}; Path=/admin; Max-Age=31536000; HttpOnly; Secure; SameSite=Strict` } });
+    }
+    if (form.get("action") === "logout") {
+      return new Response(null, { status: 303, headers: { Location: `${url.origin}/admin${back ? "?view=stats" : ""}`,
+        "Set-Cookie": `${ADMIN_COOKIE}=; Path=/admin; Max-Age=0; HttpOnly; Secure; SameSite=Strict` } });
+    }
+    if (!loggedIn) return adminLogin(401, "Log in first to remove scores or send the report.", back);
     if (form.get("action") === "report") {
       let res;
       try { res = await weeklyReport(env); } catch (e) { res = { error: e && e.message || "Sending failed." }; }
@@ -106,7 +140,8 @@ async function admin(request, env) {
     else await stub.adminRemove(String(form.get("day")), String(form.get("device")));
     return Response.redirect(`${url.origin}/admin`, 303);
   }
-  if (url.searchParams.get("view") === "stats") return adminStats(url, stub, env);
+  if (url.searchParams.get("view") === "login") return adminLogin(200, "", url.searchParams.get("back"));
+  if (url.searchParams.get("view") === "stats") return adminStats(url, stub, env, loggedIn);
   const days = [easternDate(), easternDate(-1), easternDate(-2)];
   const data = await stub.adminList(days);
   const weeks = [easternWeek(), easternWeek(-1)];
@@ -128,7 +163,7 @@ async function admin(request, env) {
       const sent = new Date(r.at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
       html += `<tr class="${fast ? "fast" : ""}${r.ranked ? "" : " off"}"><td>${i + 1}</td><td>${esc(r.name || "—")}${r.ranked ? "" : ' <span class="tag">not ranked</span>'}</td><td>${esc(r.grids)}</td><td>${r.guesses}</td><td>${time(r.timeMs)}</td>
         <td><code>${esc(r.device.slice(0, 6))}</code></td><td><code class="${nets[r.net] > 1 ? "dup" : ""}">${r.net}</code></td><td>${sent}</td>
-        <td><form method="post" onsubmit="return confirm('Remove this score?')"><input type="hidden" name="day" value="${day}"><input type="hidden" name="device" value="${esc(r.device)}"><button>Remove</button></form></td></tr>`;
+        <td>${loggedIn ? `<form method="post" onsubmit="return confirm('Remove this score?')"><input type="hidden" name="day" value="${day}"><input type="hidden" name="device" value="${esc(r.device)}"><button>Remove</button></form>` : ""}</td></tr>`;
     });
     html += "</table>";
   }
@@ -142,7 +177,7 @@ async function admin(request, env) {
       const sent = new Date(r.at).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" });
       html += `<tr class="${fast ? "fast" : ""}${r.ranked ? "" : " off"}"><td>${i + 1}</td><td>${esc(r.name || "—")}${r.ranked ? "" : ' <span class="tag">not ranked</span>'}</td><td>${r.solved}</td><td>${r.guesses}</td><td>${time(r.timeMs)}</td>
         <td><code>${esc(r.device.slice(0, 6))}</code></td><td><code class="${nets[r.net] > 1 ? "dup" : ""}">${r.net}</code></td><td>${sent}</td>
-        <td><form method="post" onsubmit="return confirm('Remove this run?')"><input type="hidden" name="game" value="speed"><input type="hidden" name="day" value="${week}"><input type="hidden" name="device" value="${esc(r.device)}"><button>Remove</button></form></td></tr>`;
+        <td>${loggedIn ? `<form method="post" onsubmit="return confirm('Remove this run?')"><input type="hidden" name="game" value="speed"><input type="hidden" name="day" value="${week}"><input type="hidden" name="device" value="${esc(r.device)}"><button>Remove</button></form>` : ""}</td></tr>`;
     });
     html += "</table>";
   }
@@ -150,10 +185,18 @@ async function admin(request, env) {
 <style>body{margin:0;padding:16px;background:#1b1a18;color:#f1ece2;font:14px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif}h1{font-size:20px}h2{font-size:16px;margin:22px 0 6px}small{opacity:.6;font-weight:400}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 6px;border-bottom:1px solid #34312d;text-align:left;white-space:nowrap}th{opacity:.6;font-weight:600}
 tr.fast td{background:rgba(229,72,77,.18)}tr.off td{opacity:.55}.tag{font-size:11px;background:#57524b;padding:1px 5px;border-radius:4px}code{font-size:12px}code.dup{background:#e8b83a;color:#1c1b19;padding:1px 4px;border-radius:4px}button{background:#e5484d;color:#fff;border:0;border-radius:6px;padding:4px 8px}
-.key{opacity:.7;font-size:13px}.wrap{overflow-x:auto}</style></head><body><div style="display:flex;gap:8px;margin:0 0 14px"><a href="/admin" style="color:#1b1a18;background:#f1ece2;text-decoration:none;padding:6px 12px;border-radius:999px">Scores</a><a href="/admin?view=stats" style="color:#f1ece2;text-decoration:none;padding:6px 12px;border-radius:999px;border:1px solid #34312d">Stats</a></div><h1>Unstruck leaderboard: last 3 days</h1>
+.key{opacity:.7;font-size:13px}.wrap{overflow-x:auto}</style></head><body><div style="display:flex;gap:8px;margin:0 0 14px"><a href="/admin" style="color:#1b1a18;background:#f1ece2;text-decoration:none;padding:6px 12px;border-radius:999px">Scores</a><a href="/admin?view=stats" style="color:#f1ece2;text-decoration:none;padding:6px 12px;border-radius:999px;border:1px solid #34312d">Stats</a>${adminLoginBar(loggedIn, "")}</div><h1>Unstruck leaderboard: last 3 days</h1>
 <p class="key">Red rows: under 5 seconds per guess. A yellow network tag: that network sent more than one score in these 3 days (one person on several browsers, or a shared home or office network). Browser is the same 6 letters every day for the same browser. Not ranked: a new browser on a network that sent a score in the 30 minutes before (kept off the public board automatically). For Speed, red means under 6 seconds per solved grid.</p>
 <div class="wrap">${html}</div></body></html>`;
   return new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+}
+
+// Logged in or not, at the end of the admin tabs.
+function adminLoginBar(loggedIn, back) {
+  const field = back ? `<input type="hidden" name="back" value="${back}">` : "";
+  return loggedIn
+    ? `<form method="post" action="/admin" style="margin:0 0 0 auto;display:flex;align-items:center;gap:8px"><input type="hidden" name="action" value="logout">${field}<span style="opacity:.6;font-size:13px">Logged in</span><button style="background:transparent;color:inherit;border:1px solid #34312d;border-radius:999px;padding:5px 10px;font:inherit;font-size:13px;font-weight:600">Log out</button></form>`
+    : `<a href="/admin?view=login${back ? "&back=" + back : ""}" style="margin-left:auto;align-self:center;color:#f1ece2;font-size:13px">${back ? "Log in" : "Log in to remove scores"}</a>`;
 }
 
 // ---- GoatCounter's key numbers, for the stats page ---------------------------
@@ -186,7 +229,7 @@ async function goatStats(env, from, to) {
 }
 
 // ---- /admin?view=stats: the player base over a range of days -------------
-async function adminStats(url, stub, env = {}) {
+async function adminStats(url, stub, env = {}, loggedIn = false) {
   const iso = /^\d{4}-\d{2}-\d{2}$/;
   const to = iso.test(url.searchParams.get("to") || "") ? url.searchParams.get("to") : easternDate();
   let from = iso.test(url.searchParams.get("from") || "") ? url.searchParams.get("from") : easternDate(-6);
@@ -217,13 +260,13 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 6px;b
 .wrap{overflow-x:auto}
 .days{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.days button{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-weight:600;font-size:12px}.days button i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px;opacity:.35}.days button.on{color:var(--text);border-color:var(--muted)}.days button.on i{opacity:1}.days button:disabled{opacity:.35}
 </style></head><body>
-<div class="tabs"><a href="/admin">Scores</a><a class="on" href="/admin?view=stats">Stats</a></div>
+<div class="tabs"><a href="/admin">Scores</a><a class="on" href="/admin?view=stats">Stats</a>${adminLoginBar(loggedIn, "stats")}</div>
 <h1>Unstruck players</h1>
 <form method="get" action="/admin"><input type="hidden" name="view" value="stats">
   <label class="muted">From <input type="date" name="from" value="${esc(from)}"></label>
   <label class="muted">To <input type="date" name="to" value="${esc(to)}"></label><button>Show</button>
   ${quick(7)}${quick(14)}${quick(30)}${quick(90)}</form>
-<form method="post" action="/admin" style="margin:6px 0 10px"><input type="hidden" name="action" value="report"><button type="submit">Email me last week's report now</button> <span class="muted">(it also comes by itself every Monday morning)</span></form>
+${loggedIn ? `<form method="post" action="/admin" style="margin:6px 0 10px"><input type="hidden" name="action" value="report"><input type="hidden" name="back" value="stats"><button type="submit">Email me last week's report now</button> <span class="muted">(it also comes by itself every Monday morning)</span></form>` : `<p class="muted">The weekly report comes by email every Monday morning.</p>`}
 <p class="muted">Days are New York days. Visits and Play presses are counted from ${esc(data.visitsStart || "today")} on (earlier days show only finishes). A "player" is one browser.</p>
 <div class="tiles" id="tiles"></div>
 <h2>Key numbers (GoatCounter)</h2>
