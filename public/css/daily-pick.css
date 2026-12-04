@@ -2223,3 +2223,5 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 .dp-think.is-tail-left .dp-think-dot.is-2 { right: calc(100% + 22px); margin-top: 4px; }
 .dp-think.is-tail-right .dp-think-dot.is-1 { left: calc(100% + 3px); }
 .dp-think.is-tail-right .dp-think-dot.is-2 { left: calc(100% + 22px); margin-top: 4px; }
+/* A small reminder bubble (grid 2's "same as before"). */
+#dpTipSay.dp-coach-say.is-small { padding: 9px 14px 6px; font-size: clamp(13.5px, 4vw, 15.5px); border-radius: 22px; }
