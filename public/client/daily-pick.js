@@ -1603,13 +1603,13 @@
         ${verdictHtml(diff)}
       </div>
       <div class="dp-grid-scores">${grids}</div>
-      <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" ? `<button type="button" class="dp-next dp-side-btn dp-img-btn" data-share-image>Share as image</button>` : ""}${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>
+      <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>
 ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
 ${homeHint()}
 ${statsTabs(stats, diff)}
       <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}
-      ${game === "daily" && (DEMO || pastDays().length) ? `<div class="dp-link-row">${DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games →</button>`}</div>` : ""}
+      ${game === "daily" ? `<div class="dp-link-row">${DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : pastDays().length ? `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games</button>` : ""}<button type="button" class="dp-link dp-past-link" data-share-image>Share as image</button></div>` : ""}
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
@@ -2513,17 +2513,19 @@ ${statsTabs(stats, diff)}
     const sun = next(0), fri = next(5), themes = dayThemes(sun), bonus = fridaySpecial(fri);
     let done = null;
     try { done = (JSON.parse(localStorage.getItem(GAMES.sunday.historyKey)) || {})[t]; } catch (e) { /* none */ }
-    const row = (tag, cls, title, text, end) => `<${tag} class="dp-ev${cls}"><span class="dp-ev-txt"><b>${title}</b><span>${text}</span></span>${end}</${tag.split(" ")[0]}>`;
-    const day = d => `<span class="dp-ev-when">${when(d)}</span>`;
-    const go = label => `<span class="dp-ev-go">${label}</span>`;
-    const speed = playedNote("speed");
-    return `<div class="dp-events"><div class="dp-events-h">This week</div>
-      ${themes ? row("div", sun === t ? " is-today" : "", "Sunday themes", themesLine(themes), day(sun)) : ""}
-      ${row('button type="button" data-game="speed"', " is-go", "Weekly speed", speed || "10 quick grids against the clock", go(speed ? "Results" : "Play"))}
-      ${!bonus ? "" : fri === t
-        ? row('button type="button" data-game="sunday"', " is-go is-today", "Friday special", done ? `4th grid: ${done.score} ${done.score === 1 ? "guess" : "guesses"} ✓` : `4th grid: ${bonus.label}`, go(done ? "Results" : "Play"))
-        : row("div", "", "Friday special", `4th grid: ${bonus.label}`, day(fri))}
-    </div>`;
+    let sped = null;
+    try { sped = (JSON.parse(localStorage.getItem(GAMES.speed.historyKey)) || {})[GAMES.speed.period()]; } catch (e) { /* none */ }
+    // One small table: what's on this week, and a Play button where there's something to play.
+    const row = (cls, name, value) => `<div class="dp-evt-row${cls}"><span class="dp-evt-k">${name}</span><span class="dp-evt-v">${value}</span></div>`;
+    const play = (which, label, cls = "dp-evt-go") => `<button type="button" class="${cls}" data-game="${which}">${label}</button>`;
+    const soon = d => (d === t ? "" : `<small>${when(d)}</small>`);
+    const kind = bonus ? ({ typed: "Typing" }[bonus.kind] || bonus.label) : "";
+    return `<div class="dp-events"><div class="dp-events-h">This week</div><div class="dp-evt">
+      ${row("", "Weekly speed", sped ? play("speed", `${sped.score} of ${SPEED_GRIDS} grids ✓`, "dp-evt-done") : play("speed", "Play"))}
+      ${themes ? row(sun === t ? " is-today" : "", "Sunday themes", `${themesLine(themes)}${soon(sun)}`) : ""}
+      ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday 4th grid", fri !== t ? `${kind}${soon(fri)}`
+        : done ? play("sunday", `${kind}: ${done.score} ${done.score === 1 ? "guess" : "guesses"} ✓`, "dp-evt-done") : `${kind}${play("sunday", "Play")}`)}
+    </div></div>`;
   }
 
   // ---- The result as an image (Instagram, TikTok, stories) ----------------------

@@ -2288,28 +2288,10 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-hero.is-static * { animation: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; transform: none !important; }
 
 /* Results: Share and Share as image side by side. */
-#dailyPickScreen .dp-summary .dp-brag-row .dp-img-btn { font-size: 15px !important; padding: 0 8px; }
 
 /* Results: the week's events (Sunday themes, weekly Speed, Friday's grid 4). */
 .dp-events { width: 100%; display: flex; flex-direction: column; gap: 6px; margin: 4px 0 2px; }
 .dp-events-h { font-size: 13px; font-weight: 800; opacity: .6; text-align: left; padding: 0 2px; }
-.dp-ev { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 9px 10px 9px 13px; border-radius: 12px;
-  border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: inherit; font: inherit; text-align: left; }
-button.dp-ev { cursor: pointer; }
-.dp-ev-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.dp-ev-txt b { font-size: 14.5px; font-weight: 800; }
-.dp-ev-txt span { font-size: 13px; opacity: .72; line-height: 1.3; }
-.dp-ev-when { flex: none; font-size: 13px; font-weight: 700; opacity: .7; padding-right: 4px; }
-.dp-ev-go { flex: none; font-weight: 800; font-size: 13.5px; padding: 7px 14px; border-radius: 9px; background: var(--dp-near); color: #1c1b19; }
-.dp-ev.is-today { border-color: color-mix(in srgb, var(--dp-hit) 55%, transparent); background: color-mix(in srgb, var(--dp-hit) 13%, transparent); }
-.dp-ev.is-today .dp-ev-when { color: var(--dp-hit-text); opacity: 1; }
-.dp-ev.is-today .dp-ev-go { background: var(--dp-hit); color: #fff; }
-.dp-ev.is-new { animation: dp-bonus-pop .5s cubic-bezier(.2,.9,.3,1.3); }
-#dailyPickScreen.dp-light .dp-ev { border-color: rgba(43,41,37,.14); background: rgba(43,41,37,.03); }
-#dailyPickScreen.dp-light .dp-ev-go { background: #e0a91c; color: #2b2925; }
-#dailyPickScreen.dp-light .dp-ev.is-today { border-color: color-mix(in srgb, var(--dp-hit) 45%, transparent); background: color-mix(in srgb, var(--dp-hit) 9%, transparent); }
-#dailyPickScreen.dp-light .dp-ev.is-today .dp-ev-go { background: var(--dp-hit); color: #fff; }
-@media (prefers-reduced-motion: reduce) { .dp-ev.is-new { animation: none; } }
 
 /* Sunday theme grids: a background behind the grid while it's up (dark
    mode only). data-bg on #dailyPickScreen is the theme's key. The tiles
@@ -2353,3 +2335,22 @@ button.dp-ev { cursor: pointer; }
 .dp-lb .dp-lb-head span.dp-lb-htitle { grid-column: 1 / 3; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dp-lb .dp-lb-head span.dp-lb-htitle + span { display: none; }
 @media (max-width: 359px) { .dp-lb.is-grids .dp-lb-long { display: none; } }
+/* This week: one small table (name | what's on), Play buttons in the second column. */
+.dp-evt { width: 100%; box-sizing: border-box; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; background: rgba(255,255,255,.04); overflow: hidden; }
+.dp-evt-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; min-height: 44px; padding: 6px 8px 6px 13px; box-sizing: border-box; }
+.dp-evt-row + .dp-evt-row { border-top: 1px solid rgba(255,255,255,.09); }
+.dp-evt-k { font-size: 14.5px; font-weight: 800; text-align: left; white-space: nowrap; }
+.dp-evt-v { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px 10px; font-size: 14px; font-weight: 700; text-align: right; }
+.dp-evt-v small { font-size: 12.5px; font-weight: 700; opacity: .6; }
+.dp-evt-go { font: inherit; font-weight: 800; font-size: 13.5px; padding: 7px 16px; border: 0; border-radius: 9px; background: var(--dp-near); color: #1c1b19; cursor: pointer; }
+.dp-evt-done { font: inherit; font-weight: 700; font-size: 14px; padding: 4px 2px; border: 0; background: none; color: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,.35); }
+.dp-evt-row.is-today { background: color-mix(in srgb, var(--dp-hit) 13%, transparent); }
+.dp-evt-row.is-today .dp-evt-go { background: var(--dp-hit); color: #fff; }
+.dp-evt .is-new { animation: dp-bonus-pop .5s cubic-bezier(.2,.9,.3,1.3); }
+#dailyPickScreen.dp-light .dp-evt { border-color: rgba(43,41,37,.14); background: rgba(43,41,37,.03); }
+#dailyPickScreen.dp-light .dp-evt-row + .dp-evt-row { border-top-color: rgba(43,41,37,.1); }
+#dailyPickScreen.dp-light .dp-evt-go { background: #e0a91c; color: #2b2925; }
+#dailyPickScreen.dp-light .dp-evt-done { text-decoration-color: rgba(43,41,37,.35); }
+#dailyPickScreen.dp-light .dp-evt-row.is-today { background: color-mix(in srgb, var(--dp-hit) 9%, transparent); }
+#dailyPickScreen.dp-light .dp-evt-row.is-today .dp-evt-go { background: var(--dp-hit); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .dp-evt .is-new { animation: none; } }
