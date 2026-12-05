@@ -2258,7 +2258,7 @@ ${statsTabs(stats, diff)}
         solved === SPEED_GRIDS ? `${solved}/${SPEED_GRIDS} grids, ${formatTime(speedLeft())} to spare` : `${solved}/${SPEED_GRIDS} grids in 3:00`,
         state.rounds.map(r => (r.solved ? (settings.colorblind ? "🟧" : "🟩") : "⬜")).join(""),
         `Guesses: ${totalGuesses()}`,
-        ...(streak >= 5 ? [`${streak}-day streak`] : []),
+        ...(streak >= 5 ? [`🔥 ${streak}-day streak`] : []),
         link
       ].join("\n");
     }
@@ -2278,7 +2278,7 @@ ${statsTabs(stats, diff)}
       `Total: ${verdict}`,
       `Time: ${formatTime(elapsed())}`,
       // The streak only once it's worth bragging about.
-      ...(streak >= 5 && game !== "archive" ? [`${streak}-${unit} streak`] : []),
+      ...(streak >= 5 && game !== "archive" ? [`🔥 ${streak}-${unit} streak`] : []),
       // The Daily's link carries the score, so a friend's start screen can say
       // "A friend scored 8 today." (ref=share: counted apart).
       game === "daily" ? `${link}?ref=share&g=${totalGuesses()}` : link
@@ -2567,7 +2567,7 @@ ${statsTabs(stats, diff)}
     });
     y += 110; text(`Time ${formatTime(elapsed())}`, W / 2, y, 40, muted, 700);
     const streak = computeStats().current;
-    if (streak >= 2 && !DEMO) { y += 64; text(`${streak}-day streak`, W / 2, y, 40, ink, 700); }
+    if (streak >= 2 && !DEMO) { y += 64; text(`🔥 ${streak}-day streak`, W / 2, y, 40, ink, 700); }
     y += 150; text("playunstruck.com", W / 2, y, 48, gold, 900);
     const cx = c.getContext("2d");
     cx.fillStyle = "#1b1a18"; cx.fillRect(0, 0, W, H);
