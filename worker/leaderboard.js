@@ -39,6 +39,7 @@ export function easternWeek(offsetWeeks = 0) {
   return d.toISOString().slice(0, 10);
 }
 const SPEED_GRIDS = 10;
+const BADGES = [0, 1, 5, 10, 20, 30, 50, 75, 100];
 const TRANSFER_MS = 15 * 60 * 1000;
 const SPEED_MAX_MS = 3 * 60 * 1000 + 15000; // the 3 minutes, plus a little slack
 
@@ -85,6 +86,8 @@ export class Leaderboard extends DurableObject {
     // ranked = 0: saved (the player sees it) but kept off the public board.
     try { this.sql.exec(`ALTER TABLE scores ADD COLUMN ranked INTEGER NOT NULL DEFAULT 1`); } catch (e) { /* already there */ }
     this.sql.exec(`CREATE TABLE IF NOT EXISTS names (device TEXT PRIMARY KEY, name TEXT NOT NULL)`);
+    // The achievement badge a player shows next to their name (0: none).
+    try { this.sql.exec(`ALTER TABLE names ADD COLUMN badge INTEGER NOT NULL DEFAULT 0`); } catch (e) { /* already there */ }
     // For the owner's stats: who came each day (and pressed Play), and the day
     // each browser was first seen. Anonymous: the same random browser id as the board.
     this.sql.exec(`CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, device TEXT NOT NULL, played INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (day, device))`);
@@ -125,14 +128,14 @@ export class Leaderboard extends DurableObject {
 
   speedBoard(week, device) {
     const order = `s.solved DESC, s.guesses, s.time_ms, s.at`;
-    const rows = this.sql.exec(`SELECT s.device, s.solved, s.guesses, s.time_ms AS timeMs, n.name FROM speed s
+    const rows = this.sql.exec(`SELECT s.device, s.solved, s.guesses, s.time_ms AS timeMs, n.name, n.badge FROM speed s
       LEFT JOIN names n ON n.device = s.device WHERE s.week = ? AND s.ranked = 1 ORDER BY ${order} LIMIT ?`, week, TOP).toArray();
     const total = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ranked = 1`, week).one().n;
-    const strip = (r, rank) => ({ rank, name: r.name || "", solved: r.solved, guesses: r.guesses, timeMs: r.timeMs, me: r.device === device });
+    const strip = (r, rank) => ({ rank, name: r.name || "", badge: r.badge || 0, solved: r.solved, guesses: r.guesses, timeMs: r.timeMs, me: r.device === device });
     const top = rows.map((r, i) => strip(r, i + 1));
     let me = top.find(r => r.me) || null;
     if (!me && device) {
-      const mine = this.sql.exec(`SELECT s.device, s.solved, s.guesses, s.time_ms AS timeMs, s.at, n.name FROM speed s
+      const mine = this.sql.exec(`SELECT s.device, s.solved, s.guesses, s.time_ms AS timeMs, s.at, n.name, n.badge FROM speed s
         LEFT JOIN names n ON n.device = s.device WHERE s.week = ? AND s.device = ?`, week, device).toArray()[0];
       if (mine) {
         const ahead = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ranked = 1 AND (solved > ? OR (solved = ? AND (guesses < ? OR (guesses = ? AND (time_ms < ? OR (time_ms = ? AND at < ?))))))`,
@@ -357,20 +360,30 @@ export class Leaderboard extends DurableObject {
   setName(device, raw) {
     const { name, error } = cleanName(raw);
     if (error) return { error };
-    if (name) this.sql.exec(`INSERT INTO names (device, name) VALUES (?, ?) ON CONFLICT(device) DO UPDATE SET name = excluded.name`, device, name);
-    else this.sql.exec(`DELETE FROM names WHERE device = ?`, device);
+    this.sql.exec(`INSERT INTO names (device, name) VALUES (?, ?) ON CONFLICT(device) DO UPDATE SET name = excluded.name`, device, name);
+    this.sql.exec(`DELETE FROM names WHERE device = ? AND name = '' AND badge = 0`, device);
     return { ok: true, name };
   }
 
+  // A badge to show next to the name: one of the achievements, and only for
+  // a browser that has finished a Daily (badges are earned by playing).
+  setBadge(device, badge) {
+    if (!BADGES.includes(badge)) return { error: "Bad badge." };
+    if (badge && !this.sql.exec(`SELECT 1 FROM scores WHERE device = ? LIMIT 1`, device).toArray().length) return { error: "Finish a Daily first." };
+    this.sql.exec(`INSERT INTO names (device, name, badge) VALUES (?, '', ?) ON CONFLICT(device) DO UPDATE SET badge = excluded.badge`, device, badge);
+    this.sql.exec(`DELETE FROM names WHERE device = ? AND name = '' AND badge = 0`, device);
+    return { ok: true, badge };
+  }
+
   board(day, device) {
-    const rows = this.sql.exec(`SELECT s.device, s.guesses, s.time_ms AS timeMs, s.grids, n.name FROM scores s
+    const rows = this.sql.exec(`SELECT s.device, s.guesses, s.time_ms AS timeMs, s.grids, n.name, n.badge FROM scores s
       LEFT JOIN names n ON n.device = s.device WHERE s.day = ? AND s.ranked = 1 ORDER BY s.guesses, s.time_ms, s.at LIMIT ?`, day, TOP).toArray();
     const total = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ranked = 1`, day).one().n;
-    const strip = (r, rank) => ({ rank, name: r.name || "", guesses: r.guesses, timeMs: r.timeMs, grids: r.grids.split(",").map(Number), me: r.device === device });
+    const strip = (r, rank) => ({ rank, name: r.name || "", badge: r.badge || 0, guesses: r.guesses, timeMs: r.timeMs, grids: r.grids.split(",").map(Number), me: r.device === device });
     const top = rows.map((r, i) => strip(r, i + 1));
     let me = top.find(r => r.me) || null;
     if (!me && device) {
-      const mine = this.sql.exec(`SELECT s.device, s.guesses, s.time_ms AS timeMs, s.grids, s.at, s.ranked, n.name FROM scores s
+      const mine = this.sql.exec(`SELECT s.device, s.guesses, s.time_ms AS timeMs, s.grids, s.at, s.ranked, n.name, n.badge FROM scores s
         LEFT JOIN names n ON n.device = s.device WHERE s.day = ? AND s.device = ?`, day, device).toArray()[0];
       if (mine) {
         const ahead = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ranked = 1 AND (guesses < ? OR (guesses = ? AND (time_ms < ? OR (time_ms = ? AND at < ?))))`,
@@ -459,6 +472,10 @@ export async function handleApi(request, env) {
       const name = typeof body.name === "string" ? body.name : "";
       if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(name)) return json({ error: "Bad request." }, 400);
       return json(await stub.event(body.device, name));
+    }
+    if (url.pathname === "/api/badge") {
+      const res = await stub.setBadge(body.device, Number(body.badge));
+      return json(res, res.error ? 400 : 200);
     }
     if (url.pathname === "/api/name") {
       const res = await stub.setName(body.device, body.name);
