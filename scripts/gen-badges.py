@@ -85,6 +85,18 @@ def gamepad():
             '<path d="M17 28.5 h4 v4 h4 v4 h-4 v4 h-4 v-4 h-4 v-4 h4 Z" fill="#2a3346"></path>'
             '<circle cx="45" cy="29.5" r="2.6" fill="#36b25a"></circle><circle cx="50.5" cy="34.5" r="2.6" fill="#e8413a"></circle>'
             '<circle cx="39.5" cy="34.5" r="2.6" fill="#3f9be6"></circle><circle cx="45" cy="39.5" r="2.6" fill="#f2b51d"></circle>')
+def rocket():
+    r = ('<path d="M26.5 41 C26.5 48.5 29.5 53 32 58 C34.5 53 37.5 48.5 37.5 41 Z" fill="url(#ub-fo)"></path>'
+         '<path d="M29.3 41 C29.3 46.5 30.8 49.5 32 52.5 C33.2 49.5 34.7 46.5 34.7 41 Z" fill="url(#ub-fi)"></path>'
+         '<path d="M23 29 L14.5 39.5 L16.5 44.5 L24 39.5 Z M41 29 L49.5 39.5 L47.5 44.5 L40 39.5 Z" fill="#d8323a"></path>'
+         '<path d="M32 6 C40.5 12 43 23 41.5 39 H22.5 C21 23 23.5 12 32 6 Z" fill="url(#ub-wh)"></path>'
+         '<path d="M32 6 C40.5 12 43 23 41.5 39 H36 C37 24 35.5 13 32 6 Z" fill="#c3cddb" opacity=".6"></path>'
+         '<path d="M32 6 C36.2 9 38.6 12.6 39.8 16.5 H24.2 C25.4 12.6 27.8 9 32 6 Z" fill="#e8413a"></path>'
+         '<circle cx="32" cy="24.5" r="5" fill="#2a3346"></circle><circle cx="32" cy="24.5" r="3.3" fill="#5ec8ff"></circle><circle cx="30.8" cy="23.3" r="1.1" fill="#ffffff"></circle>'
+         '<rect x="25.5" y="38.5" width="13" height="3.4" rx="1.2" fill="#8e9aae"></rect>'
+         '<path d="M32 30 V37" stroke="#d8323a" stroke-width="2.4" stroke-linecap="round"></path>')
+    stars = '<circle cx="12" cy="18" r="1.3" fill="#ffffff"></circle><circle cx="50" cy="12" r="1" fill="#ffffff"></circle><circle cx="53" cy="46" r="1.2" fill="#ffffff"></circle><path d="M16 50 l1 2.2 2.2 1 -2.2 1 -1 2.2 -1 -2.2 -2.2 -1 2.2 -1 Z" fill="#fff6c8"></path>'
+    return stars + f'<g transform="rotate(38 32 32) translate(0 1)">{r}</g>'
 def recolor(icon):
     m = {"#ff7a2f": "url(#ub-fo)", "#ffd24d": "url(#ub-fi)", "#ff4a2a": "url(#ub-fo)", "#ff9a35": "url(#ub-fm)", "#ffe27a": "#fff3c0",
          "#ff3d1f": "url(#ub-fo)", "#ff8c2a": "url(#ub-fm)", "#ffe066": "url(#ub-fi)", "#ffd84a": "url(#ub-bo)", "#fff4b8": "#fffbe0",
@@ -97,6 +109,7 @@ def crown2():
 # n: (icon, ring light, ring dark, disc light, disc dark, glow, breaks out)
 B = {
  1:   (star_icon(),     "#ffe27a", "#e08a10", "#e8861a", "#8e4004", "#fff0a0", False),
+ 2:   (rocket(),        "#8af4e6", "#0e9494", "#13808c", "#05303a", "#7ef0ff", True),
  5:   (flame(1.25),     "#f0a060", "#8a4416", "#7a3a18", "#381606", "#ff9a3c", False),
  10:  (blaze(),         "#ffb050", "#c85a10", "#e2731c", "#8e3606", "#ffb040", False),
  20:  (inferno(),       "#ff7a5a", "#b81c10", "#c82c16", "#640a04", "#ff7a30", True),
@@ -129,13 +142,13 @@ def svg(n, num):
     cy = (25.5 if out_ else 27) if num else 32
     o.append(f'<circle cx="32" cy="{cy}" r="18" fill="url(#ub-{n}-g)"></circle>')
     if num:
-        k = {1: .78, 5: .8, 50: .7}.get(n, .8 if out_ else .68)
+        k = {1: .78, 2: .74, 5: .8, 50: .7}.get(n, .8 if out_ else .68)
         o.append(f'<g transform="translate(32 {cy}) scale({k}) translate(-32 -32)">{icon}</g>')
         w = 26 if n >= 100 else 21
         o.append(f'<rect x="{32 - w/2}" y="45.5" width="{w}" height="13" rx="6.5" fill="{dd}" stroke="url(#ub-{n}-r)" stroke-width="2"></rect>')
         o.append(f'<text x="32" y="55.6" fill="#ffffff" text-anchor="middle" font-size="10.5" font-weight="800" font-family="system-ui, -apple-system, sans-serif">{n}</text>')
     else:
-        k = {1: 1.0, 5: 1.0, 20: .86, 50: .9}.get(n, 1.0)
+        k = {1: 1.0, 2: .95, 5: 1.0, 20: .86, 50: .9}.get(n, 1.0)
         o.append(f'<g transform="translate(32 32) scale({k}) translate(-32 -32)">{icon}</g>')
     return "".join(o)
 if __name__ == "__main__":
