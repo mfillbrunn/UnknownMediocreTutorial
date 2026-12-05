@@ -97,6 +97,28 @@ def rocket():
          '<path d="M32 30 V37" stroke="#d8323a" stroke-width="2.4" stroke-linecap="round"></path>')
     stars = '<circle cx="12" cy="18" r="1.3" fill="#ffffff"></circle><circle cx="50" cy="12" r="1" fill="#ffffff"></circle><circle cx="53" cy="46" r="1.2" fill="#ffffff"></circle><path d="M16 50 l1 2.2 2.2 1 -2.2 1 -1 2.2 -1 -2.2 -2.2 -1 2.2 -1 Z" fill="#fff6c8"></path>'
     return stars + f'<g transform="rotate(38 32 32) translate(0 1)">{r}</g>'
+def flame20():
+    # One big flame whose tip curls up out of the ring (like the reference art).
+    return ('<path d="M32 58 C18.5 58 10 49.5 10 38.5 C10 30 14 24.5 18.5 19.5 C18.5 24.5 20.5 28 23.5 29.5 C22 19 28 8 41 -5 C38 4 40 10 45 15 C47 12 47.5 9 47 6 C53 13 55.5 23 54.5 36 C53.5 49 45.5 58 32 58 Z" fill="url(#ub-fr)"></path>'
+            '<path d="M32 56 C22 56 16 49 16 40 C16 33 19.5 28.5 23 25 C23.5 29 25 31.5 27.5 33 C26.5 24 30 15 38 7 C37.5 14 40 19 44 23 C47 27 49 32 48.5 40 C48 49 41.5 56 32 56 Z" fill="url(#ub-fm)"></path>'
+            '<path d="M32 55 C26 55 22 50.5 22 44.5 C22 39 25 35.5 28 32.5 C28.5 35 29.5 36.5 31 37.5 C30.5 32 32.5 27 36.5 22.5 C37 27 39 30 41 33 C42.5 35.5 43 39 42.5 44 C42 50.5 37.5 55 32 55 Z" fill="url(#ub-fi)"></path>'
+            '<path d="M32 54 C29 54 27 51.5 27 48.5 C27 45 29.5 42.5 32 39.5 C34.5 42.5 37 45 37 48.5 C37 51.5 35 54 32 54 Z" fill="#fffbe6"></path>')
+def gorilla3():
+    # A gorilla's head and shoulders, angry, close to the reference art.
+    return ('<path d="M12 47 C14 40.5 22 38.5 32 38.5 C42 38.5 50 40.5 52 47 A25 25 0 0 1 12 47 Z" fill="url(#ub-gf)"></path>'
+            '<circle cx="12.8" cy="30" r="5.2" fill="#2a2a2f"></circle><circle cx="51.2" cy="30" r="5.2" fill="#2a2a2f"></circle>'
+            '<circle cx="13.3" cy="30" r="2.6" fill="#55493f"></circle><circle cx="50.7" cy="30" r="2.6" fill="#55493f"></circle>'
+            '<path d="M32 3 C44 3 51 11 51.5 22 C52 30 51 36 50 40 C48 50 41 55 32 55 C23 55 16 50 14 40 C13 36 12 30 12.5 22 C13 11 20 3 32 3 Z" fill="url(#ub-gh)"></path>'
+            '<path d="M24 8.5 l1.6 3 M32 6.5 v3.2 M40 8.5 l-1.6 3 M19 14 l2.2 2.2 M45 14 l-2.2 2.2" stroke="#4b4b54" stroke-width="1.3" stroke-linecap="round" fill="none"></path>'
+            '<path d="M17 24 C17 19 22 17 26 18.5 C28.5 19.5 30.5 20 32 20 C33.5 20 35.5 19.5 38 18.5 C42 17 47 19 47 24 C47 28 45.5 30.5 46 34 C47.5 44 42 53 32 53 C22 53 16.5 44 18 34 C18.5 30.5 17 28 17 24 Z" fill="url(#ub-sk)"></path>'
+            '<ellipse cx="32" cy="45" rx="9.5" ry="6.5" fill="#857a70" opacity=".55"></ellipse>'
+            '<path d="M16 24.5 C19 20 25 20 31 25.5 L32 26.5 L33 25.5 C39 20 45 20 48 24.5 C46 24 41 24 37 27.5 C35 29 33.5 29.5 32 29.5 C30.5 29.5 29 29 27 27.5 C23 24 18 24 16 24.5 Z" fill="#232327"></path>'
+            '<path d="M21.6 28.4 Q25.6 27.2 29.2 30.4 Q25 32 21.6 28.4 Z M42.4 28.4 Q38.4 27.2 34.8 30.4 Q39 32 42.4 28.4 Z" fill="url(#ub-ey)"></path>'
+            '<circle cx="26.3" cy="29.9" r="1.1" fill="#1d1008"></circle><circle cx="37.7" cy="29.9" r="1.1" fill="#1d1008"></circle>'
+            '<path d="M29.5 30.5 C30 33 29 35 27.3 37 C29 38.6 30.5 39.2 32 39.2 C33.5 39.2 35 38.6 36.7 37 C35 35 34 33 34.5 30.5 C33.5 31.3 30.5 31.3 29.5 30.5 Z" fill="#4a433d"></path>'
+            '<ellipse cx="29.7" cy="37.5" rx="1.9" ry="1.25" fill="#17171a"></ellipse><ellipse cx="34.3" cy="37.5" rx="1.9" ry="1.25" fill="#17171a"></ellipse>'
+            '<path d="M25.5 47 C28.5 44 35.5 44 38.5 47" stroke="#17171a" stroke-width="1.9" stroke-linecap="round" fill="none"></path>'
+            '<path d="M29 50.3 C31 51 33 51 35 50.3" stroke="#3e3833" stroke-width="1" stroke-linecap="round" fill="none"></path>')
 def recolor(icon):
     m = {"#ff7a2f": "url(#ub-fo)", "#ffd24d": "url(#ub-fi)", "#ff4a2a": "url(#ub-fo)", "#ff9a35": "url(#ub-fm)", "#ffe27a": "#fff3c0",
          "#ff3d1f": "url(#ub-fo)", "#ff8c2a": "url(#ub-fm)", "#ffe066": "url(#ub-fi)", "#ffd84a": "url(#ub-bo)", "#fff4b8": "#fffbe0",
@@ -112,10 +134,10 @@ B = {
  2:   (rocket(),        "#8af4e6", "#0e9494", "#13808c", "#05303a", "#7ef0ff", True),
  5:   (flame(1.25),     "#f0a060", "#8a4416", "#7a3a18", "#381606", "#ff9a3c", False),
  10:  (blaze(),         "#ffb050", "#c85a10", "#e2731c", "#8e3606", "#ffb040", False),
- 20:  (inferno(),       "#ff7a5a", "#b81c10", "#c82c16", "#640a04", "#ff7a30", True),
+ 20:  (flame20(),       "#ff7a5a", "#b81c10", "#8a1e0c", "#2e0603", "#ff7a30", True),
  30:  (bolt2(),         "#7cc4ff", "#1a5ad0", "#1d47a6", "#0b1a4c", "#5aa0ff", True),
  50:  (gamepad(),       "#c8d2e0", "#4a5870", "#2c3e5e", "#111a2e", "#9ab8ff", False),
- 75:  (gorilla2(),      "#8ee86a", "#1e9a2a", "#22762e", "#0a3412", "#7ad86a", True),
+ 75:  (gorilla3(),      "#8ee86a", "#1e9a2a", "#22762e", "#0a3412", "#7ad86a", True),
  100: (crown2(),        "#e09cff", "#7a2ad0", "#7424c0", "#33085e", "#c878ff", False),
 }
 ICON_DEFS = (
@@ -124,7 +146,12 @@ ICON_DEFS = (
  '<linearGradient id="ub-fm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc04a"></stop><stop offset="1" stop-color="#ff7a22"></stop></linearGradient>'
  '<linearGradient id="ub-bo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6b0"></stop><stop offset=".55" stop-color="#ffd23a"></stop><stop offset="1" stop-color="#f0a010"></stop></linearGradient>'
  '<linearGradient id="ub-go" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffec8a"></stop><stop offset="1" stop-color="#f0a818"></stop></linearGradient>'
- '<linearGradient id="ub-wh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"></stop><stop offset="1" stop-color="#d6deea"></stop></linearGradient>')
+ '<linearGradient id="ub-wh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"></stop><stop offset="1" stop-color="#d6deea"></stop></linearGradient>'
+ '<linearGradient id="ub-fr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a30"></stop><stop offset="1" stop-color="#e0280e"></stop></linearGradient>'
+ '<radialGradient id="ub-gh" cx=".5" cy=".2" r=".8"><stop offset="0" stop-color="#55555e"></stop><stop offset="1" stop-color="#1e1e22"></stop></radialGradient>'
+ '<radialGradient id="ub-sk" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#8a7e74"></stop><stop offset="1" stop-color="#4c4540"></stop></radialGradient>'
+ '<radialGradient id="ub-ey" cx=".55" cy=".5" r=".6"><stop offset="0" stop-color="#ffd24a"></stop><stop offset="1" stop-color="#e8561a"></stop></radialGradient>'
+ '<linearGradient id="ub-gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3a2e"></stop><stop offset="1" stop-color="#0b150c"></stop></linearGradient>')
 def defs():
     out = [ICON_DEFS]
     for n, (_, rl, rd, dl, dd, gl, _o) in B.items():
