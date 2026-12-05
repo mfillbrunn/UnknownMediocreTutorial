@@ -2389,3 +2389,7 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 /* Typing with the keyboard up: shorter cards so the grid fits above it. */
 #dailyPickScreen.dp-kb .dp-board .dp-word { min-height: var(--kb-tile, 60px) !important; height: var(--kb-tile, 60px); padding-top: 0 !important; padding-bottom: 0 !important; }
 #dailyPickScreen.dp-kb .dp-board { padding-top: 0; }
+/* Condensed events table. */
+.dp-evt-row { min-height: 38px; padding: 3px 6px 3px 12px; }
+.dp-evt-k { font-size: 14px; }
+.dp-evt-go { padding: 5px 14px; }
