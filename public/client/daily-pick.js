@@ -3543,10 +3543,10 @@ ${statsTabs(stats, diff)}
       <ol class="dp-welcome-steps">
         <li><b>Guess:</b> tap a word twice, then press <b>Guess</b>.</li>
         <li><b>Read the colors</b> (like Wordle, against the secret):<br><span class="dp-help-chip" style="background:var(--dp-hit)"></span> right letter, right spot<br><span class="dp-help-chip" style="background:var(--dp-near)"></span> in the word, another spot<br><span class="dp-help-chip" style="background:var(--dp-miss)"></span> not in the word</li>
-        <li><b>Cross out</b> words that can't be it: tap once. Changed your mind? Tap it twice more.</li>
-        <li><b>Guess again.</b> Hit the secret and you win.</li>
+        <li><b>Cross out</b> words that can't be it: tap once.</li>
+        <li><b>Guess again.</b> Hit the secret and you win. If not? Keep guessing.</li>
+        <li><b>3 grids a day,</b> each one harder. Your total guesses are your score.</li>
       </ol>
-      <p class="dp-welcome-foot">3 grids a day, each harder. Your score is your total guesses.</p>
       <button type="button" class="dp-next dp-start-play">Let's go</button></div>`;
     let done = false;
     const close = () => { if (done) return; done = true; el.remove(); then(); };

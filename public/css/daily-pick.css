@@ -2371,3 +2371,4 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
   .dp-welcome-steps { font-size: 13.5px; gap: 5px; line-height: 1.35; }
   .dp-welcome-foot { margin-bottom: 10px; font-size: 13px; }
 }
+.dp-welcome-steps { margin-bottom: 16px; }
