@@ -249,12 +249,12 @@
       period: () => archiveDate, number: puzzleNumber, title: "Unstruck", unit: "day", scoreLabel: "guesses",
       next: () => 0, nextLabel: ""
     },
-    // The Friday special (every Friday): one bonus grid with a twist. (Its
-    // key is still "sunday": it began as a monthly Sunday special.)
+    // The Friday special (first Friday of the month): one bonus grid with a
+    // twist. (Its key is still "sunday": it began as a Sunday special.)
     sunday: {
-      storeKey: "umt.unstruck.sunday.v1", historyKey: "umt.unstruck.sundayHistory", step: 7,
+      storeKey: "umt.unstruck.sunday.v1", historyKey: "umt.unstruck.sundayHistory", step: 35,
       get par() { return fridaySpecial(today())?.par || 3; },
-      period: () => today(), number: date => fridaySpecial(date)?.number || 1, title: "Unstruck Friday special", unit: "week", scoreLabel: "guesses",
+      period: () => today(), number: date => fridaySpecial(date)?.number || 1, title: "Unstruck Friday special", unit: "month", scoreLabel: "guesses",
       next: () => msUntilNextFriday(), nextLabel: "Next Friday special in"
     },
     speed: {
@@ -598,24 +598,27 @@
     return { key, ...t, list: themeWords.get(cacheKey) };
   }
 
-  // ---- Friday specials: a bonus grid 4 ------------------------------------------
-  // Every Friday from BONUS_FROM, the Daily's results offer a fourth grid
-  // with a twist, a different one each week in this order. It's its own
-  // little game ("sunday", its old name): its own score and results, and
-  // the Daily's score, streak and leaderboard stay as they are.
+  // ---- Friday specials: once a month, a bonus grid 4 ----------------------------
+  // The first Friday of each month (December 2026: BONUS_FROM, its first
+  // Friday had passed), the Daily's results offer a fourth grid with a
+  // twist, a different one each month in this order. It's its own little
+  // game ("sunday", its old name): its own score and results, and the
+  // Daily's score, streak and leaderboard stay as they are.
   const BONUS_FROM = "2026-12-11";
   const BONUS_KINDS = ["typed", "arrows", "big", "flags", "oneletter", "colors", "small", "auto", "choice"];
   // Par for each twist (one grid).
   const BONUS_PAR = { typed: 3, arrows: 4, big: 4, flags: 3, oneletter: 5, colors: 3, small: 3, auto: 5, choice: 4 };
   function fridaySpecial(date) {
-    if (!date || date < BONUS_FROM || new Date(`${date}T12:00:00Z`).getUTCDay() !== 5) return null;
-    const weeks = Math.round((dayIndex(date) - dayIndex(BONUS_FROM)) / 7); // Dec 11 is #1
-    const kind = BONUS_KINDS[weeks % BONUS_KINDS.length];
-    return { kind, number: weeks + 1, label: KIND_INFO[kind].label, par: BONUS_PAR[kind] };
+    if (!date || date < BONUS_FROM) return null;
+    const d = new Date(`${date}T12:00:00Z`);
+    if (d.getUTCDay() !== 5 || (d.getUTCDate() > 7 && date !== BONUS_FROM)) return null;
+    const months = (d.getUTCFullYear() - 2026) * 12 + d.getUTCMonth() - 11; // December 2026 is #1
+    const kind = BONUS_KINDS[months % BONUS_KINDS.length];
+    return { kind, number: months + 1, label: KIND_INFO[kind].label, par: BONUS_PAR[kind] };
   }
   // Until the next Friday special (midnight New York time).
   function msUntilNextFriday() {
-    for (let k = 1; k <= 8; k++) if (fridaySpecial(addDays(today(), k))) return msUntilNextDay() + (k - 1) * 86400000;
+    for (let k = 1; k <= 45; k++) if (fridaySpecial(addDays(today(), k))) return msUntilNextDay() + (k - 1) * 86400000;
     return msUntilNextDay();
   }
 
@@ -4381,7 +4384,7 @@ ${statsTabs(stats, diff)}
         <p>Your score is your guesses across all three grids (par is ${DAY_PAR}). Three new grids every day.</p>
         <p>Your <b>streak</b> forgives one missed day; miss two in a row and it starts over.</p>
         <p><b>Sunday specials:</b> grids 2 and 3 each take their words from a theme (a language, winter, food, even numbers). New ones each week.</p>
-        <p><b>Friday specials:</b> a bonus <b>grid 4</b> with a twist (arrows, flags, a bigger grid...). A new one each week.</p>
+        <p><b>First Friday of the month:</b> a bonus <b>grid 4</b> with a twist (arrows, flags, a bigger grid...).</p>
         ${EXPERIMENTAL_BUTTON && WEEKLY_ENABLED ? `<p><b>Experimental</b> (the button next to Share once you've finished the Daily) has two extras. <b>Flags · Colors · Arrows</b>, new every Monday, is three different grids: <b>Flags</b>, where each flag is split into a grid of colors; <b>Colors</b>, rows of five paints where a paint matches a tile when they have a color in common (white, red and pink all match pink); and <b>Arrows</b>, words where each letter's arrow points to the secret's letter in the alphabet. Each grid explains itself when it starts.</p>` : ""}
         ${EXPERIMENTAL_BUTTON && TWISTS_ENABLED ? `<p><b>One letter · Autopilot · Pick two</b> (also under Experimental, new every Monday): word grids with a twist. <b>One letter</b> shows feedback for just one letter per guess, in turn. In <b>Autopilot</b> the game guesses for you every 10 seconds while you strike words out, and in <b>Pick two</b> you choose between two words it offers. In both, you solve it when only the secret is left, and lose if you strike the secret out. Each grid explains itself when it starts.</p>` : ""}
         ${EXPERIMENTAL_BUTTON && SPEED_ENABLED ? `<p><b>Speed</b> (also under Experimental): 3 minutes to solve as many of the day's ${SPEED_GRIDS} grids as you can, all with full feedback. Every guess costs 2 seconds, right or wrong.</p>` : ""}
