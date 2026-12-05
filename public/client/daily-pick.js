@@ -627,10 +627,14 @@
     return msUntilNextDay();
   }
 
+  // Common everyday plurals the word list leaves out (cards, shoes, games...),
+  // on the grids from EXTRA_FROM (earlier days keep their exact grids).
+  const EXTRA_FROM = "2026-12-06";
+  const EXTRA_WORDS = "bands banks beads bears beers bells belts bikes bills birds blogs boats bones books boots boxes bucks bulbs buses cakes camps cards carts cases cells chats chefs chips clubs coats coins cooks cords crabs crops cubes dates decks desks diets docks dolls doors drums ducks dunes edges exams facts farms feeds films fires flags flats flies foods forks forms frogs fuels games gates gears gifts girls goals goats goods hands heads heels herbs hikes hills holes homes hooks hopes horns hours icons ideas items jeans jokes jumps kings kites knees lakes lamps lanes lines lions lists loads loans locks loops lungs malls masks meals meats menus miles minds mines moods moons nails names necks nests notes pages pains pairs pants parks parts pears pills pipes plans poems pools posts pumps rails rains rides rings roads rocks roles roofs rooms roots ropes roses ruins rules sails sales salts sands scars seats seeds shoes shops shots signs sinks sites sizes skies slots socks songs soups spots stars suits tales tanks tapes tasks taxes teams tents tests texts tiles tires toads tools trees trips tubes twins units views vines votes wages walks walls waves wells winds wines wings wives woods words yards years zones".split(" ");
   function buildDay(pool, date) {
     const themes = dayThemes(date);
     const clean = words => [...new Set(words.filter(w => /^[a-z0-9]{5}$/.test(w)))].sort();
-    const normal = clean(pool);
+    const normal = clean(date >= EXTRA_FROM ? [...pool, ...EXTRA_WORDS] : pool);
     // Every word on the day's three grids is different, not just the answers.
     const taken = new Set();
     return Array.from({ length: PUZZLE_COUNT }, (_, i) => {
