@@ -3119,7 +3119,11 @@ ${statsTabs(stats, diff)}
       words: ["robot", "table", "toast", "yacht", "pilot", "coast", "spoon", "skate", "boost", "piano", "pasta", "smoke", "wagon", "shark", "storm", "raise"], struck: ["robot", "spoon", "shark"] }
   };
   const AD_PUZZLE_KEY = "umt.unstruck.adPuzzleDone";
+  // Off since Dec 5: most ad visitors left on it without picking a word,
+  // while the Daily with tips kept them. Set to true to bring it back.
+  const AD_PUZZLE_ON = false;
   function adPuzzleFor() {
+    if (!AD_PUZZLE_ON) return null;
     const key = adTag();
     try { if (localStorage.getItem(AD_PUZZLE_KEY)) return null; } catch (e) { return null; }
     return AD_PUZZLES[key] ? key : null;
