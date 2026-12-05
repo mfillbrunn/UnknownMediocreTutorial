@@ -1163,7 +1163,8 @@
     const avg = !speed && settings.boardAvg && boardData.avg?.n ? `<div class="dp-lb-avg"><span class="dp-lb-avg-label">Average · ${boardData.avg.n} ${boardData.avg.n === 1 ? "player" : "players"}</span>
       <div class="dp-lb-avg-cells">${boardData.avg.grids.map((g, i) => `<span><small>${GRID_ICON(i)}</small><b>${g.toFixed(1)}</b></span>`).join("")}<span class="is-total"><small>Total</small><b>${boardData.avg.total.toFixed(1)}</b></span></div></div>` : "";
     const top = boardData.top.slice(0, BOARD_SHOWN);
-    const me = boardData.me && !top.some(r => r.me) ? `<div class="dp-lb-gap">⋯</div>${row(boardData.me)}` : "";
+    const me = boardData.me?.lost ? `<div class="dp-board-note">Only players who solve all 3 grids make the board.</div>`
+      : boardData.me && !top.some(r => r.me) ? `<div class="dp-lb-gap">⋯</div>${row(boardData.me)}` : "";
     // One column: a ranking reads straight down, and names fit.
     // The title sits in the column-header row, over the rank and name columns.
     const title = speed ? `Speed #${speedNumber(game === "speed" ? state.date : speedWeek(today()))} · top ${BOARD_SHOWN}` : `Today's top ${BOARD_SHOWN}`;

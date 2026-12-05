@@ -148,6 +148,7 @@ export class Leaderboard extends DurableObject {
   }
 
   submit({ day, device, grids, timeMs }, ip) {
+    // A grid over its guess limit was lost: kept for the stats, never ranked.
     if (day !== easternDate() && day !== easternDate(-1)) return { error: "That day isn't open." };
     if (!Array.isArray(grids) || grids.length !== 3 || !grids.every(n => Number.isInteger(n) && n >= 1 && n <= 16)) return { error: "Bad score." };
     if (!Number.isInteger(timeMs) || timeMs < MIN_MS_PER_GRID * 3 || timeMs > MAX_MS) return { error: "Bad time." };
@@ -162,7 +163,7 @@ export class Leaderboard extends DurableObject {
     const soon = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ip = ? AND device != ? AND at > ?`,
       day, ip, device, Date.now() - SAME_NETWORK_GAP_MS).one().n;
     this.sql.exec(`INSERT INTO scores (day, device, guesses, time_ms, grids, ip, at, ranked) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      day, device, guesses, timeMs, grids.join(","), ip, Date.now(), soon ? 0 : 1);
+      day, device, guesses, timeMs, grids.join(","), ip, Date.now(), soon || lostGrid(day, grids) ? 0 : 1);
     // Old days go after a while; the board is about today.
     this.sql.exec(`DELETE FROM scores WHERE day < ?`, easternDate(-400)); // kept for the admin stats
     this.sql.exec(`INSERT OR IGNORE INTO people (device, first_day, first_at) VALUES (?, ?, ?)`, device, day, Date.now());
@@ -385,7 +386,8 @@ export class Leaderboard extends DurableObject {
     const rows = this.sql.exec(`SELECT s.device, s.guesses, s.time_ms AS timeMs, s.grids, n.name, n.badge FROM scores s
       LEFT JOIN names n ON n.device = s.device WHERE s.day = ? AND s.ranked = 1 ORDER BY s.guesses, s.time_ms, s.at LIMIT ?`, day, TOP).toArray();
     const total = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ranked = 1`, day).one().n;
-    const strip = (r, rank) => ({ rank, name: r.name || "", badge: r.badge || 0, guesses: r.guesses, timeMs: r.timeMs, grids: r.grids.split(",").map(Number), me: r.device === device });
+    const strip = (r, rank) => ({ rank, name: r.name || "", badge: r.badge || 0, guesses: r.guesses, timeMs: r.timeMs, grids: r.grids.split(",").map(Number), me: r.device === device,
+      ...(lostGrid(day, r.grids.split(",").map(Number)) ? { lost: true } : {}) });
     const top = rows.map((r, i) => strip(r, i + 1));
     let me = top.find(r => r.me) || null;
     if (!me && device) {
@@ -406,6 +408,12 @@ export class Leaderboard extends DurableObject {
     return { day, total, top, me, name: nameRow?.name || "", avg };
   }
 }
+
+// Daily guess limits (same as the game): from CAPS_FROM, a grid scored above
+// its limit was lost, and only days with every grid solved make the board.
+const GRID_CAPS = [3, 4, 5];
+const CAPS_FROM = "2026-12-06";
+const lostGrid = (day, grids) => day >= CAPS_FROM && grids.some((n, i) => i < GRID_CAPS.length && n > GRID_CAPS[i]);
 
 // A network address is kept only as a short one-way tag (enough to limit
 // scores per network and to spot one network posting several scores).
