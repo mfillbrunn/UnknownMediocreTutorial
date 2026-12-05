@@ -2556,11 +2556,11 @@ ${statsTabs(stats, diff)}
     const play = (which, label, cls = "dp-evt-go") => `<button type="button" class="${cls}" data-game="${which}">${label}</button>`;
     const name = bonus ? (TRY_KINDS[bonus.kind] || bonus.label) : "";
     // A twist with a test round: its name opens the rules and a practice grid.
-    const kind = bonus && TRY_KINDS[bonus.kind] ? `<button type="button" class="dp-evt-try" data-try="${bonus.kind}">${name}</button>` : name;
+    const kind = bonus && TRY_KINDS[bonus.kind] ? `<button type="button" class="dp-evt-try" data-try="${bonus.kind}">${name} <small>(try me)</small></button>` : name;
     return `<div class="dp-events"><div class="dp-events-h">This week</div><div class="dp-evt">
       ${row("", "Weekly speed", sped ? play("speed", `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play"))}
       ${themes ? row(sun === t ? " is-today" : "", "Sunday themes", themesLine(themes)) : ""}
-      ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday special rules 4th grid", fri !== t ? kind
+      ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday special 4th grid", fri !== t ? kind
         : done ? play("sunday", `${name}: ${done.score} ${done.score === 1 ? "guess" : "guesses"}`, "dp-evt-done") : `${kind}${play("sunday", "Play")}`)}
     </div></div>`;
   }
