@@ -3741,7 +3741,7 @@ ${statsTabs(stats, diff)}
       case "pick": {
         const demo = p.words[5];
         if (coach.msg === "pickAgain") return { text: `<b>Once more</b> to pick it!`, target: wordEl(coach.last), beside: true, noHand: coach.live, avoid: [...unstruck.map(wordEl), $("dpGuess")] };
-        return { text: `${twice ? "Tap any word <b>twice</b> to pick it,<br>then press <b>Guess</b>." : "Tap any word to pick it,<br>then press <b>Guess</b>."}`,
+        return { text: `16 words: find the one <b>secret</b> word.<br>To do that, ${twice ? "tap any word <b>twice</b> to pick it, then press <b>Guess</b>." : "tap any word to pick it, then press <b>Guess</b>."}`,
           target: coach.live ? null : wordEl(demo), double: twice, avoid: [...unstruck.map(wordEl), $("dpGuess")] };
       }
       case "guess":
