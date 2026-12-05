@@ -3633,7 +3633,7 @@ ${statsTabs(stats, diff)}
       case "pick": {
         const demo = p.words[5];
         if (coach.msg === "pickAgain") return { text: `<b>Once more</b> to pick it!`, target: wordEl(coach.last), beside: true, noHand: coach.live, avoid: [...unstruck.map(wordEl), $("dpGuess")] };
-        return { text: `Find the <b>secret word</b>. It's one of these ${p.words.length}.<br>${twice ? "Tap any word <b>twice</b> to pick it,<br>then press <b>Guess</b>." : "Tap any word to pick it,<br>then press <b>Guess</b>."}`,
+        return { text: `${twice ? "Tap any word <b>twice</b> to pick it,<br>then press <b>Guess</b>." : "Tap any word to pick it,<br>then press <b>Guess</b>."}`,
           target: coach.live ? null : wordEl(demo), double: twice, avoid: [...unstruck.map(wordEl), $("dpGuess")] };
       }
       case "guess":
@@ -3653,7 +3653,7 @@ ${statsTabs(stats, diff)}
         return { text: `<b>Yes!</b> I'll cross out the rest that can't be it.`, avoid: [lit, ...p.words.map(wordEl)] };
       case "free": {
         if (coach.quiet) return { hide: true };
-        if (coach.live && coach.msg === "own") return { text: `<b>Nice!</b> You've got it now.<br>Finish it from here.`, avoid: [lit, $("dpGuess"), ...unstruck.map(wordEl)] };
+        if (coach.live && coach.msg === "own") return { text: `<b>You've got this!</b> Finish it from here.<small>This is grid 1 of 3, and grid 3 is the hardest.</small>`, avoid: [lit, $("dpGuess"), ...unstruck.map(wordEl)] };
         if (coach.live && selected) return { text: `Now press <b>Guess</b>.`, target: $("dpGuess") };
         if (coach.live) return { text: `${coach.msg === "yes" ? "<b>Yes!</b> " : ""}Cross out the rest that can't be it,<br>then tap your next guess <b>twice</b> to pick it.`,
           avoid: [lit, $("dpGuess"), ...unstruck.map(wordEl)] };
