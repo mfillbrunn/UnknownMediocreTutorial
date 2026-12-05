@@ -1291,6 +1291,8 @@
   // plain word grids 1-3 only, never practice or while the tutorial runs.
   const capOf = (i = current) => ((game === "daily" || game === "archive") && playMode !== "practice" && !coach && state?.date >= CAPS_FROM
     && i < GRID_CAPS.length && puzzles[i] && !puzzles[i].kind && ["full", "split", "counts"].includes(puzzles[i].mode) ? GRID_CAPS[i] : null);
+  // No earlier Daily on this device: today is the player's first.
+  const firstDay = () => game === "daily" && !Object.keys(loadHistory()).some(d => d < state.date);
   const capLine = (i = current) => (capOf(i) ? `Max guesses: ${capOf(i)}` : "");
   const totalGuesses = () => state.rounds.reduce((sum, r) => sum + gridScore(r), 0);
   // A grid's name: Grid 2, or its kind (Flags, Autopilot, ...).
@@ -1927,6 +1929,7 @@ ${statsTabs(stats, diff)}
     const pickName = !selected ? "" : pics ? name(selected) : paints ? paintRow(selected, "dp-paints dp-paints-inline") : selected.toUpperCase();
     // One guess left before the grid's limit: the Guess button says so.
     const lastOne = !done && !!capOf() && r.guesses.length === capOf() - 1;
+    if (!done && r.graced) hint = `<span class="dp-grace">Normally that was your last guess (max ${capOf() || GRID_CAPS[current]}). It's your first day, so keep going!</span>`;
     if (lastOne && !tapping) hint = `<span class="dp-last-warn">Last guess!</span>`;
     const sideGuess = tapping && !done
       ? `<button type="button" class="dp-next dp-side-guess${lastOne ? " is-last" : ""}" id="dpGuess"${selected ? "" : " disabled"}>${lastOne ? "Last guess!" : "Guess"}</button>` : "";
@@ -2250,7 +2253,10 @@ ${statsTabs(stats, diff)}
       if (!r.struck.includes(selected) && puzzles[current].words.includes(selected)) r.struck.push(selected);
       // Out of guesses: the grid is lost, and the secret is shown.
       const cap = capOf();
-      if (cap && r.guesses.length >= cap) {
+      // A player's first day: hitting the limit only shows a note, and they play on.
+      if (cap && r.guesses.length >= cap && firstDay()) {
+        if (!r.graced) { r.graced = true; if (playMode === "daily") track(`grace-grid-${current + 1}`); }
+      } else if (cap && r.guesses.length >= cap) {
         r.solved = true;
         r.lost = true;
         r.capped = true;

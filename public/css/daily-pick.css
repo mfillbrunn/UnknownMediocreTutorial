@@ -2393,3 +2393,5 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-evt-row { min-height: 38px; padding: 3px 6px 3px 12px; }
 .dp-evt-k { font-size: 14px; }
 .dp-evt-go { padding: 5px 14px; }
+.dp-grace { display: inline-block; font-size: 13.5px; font-weight: 700; color: #f3c46b; line-height: 1.35; }
+#dailyPickScreen.dp-light .dp-grace { color: #9a6408; }
