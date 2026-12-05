@@ -411,7 +411,7 @@ export class Leaderboard extends DurableObject {
 
 // Daily guess limits (same as the game): from CAPS_FROM, a grid scored above
 // its limit was lost, and only days with every grid solved make the board.
-const GRID_CAPS = [3, 4, 6];
+const GRID_CAPS = [4, 4, 6];
 const CAPS_FROM = "2026-12-06";
 const lostGrid = (day, grids) => day >= CAPS_FROM && grids.some((n, i) => i < GRID_CAPS.length && n > GRID_CAPS[i]);
 
