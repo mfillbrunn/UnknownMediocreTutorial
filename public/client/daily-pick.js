@@ -499,14 +499,14 @@
   // to be words: the colors do the work.
   const THEME_FROM = "2026-12-06";
   const THEMES = {
-    numbers: { label: "Numbers", short: "Numbers", emoji: "🔢", digits: true, words: "" },
-    birthday: { label: "Birthday", short: "Birthday", emoji: "🎂",
+    numbers: { label: "Numbers", short: "Numbers", digits: true, words: "" },
+    birthday: { label: "Birthday", short: "Birthday",
       words: `album award baker bakes beats bells berry bikes bliss bloom blown boxes buddy cakes candy cards cheer chips clown cocoa count cream crepe crowd crown
       dance disco dolls donut dozen dream drums eight event feast fifty first flame forty frost fruit fudge funny games gifts glory grins guest happy hopes
       hosts icing jelly jokes jolly juice kites kitty laugh light lucky magic mates medal merry mints music older paper party photo pizza prize punch puppy
       scone seven shout silly sings sixty smile snack sodas songs sugar sweet tarts tasty three tiara toast torte treat video visit voice wafer wraps years
       young yummy` },
-    spanish: { label: "Spanish words", short: "Spanish", emoji: "🇪🇸", lang: "Spanish",
+    spanish: { label: "Spanish words", short: "Spanish", lang: "Spanish",
       words: `abeja abril abrir acero actor adios aguja ahora album almas altar amiga amigo ancho angel animo antes apoyo arbol arena arroz asado atras avion ayuda
       bahia baile bajar balon banco barco barro beber besos bolsa botas bravo brazo brisa broma buena bueno burro cable cabra cacao cajas calle calor campo
       canal canto carne carro carta casas causa cerca cerdo cielo cinco cisne claro clase clavo cobre coche color comer corto coser costa crema cuero cueva
@@ -520,49 +520,49 @@
       regla reina reloj resto rocas rodar rosas rubio rueda ruido rumbo saber sabor sacar salir salsa salud santo selva siete siglo silla sitio sobre solar
       sopas suave subir suelo tabla tarde tarea techo tecla temas tener tenis texto tigre tinta tirar tocar todos tomar toros torre total traje trigo tubos
       unico union usted vacas valle vapor vasos velas venir venta verde viaje vidas viejo vinos visto vivir volar vuelo zorro` },
-    winter: { label: "Winter", short: "Winter", emoji: "❄️", seasonal: true,
+    winter: { label: "Winter", short: "Winter", seasonal: true,
       words: `aspen bears birch blaze boots brisk broth cabin cedar chill cider cloak coals coats cocoa crisp drift duvet ember fires fjord flake flame frost furry
       gales geese glaze glove glows gusts hikes hoods icier icily icing igloo lodge mitts moose nests night north parka peaks pines polar pucks quilt ridge
       rinks scarf seals shawl skate skier sleds sleet slope slush smoke snows snowy socks soups steam stews storm stove toast toddy trail white winds windy
       yetis` },
-    food: { label: "Food", short: "Food", emoji: "🍕",
+    food: { label: "Food", short: "Food",
       words: `apple bacon bagel basil beans beets berry bread broth cakes candy chard chili chips chive cider clams cocoa crabs cream crepe crumb cumin curds curry
       dates donut dough feast flour fries fruit fudge gouda grain grape gravy guava gumbo herbs honey icing jelly juice kebab kiwis latte leeks lemon limes
       lunch maize mango maple meats melon mints mocha mochi nacho olive onion pasta peach pears pecan penne pesto pilaf pizza plums prawn punch ramen rolls
       salad salsa salty sauce scone seeds shake snack soups spice spicy squid steak stews sugar sushi sweet syrup tacos tapas tarts tasty thyme toast torte
       trout wafer wheat yeast yolks zesty` },
-    christmas: { label: "Christmas", short: "Christmas", emoji: "🎄", seasonal: true,
+    christmas: { label: "Christmas", short: "Christmas", seasonal: true,
       words: `angel baker bakes bells berry bless bliss boxes camel candy canes cards carol cheer chime choir cider clove cocoa comet cupid dolls dream drums elfin
       elves faith feast frost fudge games gifts giver glory glows gnome goose gravy happy holly hymns icing jolly kings light magic merry mince myrrh night
       noels north organ paper peace pecan pines polar reins roast santa sheep shine sleds smile snowy spice stars sweet toast train treat trees vixen wraps` },
-    animals: { label: "Animals", short: "Animals", emoji: "🐾",
+    animals: { label: "Animals", short: "Animals",
       words: `adder bears birds bison boars bongo bunny burro camel chick chimp cobra crane crows dingo doves ducks eagle egret eland finch foxes frogs gecko geese
       goats goose gulls hares hawks heron hippo horse hound hyena hyrax kitty koala krill lambs lemur lions llama loons loris macaw mamba manta minks moose
       moths mouse mules newts okapi orcas otter owlet panda prawn pumas puppy quail raven rhino robin sable seals shark sheep shrew skunk sloth snail snake
       squid stoat stork swans swift tapir tiger toads trout viper voles wasps whale wrens zebra` },
-    french: { label: "French words", short: "French", emoji: "🇫🇷", lang: "French",
+    french: { label: "French words", short: "French", lang: "French",
       words: `amour annee arbre avion avril belle blanc boire boite bonne bruit brune cadre carte chant chats chaud chefs chien chose coeur corps cours court crepe
       dames danse droit ecole faire femme fleur foret froid fruit glace grand heure hiver homme image jaune jeudi jouer jours juste lapin livre lourd lundi
       mains maman mardi matin merci monde musee neige noire nuage nuits oncle opera ordre plage plein pluie plume poire pomme porte poste reine rouge sable
       salle seule soupe sucre table tante tarte temps terre tigre train trois vache verre verte ville vivre voile votre` },
-    music: { label: "Music", short: "Music", emoji: "🎵",
+    music: { label: "Music", short: "Music",
       words: `album audio bands banjo bards beats blues bongo bugle carol cello chant choir chord dance disco ditty drums duets fifes flats flute funky gongs harps
       horns hymns indie intro jazzy keyed lutes lyres lyric metal mixes notes oboes opera organ outro piano polka psalm radio reeds remix rhyme riffs rocks
       salsa samba scale sharp sings snare solos songs sound stage synth tango tempo tenor track tuned tunes verse vinyl viola voice waltz` },
-    ocean: { label: "The ocean", short: "Ocean", emoji: "🌊",
+    ocean: { label: "The ocean", short: "Ocean",
       words: `algae barge bayou beach boats brine buoys canoe clams cliff coast coral crabs deeps delta depth diver docks dunes ferry fishy float foamy gales gulls
       inlet jetty kayak krill lures manta marsh ocean orcas pearl perch piers polyp prawn rafts reefs reels sails salty sands sandy scuba seals shark shell
       ships shore sloop spray squid surfs surge swell swims terns tidal tides trout waves whale wharf yacht` },
-    sports: { label: "Sports", short: "Sports", emoji: "🏅",
+    sports: { label: "Sports", short: "Sports",
       words: `arena balls bases bench bikes block bogey boxer bunts caddy catch champ cheer chess climb coach court crown cycle diver drive dunks eagle field glove
       goals hikes irons judge kicks lanes match medal mitts pitch pucks punch putts races rally relay rinks round rugby score serve skate skier slope smash
       spike squad stand stats swims swing teams throw timer title tours track vault wedge yards` },
-    italian: { label: "Italian words", short: "Italian", emoji: "🇮🇹", lang: "Italian",
+    italian: { label: "Italian words", short: "Italian", lang: "Italian",
       words: `acqua amica amico amore bacio bella bello borsa bosco caffe campo canto carne carta cielo corpo cuore dolce donna festa fiore fiume forno fuoco gatto
       gente gioco isola lampo latte lento letto libro lungo luogo madre mezzo mondo notte nuovo opera padre parco pasta pesce piano piede pieno pizza pollo
       ponte porta posto prato prego primo punto quale radio regno rosso santo scala sedia serie sette sogno sopra stato stile tempo terra tigre torre torta
       treno vacca valle vento verde vespa vetro viale video viola vista volta` },
-    love: { label: "Love", short: "Love", emoji: "❤️", seasonal: true,
+    love: { label: "Love", short: "Love", seasonal: true,
       words: `adore amour angel berry bliss bloom bonds bride candy cards charm cocoa cream crush cupid daisy dance dears dream faith fancy flame flirt fudge gifts
       groom happy heart honey jewel laugh lilac lover loves match mates music notes pairs peach pearl petal poems poets rings roses share sighs smile songs
       spark sweet swoon toast treat truly trust tulip unity waltz` }
@@ -1008,7 +1008,7 @@
       const state = open ? "is-open" : earned ? "is-ready" : "is-locked";
       const sub = open ? (b.pick === x.n ? "On your name" : "Tap to show on your name") : earned ? "Tap to unlock!" : x.how;
       return `<button type="button" class="dp-ach-badge ${state}${b.pick === x.n ? " is-picked" : ""}${justOpened === x.n ? " is-new" : ""}" data-badge="${x.n}" ${earned ? "" : "disabled"}>
-        <span class="dp-ach-art">${badgeSvg(x.n)}${earned ? "" : '<span class="dp-ach-lock" aria-hidden="true">🔒</span>'}</span>
+        <span class="dp-ach-art">${badgeSvg(x.n)}${earned ? "" : '<span class="dp-ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span>'}</span>
         <b>${earned ? x.name : "???"}</b><small>${sub}</small></button>`;
     }).join("");
     el.innerHTML = `<div class="dp-ach-card">
@@ -1402,7 +1402,7 @@
       state.coached = true;
       coachEnd(true);
       root.innerHTML = `<div class="dp-summary dp-coach-done">
-        <div class="dp-done-badge" aria-hidden="true">✓</div>
+        <div class="dp-done-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <div class="dp-verdict">You're ready!</div>
         <p class="dp-done-lead">Two last things:</p>
         <ol class="dp-done-steps is-notes">
@@ -1418,7 +1418,7 @@
     if (state.adPuzzle) {
       track(`adpuzzle-solved`);
       root.innerHTML = `<div class="dp-summary dp-coach-done">
-        <div class="dp-done-badge" aria-hidden="true">✓</div>
+        <div class="dp-done-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <div class="dp-verdict">You got it: ${up(puzzles[0].answer)}!</div>
         <p class="dp-done-lead">That's Unstruck. Today's puzzle has 3 grids,<br>each a little trickier.</p>
         <button type="button" class="dp-next dp-brag dp-done-play" data-ad-done>Play today's puzzle</button>
@@ -2258,7 +2258,7 @@ ${statsTabs(stats, diff)}
         solved === SPEED_GRIDS ? `${solved}/${SPEED_GRIDS} grids, ${formatTime(speedLeft())} to spare` : `${solved}/${SPEED_GRIDS} grids in 3:00`,
         state.rounds.map(r => (r.solved ? (settings.colorblind ? "🟧" : "🟩") : "⬜")).join(""),
         `Guesses: ${totalGuesses()}`,
-        ...(streak >= 5 ? [`🔥 ${streak}-day streak`] : []),
+        ...(streak >= 5 ? [`${streak}-day streak`] : []),
         link
       ].join("\n");
     }
@@ -2278,7 +2278,7 @@ ${statsTabs(stats, diff)}
       `Total: ${verdict}`,
       `Time: ${formatTime(elapsed())}`,
       // The streak only once it's worth bragging about.
-      ...(streak >= 5 && game !== "archive" ? [`🔥 ${streak}-${unit} streak`] : []),
+      ...(streak >= 5 && game !== "archive" ? [`${streak}-${unit} streak`] : []),
       // The Daily's link carries the score, so a friend's start screen can say
       // "A friend scored 8 today." (ref=share: counted apart).
       game === "daily" ? `${link}?ref=share&g=${totalGuesses()}` : link
@@ -2521,10 +2521,10 @@ ${statsTabs(stats, diff)}
     const soon = d => (d === t ? "" : `<small>${when(d)}</small>`);
     const kind = bonus ? ({ typed: "Typing" }[bonus.kind] || bonus.label) : "";
     return `<div class="dp-events"><div class="dp-events-h">This week</div><div class="dp-evt">
-      ${row("", "Weekly speed", sped ? play("speed", `${sped.score} of ${SPEED_GRIDS} grids ✓`, "dp-evt-done") : play("speed", "Play"))}
+      ${row("", "Weekly speed", sped ? play("speed", `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play"))}
       ${themes ? row(sun === t ? " is-today" : "", "Sunday themes", `${themesLine(themes)}${soon(sun)}`) : ""}
       ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday 4th grid", fri !== t ? `${kind}${soon(fri)}`
-        : done ? play("sunday", `${kind}: ${done.score} ${done.score === 1 ? "guess" : "guesses"} ✓`, "dp-evt-done") : `${kind}${play("sunday", "Play")}`)}
+        : done ? play("sunday", `${kind}: ${done.score} ${done.score === 1 ? "guess" : "guesses"}`, "dp-evt-done") : `${kind}${play("sunday", "Play")}`)}
     </div></div>`;
   }
 
@@ -2570,7 +2570,7 @@ ${statsTabs(stats, diff)}
     });
     y += 110; text(`Time ${formatTime(elapsed())}`, W / 2, y, 40, muted, 700);
     const streak = computeStats().current;
-    if (streak >= 2 && !DEMO) { y += 64; text(`🔥 ${streak}-day streak`, W / 2, y, 40, ink, 700); }
+    if (streak >= 2 && !DEMO) { y += 64; text(`${streak}-day streak`, W / 2, y, 40, ink, 700); }
     y += 150; text("playunstruck.com", W / 2, y, 48, gold, 900);
     const cx = c.getContext("2d");
     cx.fillStyle = "#1b1a18"; cx.fillRect(0, 0, W, H);
@@ -3105,7 +3105,7 @@ ${statsTabs(stats, diff)}
     let done = null;
     try { done = (JSON.parse(localStorage.getItem(g.historyKey)) || {})[g.period()]; } catch (e) { /* none */ }
     if (!done) return "";
-    return which === "speed" ? `This week: ${done.score} of ${SPEED_GRIDS} grids ✓` : `This week: ${done.score} guesses ✓`;
+    return which === "speed" ? `This week: ${done.score} ${done.score === 1 ? "grid" : "grids"}` : `This week: ${done.score} ${done.score === 1 ? "guess" : "guesses"}`;
   }
 
   function openChooser() {
@@ -3159,7 +3159,7 @@ ${statsTabs(stats, diff)}
 
   function ratingsText() {
     const ratings = loadRatings();
-    const line = ([key, label]) => `${label}: ${ratings[key] ? `${"⭐".repeat(ratings[key])} ${ratings[key]}/5` : "not rated"}`;
+    const line = ([key, label]) => `${label}: ${ratings[key] ? `${ratings[key]}/5` : "not rated"}`;
     return ["Unstruck grid ratings (1 = okay, 5 = great)",
       ...RATE_GROUPS.flatMap(([group, items]) => ["", `${group}:`, ...items.map(line)])].join("\n");
   }
