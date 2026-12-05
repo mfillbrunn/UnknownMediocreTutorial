@@ -2172,13 +2172,15 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 .dp-view { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
 @media (max-width: 360px) { #dailyPickScreen .dp-view { font-size: 13px !important; padding-left: 5px; padding-right: 5px; } }
 
-/* Friday specials: the theme pill (start screen and results) and Thursday's teaser. */
+/* Sunday specials: the theme pill (start screen and results) and Saturday's teaser. */
 .dp-theme-pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 13px; line-height: 1.4; background: color-mix(in srgb, var(--dp-near) 18%, transparent); border: 1px solid color-mix(in srgb, var(--dp-near) 45%, transparent); }
 .dp-theme-pill b { font-weight: 800; }
 .dp-summary > .dp-theme-pill { align-self: center; }
 .dp-start-theme { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0 0 8px; }
 .dp-start-theme span { font-size: 13px; opacity: .75; text-wrap: balance; }
 .dp-next-theme { margin-top: 4px; font-size: 13px; opacity: .85; }
+/* A theme grid's words, on top of its grid banner. */
+.dp-banner .dp-ban-theme { font-size: 14px; font-weight: 800; padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, var(--dp-near) 22%, transparent); }
 
 /* ?video: a clean screen for recordings, and a circle at each tap. */
 #dailyPickScreen.dp-video #dpClock, #dailyPickScreen.dp-video #dpSettingsBtn, #dailyPickScreen.dp-video #dpTrophyBtn, #dailyPickScreen.dp-video #dpHelpBtn, #dailyPickScreen.dp-video #dpBackBtn { visibility: hidden; }
@@ -2189,7 +2191,7 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 .dp-link-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 22px; }
 .dp-summary .dp-link-row .dp-past-link { margin: 4px 0 2px; }
 
-/* Sunday special: the grid 4 card on the Daily's results, and its pill. */
+/* Friday special: the grid 4 card on the Daily's results, and its pill. */
 .dp-bonus.is-sunday { background: color-mix(in srgb, var(--dp-hit) 16%, transparent); margin-bottom: 0; }
 .dp-bonus.is-sunday .dp-bonus-ic, .dp-bonus.is-sunday .dp-bonus-go { background: var(--dp-hit); color: #fff; }
 .dp-four { font-size: 20px; font-weight: 900; }

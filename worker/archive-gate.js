@@ -416,7 +416,7 @@ const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
     "homescreen-hint-shown": ["Home Screen tip", "Saw the tip"], "homescreen-hint-dismiss": ["Home Screen tip", "Closed the tip"],
     contact: ["Other", "Tapped the contact email"]
   };
-  const GAMES = { speed: "Speed", sunday: "Sunday", archive: "Past game", mini: "Unstruck 12" };
+  const GAMES = { speed: "Speed", sunday: "Friday special", archive: "Past game", mini: "Unstruck 12" };
   const ORDER = ["Arrivals", "Start screen", "Tutorial", "Daily", "Leaderboard", "Sharing", "Speed", "Past games", "Ratings", "Settings", "Ads (all)", "Ad puzzle", "Moving progress", "Home Screen tip", "Other"];
   const label = name => {
     if (L[name]) return L[name];
@@ -587,7 +587,7 @@ $("byAd").innerHTML = "<tr><th>Ad</th><th>Visitors</th><th>New</th><th>Pressed P
       ["started", "Started the Daily (first guess)"], ["finished", "Finished the Daily"], ["shared", "Shared"], ["arrive-friend", "Came from a friend's link"],
       ["adpuzzle-start", "Got the ad's puzzle"], ["adpuzzle-picked", "Ad puzzle: picked a word"], ["adpuzzle-guessed", "Ad puzzle: guessed"],
       ["adpuzzle-solved", "Ad puzzle: solved"], ["adpuzzle-next", "Ad puzzle: went on to the Daily"], ["solved-grid-1", "Solved grid 1"]];
-    const GAMES = { speed: "Speed", sunday: "Sunday grid 4", mini: "Unstruck 12", archive: "Past game" };
+    const GAMES = { speed: "Speed", sunday: "Friday grid 4", mini: "Unstruck 12", archive: "Past game" };
     const hits = G.hits || [], by = {};
     for (const h of hits) if (h.event) by[h.path] = (by[h.path] || 0) + h.count;
     const visitors = hits.filter(h => !h.event).reduce((a, h) => a + h.count, 0);
