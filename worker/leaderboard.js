@@ -318,6 +318,12 @@ export class Leaderboard extends DurableObject {
             d14: devs.length && ready(1) ? back(devs, day, 1, 14) : null, d14Done: done(14) };
         });
       })(),
+      // Guesses needed on each grid, over everyone who finished in the range.
+      gridDist: (() => {
+        const rows = this.sql.exec(`SELECT grids FROM scores WHERE day >= ? AND day <= ? AND grids IS NOT NULL`, from, to).toArray()
+          .map(r => String(r.grids).split(",").map(Number)).filter(g => g.length === 3 && g.every(n => n >= 1));
+        return { players: rows.length, grids: [0, 1, 2].map(i => rows.map(g => g[i])), rows };
+      })(),
       // Each ad: its visitors that day, how many pressed Play, how many finished.
       ads: (() => {
         const done = new Set(scores.map(r => r.day + "|" + r.device)), out = {};

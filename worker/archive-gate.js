@@ -258,6 +258,24 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 6px;b
 .days{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.days button{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-weight:600;font-size:12px}.days button i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px;opacity:.35}.days button.on{color:var(--text);border-color:var(--muted)}.days button.on i{opacity:1}.days button:disabled{opacity:.35}
 `;
 
+// Guesses needed per grid (finished players in the range), and how many would
+// go over a cap of 3 / 4 / 5 guesses on grids 1 / 2 / 3.
+const GRID_CAPS = [3, 4, 5];
+function gridDistTable(d) {
+  if (!d || !d.players) return `<p class="muted">No finished games in this range.</p>`;
+  const cols = [1, 2, 3, 4, 5, 6];
+  const pct = (n, of) => (of ? Math.round(n / of * 100) : 0);
+  const rows = d.grids.map((g, i) => {
+    const cells = cols.map(c => { const n = g.filter(x => (c === 6 ? x >= 6 : x === c)).length; return `<td>${pct(n, g.length)}% <span class="muted">(${n})</span></td>`; }).join("");
+    const over = g.filter(x => x > GRID_CAPS[i]).length;
+    const avg = g.reduce((a, b) => a + b, 0) / g.length;
+    return `<tr><td>Grid ${i + 1}</td>${cells}<td>${avg.toFixed(1)}</td><td><b>${pct(over, g.length)}%</b> <span class="muted">(${over})</span></td></tr>`;
+  }).join("");
+  const anyOver = d.rows.filter(g => g.some((x, i) => x > GRID_CAPS[i])).length;
+  return `<table><tr><th></th>${cols.map(c => `<th>${c === 6 ? "6+" : c}</th>`).join("")}<th>Avg</th><th>Over cap</th></tr>${rows}</table>
+<p class="muted" style="margin:6px 0 0">${d.players} finished games. Caps tested: ${GRID_CAPS.join(" / ")} guesses on grids 1 / 2 / 3. <b>${pct(anyOver, d.players)}%</b> (${anyOver}) would have gone over the cap on at least one grid. Only finished games count, so people who quit aren't in here.</p>`;
+}
+
 // ---- /admin?view=stats: the player base over a range of days -------------
 async function adminStats(url, stub, env = {}, loggedIn = false) {
   const iso = /^\d{4}-\d{2}-\d{2}$/;
@@ -293,6 +311,8 @@ ${loggedIn ? `<form method="post" action="/admin" style="margin:6px 0 10px"><inp
 <div id="daily"></div><div class="tip" id="tip2"></div></div>
 <h2>Do new players come back?</h2>
 <div class="card wrap"><table id="ret"></table><p class="muted" style="margin:6px 0 0">Players grouped by the day they were first seen. "Came back": opened the game or finished it on a later day. A gray number is still counting (that window isn't over yet).</p></div>
+<h2>Guesses per grid</h2>
+<div class="card wrap">${gridDistTable(data.gridDist)}</div>
 <h2>Each day</h2>
 <div class="card wrap"><table id="tbl"></table></div>
 <h2>Other events</h2>
