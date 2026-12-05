@@ -249,12 +249,12 @@
       period: () => archiveDate, number: puzzleNumber, title: "Unstruck", unit: "day", scoreLabel: "guesses",
       next: () => 0, nextLabel: ""
     },
-    // The Friday special (first Friday of the month): one bonus grid with a
-    // twist. (Its key is still "sunday": it began as a Sunday special.)
+    // The Friday special (every Friday): one bonus grid with a twist. (Its
+    // key is still "sunday": it began as a monthly Sunday special.)
     sunday: {
-      storeKey: "umt.unstruck.sunday.v1", historyKey: "umt.unstruck.sundayHistory", step: 35,
+      storeKey: "umt.unstruck.sunday.v1", historyKey: "umt.unstruck.sundayHistory", step: 7,
       get par() { return fridaySpecial(today())?.par || 3; },
-      period: () => today(), number: date => fridaySpecial(date)?.number || 1, title: "Unstruck Friday special", unit: "month", scoreLabel: "guesses",
+      period: () => today(), number: date => fridaySpecial(date)?.number || 1, title: "Unstruck Friday special", unit: "week", scoreLabel: "guesses",
       next: () => msUntilNextFriday(), nextLabel: "Next Friday special in"
     },
     speed: {
@@ -580,8 +580,10 @@
     const grids = [null, ...keys.map(key => themeOf(key, date))];
     return grids.some(Boolean) ? grids : null;
   }
-  // "Spanish 🇪🇸 + Winter ❄️"
-  const themesLine = grids => grids.filter(Boolean).map(t => `${t.short} ${t.emoji}`).join(" + ");
+  // "Spanish + Winter"
+  const themesLine = grids => grids.filter(Boolean).map(t => t.short).join(" + ");
+  // Themes with their own background behind the grid (daily-pick.css).
+  const THEME_BACKGROUNDS = ["spanish", "winter"];
   const themeWords = new Map();
   function themeOf(key, date) {
     const t = THEMES[key];
@@ -598,27 +600,24 @@
     return { key, ...t, list: themeWords.get(cacheKey) };
   }
 
-  // ---- Friday specials: once a month, a bonus grid 4 ----------------------------
-  // The first Friday of each month (December 2026: BONUS_FROM, its first
-  // Friday had passed), the Daily's results offer a fourth grid with a
-  // twist, a different one each month in this order. It's its own little
-  // game ("sunday", its old name): its own score and results, and the
-  // Daily's score, streak and leaderboard stay as they are.
+  // ---- Friday specials: a bonus grid 4 ------------------------------------------
+  // Every Friday from BONUS_FROM, the Daily's results offer a fourth grid
+  // with a twist, a different one each week in this order. It's its own
+  // little game ("sunday", its old name): its own score and results, and
+  // the Daily's score, streak and leaderboard stay as they are.
   const BONUS_FROM = "2026-12-11";
   const BONUS_KINDS = ["typed", "arrows", "big", "flags", "oneletter", "colors", "small", "auto", "choice"];
   // Par for each twist (one grid).
   const BONUS_PAR = { typed: 3, arrows: 4, big: 4, flags: 3, oneletter: 5, colors: 3, small: 3, auto: 5, choice: 4 };
   function fridaySpecial(date) {
-    if (!date || date < BONUS_FROM) return null;
-    const d = new Date(`${date}T12:00:00Z`);
-    if (d.getUTCDay() !== 5 || (d.getUTCDate() > 7 && date !== BONUS_FROM)) return null;
-    const months = (d.getUTCFullYear() - 2026) * 12 + d.getUTCMonth() - 11; // December 2026 is #1
-    const kind = BONUS_KINDS[months % BONUS_KINDS.length];
-    return { kind, number: months + 1, label: KIND_INFO[kind].label, par: BONUS_PAR[kind] };
+    if (!date || date < BONUS_FROM || new Date(`${date}T12:00:00Z`).getUTCDay() !== 5) return null;
+    const weeks = Math.round((dayIndex(date) - dayIndex(BONUS_FROM)) / 7); // Dec 11 is #1
+    const kind = BONUS_KINDS[weeks % BONUS_KINDS.length];
+    return { kind, number: weeks + 1, label: KIND_INFO[kind].label, par: BONUS_PAR[kind] };
   }
   // Until the next Friday special (midnight New York time).
   function msUntilNextFriday() {
-    for (let k = 1; k <= 45; k++) if (fridaySpecial(addDays(today(), k))) return msUntilNextDay() + (k - 1) * 86400000;
+    for (let k = 1; k <= 8; k++) if (fridaySpecial(addDays(today(), k))) return msUntilNextDay() + (k - 1) * 86400000;
     return msUntilNextDay();
   }
 
@@ -640,7 +639,7 @@
       puzzle.words.forEach(w => taken.add(w));
       // Some days swap a grid's feedback rule for a different one.
       const swap = DAY_RULE_SWAPS[date]?.[i] || (i === 2 && date >= GRID3_ARROWS_FROM && date <= GRID3_ARROWS_UNTIL ? "arrows" : null);
-      return { ...puzzle, ...LEVELS[level], ...(swap ? { mode: swap } : {}), ...(theme ? { theme: { label: theme.label, short: theme.short, emoji: theme.emoji } } : {}) };
+      return { ...puzzle, ...LEVELS[level], ...(swap ? { mode: swap } : {}), ...(theme ? { theme: { key: theme.key, label: theme.label, short: theme.short } } : {}) };
     });
   }
 
@@ -1345,6 +1344,11 @@
   // Once all three are solved (and the last one's feedback has had its
   // moment), the grid gives way to the day's scorecard.
   function setTitle(grid) {
+    // A Sunday theme grid's background, while that grid is up.
+    const bg = grid && dailyLike() && playMode !== "practice" ? puzzles?.[grid - 1]?.theme?.key : null;
+    const screen = $("dailyPickScreen");
+    if (screen && THEME_BACKGROUNDS.includes(bg)) screen.dataset.bg = bg;
+    else if (screen) delete screen.dataset.bg;
     const title = $("dpTitle");
     if (!title) return;
     const number = state ? ` <span class="dp-title-grid">${G().title.replace(/^Unstruck ?/, "")} #${G().number(state.date)}</span>` : "";
@@ -1596,13 +1600,13 @@
         ${verdictHtml(diff)}
       </div>
       <div class="dp-grid-scores">${grids}</div>
-      <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>
-${sundayCard()}${game === "daily" ? `<div id="dpBonusSlot">${bonusCard()}</div>` : ""}
-<div class="dp-link-row">${game === "daily" || game === "archive" ? `<button type="button" class="dp-link dp-past-link" data-share-image>Share as image</button>` : ""}${game === "daily" && DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : game === "daily" && pastDays().length ? `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games →</button>` : ""}</div>
+      <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" ? `<button type="button" class="dp-next dp-side-btn dp-img-btn" data-share-image>Share as image</button>` : ""}${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>
+${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
 ${homeHint()}
 ${statsTabs(stats, diff)}
-      <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b>${tomorrowTease()}</div>
+      <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}
+      ${game === "daily" && (DEMO || pastDays().length) ? `<div class="dp-link-row">${DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games →</button>`}</div>` : ""}
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
@@ -2266,14 +2270,14 @@ ${statsTabs(stats, diff)}
     const streak = computeStats().current;
     const unit = G().unit;
     return [
-      `${G().title} #${G().number(state.date)}${dayThemes_() ? ` · Sunday special ${dayThemes_().filter(Boolean).map(t => t.emoji).join("")}` : ""}${game === "archive" ? " (from the archive)" : ""}`,
+      `${G().title} #${G().number(state.date)}${dayThemes_() ? ` · Sunday special: ${themesLine(dayThemes_())}` : ""}${game === "archive" ? " (from the archive)" : ""}`,
       ...rows,
       `Total: ${verdict}`,
       `Time: ${formatTime(elapsed())}`,
       // The streak only once it's worth bragging about.
       ...(streak >= 5 && game !== "archive" ? [`🔥 ${streak}-${unit} streak`] : []),
       // The Daily's link carries the score, so a friend's start screen can say
-      // "A friend scored 8. Can you beat it?" (ref=share: counted apart).
+      // "A friend scored 8 today." (ref=share: counted apart).
       game === "daily" ? `${link}?ref=share&g=${totalGuesses()}` : link
     ].join("\n");
   }
@@ -2365,7 +2369,7 @@ ${statsTabs(stats, diff)}
       store.set(SPEED_PASS_KEY, speedWeek(today()));
       track("speed-unlock-share");
       const slot = $("dpBonusSlot");
-      if (slot) { slot.innerHTML = bonusCard(); slot.firstElementChild?.classList.add("is-new"); }
+      if (slot) { slot.innerHTML = eventsCard(); slot.querySelector('[data-game="speed"]')?.classList.add("is-new"); }
       setMoveHash();
     }
   }
@@ -2494,29 +2498,29 @@ ${statsTabs(stats, diff)}
     return `<div class="dp-home-hint"><div><b>Playing daily?</b> Put Unstruck on your Home Screen.<br><span>${steps}</span></div><button type="button" class="dp-link" data-home-hint>Got it</button></div>`;
   }
 
-  // On a Sunday special, under Share on the Daily's results: the bonus grid 4.
-  function sundayCard() {
-    if (game !== "daily" || playMode !== "daily" || DEMO || !state || state.date !== today()) return "";
-    const s = fridaySpecial(today());
-    if (!s) return "";
+  // Under Share on the Daily's results: the week's events, each with its day
+  // (Sunday's themes, the weekly Speed, Friday's bonus grid 4).
+  function eventsCard() {
+    if (game !== "daily" || playMode !== "daily" || DEMO || !state) return "";
+    const t = today();
+    const dow = new Date(`${t}T12:00:00Z`).getUTCDay();
+    const next = day => addDays(t, (day - dow + 7) % 7); // today, if it's that day
+    const when = d => (d === t ? "Today" : d === addDays(t, 1) ? "Tomorrow"
+      : new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }));
+    const sun = next(0), fri = next(5), themes = dayThemes(sun), bonus = fridaySpecial(fri);
     let done = null;
-    try { done = (JSON.parse(localStorage.getItem(GAMES.sunday.historyKey)) || {})[today()]; } catch (e) { /* none */ }
-    return `<button type="button" class="dp-bonus is-open is-sunday" data-game="sunday"><span class="dp-bonus-ic dp-four">4</span>
-      <span class="dp-bonus-txt"><b>Friday special: Grid 4</b><span>${done ? `${s.label}: ${done.score} ${done.score === 1 ? "guess" : "guesses"} ✓` : `${s.label} · today only`}</span></span><span class="dp-bonus-go">${done ? "Results" : "Play"}</span></button>`;
-  }
-
-  // Under Share on the Daily's results: the Speed round, locked or open.
-  const BOLT = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M13.6 2.5 4.8 13.2c-.3.4 0 .9.5.9h5.4l-1.4 7.1c-.1.6.6.9 1 .4l8.8-10.7c.3-.4 0-.9-.5-.9h-5.4l1.4-7.1c.1-.6-.6-.9-1-.4z"/></svg>`;
-  const LOCK = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.6" fill="currentColor"/><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15.3" r="1.6" fill="var(--dp-lock-hole, #262421)"/></svg>`;
-  function bonusCard() {
-    if (game !== "daily" || !passOn()) return "";
-    const played = playedNote("speed");
-    if (speedPassOwn()) return `<button type="button" class="dp-bonus is-open" data-game="speed"><span class="dp-bonus-ic">${BOLT}</span>
-      <span class="dp-bonus-txt"><b>Speed #${speedNumber(speedWeek(today()))} <span class="dp-bonus-wk">(weekly)</span></b><span>${played || "10 quick grids against the clock. New every week."}</span></span><span class="dp-bonus-go">${played ? "Results" : "Play"}</span></button>`;
-    if (speedGift()) return `<button type="button" class="dp-bonus is-open" data-game="speed"><span class="dp-bonus-ic">${BOLT}</span>
-      <span class="dp-bonus-txt"><b>Free Speed from a friend</b><span>${played || "Today only. Share to keep it."}</span></span><span class="dp-bonus-go">${played ? "Results" : "Play"}</span></button>`;
-    return `<button type="button" class="dp-bonus is-locked" data-bonus-share><span class="dp-bonus-ic">${BOLT}</span>
-      <span class="dp-bonus-txt"><b>Unlock Speed <span class="dp-bonus-wk">(weekly)</span></b><span>Share your score to play this week's round.</span></span><span class="dp-bonus-lock">${LOCK}</span></button>`;
+    try { done = (JSON.parse(localStorage.getItem(GAMES.sunday.historyKey)) || {})[t]; } catch (e) { /* none */ }
+    const row = (tag, cls, title, text, end) => `<${tag} class="dp-ev${cls}"><span class="dp-ev-txt"><b>${title}</b><span>${text}</span></span>${end}</${tag.split(" ")[0]}>`;
+    const day = d => `<span class="dp-ev-when">${when(d)}</span>`;
+    const go = label => `<span class="dp-ev-go">${label}</span>`;
+    const speed = playedNote("speed");
+    return `<div class="dp-events"><div class="dp-events-h">This week</div>
+      ${themes ? row("div", sun === t ? " is-today" : "", "Sunday themes", themesLine(themes), day(sun)) : ""}
+      ${row('button type="button" data-game="speed"', " is-go", "Weekly speed", speed || "10 quick grids against the clock", go(speed ? "Results" : "Play"))}
+      ${!bonus ? "" : fri === t
+        ? row('button type="button" data-game="sunday"', " is-go is-today", "Friday special", done ? `4th grid: ${done.score} ${done.score === 1 ? "guess" : "guesses"} ✓` : `4th grid: ${bonus.label}`, go(done ? "Results" : "Play"))
+        : row("div", "", "Friday special", `4th grid: ${bonus.label}`, day(fri))}
+    </div>`;
   }
 
   // ---- The result as an image (Instagram, TikTok, stories) ----------------------
@@ -2562,8 +2566,7 @@ ${statsTabs(stats, diff)}
     y += 110; text(`Time ${formatTime(elapsed())}`, W / 2, y, 40, muted, 700);
     const streak = computeStats().current;
     if (streak >= 2 && !DEMO) { y += 64; text(`🔥 ${streak}-day streak`, W / 2, y, 40, ink, 700); }
-    y += 150; text("Can you beat it?", W / 2, y, 44, ink, 800);
-    y += 70; text("playunstruck.com", W / 2, y, 48, gold, 900);
+    y += 150; text("playunstruck.com", W / 2, y, 48, gold, 900);
     const cx = c.getContext("2d");
     cx.fillStyle = "#1b1a18"; cx.fillRect(0, 0, W, H);
     cx.drawImage(d, 0, Math.round((H - (y + 20)) / 2));
@@ -2833,8 +2836,8 @@ ${statsTabs(stats, diff)}
     return `${themeBadge()}<span class="dp-ban-row">${tiles}<span class="dp-ban-n">${current + 1}/${puzzles.length}</span></span><span class="dp-ban-r">${BANNER_TEXT[mode](ex)}</span>`;
   }
   // A Sunday theme grid's words: said wherever the grid is announced.
-  const themeBadge = () => (puzzles[current]?.theme ? `<span class="dp-ban-theme">${puzzles[current].theme.label} ${puzzles[current].theme.emoji}</span>` : "");
-  const themeSuffix = () => (puzzles[current]?.theme ? ` · ${puzzles[current].theme.label} ${puzzles[current].theme.emoji}` : "");
+  const themeBadge = () => (puzzles[current]?.theme ? `<span class="dp-ban-theme">${puzzles[current].theme.label}</span>` : "");
+  const themeSuffix = () => (puzzles[current]?.theme ? ` · ${puzzles[current].theme.label}` : "");
   let bannerTimer = null;
   function showBanner() {
     const banner = $("dpBanner");
@@ -3291,7 +3294,7 @@ ${statsTabs(stats, diff)}
     // A streak only reads as one from 2 days on.
     const label = started ? `Continue Unstruck #${n}` : streak >= 2 ? `Continue your ${streak}-day streak` : isNew ? "Play today's puzzle" : `Play Unstruck #${n}`;
     const sub = started ? `Grid ${current + 1} of ${puzzles.length}${firstGame() ? "" : ` · ${formatTime(elapsed())}`}` : streak >= 2 ? (atRisk ? "You missed a day. Play today to keep it." : `Play Unstruck #${n}`) : isNew ? "No sign-up." : "";
-    const friend = FRIEND && (FRIEND.day === null || FRIEND.day === n) && !started ? `<div class="dp-start-friend">A friend scored <b>${FRIEND.score}</b> today. Can you beat it?</div>` : "";
+    const friend = FRIEND && (FRIEND.day === null || FRIEND.day === n) && !started ? `<div class="dp-start-friend">A friend scored <b>${FRIEND.score}</b> today.</div>` : "";
     $("dpStartCard").innerHTML = `${HERO_SVG}<div class="dp-start-title">Unstruck</div>
       ${isNew ? "" : `<div class="dp-start-date">#${n} · ${day}</div>`}
       ${fridaySpecial(state.date) && game === "daily" ? `<div class="dp-start-theme"><div class="dp-theme-pill is-sunday"><b>Friday special</b> · bonus grid 4: ${fridaySpecial(state.date).label}</div></div>` : ""}
@@ -4384,7 +4387,7 @@ ${statsTabs(stats, diff)}
         <p>Your score is your guesses across all three grids (par is ${DAY_PAR}). Three new grids every day.</p>
         <p>Your <b>streak</b> forgives one missed day; miss two in a row and it starts over.</p>
         <p><b>Sunday specials:</b> grids 2 and 3 each take their words from a theme (a language, winter, food, even numbers). New ones each week.</p>
-        <p><b>First Friday of the month:</b> a bonus <b>grid 4</b> with a twist (arrows, flags, a bigger grid...).</p>
+        <p><b>Friday specials:</b> a bonus <b>grid 4</b> with a twist (arrows, flags, a bigger grid...). A new one each week.</p>
         ${EXPERIMENTAL_BUTTON && WEEKLY_ENABLED ? `<p><b>Experimental</b> (the button next to Share once you've finished the Daily) has two extras. <b>Flags · Colors · Arrows</b>, new every Monday, is three different grids: <b>Flags</b>, where each flag is split into a grid of colors; <b>Colors</b>, rows of five paints where a paint matches a tile when they have a color in common (white, red and pink all match pink); and <b>Arrows</b>, words where each letter's arrow points to the secret's letter in the alphabet. Each grid explains itself when it starts.</p>` : ""}
         ${EXPERIMENTAL_BUTTON && TWISTS_ENABLED ? `<p><b>One letter · Autopilot · Pick two</b> (also under Experimental, new every Monday): word grids with a twist. <b>One letter</b> shows feedback for just one letter per guess, in turn. In <b>Autopilot</b> the game guesses for you every 10 seconds while you strike words out, and in <b>Pick two</b> you choose between two words it offers. In both, you solve it when only the secret is left, and lose if you strike the secret out. Each grid explains itself when it starts.</p>` : ""}
         ${EXPERIMENTAL_BUTTON && SPEED_ENABLED ? `<p><b>Speed</b> (also under Experimental): 3 minutes to solve as many of the day's ${SPEED_GRIDS} grids as you can, all with full feedback. Every guess costs 2 seconds, right or wrong.</p>` : ""}

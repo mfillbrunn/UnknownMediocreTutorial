@@ -2286,3 +2286,65 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 #dailyPickScreen.is-booting > :not(.dp-preload) { visibility: hidden; }
 #dailyPickScreen.is-booting > .dp-preload { position: absolute; top: 0; left: 0; right: 0; z-index: 5; }
 .dp-hero.is-static * { animation: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; transform: none !important; }
+
+/* Results: Share and Share as image side by side. */
+#dailyPickScreen .dp-summary .dp-brag-row .dp-img-btn { font-size: 15px !important; padding: 0 8px; }
+
+/* Results: the week's events (Sunday themes, weekly Speed, Friday's grid 4). */
+.dp-events { width: 100%; display: flex; flex-direction: column; gap: 6px; margin: 4px 0 2px; }
+.dp-events-h { font-size: 13px; font-weight: 800; opacity: .6; text-align: left; padding: 0 2px; }
+.dp-ev { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 9px 10px 9px 13px; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: inherit; font: inherit; text-align: left; }
+button.dp-ev { cursor: pointer; }
+.dp-ev-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dp-ev-txt b { font-size: 14.5px; font-weight: 800; }
+.dp-ev-txt span { font-size: 13px; opacity: .72; line-height: 1.3; }
+.dp-ev-when { flex: none; font-size: 13px; font-weight: 700; opacity: .7; padding-right: 4px; }
+.dp-ev-go { flex: none; font-weight: 800; font-size: 13.5px; padding: 7px 14px; border-radius: 9px; background: var(--dp-near); color: #1c1b19; }
+.dp-ev.is-today { border-color: color-mix(in srgb, var(--dp-hit) 55%, transparent); background: color-mix(in srgb, var(--dp-hit) 13%, transparent); }
+.dp-ev.is-today .dp-ev-when { color: var(--dp-hit-text); opacity: 1; }
+.dp-ev.is-today .dp-ev-go { background: var(--dp-hit); color: #fff; }
+.dp-ev.is-new { animation: dp-bonus-pop .5s cubic-bezier(.2,.9,.3,1.3); }
+#dailyPickScreen.dp-light .dp-ev { border-color: rgba(43,41,37,.14); background: rgba(43,41,37,.03); }
+#dailyPickScreen.dp-light .dp-ev-go { background: #e0a91c; color: #2b2925; }
+#dailyPickScreen.dp-light .dp-ev.is-today { border-color: color-mix(in srgb, var(--dp-hit) 45%, transparent); background: color-mix(in srgb, var(--dp-hit) 9%, transparent); }
+#dailyPickScreen.dp-light .dp-ev.is-today .dp-ev-go { background: var(--dp-hit); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .dp-ev.is-new { animation: none; } }
+
+/* Sunday theme grids: a background behind the grid while it's up (dark
+   mode only). data-bg on #dailyPickScreen is the theme's key. The tiles
+   get a darker fill so the words stay easy to read. */
+#dailyPickScreen[data-bg]:not(.dp-light) .dp-card.menu-center { overflow: hidden; isolation: isolate; }
+#dailyPickScreen[data-bg]:not(.dp-light) .dp-card.menu-center::before,
+#dailyPickScreen[data-bg]:not(.dp-light) .dp-card.menu-center::after { content: ""; position: absolute; pointer-events: none; z-index: -1; }
+:where(#dailyPickScreen[data-bg]:not(.dp-light)) .dp-word { background: rgba(16,14,22,.74); border-color: rgba(255,255,255,.2); }
+:where(#dailyPickScreen[data-bg]:not(.dp-light)) .dp-word.is-struck,
+:where(#dailyPickScreen[data-bg]:not(.dp-light)) .dp-word.is-guessed { background: rgba(16,14,22,.58); }
+#dailyPickScreen[data-bg]:not(.dp-light) .dp-center { background-color: rgba(14,14,20,.6); }
+
+/* Spanish: papel picado bunting across the top, confetti behind. */
+#dailyPickScreen[data-bg="spanish"]:not(.dp-light) .dp-card.menu-center {
+  padding-top: 40px !important; border-color: rgba(255,120,170,.3) !important;
+  background:
+    radial-gradient(circle, rgba(255,79,139,.5) 1.6px, transparent 2.4px) 0 0 / 46px 46px,
+    radial-gradient(circle, rgba(255,210,63,.45) 1.4px, transparent 2.2px) 23px 17px / 53px 53px,
+    radial-gradient(circle, rgba(46,196,182,.45) 1.4px, transparent 2.2px) 11px 31px / 61px 61px,
+    linear-gradient(180deg, #2a1a2b, #1d141f) !important;
+}
+#dailyPickScreen[data-bg="spanish"]:not(.dp-light) .dp-card.menu-center::before { left: -6px; right: -6px; top: 0; height: 46px; z-index: 1;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='52' viewBox='0 0 300 52'><path d='M0 4 Q150 14 300 4' stroke='%23d8cbb8' stroke-width='1.5' fill='none'/><path d='M6 5h30v34l-5 6-5-6-5 6-5-6-5 6-5-6z' fill='%23ff4f8b'/><path d='M49 8h30v34l-5 6-5-6-5 6-5-6-5 6-5-6z' fill='%23ff9f1c'/><path d='M92 9.5h30v34l-5 6-5-6-5 6-5-6-5 6-5-6z' fill='%23ffd23f'/><path d='M135 10h30v34l-5 6-5-6-5 6-5-6-5 6-5-6z' fill='%232ec4b6'/><path d='M178 9.5h30v34l-5 6-5-6-5 6-5-6-5 6-5-6z' fill='%233a86ff'/><path d='M221 8h30v34l-5 6-5-6-5 6-5-6-5 6-5-6z' fill='%238338ec'/><path d='M264 5h30v34l-5 6-5-6-5 6-5-6-5 6-5-6z' fill='%23e63946'/><g fill='%232a1a2b' fill-opacity='.85'><circle cx='21' cy='18' r='4'/><path d='M14 28h14l-7 6z'/><circle cx='64' cy='21' r='4'/><path d='M57 31h14l-7 6z'/><circle cx='107' cy='22.5' r='4'/><path d='M100 32.5h14l-7 6z'/><circle cx='150' cy='23' r='4'/><path d='M143 33h14l-7 6z'/><circle cx='193' cy='22.5' r='4'/><path d='M186 32.5h14l-7 6z'/><circle cx='236' cy='21' r='4'/><path d='M229 31h14l-7 6z'/><circle cx='279' cy='18' r='4'/><path d='M272 28h14l-7 6z'/></g></svg>") center top / 100% 100% no-repeat; }
+
+/* Winter: night blue, snow falling slowly, drifts at the bottom. */
+#dailyPickScreen[data-bg="winter"]:not(.dp-light) .dp-card.menu-center {
+  background: linear-gradient(180deg, #1a2742 0%, #121b30 60%, #0e1526 100%) !important; border-color: rgba(170,200,255,.3) !important; }
+#dailyPickScreen[data-bg="winter"]:not(.dp-light) .dp-card.menu-center::before { inset: -226px 0 0 0;
+  background:
+    radial-gradient(circle, rgba(255,255,255,.85) 1.6px, transparent 2.6px) 0 0 / 75px 75px,
+    radial-gradient(circle, rgba(255,255,255,.55) 1.1px, transparent 2px) 31px 19px / 45px 45px,
+    radial-gradient(circle, rgba(255,255,255,.35) 2.4px, transparent 3.6px) 13px 41px / 113px 113px;
+  animation: dp-snow 16s linear infinite; will-change: transform; }
+/* 225px: a whole number of each layer's tiles (75, 45), so the loop is seamless enough. */
+@keyframes dp-snow { to { transform: translateY(225px); } }
+#dailyPickScreen[data-bg="winter"]:not(.dp-light) .dp-card.menu-center::after { left: 0; right: 0; bottom: 0; height: 90px;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='90' viewBox='0 0 400 90' preserveAspectRatio='none'><path d='M0 50 Q60 20 130 44 T260 38 T400 30 V90 H0z' fill='%23e8f0ff' fill-opacity='.10'/><path d='M0 66 Q90 44 190 62 T400 56 V90 H0z' fill='%23e8f0ff' fill-opacity='.16'/></svg>") bottom / 100% 100% no-repeat; }
+@media (prefers-reduced-motion: reduce) { #dailyPickScreen[data-bg="winter"] .dp-card.menu-center::before { animation: none; } }
