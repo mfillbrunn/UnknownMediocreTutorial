@@ -678,6 +678,7 @@
   }
 
   // The Weekly: flags, colors and arrows, one grid each.
+  const TRY_KINDS = { typed: "Typing" }; // Friday twists with a test round (This week box)
   const KIND_INFO = {
     flags: { label: "Flags", noun: "flag" },
     animals: { label: "Animals", noun: "animal" },
@@ -1423,6 +1424,15 @@
         <p class="dp-done-lead">That's Unstruck. Today's puzzle has 3 grids,<br>each a little trickier.</p>
         <button type="button" class="dp-next dp-brag dp-done-play" data-ad-done>Play today's puzzle</button>
       </div>`;
+      return;
+    }
+    if (state.tryKind) {
+      root.innerHTML = `<div class="dp-summary">
+      <div class="dp-verdict">Test round solved!</div>
+      <div class="dp-verdict-sub">${n} ${n === 1 ? "guess" : "guesses"} · ${formatTime(elapsed())} · doesn't count toward your stats</div>
+      <button type="button" class="dp-next dp-brag" data-try-go="${state.tryKind}">Try another</button>
+      <button type="button" class="dp-next" data-practice="end">Today's Unstruck →</button>
+    </div>`;
       return;
     }
     root.innerHTML = `<div class="dp-summary">
@@ -2516,12 +2526,14 @@ ${statsTabs(stats, diff)}
     // One small table: what's on this week, and a Play button where there's something to play.
     const row = (cls, name, value) => `<div class="dp-evt-row${cls}"><span class="dp-evt-k">${name}</span><span class="dp-evt-v">${value}</span></div>`;
     const play = (which, label, cls = "dp-evt-go") => `<button type="button" class="${cls}" data-game="${which}">${label}</button>`;
-    const kind = bonus ? ({ typed: "Typing" }[bonus.kind] || bonus.label) : "";
+    const name = bonus ? (TRY_KINDS[bonus.kind] || bonus.label) : "";
+    // A twist with a test round: its name opens the rules and a practice grid.
+    const kind = bonus && TRY_KINDS[bonus.kind] ? `<button type="button" class="dp-evt-try" data-try="${bonus.kind}">${name}</button>` : name;
     return `<div class="dp-events"><div class="dp-events-h">This week</div><div class="dp-evt">
       ${row("", "Weekly speed", sped ? play("speed", `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play"))}
       ${themes ? row(sun === t ? " is-today" : "", "Sunday themes", themesLine(themes)) : ""}
-      ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday 4th grid", fri !== t ? kind
-        : done ? play("sunday", `${kind}: ${done.score} ${done.score === 1 ? "guess" : "guesses"}`, "dp-evt-done") : `${kind}${play("sunday", "Play")}`)}
+      ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday special rules 4th grid", fri !== t ? kind
+        : done ? play("sunday", `${name}: ${done.score} ${done.score === 1 ? "guess" : "guesses"}`, "dp-evt-done") : `${kind}${play("sunday", "Play")}`)}
     </div></div>`;
   }
 
@@ -2999,10 +3011,7 @@ ${statsTabs(stats, diff)}
         }
         slot.puzzles = buildSunday(catalog, period, wordList);
         slot.state = load(1);
-        if (fridaySpecial(period)?.kind === "typed" && !guessDict) {
-          guessDict = new Set(wordList);
-          try { (await (await fetch(GUESSES_URL)).text()).split(/\s+/).forEach(w => /^[a-z]{5}$/.test(w) && guessDict.add(w)); } catch (e) { /* the word list alone */ }
-        }
+        if (fridaySpecial(period)?.kind === "typed") await loadGuessDict();
       } else {
         if (!catalog) {
           catalog = await (await fetch(`${MEDIA_URL}weekly.json`)).json();
@@ -3979,6 +3988,34 @@ ${statsTabs(stats, diff)}
     placeThink(say, c.handOn || drop, handBox ? [{ b: handBox, weight: 12 }] : [], [document.querySelector(".dp-key-row"), $("dpGuess"), ...(c.handOn && c.handOn !== drop ? [drop] : [])], [...document.querySelectorAll("#dailyPickRoot .dp-word")]);
   }
 
+  // Friday twists you can try any time: the rules, then a practice grid.
+  async function loadGuessDict() {
+    if (guessDict) return;
+    guessDict = new Set(wordList);
+    try { (await (await fetch(GUESSES_URL)).text()).split(/\s+/).forEach(w => /^[a-z]{5}$/.test(w) && guessDict.add(w)); } catch (e) { /* the word list alone */ }
+  }
+  function openTry(kind) {
+    const rule = WEEKLY_RULES[kind]?.();
+    if (!rule) return;
+    const card = $("dpRuleCard");
+    card.dataset.sure = "";
+    delete card.dataset.tap;
+    card.innerHTML = `<div class="dp-rule-grid">Friday special rules · ${TRY_KINDS[kind]}</div>${rule}
+      <div class="dp-rule-foot dp-try-foot"><button type="button" class="dp-next" data-try-go="${kind}">Try a test round</button><button type="button" class="dp-link" data-try-close>Not now</button></div>`;
+    $("dpRule").hidden = false;
+    card.scrollTop = 0;
+    requestAnimationFrame(updateRuleFade);
+  }
+  let tryCount = 0;
+  async function startTry(kind) {
+    $("dpRule").hidden = true;
+    if (!wordList) await open("daily");
+    if (!wordList) return;
+    if (kind === "typed") await loadGuessDict();
+    const p = buildPuzzle(wordList, `unstruck-try-${kind}-${tryCount++}`, new Set(), RECIPES[0], WORD_COUNT);
+    await startPractice({ tryKind: kind, grids: [{ answer: p.answer, words: p.words, mode: "full", kind }] });
+  }
+
   async function startPractice(custom) {
     clearMoveHash();
     if (game !== "daily" || !wordList) await open("daily");
@@ -3998,11 +4035,12 @@ ${statsTabs(stats, diff)}
     tipClear();
     playMode = "practice";
     // The tutorial runs as practice; count it on its own (first time or a replay).
-    if (!custom?.showcase) track(custom ? (introSeen() ? "tutorial-replay" : "tutorial-start") : "practice");
+    if (custom?.tryKind) track(`try-${custom.tryKind}`);
+    else if (!custom?.showcase) track(custom ? (introSeen() ? "tutorial-replay" : "tutorial-start") : "practice");
     if (coach && !custom) coachEnd(false);
-    puzzles = custom?.grids ? custom.grids.map(g => ({ answer: g.answer, words: g.words.slice(), mode: g.mode }))
+    puzzles = custom?.grids ? custom.grids.map(g => ({ answer: g.answer, words: g.words.slice(), mode: g.mode, ...(g.kind ? { kind: g.kind } : {}) }))
       : [{ ...buildPuzzle(wordList, PRACTICE_SEED, new Set(), RECIPES[0], PRACTICE_WORDS), ...LEVELS[0] }];
-    state = { date: "practice", coached: !!custom && !custom.showcase, showcase: !!custom?.showcase, adPuzzle: custom?.ad || "", rounds: puzzles.map(() => ({ guesses: [], struck: [], solved: false })) };
+    state = { date: "practice", coached: !!custom && !custom.showcase && !custom.tryKind, showcase: !!custom?.showcase, tryKind: custom?.tryKind || "", adPuzzle: custom?.ad || "", rounds: puzzles.map(() => ({ guesses: [], struck: [], solved: false })) };
     current = 0;
     selected = "";
     render();
@@ -4444,6 +4482,11 @@ ${statsTabs(stats, diff)}
       }
       if (event.target.closest?.('[data-coach="again"]')) return startCoach();
       if (event.target.closest?.("[data-showcase]")) return startPractice(SHOWCASE_GRID);
+      const tryIt = event.target.closest?.("[data-try]");
+      if (tryIt) return openTry(tryIt.dataset.try);
+      const tryGo = event.target.closest?.("[data-try-go]");
+      if (tryGo) return startTry(tryGo.dataset.tryGo);
+      if (event.target.closest?.("[data-try-close]")) { $("dpRule").hidden = true; return; }
       if (event.target.closest?.("[data-ad-done]")) return adPuzzleDone();
       const past = event.target.closest?.("[data-past-day]");
       if (past) { track("past-play"); return playArchive(past.dataset.pastDay); }

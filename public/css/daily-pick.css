@@ -2372,3 +2372,8 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
   .dp-welcome-foot { margin-bottom: 10px; font-size: 13px; }
 }
 .dp-welcome-steps { margin-bottom: 16px; }
+/* This week: a twist's name opens its rules and a test round. */
+.dp-evt-try { font: inherit; font-weight: 700; font-size: 14px; padding: 4px 2px; border: 0; background: none; color: var(--dp-link); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.dp-try-foot { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.dp-evt-row { grid-template-columns: minmax(0, 1fr) auto; }
+.dp-evt-k { white-space: normal; }
