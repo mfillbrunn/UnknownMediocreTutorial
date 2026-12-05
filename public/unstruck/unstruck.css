@@ -77,3 +77,12 @@ body.dp-light-page { color: #2b2925; background: #f3f2f0; }
 /* The loading dots sit in a button-sized box, so Play takes their place without the page shifting. */
 .dp-preload-dots { height: 50px; align-items: center; margin: 18px 22px 0; border-radius: 14px; border: 1.5px solid rgba(246,242,234,.14); }
 body.dp-light-page .dp-preload-dots { border-color: rgba(43,41,37,.14); }
+
+/* Lined up with the start screen that replaces it (its logo and title in the same place). */
+.dp-preload { margin-top: calc(clamp(56px, 9vh, 96px) + 30px); }
+@media (min-width: 760px) { .dp-preload { margin-top: calc(clamp(56px, 9vh, 96px) + 51px); } }
+@media (max-height: 640px) {
+  .dp-preload { margin-top: 74px; }
+  .dp-preload-logo { width: 56px; height: 56px; margin-bottom: 6px; }
+  .dp-preload-title { font-size: 30px; }
+}

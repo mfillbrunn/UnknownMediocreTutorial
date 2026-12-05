@@ -2956,6 +2956,7 @@ ${statsTabs(stats, diff)}
       await prepare(which);
     } catch (e) {
       root.innerHTML = `<div class="dp-board-note">Couldn't load the puzzles.<br><button type="button" class="dp-next" data-retry="${which}">Try again</button></div>`;
+      bootDone();
       return;
     }
     game = which;
@@ -2988,9 +2989,11 @@ ${statsTabs(stats, diff)}
     if (game === "daily" && playMode === "daily" && !splashDone && !over()) {
       splashDone = true;
       openSplash();
+      bootDone();
       return;
     }
     beginPlay();
+    bootDone();
   }
 
   // Off the start screen: the tutorial for newcomers, else the clock and the
@@ -3177,6 +3180,16 @@ ${statsTabs(stats, diff)}
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
   }
 
+  // The first real screen is up: the page's loading screen goes.
+  function bootDone() {
+    const screen = $("dailyPickScreen");
+    if (!screen?.classList.contains("is-booting")) return;
+    screen.classList.remove("is-booting");
+    screen.querySelector(".dp-preload")?.remove();
+    // The loading screen showed the logo whole: the start screen's doesn't redraw it.
+    $("dpStart")?.querySelector(".dp-hero")?.classList.add("is-static");
+  }
+
   // ---- Start screen --------------------------------------------------------
   let splashDone = false;
   let loadTracked = false;
@@ -3216,7 +3229,9 @@ ${statsTabs(stats, diff)}
     fitSplash();
     // New players (not sent by a friend's score) skip it: straight into
     // today's grid, tips and all.
-    if (isNew && !friend && !started && game === "daily" && !DEMO && !ARCHIVE) setTimeout(() => { if (splashOpen()) (adPuzzleFor() ? playAdPuzzle() : playFromSplash(true)); }, 0);
+    // (A microtask, not a timer: it runs before the next paint, so the start
+    // screen never flashes up first.)
+    if (isNew && !friend && !started && game === "daily" && !DEMO && !ARCHIVE) queueMicrotask(() => { if (splashOpen()) (adPuzzleFor() ? playAdPuzzle() : playFromSplash(true)); });
   }
   // The start card floats over the (hidden) grid; when it's taller than the
   // grid (a friend's score, a short phone), the frame grows to hold it.
@@ -3429,7 +3444,9 @@ ${statsTabs(stats, diff)}
     selected = "";
     $("dailyPickScreen").classList.add("is-coaching", "is-live");
     render();
-    welcomeCard(() => { if (coach?.live) coachShow(); });
+    // The welcome is for brand-new players only (not someone who's played before).
+    if (Object.keys(loadHistory()).length) coachShow();
+    else welcomeCard(() => { if (coach?.live) coachShow(); });
   }
   // A new player's first moment: one card in the middle, then the tips.
   function welcomeCard(then) {
@@ -4303,7 +4320,16 @@ ${statsTabs(stats, diff)}
   document.addEventListener("DOMContentLoaded", () => {
     const screen = $("dailyPickScreen");
     if (!screen) return;
+    // The page's own loading screen stays up (over the game, hidden behind
+    // it) until the first real screen is ready: no half-built card or
+    // "Loading…" line flashes in between.
+    const preload = screen.querySelector(".dp-preload");
     screen.innerHTML = MARKUP;
+    if (preload) {
+      screen.classList.add("is-booting");
+      screen.appendChild(preload);
+      setTimeout(bootDone, 6000); // never stuck behind it
+    }
     if (VIDEO) {
       screen.classList.add("dp-video");
       // A circle where each tap lands, so viewers can follow the taps.
@@ -4494,7 +4520,7 @@ ${statsTabs(stats, diff)}
     // On its own page there's nothing to close back to, so it just starts.
     if (standalone) {
       $("dpBackBtn").remove();
-      if (ARCHIVE) showArchive();
+      if (ARCHIVE) { showArchive(); bootDone(); }
       else open();
     } else if (SHOWCASE) {
       // The Vowel Play site only: straight into the showcase grid, once the
