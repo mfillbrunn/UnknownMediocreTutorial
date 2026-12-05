@@ -3421,15 +3421,15 @@ ${statsTabs(stats, diff)}
   function welcomeCard(then) {
     const el = document.createElement("div");
     el.className = "dp-welcome";
-    el.innerHTML = `<div class="dp-welcome-card" role="dialog" aria-label="Welcome">
-      <div class="dp-welcome-title">Welcome to Unstruck!</div>
-      <p>We'll get right on it:<br><b>16 words, one secret.</b><br>Find it to win it!</p>
-      <button type="button" class="dp-next dp-brag">Let's go</button></div>`;
+    el.innerHTML = `<div class="dp-intro-card dp-start-card dp-welcome-card" role="dialog" aria-label="Welcome">${HERO_SVG}
+      <div class="dp-welcome-hi">Welcome to</div>
+      <div class="dp-start-title">Unstruck</div>
+      <div class="dp-start-pitch">We'll get right on it:<br><b>16 words, one secret.</b><br>Find it to win it!</div>
+      <button type="button" class="dp-next dp-start-play">Let's go</button></div>`;
     let done = false;
     const close = () => { if (done) return; done = true; el.remove(); then(); };
     el.addEventListener("click", event => { event.stopPropagation(); close(); });
-    document.body.appendChild(el);
-    el.querySelector("button").focus({ preventScroll: true });
+    ($("dailyPickScreen") || document.body).appendChild(el);
   }
 
   // A new player's first day: on grids 2 and 3, one bubble once they've
