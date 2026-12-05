@@ -610,12 +610,13 @@
   // with a twist, a different one each week in this order. It's its own
   // little game ("sunday", its old name): its own score and results, and
   // the Daily's score, streak and leaderboard stay as they are.
+  const BONUS_ON = false; // turned off: felt like too much on top of the themes and Speed
   const BONUS_FROM = "2026-12-11";
   const BONUS_KINDS = ["typed", "arrows", "big", "flags", "oneletter", "colors", "small", "auto", "choice"];
   // Par for each twist (one grid).
   const BONUS_PAR = { typed: 3, arrows: 4, big: 4, flags: 3, oneletter: 5, colors: 3, small: 3, auto: 5, choice: 4 };
   function fridaySpecial(date) {
-    if (!date || date < BONUS_FROM || new Date(`${date}T12:00:00Z`).getUTCDay() !== 5) return null;
+    if (!BONUS_ON || !date || date < BONUS_FROM || new Date(`${date}T12:00:00Z`).getUTCDay() !== 5) return null;
     const weeks = Math.round((dayIndex(date) - dayIndex(BONUS_FROM)) / 7); // Dec 11 is #1
     const kind = BONUS_KINDS[weeks % BONUS_KINDS.length];
     return { kind, number: weeks + 1, label: KIND_INFO[kind].label, par: BONUS_PAR[kind] };
@@ -4461,7 +4462,7 @@ ${statsTabs(stats, diff)}
         <p>Your score is your guesses across all three grids (par is ${DAY_PAR}). Three new grids every day.</p>
         <p>You get <b>3, 4 and 5 guesses</b> on grids 1, 2 and 3. Run out and the grid is lost: it counts as the limit + ${CAP_PENALTY}.</p>
         <p><b>Sunday specials:</b> grids 2 and 3 each take their words from a theme (a language, winter, food, even numbers). New ones each week.</p>
-        <p><b>Friday specials:</b> a bonus <b>grid 4</b> with a twist (arrows, flags, a bigger grid...). A new one each week.</p>
+        ${BONUS_ON ? `<p><b>Friday specials:</b> a bonus <b>grid 4</b> with a twist (arrows, flags, a bigger grid...). A new one each week.</p>` : ""}
         ${EXPERIMENTAL_BUTTON && WEEKLY_ENABLED ? `<p><b>Experimental</b> (the button next to Share once you've finished the Daily) has two extras. <b>Flags · Colors · Arrows</b>, new every Monday, is three different grids: <b>Flags</b>, where each flag is split into a grid of colors; <b>Colors</b>, rows of five paints where a paint matches a tile when they have a color in common (white, red and pink all match pink); and <b>Arrows</b>, words where each letter's arrow points to the secret's letter in the alphabet. Each grid explains itself when it starts.</p>` : ""}
         ${EXPERIMENTAL_BUTTON && TWISTS_ENABLED ? `<p><b>One letter · Autopilot · Pick two</b> (also under Experimental, new every Monday): word grids with a twist. <b>One letter</b> shows feedback for just one letter per guess, in turn. In <b>Autopilot</b> the game guesses for you every 10 seconds while you strike words out, and in <b>Pick two</b> you choose between two words it offers. In both, you solve it when only the secret is left, and lose if you strike the secret out. Each grid explains itself when it starts.</p>` : ""}
         ${EXPERIMENTAL_BUTTON && SPEED_ENABLED ? `<p><b>Speed</b> (also under Experimental): 3 minutes to solve as many of the day's ${SPEED_GRIDS} grids as you can, all with full feedback. Every guess costs 2 seconds, right or wrong.</p>` : ""}
