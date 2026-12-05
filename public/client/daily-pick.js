@@ -413,8 +413,11 @@
   // anywhere, then keep adding the word that the most guesses can't tell
   // apart from the rest. (A random 16 from 10 letters is easier than a
   // normal grid; this pick adds about half a guess to a day.)
-  // Only in ?demo&letters for now.
+  // From LETTERS_FROM, grids 1 and 2 are each a Letters grid 15% of the
+  // time (never grid 3, never a themed Friday). ?demo&letters forces it.
   const LETTERS_DRAWN = 10;
+  const LETTERS_FROM = "2026-12-06";
+  const LETTERS_ODDS = 0.15;
   const LETTERS_PREVIEW = DEMO && (() => { try { return new URLSearchParams(location.search).has("letters"); } catch (e) { return false; } })();
   function buildLetterGrid(list, seed, taken, mode, count = WORD_COUNT) {
     const rand = mulberry32(hash(seed));
@@ -437,29 +440,37 @@
       words = spelled(letters);
     }
     if (words.length < count) return buildPuzzle(list, seed, taken, RECIPES[RECIPES.length - 1], count);
-    // What a guess shows under this grid's rule, as a key.
+    // What a guess shows under this grid's rule, as a number.
     const shows = (g, a) => {
       const f = feedback(g, a);
-      return mode === "split" ? f.map(x => (x === "absent" ? 0 : 1)).join("")
-        : mode === "counts" ? `${f.filter(x => x === "correct").length}/${f.filter(x => x === "present").length}` : f.join();
+      if (mode === "counts") return f.filter(x => x === "correct").length * 6 + f.filter(x => x === "present").length;
+      return f.reduce((k, x) => k * 3 + (x === "correct" ? (mode === "split" ? 1 : 2) : x === "present" ? 1 : 0), 0);
     };
-    const chosen = [words[Math.floor(rand() * words.length)]];
+    // Each pair's worked out once (words by index).
+    const n = words.length;
+    const memo = new Int16Array(n * n).fill(-1);
+    const shown = (g, a) => (memo[g * n + a] >= 0 ? memo[g * n + a] : (memo[g * n + a] = shows(words[g], words[a])));
+    const chosen = [Math.floor(rand() * n)];
+    const inGrid = new Uint8Array(n);
+    inGrid[chosen[0]] = 1;
     while (chosen.length < count) {
-      let best = null;
+      let best = -1;
       let bestScore = -1;
-      for (const w of words) {
-        if (chosen.includes(w)) continue;
+      for (let w = 0; w < n; w++) {
+        if (inGrid[w]) continue;
         let score = 0;
         // As a secret: old guesses that show the same for it as for another.
-        for (const g of chosen) { const k = shows(g, w); for (const a of chosen) if (a !== g && shows(g, a) === k) score++; }
+        for (const g of chosen) { const k = shown(g, w); for (const a of chosen) if (a !== g && shown(g, a) === k) score++; }
         // As a guess: pairs of old words it shows the same for.
         const seen = {};
-        for (const a of chosen) { const k = shows(w, a); score += seen[k] || 0; seen[k] = (seen[k] || 0) + 1; }
+        for (const a of chosen) { const k = shown(w, a); score += seen[k] || 0; seen[k] = (seen[k] || 0) + 1; }
         if (score > bestScore) { bestScore = score; best = w; }
       }
       chosen.push(best);
+      inGrid[best] = 1;
     }
-    return { answer: chosen[Math.floor(rand() * count)], words: shuffle(chosen, rand), recipe: "letters", letters: [...letters].sort().join("") };
+    const picked = chosen.map(i => words[i]);
+    return { answer: picked[Math.floor(rand() * count)], words: shuffle(picked, rand), recipe: "letters", letters: [...letters].sort().join("") };
   }
 
   // Days whose grids use a different feedback rule: { date: { gridIndex: mode } }.
@@ -616,7 +627,8 @@
       const level = Math.min(i, LEVELS.length - 1);
       const seed = `griddle-4:${date}${DAY_RESEEDS[date] ? `:r${DAY_RESEEDS[date]}` : ""}:${i + 1}`;
       const recipe = pickRecipe(mulberry32(hash(`${seed}:recipe`)));
-      const puzzle = LETTERS_PREVIEW ? buildLetterGrid(list, seed, taken, LEVELS[level].mode)
+      const letters = i < 2 && !theme && (LETTERS_PREVIEW || (date >= LETTERS_FROM && mulberry32(hash(`${seed}:letters`))() < LETTERS_ODDS));
+      const puzzle = letters ? buildLetterGrid(list, seed, taken, LEVELS[level].mode)
         : buildPuzzle(list, seed, taken, recipe, date >= BIG_GRID_FROM ? BIG_GRID : WORD_COUNT);
       puzzle.words.forEach(w => taken.add(w));
       // Some days swap a grid's feedback rule for a different one.
