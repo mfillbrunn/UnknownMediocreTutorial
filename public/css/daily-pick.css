@@ -2386,3 +2386,6 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-ban-cap { display: block; font-size: 12.5px; font-weight: 800; opacity: .8; margin-top: 2px; }
 .dp-tip-cap { margin: 6px 0 0; font-weight: 800; font-size: 14px; }
 .dp-evt-try small { font-size: 12.5px; font-weight: 600; opacity: .8; }
+/* Typing with the keyboard up: shorter cards so the grid fits above it. */
+#dailyPickScreen.dp-kb .dp-board .dp-word { min-height: var(--kb-tile, 60px) !important; height: var(--kb-tile, 60px); padding-top: 0 !important; padding-bottom: 0 !important; }
+#dailyPickScreen.dp-kb .dp-board { padding-top: 0; }

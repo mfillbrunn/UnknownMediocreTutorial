@@ -4604,6 +4604,33 @@ ${statsTabs(stats, diff)}
       if (event.key === "Escape") { closeRule(); closeIntro(); closeHelp(); closeSettings(); closeChooser(); }
     });
     $("dailyPickRoot")?.addEventListener("submit", event => { if (event.target.id === "dpLbForm") boardSaveName(event); if (event.target.id === "dpTypeForm") typedSubmit(event); });
+    // Typing with the phone keyboard up: shrink the cards so the whole grid
+    // and the box fit above the keyboard, and keep the grid's top in view.
+    const kbFit = () => {
+      const screen = $("dailyPickScreen"), vv = window.visualViewport;
+      if (!screen?.classList.contains("dp-kb") || !vv) return;
+      const form = $("dpTypeForm"), board = document.querySelector("#dailyPickRoot .dp-board");
+      if (!form || !board) return;
+      const rows = Math.ceil(board.querySelectorAll(".dp-word").length / 4) || 4;
+      const tile = Math.max(34, Math.min(78, Math.floor((vv.height - form.offsetHeight - 30 - 7 * (rows - 1)) / rows)));
+      screen.style.setProperty("--kb-tile", `${tile}px`);
+      requestAnimationFrame(() => {
+        const top = board.getBoundingClientRect().top + (vv.offsetTop || 0) + window.scrollY - 8;
+        window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+      });
+    };
+    $("dailyPickRoot")?.addEventListener("focusin", event => {
+      if (event.target.id !== "dpTypeInput" || !matchMedia("(pointer: coarse)").matches) return;
+      $("dailyPickScreen")?.classList.add("dp-kb");
+      kbFit();
+      setTimeout(kbFit, 350); // after the keyboard has slid up
+    });
+    $("dailyPickRoot")?.addEventListener("focusout", () => setTimeout(() => {
+      if (document.activeElement?.id === "dpTypeInput") return;
+      $("dailyPickScreen")?.classList.remove("dp-kb");
+      $("dailyPickScreen")?.style.removeProperty("--kb-tile");
+    }, 150));
+    window.visualViewport?.addEventListener("resize", kbFit);
     $("dailyPickRoot")?.addEventListener("input", event => {
       if (event.target.id !== "dpTypeInput") return;
       const clean = event.target.value.replace(/[^a-z]/gi, "").slice(0, 5).toUpperCase();
