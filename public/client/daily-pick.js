@@ -3539,7 +3539,14 @@ ${statsTabs(stats, diff)}
     el.innerHTML = `<div class="dp-intro-card dp-start-card dp-welcome-card" role="dialog" aria-label="Welcome">${HERO_SVG}
       <div class="dp-welcome-hi">Welcome to</div>
       <div class="dp-start-title">Unstruck</div>
-      <div class="dp-start-pitch">We'll get right on it:<br><b>16 words, one secret.</b><br>Find it to win it!</div>
+      <div class="dp-start-pitch"><b>16 words. One is the secret.</b> Find it!</div>
+      <ol class="dp-welcome-steps">
+        <li><b>Guess:</b> tap a word twice, then press <b>Guess</b>.</li>
+        <li><b>Read the colors</b> (like Wordle, against the secret):<br><span class="dp-help-chip" style="background:var(--dp-hit)"></span> right letter, right spot<br><span class="dp-help-chip" style="background:var(--dp-near)"></span> in the word, another spot<br><span class="dp-help-chip" style="background:var(--dp-miss)"></span> not in the word</li>
+        <li><b>Cross out</b> words that can't be it: tap once. Changed your mind? Tap it twice more.</li>
+        <li><b>Guess again.</b> Hit the secret and you win.</li>
+      </ol>
+      <p class="dp-welcome-foot">3 grids a day, each harder. Your score is your total guesses.</p>
       <button type="button" class="dp-next dp-start-play">Let's go</button></div>`;
     let done = false;
     const close = () => { if (done) return; done = true; el.remove(); then(); };
@@ -4387,7 +4394,6 @@ ${statsTabs(stats, diff)}
           <li><b>Grid 3:</b> only counts: <i class="dp-rule-count is-correct">2</i> right spot, <i class="dp-rule-count is-present">1</i> wrong spot, not which letters.</li>
         </ul>
         <p>Your score is your guesses across all three grids (par is ${DAY_PAR}). Three new grids every day.</p>
-        <p>Your <b>streak</b> forgives one missed day; miss two in a row and it starts over.</p>
         <p><b>Sunday specials:</b> grids 2 and 3 each take their words from a theme (a language, winter, food, even numbers). New ones each week.</p>
         <p><b>Friday specials:</b> a bonus <b>grid 4</b> with a twist (arrows, flags, a bigger grid...). A new one each week.</p>
         ${EXPERIMENTAL_BUTTON && WEEKLY_ENABLED ? `<p><b>Experimental</b> (the button next to Share once you've finished the Daily) has two extras. <b>Flags · Colors · Arrows</b>, new every Monday, is three different grids: <b>Flags</b>, where each flag is split into a grid of colors; <b>Colors</b>, rows of five paints where a paint matches a tile when they have a color in common (white, red and pink all match pink); and <b>Arrows</b>, words where each letter's arrow points to the secret's letter in the alphabet. Each grid explains itself when it starts.</p>` : ""}
