@@ -406,6 +406,62 @@
     throw new Error("Unstruck: couldn't build a grid");
   }
 
+  // The Letters grid, the hardest: draw 10 letters (common ones more often)
+  // and use only words spelled from them, repeats allowed. Too few words?
+  // Add the letter that brings in the most, until there are enough. Of
+  // those, pick the 16 that look most alike under the grid's feedback: start
+  // anywhere, then keep adding the word that the most guesses can't tell
+  // apart from the rest. (A random 16 from 10 letters is easier than a
+  // normal grid; this pick adds about half a guess to a day.)
+  // Only in ?demo&letters for now.
+  const LETTERS_DRAWN = 10;
+  const LETTERS_PREVIEW = DEMO && (() => { try { return new URLSearchParams(location.search).has("letters"); } catch (e) { return false; } })();
+  function buildLetterGrid(list, seed, taken, mode, count = WORD_COUNT) {
+    const rand = mulberry32(hash(seed));
+    const free = list.filter(w => !taken.has(w) && /^[a-z]{5}$/.test(w));
+    const weight = {};
+    for (const w of free) for (const c of new Set(w)) weight[c] = (weight[c] || 0) + 1;
+    const letters = new Set();
+    while (letters.size < LETTERS_DRAWN) {
+      const left = Object.keys(weight).filter(c => !letters.has(c));
+      let roll = rand() * left.reduce((sum, c) => sum + weight[c], 0);
+      letters.add(left.find(c => (roll -= weight[c]) < 0) || left[left.length - 1]);
+    }
+    // One word per set of letters: anagrams look the same under split and counts.
+    const spelled = set => [...new Map(shuffle(free.filter(w => [...w].every(c => set.has(c))), rand).map(w => [countsOf(w).join(""), w])).values()];
+    let words = spelled(letters);
+    while (words.length < count) {
+      const left = Object.keys(weight).filter(c => !letters.has(c));
+      if (!left.length) break;
+      letters.add(left.map(c => [c, spelled(new Set([...letters, c])).length]).sort((a, b) => b[1] - a[1])[0][0]);
+      words = spelled(letters);
+    }
+    if (words.length < count) return buildPuzzle(list, seed, taken, RECIPES[RECIPES.length - 1], count);
+    // What a guess shows under this grid's rule, as a key.
+    const shows = (g, a) => {
+      const f = feedback(g, a);
+      return mode === "split" ? f.map(x => (x === "absent" ? 0 : 1)).join("")
+        : mode === "counts" ? `${f.filter(x => x === "correct").length}/${f.filter(x => x === "present").length}` : f.join();
+    };
+    const chosen = [words[Math.floor(rand() * words.length)]];
+    while (chosen.length < count) {
+      let best = null;
+      let bestScore = -1;
+      for (const w of words) {
+        if (chosen.includes(w)) continue;
+        let score = 0;
+        // As a secret: old guesses that show the same for it as for another.
+        for (const g of chosen) { const k = shows(g, w); for (const a of chosen) if (a !== g && shows(g, a) === k) score++; }
+        // As a guess: pairs of old words it shows the same for.
+        const seen = {};
+        for (const a of chosen) { const k = shows(w, a); score += seen[k] || 0; seen[k] = (seen[k] || 0) + 1; }
+        if (score > bestScore) { bestScore = score; best = w; }
+      }
+      chosen.push(best);
+    }
+    return { answer: chosen[Math.floor(rand() * count)], words: shuffle(chosen, rand), recipe: "letters", letters: [...letters].sort().join("") };
+  }
+
   // Days whose grids use a different feedback rule: { date: { gridIndex: mode } }.
   // "oneletter": full colors, but each guess shows just one letter, in turn.
   const DAY_RULE_SWAPS = {};
@@ -560,7 +616,8 @@
       const level = Math.min(i, LEVELS.length - 1);
       const seed = `griddle-4:${date}${DAY_RESEEDS[date] ? `:r${DAY_RESEEDS[date]}` : ""}:${i + 1}`;
       const recipe = pickRecipe(mulberry32(hash(`${seed}:recipe`)));
-      const puzzle = buildPuzzle(list, seed, taken, recipe, date >= BIG_GRID_FROM ? BIG_GRID : WORD_COUNT);
+      const puzzle = LETTERS_PREVIEW ? buildLetterGrid(list, seed, taken, LEVELS[level].mode)
+        : buildPuzzle(list, seed, taken, recipe, date >= BIG_GRID_FROM ? BIG_GRID : WORD_COUNT);
       puzzle.words.forEach(w => taken.add(w));
       // Some days swap a grid's feedback rule for a different one.
       const swap = DAY_RULE_SWAPS[date]?.[i] || (i === 2 && date >= GRID3_ARROWS_FROM && date <= GRID3_ARROWS_UNTIL ? "arrows" : null);
