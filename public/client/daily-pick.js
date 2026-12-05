@@ -102,6 +102,11 @@
   const autoGap = () => 10000;
   // A grid lost (the secret struck out, nothing left to guess) counts as this many guesses.
   const LOST_SCORE = 16;
+  // Daily grids 1-3 have a guess limit (from CAPS_FROM). Run out and the grid
+  // is lost; it then counts as its limit + CAP_PENALTY.
+  const GRID_CAPS = [3, 4, 5];
+  const CAPS_FROM = "2026-12-06";
+  const CAP_PENALTY = 2;
   // The Experimental sets (each grid has a kind, and its own rule card).
   const SET_GAMES = ["weekly", "twists", "sunday"];
   const SPEED_GRIDS = 10;
@@ -906,7 +911,7 @@
     const history = loadHistory();
     if (history[state.date]) return;
     history[state.date] = {
-      score: totalGuesses(), time: Math.round(elapsed()), grids: state.rounds.map(r => r.guesses.length),
+      score: totalGuesses(), time: Math.round(elapsed()), grids: state.rounds.map(gridScore),
       gridTimes: gridTimes()
     };
     track("finished", golfTerm(totalGuesses() - G().par));
@@ -1101,7 +1106,7 @@
     try { if (localStorage.getItem(key)) return; } catch (e) { return; }
     const day = state.date;
     try {
-      const res = await boardPost("score", { day, device: boardDevice(), grids: state.rounds.map(r => r.guesses.length), timeMs: Math.round(elapsed()) });
+      const res = await boardPost("score", { day, device: boardDevice(), grids: state.rounds.map(gridScore), timeMs: Math.round(elapsed()) });
       if (res.ok || res.error) localStorage.setItem(key, "1"); // sent, or refused for good
       if (res.ok && badgeStore().pick) boardPost("badge", { device: boardDevice(), badge: badgeStore().pick }).catch(() => {});
     } catch (e) { /* offline: tried again when the board opens */ }
@@ -1275,7 +1280,12 @@
   const over = () => allSolved() || (game === "speed" && !!state.timeUp);
   const solvedCount = () => state.rounds.filter(r => r.solved).length;
   // A grid's score: its guesses, or LOST_SCORE when it was lost.
-  const gridScore = r => (r.lost ? LOST_SCORE : r.guesses.length);
+  const gridScore = r => (r.lost ? (r.lostScore || LOST_SCORE) : r.guesses.length);
+  // This grid's guess limit, or null: Daily and past Dailies from CAPS_FROM,
+  // plain word grids 1-3 only, never practice or while the tutorial runs.
+  const capOf = (i = current) => ((game === "daily" || game === "archive") && playMode !== "practice" && !coach && state?.date >= CAPS_FROM
+    && i < GRID_CAPS.length && puzzles[i] && !puzzles[i].kind && ["full", "split", "counts"].includes(puzzles[i].mode) ? GRID_CAPS[i] : null);
+  const capLine = (i = current) => (capOf(i) ? `Max guesses: ${capOf(i)}` : "");
   const totalGuesses = () => state.rounds.reduce((sum, r) => sum + gridScore(r), 0);
   // A grid's name: Grid 2, or its kind (Flags, Autopilot, ...).
   const gridLabel = i => (puzzles[i]?.kind && KIND_INFO[puzzles[i].kind] ? KIND_INFO[puzzles[i].kind].label : `Grid ${i + 1}`);
@@ -1597,7 +1607,7 @@
       const t = gridTimes()[i];
       const time = t != null ? `<span class="dp-grid-time">${CLOCK_ICON}${formatTime(t)}</span>` : "";
       if (r.lost) return `<div class="dp-grid-score is-lost"><span class="dp-grid-name">${gridName(i)}</span>
-        <b>✗</b><span class="dp-grid-unit">lost (+${LOST_SCORE})</span>${time}</div>`;
+        <b>✗</b><span class="dp-grid-unit">lost (+${gridScore(r)})</span>${time}</div>`;
       return `<div class="dp-grid-score"><span class="dp-grid-name">${gridName(i)}</span>
         <b>${n}</b><span class="dp-grid-unit">${n === 1 && !ELIM_KINDS.includes(puzzles[i].kind) ? "Hole in one!" : n === 1 ? "guess" : "guesses"}</span>${time}</div>`;
     }).join("");
@@ -1876,7 +1886,9 @@ ${statsTabs(stats, diff)}
     // just looks like a broken image).
     let hint;
     let action = "";
-    if (done && r.lost) {
+    if (done && r.capped) {
+      hint = `<strong class="dp-result is-lost${revealing ? " is-new" : ""}">Out of guesses. The secret was ${secret.toUpperCase()}.</strong> ${allSolved() ? "" : "Next grid…"}`;
+    } else if (done && r.lost) {
       hint = `<strong class="dp-result is-lost${revealing ? " is-new" : ""}">You struck out the secret, ${secret.toUpperCase()}.</strong> ${allSolved() ? "" : "Next grid…"}`;
     } else if (done && elim && !r.guesses.includes(secret)) {
       hint = `<strong class="dp-result${revealing ? " is-new" : ""}">Only the secret was left: solved in ${r.guesses.length}!</strong> ${allSolved() ? "" : "Next grid…"}`;
@@ -1907,8 +1919,11 @@ ${statsTabs(stats, diff)}
     // grid (grayed out until a word is picked), so nothing moves.
     const guessButton = "";
     const pickName = !selected ? "" : pics ? name(selected) : paints ? paintRow(selected, "dp-paints dp-paints-inline") : selected.toUpperCase();
+    // One guess left before the grid's limit: the Guess button says so.
+    const lastOne = !done && !!capOf() && r.guesses.length === capOf() - 1;
+    if (lastOne && !tapping) hint = `<span class="dp-last-warn">Last guess!</span>`;
     const sideGuess = tapping && !done
-      ? `<button type="button" class="dp-next dp-side-guess" id="dpGuess"${selected ? "" : " disabled"}>Guess</button>` : "";
+      ? `<button type="button" class="dp-next dp-side-guess${lastOne ? " is-last" : ""}" id="dpGuess"${selected ? "" : " disabled"}>${lastOne ? "Last guess!" : "Guess"}</button>` : "";
     const typeForm = `<form class="dp-type" id="dpTypeForm" autocomplete="off"><input id="dpTypeInput" class="dp-type-input" size="5" maxlength="5" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Type a word" aria-label="Type a five-letter word" value="${typedDraft.toUpperCase()}"><button type="submit" class="dp-next dp-type-go">Guess</button></form>`;
     const inMiddle = typed ? (done ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : typeForm)
       : guessButton || (lastGuess && wordCards ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : `<span class="dp-drop-text">${clk(dropText)}</span>`);
@@ -2225,8 +2240,20 @@ ${statsTabs(stats, diff)}
       r.solvedAt = Math.round(elapsed());
       if (allSolved()) stopClock();
       advanceTimer = setTimeout(nextPuzzle, game === "speed" ? SPEED_ADVANCE_MS : ADVANCE_MS);
-    } else if (!r.struck.includes(selected) && puzzles[current].words.includes(selected)) {
-      r.struck.push(selected);
+    } else {
+      if (!r.struck.includes(selected) && puzzles[current].words.includes(selected)) r.struck.push(selected);
+      // Out of guesses: the grid is lost, and the secret is shown.
+      const cap = capOf();
+      if (cap && r.guesses.length >= cap) {
+        r.solved = true;
+        r.lost = true;
+        r.capped = true;
+        r.lostScore = cap + CAP_PENALTY;
+        r.solvedAt = Math.round(elapsed());
+        if (playMode === "daily") track(`lost-grid-${current + 1}`);
+        if (allSolved()) stopClock();
+        advanceTimer = setTimeout(nextPuzzle, ADVANCE_MS + 900);
+      }
     }
     selected = "";
     elimCheck();
@@ -2706,9 +2733,8 @@ ${statsTabs(stats, diff)}
   // why each tile came out the way it did.
   const fbName = f => ({ correct: `<b data-c="hit">${colorName("hit")}</b>`, present: `<b data-c="near">${colorName("near")}</b>`, absent: "<b>gray</b>" })[f];
   const WEEKLY_RULES = {
-    typed: () => `<p>The secret is one of the 16 words, but you <b>don't pick a card</b> here: <b>type any 5-letter word</b> in the box and press Guess. Your word gets the colors of grid 1:</p>
-      <p>${fbName("correct")}: right letter, right spot.<br>${fbName("present")}: in the word, another spot.<br><b>Gray</b>: not in the word.</p>
-      <p>So pick words that <b>tell the 16 apart best</b>, tap cards to cross them out, and type the secret to solve it. Fewest guesses wins.</p>`,
+    typed: () => `<p>The secret is one of the 16 words, but you <b>don't pick a card</b> here: <b>type any 5-letter word</b> in the box and press Guess.</p>
+      <p>So pick words that <b>tell the 16 apart best</b>, tap cards to cross them out, and type the secret to solve it.</p>`,
     big: () => `<p>A <b>big grid</b>: 18 words instead of 16, with the full colors of grid 1.</p>
       <p>${fbName("correct")}: right letter, right spot.<br>${fbName("present")}: in the word, another spot.<br><b>Gray</b>: not in the word.</p>`,
     small: () => `<p>A <b>small grid</b>: just 12 words, but you only get the <b>counts</b>, like grid 3: how many letters are in the right spot ${countChip("X", "correct")} and in the wrong spot ${countChip("Y", "present")}, not which ones.</p>`,
@@ -2847,7 +2873,7 @@ ${statsTabs(stats, diff)}
     const tiles = mode === "counts"
       ? `<span class="dp-ban-word">${ex[0].toUpperCase()}</span>${countChip(ex[1][0], "correct")}${countChip(ex[1][1], "present")}`
       : [...ex[0]].map((l, i) => ex[1][i] === "s" ? `<span class="dp-say-tile" style="background:${SPLIT_FILL}">${l.toUpperCase()}</span>` : `<span class="dp-say-tile is-${ex[1][i] === "o" ? "absent" : kind[ex[1][i]]}">${l.toUpperCase()}</span>`).join("");
-    return `${themeBadge()}<span class="dp-ban-row">${tiles}<span class="dp-ban-n">${current + 1}/${puzzles.length}</span></span><span class="dp-ban-r">${BANNER_TEXT[mode](ex)}</span>`;
+    return `${themeBadge()}<span class="dp-ban-row">${tiles}<span class="dp-ban-n">${current + 1}/${puzzles.length}</span></span><span class="dp-ban-r">${BANNER_TEXT[mode](ex)}</span>${capOf() ? `<span class="dp-ban-cap">${capLine()}</span>` : ""}`;
   }
   // A Sunday theme grid's words: said wherever the grid is announced.
   const themeBadge = () => (puzzles[current]?.theme ? `<span class="dp-ban-theme">${puzzles[current].theme.label}</span>` : "");
@@ -2860,7 +2886,7 @@ ${statsTabs(stats, diff)}
     const example = game === "daily" && BANNER_EXAMPLES[mode];
     banner.classList.remove("is-showing", "is-leaving", "is-ex", "is-fly");
     banner.style.transform = banner.style.opacity = "";
-    banner.innerHTML = example ? bannerExample(mode) : `<b>Grid ${current + 1}${themeSuffix()}</b><span>${BANNER_LINES[mode]()}</span>`;
+    banner.innerHTML = example ? bannerExample(mode) : `<b>Grid ${current + 1}${themeSuffix()}</b><span>${BANNER_LINES[mode]()}</span>${capOf() ? `<span class="dp-ban-cap">${capLine()}</span>` : ""}`;
     banner.hidden = false;
     banner.classList.toggle("is-ex", !!example);
     // Over the middle of the grid (the drop zone for the older banner).
@@ -3554,7 +3580,7 @@ ${statsTabs(stats, diff)}
         <li><b>Read the colors</b> (like Wordle, against the secret):<br><span class="dp-help-chip" style="background:var(--dp-hit)"></span> right letter, right spot<br><span class="dp-help-chip" style="background:var(--dp-near)"></span> in the word, another spot<br><span class="dp-help-chip" style="background:var(--dp-miss)"></span> not in the word</li>
         <li><b>Cross out</b> words that can't be it: tap once.</li>
         <li><b>Guess again.</b> Hit the secret and you win. If not? Keep guessing.</li>
-        <li><b>3 grids a day,</b> each one harder. Your total guesses are your score.</li>
+        <li><b>3 grids a day,</b> each one harder, with <b>3, 4 and 5</b> guesses max. Your total guesses are your score.</li>
       </ol>
       <button type="button" class="dp-next dp-start-play">Let's go</button></div>`;
     let done = false;
@@ -3920,7 +3946,7 @@ ${statsTabs(stats, diff)}
       ? `You see which letters are in the word ${splitTile("a")}, not whether they're in the right spot.`
       : `You see how many letters are in the ${countChip("X", "correct")} right spot and ${countChip("Y", "present")} wrong spot, not which ones.`;
     card.innerHTML = `<div class="dp-rule-grid">Grid ${current + 1} of ${puzzles.length}${themeSuffix()}</div>
-      <p class="dp-tip-card">${text}</p>
+      <p class="dp-tip-card">${text}</p>${capOf() ? `<p class="dp-tip-cap">${capLine()}</p>` : ""}
       <div class="dp-rule-foot"><button id="dpRuleClose" class="dp-next" type="button">Got it</button><small class="dp-tip-tap">or tap anywhere</small></div>`;
     $("dpRule").hidden = false;
     $("dpRuleClose").focus({ preventScroll: true });
@@ -4432,6 +4458,7 @@ ${statsTabs(stats, diff)}
           <li><b>Grid 3:</b> only counts: <i class="dp-rule-count is-correct">2</i> right spot, <i class="dp-rule-count is-present">1</i> wrong spot, not which letters.</li>
         </ul>
         <p>Your score is your guesses across all three grids (par is ${DAY_PAR}). Three new grids every day.</p>
+        <p>You get <b>3, 4 and 5 guesses</b> on grids 1, 2 and 3. Run out and the grid is lost: it counts as the limit + ${CAP_PENALTY}.</p>
         <p><b>Sunday specials:</b> grids 2 and 3 each take their words from a theme (a language, winter, food, even numbers). New ones each week.</p>
         <p><b>Friday specials:</b> a bonus <b>grid 4</b> with a twist (arrows, flags, a bigger grid...). A new one each week.</p>
         ${EXPERIMENTAL_BUTTON && WEEKLY_ENABLED ? `<p><b>Experimental</b> (the button next to Share once you've finished the Daily) has two extras. <b>Flags · Colors · Arrows</b>, new every Monday, is three different grids: <b>Flags</b>, where each flag is split into a grid of colors; <b>Colors</b>, rows of five paints where a paint matches a tile when they have a color in common (white, red and pink all match pink); and <b>Arrows</b>, words where each letter's arrow points to the secret's letter in the alphabet. Each grid explains itself when it starts.</p>` : ""}
