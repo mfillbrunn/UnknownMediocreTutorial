@@ -119,6 +119,23 @@ def gorilla3():
             '<ellipse cx="29.7" cy="37.5" rx="1.9" ry="1.25" fill="#17171a"></ellipse><ellipse cx="34.3" cy="37.5" rx="1.9" ry="1.25" fill="#17171a"></ellipse>'
             '<path d="M25.5 47 C28.5 44 35.5 44 38.5 47" stroke="#17171a" stroke-width="1.9" stroke-linecap="round" fill="none"></path>'
             '<path d="M29 50.3 C31 51 33 51 35 50.3" stroke="#3e3833" stroke-width="1" stroke-linecap="round" fill="none"></path>')
+# The 50 and 75 icons as the owner drew them (on a 128 grid, centered near 64,59).
+def from128(inner, cy=59):
+    return f'<g transform="translate(32 32) scale(.5) translate(-64 -{cy})">{inner}</g>'
+def controller50():
+    return from128('<path d="M39 34 Q28 34 24 51 L20 66 Q17 79 28 80 Q35 81 46 68 H82 Q93 81 100 80 Q111 79 108 66 L104 51 Q100 34 89 34 H76 L71 39 H57 L52 34 Z" fill="url(#ub-ctl)" stroke="#EAF5FF" stroke-width="1.5"></path>'
+        '<path d="M37 43 H45 V51 H53 V59 H45 V67 H37 V59 H29 V51 H37 Z" fill="#17364D" stroke-linejoin="round"></path>'
+        '<g stroke="#183347" stroke-width="1.2"><circle cx="86" cy="43" r="4" fill="#65C84C"></circle><circle cx="77" cy="52" r="4" fill="#38A7E6"></circle>'
+        '<circle cx="95" cy="52" r="4" fill="#F45B39"></circle><circle cx="86" cy="61" r="4" fill="#E5C63C"></circle></g>', 57)
+def gorilla75():
+    return from128('<ellipse cx="35" cy="54" rx="10" ry="12" fill="#A4876D"></ellipse><ellipse cx="93" cy="54" rx="10" ry="12" fill="#A4876D"></ellipse>'
+        '<path d="M64 22 C45 22 35 39 35 54 L28 72 Q29 88 47 90 H81 Q99 88 100 72 L93 54 C93 39 83 22 64 22 Z" fill="url(#ub-fur)" stroke="#13232D" stroke-width="2"></path>'
+        '<path d="M39 48 Q43 38 54 45 L64 50 L74 45 Q85 38 89 48 Q93 58 80 64 H48 Q35 58 39 48 Z" fill="url(#ub-skin)"></path>'
+        '<path d="M43 48 Q49 45 60 54 L57 59 Q46 59 43 48 Z M85 48 Q79 45 68 54 L71 59 Q82 59 85 48 Z" fill="#15212B"></path>'
+        '<path d="M47 53 L56 55 M72 55 L81 53" fill="none" stroke="#E5BD7E" stroke-width="2.5" stroke-linecap="round"></path>'
+        '<path d="M64 57 Q50 57 46 68 Q39 80 48 85 Q64 92 80 85 Q89 80 82 68 Q78 57 64 57 Z" fill="url(#ub-skin)" stroke="#80654F" stroke-width="1.3"></path>'
+        '<path d="M54 64 Q58 60 62 66 Q59 71 54 67 Z M74 64 Q70 60 66 66 Q69 71 74 67 Z" fill="#292625"></path>'
+        '<path d="M51 80 Q64 73 77 80" fill="none" stroke="#332A26" stroke-width="3" stroke-linecap="round"></path>', 56)
 def recolor(icon):
     m = {"#ff7a2f": "url(#ub-fo)", "#ffd24d": "url(#ub-fi)", "#ff4a2a": "url(#ub-fo)", "#ff9a35": "url(#ub-fm)", "#ffe27a": "#fff3c0",
          "#ff3d1f": "url(#ub-fo)", "#ff8c2a": "url(#ub-fm)", "#ffe066": "url(#ub-fi)", "#ffd84a": "url(#ub-bo)", "#fff4b8": "#fffbe0",
@@ -136,8 +153,8 @@ B = {
  10:  (blaze(),         "#ffb050", "#c85a10", "#e2731c", "#8e3606", "#ffb040", False),
  20:  (flame20(),       "#ff7a5a", "#b81c10", "#8a1e0c", "#2e0603", "#ff7a30", True),
  30:  (bolt2(),         "#7cc4ff", "#1a5ad0", "#1d47a6", "#0b1a4c", "#5aa0ff", True),
- 50:  (gamepad(),       "#c8d2e0", "#4a5870", "#2c3e5e", "#111a2e", "#9ab8ff", False),
- 75:  (gorilla3(),      "#8ee86a", "#1e9a2a", "#22762e", "#0a3412", "#7ad86a", True),
+ 50:  (controller50(),  "#D9E8F5", "#45627C", "#254B69", "#081A2B", "#9ab8ff", False),
+ 75:  (gorilla75(),    "#8BF67A", "#087B32", "#145B39", "#05291C", "#7ad86a", False),
  100: (crown2(),        "#e09cff", "#7a2ad0", "#7424c0", "#33085e", "#c878ff", False),
 }
 ICON_DEFS = (
@@ -147,6 +164,9 @@ ICON_DEFS = (
  '<linearGradient id="ub-bo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6b0"></stop><stop offset=".55" stop-color="#ffd23a"></stop><stop offset="1" stop-color="#f0a010"></stop></linearGradient>'
  '<linearGradient id="ub-go" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffec8a"></stop><stop offset="1" stop-color="#f0a818"></stop></linearGradient>'
  '<linearGradient id="ub-wh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"></stop><stop offset="1" stop-color="#d6deea"></stop></linearGradient>'
+ '<linearGradient id="ub-ctl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"></stop><stop offset="1" stop-color="#A6BED1"></stop></linearGradient>'
+ '<linearGradient id="ub-fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#506C82"></stop><stop offset="1" stop-color="#111F2D"></stop></linearGradient>'
+ '<linearGradient id="ub-skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E0C6A3"></stop><stop offset="1" stop-color="#9B785B"></stop></linearGradient>'
  '<linearGradient id="ub-fr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a30"></stop><stop offset="1" stop-color="#e0280e"></stop></linearGradient>'
  '<radialGradient id="ub-gh" cx=".5" cy=".2" r=".8"><stop offset="0" stop-color="#55555e"></stop><stop offset="1" stop-color="#1e1e22"></stop></radialGradient>'
  '<radialGradient id="ub-sk" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#8a7e74"></stop><stop offset="1" stop-color="#4c4540"></stop></radialGradient>'
@@ -169,13 +189,13 @@ def svg(n, num):
     cy = (25.5 if out_ else 27) if num else 32
     o.append(f'<circle cx="32" cy="{cy}" r="18" fill="url(#ub-{n}-g)"></circle>')
     if num:
-        k = {1: .78, 2: .74, 5: .8, 50: .7}.get(n, .8 if out_ else .68)
+        k = {1: .78, 2: .74, 5: .8, 50: .78, 75: .8}.get(n, .8 if out_ else .68)
         o.append(f'<g transform="translate(32 {cy}) scale({k}) translate(-32 -32)">{icon}</g>')
         w = 26 if n >= 100 else 21
         o.append(f'<rect x="{32 - w/2}" y="45.5" width="{w}" height="13" rx="6.5" fill="{dd}" stroke="url(#ub-{n}-r)" stroke-width="2"></rect>')
         o.append(f'<text x="32" y="55.6" fill="#ffffff" text-anchor="middle" font-size="10.5" font-weight="800" font-family="system-ui, -apple-system, sans-serif">{n}</text>')
     else:
-        k = {1: 1.0, 2: .95, 5: 1.0, 20: .86, 50: .9}.get(n, 1.0)
+        k = {1: 1.0, 2: .95, 5: 1.0, 20: .86, 50: 1.0, 75: 1.05}.get(n, 1.0)
         o.append(f'<g transform="translate(32 32) scale({k}) translate(-32 -32)">{icon}</g>')
     return "".join(o)
 if __name__ == "__main__":
