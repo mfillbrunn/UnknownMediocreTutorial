@@ -1159,12 +1159,15 @@
     const top = boardData.top.slice(0, BOARD_SHOWN);
     const me = boardData.me && !top.some(r => r.me) ? `<div class="dp-lb-gap">⋯</div>${row(boardData.me)}` : "";
     // One column: a ranking reads straight down, and names fit.
-    const head = speed ? `<div class="dp-lb-head"><span></span><span></span><span>Grids</span><span>Guesses</span></div>`
-      : perGrid ? `<div class="dp-lb-head"><span></span><span></span><span>${GRID_ICON(0)}</span><span>${GRID_ICON(1)}</span><span>${GRID_ICON(2)}</span><span>Total</span><span>Time</span></div>`
-      : `<div class="dp-lb-head"><span></span><span></span><span>Guesses</span><span>Time</span></div>`;
+    // The title sits in the column-header row, over the rank and name columns.
+    const title = speed ? `Speed #${speedNumber(game === "speed" ? state.date : speedWeek(today()))} · top ${BOARD_SHOWN}` : `Today's top ${BOARD_SHOWN}`;
+    const lead = `<span class="dp-lb-htitle">${speed ? title : `<span class="dp-lb-long">Today's </span>Top ${BOARD_SHOWN}`}</span><span></span>`;
+    const head = speed ? `<div class="dp-lb-head">${lead}<span>Grids</span><span>Guesses</span></div>`
+      : perGrid ? `<div class="dp-lb-head">${lead}<span>${GRID_ICON(0)}</span><span>${GRID_ICON(1)}</span><span>${GRID_ICON(2)}</span><span>Total</span><span>Time</span></div>`
+      : `<div class="dp-lb-head">${lead}<span>Guesses</span><span>Time</span></div>`;
     const cols = [top];
     pane.innerHTML = `<div class="dp-lb${perGrid ? " is-grids" : ""}">${boardPick()}${avg}
-      <div class="dp-lb-title"><span>${speed ? `Speed #${speedNumber(game === "speed" ? state.date : speedWeek(today()))} (weekly) · top ${BOARD_SHOWN}` : `Today's top ${BOARD_SHOWN}`}</span><span class="dp-lb-key">${speed ? "grids · fewest guesses" : "guesses · time"}</span></div>
+      ${top.length ? "" : `<div class="dp-lb-title"><span>${title}</span></div>`}
       ${top.length ? `<div class="dp-lb-cols${cols.length > 1 ? " is-two" : ""}">${cols.map(c => `<div class="dp-lb-col">${head}${c.map(row).join("")}</div>`).join("")}</div>` : `<div class="dp-board-note">No scores yet ${speed ? "this week" : "today"}.</div>`}${me}
       <form class="dp-lb-form" id="dpLbForm"><input id="dpLbName" maxlength="16" autocomplete="nickname" placeholder="Your name" value="${esc(boardData.name || "")}"><button type="submit" class="dp-next dp-side-btn">Save</button></form>
       <div class="dp-lb-msg" id="dpLbMsg">${boardData.name ? "" : "Add a name to show on the board (optional)."}</div>

@@ -2348,3 +2348,8 @@ button.dp-ev { cursor: pointer; }
 #dailyPickScreen[data-bg="winter"]:not(.dp-light) .dp-card.menu-center::after { left: 0; right: 0; bottom: 0; height: 90px;
   background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='90' viewBox='0 0 400 90' preserveAspectRatio='none'><path d='M0 50 Q60 20 130 44 T260 38 T400 30 V90 H0z' fill='%23e8f0ff' fill-opacity='.10'/><path d='M0 66 Q90 44 190 62 T400 56 V90 H0z' fill='%23e8f0ff' fill-opacity='.16'/></svg>") bottom / 100% 100% no-repeat; }
 @media (prefers-reduced-motion: reduce) { #dailyPickScreen[data-bg="winter"] .dp-card.menu-center::before { animation: none; } }
+
+/* Board title shares the column-header row (spans rank + name; the empty name cell is dropped). */
+.dp-lb .dp-lb-head span.dp-lb-htitle { grid-column: 1 / 3; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dp-lb .dp-lb-head span.dp-lb-htitle + span { display: none; }
+@media (max-width: 359px) { .dp-lb.is-grids .dp-lb-long { display: none; } }
