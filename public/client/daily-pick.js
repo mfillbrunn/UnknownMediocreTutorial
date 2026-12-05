@@ -995,6 +995,7 @@
       document.body.appendChild(el);
       el.addEventListener("click", achClick);
     }
+    el.classList.toggle("is-light", !!settings.light); // it sits outside the game screen
     el.hidden = false;
     achRender();
     track("achievements-open");

@@ -2395,3 +2395,13 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-evt-go { padding: 5px 14px; }
 .dp-grace { display: inline-block; font-size: 13.5px; font-weight: 700; color: #f3c46b; line-height: 1.35; }
 #dailyPickScreen.dp-light .dp-grace { color: #9a6408; }
+/* Achievements in light mode (the pop-up lives outside #dailyPickScreen). */
+.dp-ach.is-light { background: rgba(43,41,37,.35); }
+.dp-ach.is-light .dp-ach-card { background: #fffdf8; color: #2b2925; box-shadow: 0 16px 44px rgba(0,0,0,.18); }
+.dp-ach.is-light .dp-ach-close { border-color: rgba(43,41,37,.3); }
+.dp-ach.is-light .dp-ach-next { background: #f4efe6; border-color: #e2d9c6; }
+.dp-ach.is-light .dp-ach-bar { background: rgba(43,41,37,.12); }
+.dp-ach.is-light .dp-ach-badge.is-locked .dp-ach-art svg { filter: grayscale(1) brightness(1.1); opacity: .35; }
+.dp-ach.is-light .dp-ach-lock { color: #57524b; filter: none; }
+.dp-ach.is-light .dp-ach-badge.is-ready small, .dp-ach.is-light .dp-ach-badge.is-picked small, .dp-ach.is-light .dp-ach-next.is-done { color: #b07d00; }
+.dp-ach.is-light .dp-ach-badge.is-picked .dp-ach-art { box-shadow: 0 0 0 3px #fffdf8, 0 0 0 5.5px #e0a91c; }
