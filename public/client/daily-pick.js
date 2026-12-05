@@ -2508,8 +2508,6 @@ ${statsTabs(stats, diff)}
     const t = today();
     const dow = new Date(`${t}T12:00:00Z`).getUTCDay();
     const next = day => addDays(t, (day - dow + 7) % 7); // today, if it's that day
-    const when = d => (d === t ? "Today" : d === addDays(t, 1) ? "Tomorrow"
-      : new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }));
     const sun = next(0), fri = next(5), themes = dayThemes(sun), bonus = fridaySpecial(fri);
     let done = null;
     try { done = (JSON.parse(localStorage.getItem(GAMES.sunday.historyKey)) || {})[t]; } catch (e) { /* none */ }
@@ -2518,12 +2516,11 @@ ${statsTabs(stats, diff)}
     // One small table: what's on this week, and a Play button where there's something to play.
     const row = (cls, name, value) => `<div class="dp-evt-row${cls}"><span class="dp-evt-k">${name}</span><span class="dp-evt-v">${value}</span></div>`;
     const play = (which, label, cls = "dp-evt-go") => `<button type="button" class="${cls}" data-game="${which}">${label}</button>`;
-    const soon = d => (d === t ? "" : `<small>${when(d)}</small>`);
     const kind = bonus ? ({ typed: "Typing" }[bonus.kind] || bonus.label) : "";
     return `<div class="dp-events"><div class="dp-events-h">This week</div><div class="dp-evt">
       ${row("", "Weekly speed", sped ? play("speed", `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play"))}
-      ${themes ? row(sun === t ? " is-today" : "", "Sunday themes", `${themesLine(themes)}${soon(sun)}`) : ""}
-      ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday 4th grid", fri !== t ? `${kind}${soon(fri)}`
+      ${themes ? row(sun === t ? " is-today" : "", "Sunday themes", themesLine(themes)) : ""}
+      ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday 4th grid", fri !== t ? kind
         : done ? play("sunday", `${kind}: ${done.score} ${done.score === 1 ? "guess" : "guesses"}`, "dp-evt-done") : `${kind}${play("sunday", "Play")}`)}
     </div></div>`;
   }
