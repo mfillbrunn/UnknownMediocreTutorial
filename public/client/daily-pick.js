@@ -1587,6 +1587,7 @@
       { target: ".dp-score", text: `You solved all three grids! This is your <b>total number of guesses</b> across them, and <b>how long you took</b>.` },
       { target: ".dp-grid-scores", text: `Here's each grid:<br>${each}` },
       { target: ".dp-panes", text: "Down here are your stats over time: days played, your streak, averages, and your per-grid numbers under <b>Averages</b>." },
+      ...($("dpPast") ? [{ target: "#dpPast", text: "Want more practice? Play a few of the <b>past days' grids</b> here. They don't count toward your streak or stats." }] : []),
       { target: "#dpBrag", text: "Share your result with friends: it sends your score, not the words." },
       { target: "#dpSettingsBtn", text: "The gear up here is <b>Settings</b>: light mode, color-blind colors, and other ways to pick a word (drag or hold)." },
       { text: "I hope you had fun. Come back tomorrow for the next Unstruck!" }
