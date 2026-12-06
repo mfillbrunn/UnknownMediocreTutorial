@@ -113,7 +113,7 @@
   // From SURVIVAL_FROM the weekly event is Survival: the same 25 grids for
   // everyone (feedback cycles grid 1, 2, 1, 2, 3), at most 3 guesses each;
   // miss the 3rd and the run is over. Score: grids survived.
-  const SURVIVAL_FROM = "2026-12-13";
+  const SURVIVAL_FROM = "2026-12-14";
   const SURVIVAL_GRIDS = 25;
   const SURVIVAL_CAP = 3;
   const SURVIVAL_LEVELS = [0, 1, 0, 1, 2];
@@ -203,8 +203,12 @@
   // Speed's week runs Sunday to Saturday (it turns over at midnight New
   // York time going into Sunday). Its first week, Speed #1, began Nov 29.
   const SPEED_LAUNCH_WEEK = "2026-11-29";
-  const speedWeek = date => addDays(date, -new Date(dayIndex(date) * 86400000).getUTCDay());
-  const msUntilNextSpeed = () => msUntilNextDay() + (6 - new Date(dayIndex(today()) * 86400000).getUTCDay()) * 86400000;
+  // From WEEK_MONDAYS the weekly event runs Monday to Sunday (Survival); Speed #2
+  // (from Dec 6) runs on until then.
+  const WEEK_MONDAYS = "2026-12-14";
+  const speedWeek = date => (date >= WEEK_MONDAYS ? weekStart(date) : date >= "2026-12-06" ? "2026-12-06"
+    : addDays(date, -new Date(dayIndex(date) * 86400000).getUTCDay()));
+  const msUntilNextSpeed = () => { const w = speedWeek(today()); let k = 1; while (k < 14 && speedWeek(addDays(today(), k)) === w) k++; return msUntilNextDay() + (k - 1) * 86400000; };
   const speedNumber = week => Math.max(1, Math.floor((dayIndex(week) - dayIndex(SPEED_LAUNCH_WEEK)) / 7) + 1);
   const weekStart = date => addDays(date, -((new Date(dayIndex(date) * 86400000).getUTCDay() + 6) % 7));
   const weekNumber = date => Math.round((dayIndex(date) - dayIndex(WEEKLY_LAUNCH)) / 7) + 1;
