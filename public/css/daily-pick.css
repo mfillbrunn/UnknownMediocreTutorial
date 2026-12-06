@@ -2516,3 +2516,4 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-say-badge { display: block; width: 52px; height: 52px; margin: 0 auto 6px; }
 .dp-say-badge svg { width: 100%; height: 100%; display: block; overflow: visible; }
 #dailyPickScreen .dp-views .dp-view.dp-view-board.is-locked { color: inherit !important; opacity: .45; background: none !important; }
+.dp-welcome-card.is-demo .dp-welcome-steps { margin-bottom: 14px; }

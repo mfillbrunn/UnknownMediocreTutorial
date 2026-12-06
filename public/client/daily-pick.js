@@ -1604,14 +1604,10 @@
     const times = gridTimes();
     const each = state.rounds.map((r, i) => `Grid ${i + 1}: <b>${r.guesses.length}</b> ${r.guesses.length === 1 ? "guess" : "guesses"}${times[i] != null ? ` in <b>${formatTime(times[i])}</b>` : ""}`).join("<br>");
     tour = { i: 0, steps: [
-      { target: ".dp-score", text: `You solved all three grids! This is your <b>total number of guesses</b> across them, and <b>how long you took</b>.` },
-      { target: ".dp-grid-scores", text: `Here's each grid:<br>${each}` },
+      { target: ".dp-score", text: `You solved all three grids! Your score is your <b>total guesses</b>:<br>${each}` },
       // The first badge, handed over on the first day (no hunting for the trophy).
       ...(badgeStore().open.includes(1) && Object.keys(loadHistory()).length === 1 && $("dpTrophyBtn") ? [{ target: "#dpTrophyBtn", text: `<span class="dp-say-badge">${badgeSvg(1)}</span>Your first badge: <b>First Star</b>! It's in your trophies up here.<br>Come back tomorrow for <b>Liftoff</b>, a 2-day streak.` }] : []),
-      { target: ".dp-panes", text: "Down here are your stats over time: days played, your streak, averages, and your per-grid numbers under <b>Averages</b>." },
       ...($("dpPast") ? [{ target: "#dpPast", text: `Want more practice? You can play the <b>last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"}</b> here, with no guess limits. They don't count toward your streak or stats.` }] : []),
-      { target: "#dpBrag", text: "Share your result with friends: it sends your score, not the words." },
-      { target: "#dpSettingsBtn", text: "The gear up here is <b>Settings</b>: light mode, color-blind colors, and other ways to pick a word (drag or hold)." },
       { text: "I hope you had fun. Come back tomorrow for the next Unstruck!" }
     ] };
     setTimeout(tourShow, 500);
@@ -3779,7 +3775,6 @@ ${statsTabs(stats, diff)}
         <li data-s="3">Tap once to <b>cross out</b> words that can't be it.</li>
         <li data-s="4"><b>Keep guessing</b> until you find it.</li>
       </ol>
-      <p class="dp-welcome-foot">3 grids a day, each harder (4, 4 and 7 guesses max).<br>Your score is your total guesses.</p>
       <button type="button" class="dp-next dp-start-play">Let's go</button></div>`;
     let done = false;
     const timers = [];
@@ -4211,9 +4206,9 @@ ${statsTabs(stats, diff)}
     if (tip.stage === "count") return { text: `One way to eliminate words is by <b>counting the number of common letters</b> between the words.` };
     if (tip.stage === "pick") {
       if (tip.mode === "split") return { text: `Now you don't see whether a colored letter is ${colorName("hit")} or ${colorName("near")}.<br>Otherwise, it's similar.` };
-      const lead = `This one's trickier: you only see <b>how many</b> letters are ${colorName("hit")} or ${colorName("near")}, not which ones.`;
+      const lead = `Now you only see <b>how many</b> letters are ${colorName("hit")} or ${colorName("near")}.`;
       if (!tip.word) return { text: lead };
-      return { text: `${lead}<br>If ${up(tip.word)} were the answer, ${up(tip.guess)} would show ${countChip(tip.shows[0], "correct")} ${countChip(tip.shows[1], "present")}, so it's out.<br><b>Tap it once</b> to cross it out.`,
+      return { text: `If ${up(tip.word)} were the secret, ${up(tip.guess)} would show ${countChip(tip.shows[0], "correct")} ${countChip(tip.shows[1], "present")}.<br>It doesn't, so <b>tap ${up(tip.word)} once</b> to cross it out.`,
         handOn: wordEl(tip.word), single: true };
     }
     return { text: "" };
