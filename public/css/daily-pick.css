@@ -2320,11 +2320,15 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
   background: linear-gradient(180deg, #1a2742 0%, #121b30 60%, #0e1526 100%) !important; border-color: rgba(170,200,255,.3) !important; }
 #dailyPickScreen[data-bg="winter"]:not(.dp-light) .dp-card.menu-center::before { inset: -451px -40px 0 -40px;
   background:
-    radial-gradient(circle, rgba(255,255,255,.85) 1.6px, transparent 2.6px) 0 0 / 75px 75px,
-    radial-gradient(circle, rgba(255,255,255,.55) 1.1px, transparent 2px) 31px 19px / 45px 45px,
-    radial-gradient(circle, rgba(255,255,255,.35) 2.4px, transparent 3.6px) 13px 41px / 113px 113px;
+    radial-gradient(circle at 23% 37%, rgba(255,255,255,.85) 1.6px, transparent 2.6px) 0 0 / 83px 75px,
+    radial-gradient(circle at 71% 12%, rgba(255,255,255,.55) 1.1px, transparent 2px) 0 0 / 61px 45px,
+    radial-gradient(circle at 40% 80%, rgba(255,255,255,.3) 2.6px, transparent 3.8px) 0 0 / 137px 150px,
+    radial-gradient(circle at 85% 55%, rgba(255,255,255,.65) 1.3px, transparent 2.2px) 0 0 / 97px 90px,
+    radial-gradient(circle at 12% 70%, rgba(255,255,255,.45) 0.9px, transparent 1.7px) 0 0 / 53px 50px,
+    radial-gradient(circle at 60% 30%, rgba(255,255,255,.22) 3.2px, transparent 4.6px) 0 0 / 173px 225px;
   animation: dp-snow 21s linear infinite; will-change: transform; }
-/* 450px a loop: a whole number of each layer's tiles (75, 45), so it repeats seamlessly enough. */
+/* 450px a loop: every layer's tile height divides it (75, 45, 150, 90, 50, 225), so it repeats seamlessly;
+   the widths are all different, so the flakes don't line up in a grid. */
 /* A light wind: the snow sways a little to one side, then the other, as it falls. */
 @keyframes dp-snow { 0% { transform: translate(0, 0); } 12% { transform: translate(9px, 54px); } 30% { transform: translate(22px, 135px); } 42% { transform: translate(14px, 189px); }
   58% { transform: translate(-10px, 261px); } 74% { transform: translate(-22px, 333px); } 88% { transform: translate(-9px, 396px); } 100% { transform: translate(0, 450px); } }
