@@ -118,7 +118,8 @@
   const SURVIVAL_FROM = "2026-12-07";
   const SURVIVAL_GRIDS = 25;
   const SURVIVAL_CAP = 3;
-  const SURVIVAL_LEVELS = [0, 1, 0, 1, 2];
+  const SURVIVAL_LEVELS = [0, 1, 2]; // feedback cycles grid 1, 2, 3
+  const SURVIVAL_LIVES = 3; // a missed grid costs a life; the run ends with the last one
   const isSurvival = week => !!week && (week >= SURVIVAL_FROM || TEST_SITE); // the test site has Survival already
   // The weekly event's name this week (or for a given week).
   const weekName = (week = speedWeek(today())) => (isSurvival(week) || eventPaused(week) ? "Survival" : "Speed");
@@ -1378,6 +1379,7 @@
   // plain word grids 1-3 only, never practice or while the tutorial runs.
   const survival = () => game === "speed" && !!state && isSurvival(state.date);
   const survivedCount = () => state.rounds.filter(r => r.solved && !r.lost).length;
+  const livesLeft = () => SURVIVAL_LIVES - state.rounds.filter(r => r.lost).length;
   const weekScore = () => (survival() ? survivedCount() : solvedCount());
   const capOf = (i = current) => (survival() ? SURVIVAL_CAP : (game === "daily" || game === "archive") && playMode !== "practice" && !coach && state?.date >= CAPS_FROM
     && i < GRID_CAPS.length && puzzles[i] && !puzzles[i].kind && ["full", "split", "counts"].includes(puzzles[i].mode) ? GRID_CAPS[i] : null);
@@ -1410,8 +1412,19 @@
     const clock = $("dpClock");
     if (!clock) return;
     $("dailyPickScreen")?.classList.toggle("is-first-game", firstGame());
-    clock.hidden = (over() && !advanceTimer) || statsPreview || survival(); // Survival has no clock
-    if (game !== "speed" || survival()) {
+    clock.hidden = (over() && !advanceTimer) || statsPreview;
+    // Survival has no clock: its lives show there instead, as hearts.
+    if (survival()) {
+      const left = Math.max(0, livesLeft());
+      clock.classList.add("is-hearts");
+      clock.classList.remove("is-low");
+      const html = Array.from({ length: SURVIVAL_LIVES }, (_, i) => `<svg class="dp-heart${i < left ? " is-on" : ""}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 C5 15.5 2 12.2 2 8.4 C2 5.4 4.4 3 7.3 3 C9.2 3 10.9 4 12 5.6 C13.1 4 14.8 3 16.7 3 C19.6 3 22 5.4 22 8.4 C22 12.2 19 15.5 12 21 Z"></path></svg>`).join("");
+      if (clock.dataset.hearts !== String(left)) { clock.innerHTML = html; clock.dataset.hearts = String(left); clock.setAttribute("aria-label", `${left} ${left === 1 ? "life" : "lives"} left`); }
+      return;
+    }
+    clock.classList.remove("is-hearts");
+    delete clock.dataset.hearts;
+    if (game !== "speed") {
       clock.textContent = formatTime(elapsed());
       clock.classList.remove("is-low");
       return;
@@ -1788,9 +1801,9 @@ ${statsTabs(stats, diff)}
     const best = days.length ? Math.max(...days.map(d => d.score)) : 0;
     const stat = (value, label) => `<div class="dp-stat"><b>${value}</b><span>${label}</span></div>`;
     const surv = survival(), all = surv ? SURVIVAL_GRIDS : SPEED_GRIDS;
-    const verdict = surv ? (solved === all ? `You survived all ${all}!` : `Out on grid ${solved + 1}! <span>(${solved} survived)</span>`)
+    const verdict = surv ? (solved === all ? `You survived all ${all}!` : livesLeft() <= 0 ? `Out of lives! <span>(${solved} survived)</span>` : `Run complete! <span>(${solved} of ${all} survived)</span>`)
       : solved === SPEED_GRIDS ? `All ${SPEED_GRIDS}! <span>(${formatTime(speedLeft())} to spare)</span>` : `Time's up! <span>(${solved} of ${SPEED_GRIDS} grids)</span>`;
-    const shown = surv ? state.rounds.slice(0, Math.min(all, solved + 1)) : state.rounds;
+    const shown = surv ? state.rounds.filter(r => r.solved) : state.rounds;
     const cells = shown.map((r, i) => `<span class="dp-speed-cell${r.solved && !r.lost ? " is-solved" : r.lost ? " is-out" : ""}">${r.solved && !r.lost ? r.guesses.length : r.lost ? "✗" : ""}<small>${i + 1}</small></span>`).join("");
     root.innerHTML = `<div class="dp-summary">
       <div class="dp-score">
@@ -1989,7 +2002,7 @@ ${statsTabs(stats, diff)}
     let hint;
     let action = "";
     if (done && r.capped) {
-      hint = `<strong class="dp-result is-lost${revealing ? " is-new" : ""}">Out of guesses. The secret was ${secret.toUpperCase()}.</strong> ${survival() ? "Your run is over." : allSolved() ? "" : "Next grid…"}`;
+      hint = `<strong class="dp-result is-lost${revealing ? " is-new" : ""}">Out of guesses. The secret was ${secret.toUpperCase()}.</strong> ${survival() ? (livesLeft() <= 0 ? "Out of lives: your run is over." : `You lost a life. ${livesLeft()} left. Next grid…`) : allSolved() ? "" : "Next grid…"}`;
     } else if (done && r.lost) {
       hint = `<strong class="dp-result is-lost${revealing ? " is-new" : ""}">You struck out the secret, ${secret.toUpperCase()}.</strong> ${allSolved() ? "" : "Next grid…"}`;
     } else if (done && elim && !r.guesses.includes(secret)) {
@@ -2349,15 +2362,19 @@ ${statsTabs(stats, diff)}
       const cap = capOf();
       // A player's first day: hitting the limit only shows a note, and they play on.
       if (cap && r.guesses.length >= cap && survival()) {
-        // Survival: out of guesses ends the run.
+        // Survival: out of guesses costs a life; the grid ends and the next one
+        // comes up. The last life lost ends the run.
         r.solved = true;
         r.lost = true;
         r.capped = true;
         r.lostScore = r.guesses.length;
         r.solvedAt = Math.round(elapsed());
-        state.timeUp = true;
-        track("survival-out", `${survivedCount()} grids`);
-        stopClock();
+        if (livesLeft() <= 0) {
+          state.timeUp = true;
+          track("survival-out", `${survivedCount()} grids`);
+          stopClock();
+        } else track(`survival-life-${SURVIVAL_LIVES - livesLeft()}`);
+        if (allSolved()) stopClock();
         advanceTimer = setTimeout(nextPuzzle, ADVANCE_MS + 1200);
       } else if (cap && r.guesses.length >= cap && firstDay()) {
         if (!r.graced) { r.graced = true; if (playMode === "daily") track(`grace-grid-${current + 1}`); }
@@ -2409,7 +2426,7 @@ ${statsTabs(stats, diff)}
       return [
         `Unstruck Survival #${G().number(state.date)}`,
         solved === SURVIVAL_GRIDS ? `Survived all ${SURVIVAL_GRIDS} grids!` : `Survived ${solved} ${solved === 1 ? "grid" : "grids"}`,
-        state.rounds.slice(0, Math.min(SURVIVAL_GRIDS, solved + 1)).map(r => (r.lost ? "🟥" : settings.colorblind ? "🟧" : "🟩")).join(""),
+        state.rounds.filter(r => r.solved).map(r => (r.lost ? "🟥" : settings.colorblind ? "🟧" : "🟩")).join(""),
         link
       ].join("\n");
     }
@@ -2855,7 +2872,7 @@ ${statsTabs(stats, diff)}
   const SPEED_RULE = `You have <b>3 minutes</b> to solve as many of this week's ${SPEED_GRIDS} grids as you can. Every grid has full feedback, like grid 1.</p>
       <p>Every guess costs <b>2 seconds</b>, right or wrong. The clock starts when you press Start.`;
   const SURVIVAL_RULE = `How many grids can you survive? This week's ${SURVIVAL_GRIDS} grids are the same for everyone.</p>
-      <p>You get <b>3 guesses</b> per grid. Miss the 3rd and you're out. Your score is how many grids you survived.</p>
+      <p>You have <b>3 lives</b> and <b>3 guesses</b> per grid. Miss a grid and you lose a life and move on to the next. Lose all 3 lives and the run is over. Your score is how many grids you solved.</p>
       <p>No clock, so take your time. You can leave anytime and pick up right where you left off. Players with the same score share a place on the leaderboard.`;
   const ruleOpen = () => !!$("dpRule") && !$("dpRule").hidden;
 

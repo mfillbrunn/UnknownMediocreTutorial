@@ -2445,3 +2445,8 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-evt { overflow: visible; }
 =======
 .dp-evt-soon { font-size: 13px; font-weight: 700; opacity: .7; }
+/* Survival's lives, where the clock usually is. */
+#dpClock.is-hearts { display: inline-flex; align-items: center; gap: 3px; }
+#dpClock.is-hearts[hidden] { display: none; }
+.dp-heart { width: 17px; height: 17px; fill: none; stroke: #e5484d; stroke-width: 2; opacity: .55; }
+.dp-heart.is-on { fill: #e5484d; opacity: 1; }

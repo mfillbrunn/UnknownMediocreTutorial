@@ -121,10 +121,10 @@ export class Leaderboard extends DurableObject {
 
   submitSpeed({ week, device, solved, guesses, timeMs }, ip, testSite = false) {
     if (week !== easternWeek() && week !== easternWeek(-1)) return { error: "That week isn't open." };
-    // From SURVIVAL_FROM the weekly is Survival: up to 25 grids, 3 guesses each, no clock.
+    // From SURVIVAL_FROM the weekly is Survival: up to 25 grids, 3 guesses each, 3 lives, no clock.
     const surv = week >= SURVIVAL_FROM || testSite, grids = surv ? SURVIVAL_GRIDS : SPEED_GRIDS;
     if (!Number.isInteger(solved) || solved < 0 || solved > grids) return { error: "Bad score." };
-    if (!Number.isInteger(guesses) || guesses < solved || guesses > (surv ? (solved + 1) * 3 : SPEED_GRIDS * 16)) return { error: "Bad score." };
+    if (!Number.isInteger(guesses) || guesses < solved || guesses > (surv ? SURVIVAL_GRIDS * 3 : SPEED_GRIDS * 16)) return { error: "Bad score." };
     if (!Number.isInteger(timeMs) || timeMs < solved * 3000 || timeMs > (surv ? 2 * 60 * 60 * 1000 : SPEED_MAX_MS)) return { error: "Bad time." };
     const have = this.sql.exec(`SELECT 1 FROM speed WHERE week = ? AND device = ?`, week, device).toArray();
     if (have.length) return { ok: true, already: true };
