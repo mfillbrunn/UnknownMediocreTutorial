@@ -2299,8 +2299,14 @@ ${statsTabs(stats, diff)}
     toggled = null;
     if (coach) coachAfterTap(word);
     if (state.adPuzzle && selected) track("adpuzzle-picked");
-    // Grid 3's example: gone once it's crossed out (or any other word is).
-    if (tip?.stage === "pick" && round().struck.includes(word)) tipClear();
+    // Grid 3's example: gone once it's crossed out (or any other word is),
+    // then one more tip on how to rule words out. That one goes at the next tap.
+    if (tip?.stage === "count") tipClear();
+    else if (tip?.stage === "pick" && round().struck.includes(word)) {
+      const counts = tip.mode === "counts";
+      tipClear();
+      if (counts && newTipsDay()) setTimeout(() => { if (!round().solved && puzzles[current]?.mode === "counts") gridTip("count"); }, 500);
+    }
     maybePressTip();
   }
 
@@ -4099,7 +4105,7 @@ ${statsTabs(stats, diff)}
   }
   // One tip per grid, at its start, is enough: the first guess ends it.
   function tipAfterGuess() {
-    if (tip && ["pick", "press"].includes(tip.stage)) tipClear();
+    if (tip && ["pick", "press", "count"].includes(tip.stage)) tipClear();
     if (tip && tip.stage === "wait") tip = null;
   }
   const countChip = (n, kind) => `<span class="dp-say-count is-${kind}">${n}</span>`;
@@ -4115,6 +4121,7 @@ ${statsTabs(stats, diff)}
     if (tip.stage === "ad") return { text: `${tip.ask}<br><span class="dp-say-sub">Tap a word <b>twice</b> to pick it, then press <b>Guess</b>.</span>` };
     if (tip.stage === "same") return { text: `Same as before: tap a word <b>twice</b>,<br>then press <b>Guess</b>.`, compact: true };
     if (tip.stage === "press") return { text: `Now press <b>Guess</b>.`, compact: true, handOn: $("dpGuess") };
+    if (tip.stage === "count") return { text: `One way to eliminate words is by <b>counting the number of common letters</b> between the words.` };
     if (tip.stage === "pick") {
       if (tip.mode === "split") return { text: `Now you don't see whether a colored letter is ${colorName("hit")} or ${colorName("near")}.<br>Otherwise, it's similar.` };
       const lead = `This one's trickier: you only see <b>how many</b> letters are ${colorName("hit")} or ${colorName("near")}, not which ones.`;
