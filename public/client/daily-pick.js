@@ -513,6 +513,8 @@
   // Days given fresh grids after the fact: { date: n } (bump n to reroll again).
   // Anyone who'd started that day's old grids starts the new ones over.
   const DAY_RESEEDS = { "2026-11-23": 1 };
+  // Days whose leaderboard was cleared after a change: scores are sent again.
+  const BOARD_RESETS = { "2026-12-06": 1 };
 
   // ---- Sunday specials: theme grids ----------------------------------------------
   // Every Sunday from THEME_FROM, the Daily's grids 2 and 3 each use a theme's
@@ -593,7 +595,7 @@
       groom happy heart honey jewel laugh lilac lover loves match mates music notes pairs peach pearl petal poems poets rings roses share sighs smile songs
       spark sweet swoon toast treat truly trust tulip unity waltz` }
   };
-  const THEME_PLAN = { "2026-12-06": ["spanish", "winter"], "2026-12-20": ["italian", "christmas"], "2027-02-14": ["italian", "love"] };
+  const THEME_PLAN = { "2026-12-06": ["winter", "winter", "winter"], "2026-12-20": ["italian", "christmas"], "2027-02-14": ["italian", "love"] };
   const THEME_TURNS = [["spanish", "french", "italian", "numbers"], ["birthday", "food", "animals", "music", "ocean", "sports"]];
   // Grid by grid ([grid 1, grid 2, grid 3]): a Sunday's themes, else null.
   function dayThemes(date) {
@@ -603,11 +605,12 @@
       const weeks = Math.round((dayIndex(date) - dayIndex(THEME_FROM)) / 7);
       keys = THEME_TURNS.map(turn => turn[weeks % turn.length]);
     }
-    const grids = [null, ...keys.map(key => themeOf(key, date))];
+    // Two keys: grids 2 and 3. Three keys: all three grids.
+    const grids = keys.length === 3 ? keys.map(key => themeOf(key, date)) : [null, ...keys.map(key => themeOf(key, date))];
     return grids.some(Boolean) ? grids : null;
   }
   // "Spanish + Winter"
-  const themesLine = grids => grids.filter(Boolean).map(t => t.short).join(" + ");
+  const themesLine = grids => [...new Set(grids.filter(Boolean).map(t => t.short))].join(" + ");
   // Themes with their own background behind the grid (daily-pick.css).
   const THEME_BACKGROUNDS = ["spanish", "winter"];
   const themeWords = new Map();
@@ -1190,7 +1193,7 @@
   }
   async function boardSubmit() {
     if (!boardOn() || !boardDevice() || !over()) return;
-    const key = `umt.unstruck.boardSent.${state.date}`;
+    const key = `umt.unstruck.boardSent.${state.date}${BOARD_RESETS[state.date] ? `.r${BOARD_RESETS[state.date]}` : ""}`;
     try { if (localStorage.getItem(key)) return; } catch (e) { return; }
     const day = state.date;
     try {
@@ -1709,7 +1712,7 @@
     // The score and Share come first, so sharing never needs a scroll.
     const themes = dayThemes_();
     root.innerHTML = `<div class="dp-summary">
-      ${themes ? `<div class="dp-theme-pill"><b>Sunday special</b> · ${themesLine(themes)}</div>` : ""}
+
       <div class="dp-score">
         <div class="dp-score-main">
           <div><div class="dp-score-num">${totalGuesses()}</div><div class="dp-score-label">${G().scoreLabel}</div></div>
@@ -2682,7 +2685,7 @@ ${statsTabs(stats, diff)}
     // A twist with a test round: its name opens the rules and a practice grid.
     const kind = bonus && TRY_KINDS[bonus.kind] ? `<button type="button" class="dp-evt-try" data-try="${bonus.kind}">${name} <small>(try me)</small></button>` : name;
     return `<div class="dp-events"><div class="dp-evt">
-      ${row(!sped && !eventPaused() && store.get(EVENT_SEEN_KEY) !== speedWeek(today()) ? " is-fresh" : "", `Weekly event: ${weekName()}${weekName() === "Survival" ? ` <button type="button" class="dp-evt-rules" data-week-rules>Rules</button>` : ""}`, eventPaused() ? `<span class="dp-evt-soon">Preparing · starts tomorrow</span>` : sped ? play("speed", `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play"))}
+      ${row(!sped && !eventPaused() && store.get(EVENT_SEEN_KEY) !== speedWeek(today()) ? " is-fresh" : "", `Weekly event: ${weekName()}${weekName() === "Survival" ? ` <button type="button" class="dp-evt-rules" data-week-rules>Rules</button>` : ""}`, eventPaused() ? `<span class="dp-evt-soon">Starts tomorrow</span>` : sped ? play("speed", `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play"))}
       ${themes ? row(sun === t ? " is-today" : "", "Sunday themes:", themesLine(themes)) : ""}
       ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday special 4th grid", fri !== t ? kind
         : done ? play("sunday", `${name}: ${done.score} ${done.score === 1 ? "guess" : "guesses"}`, "dp-evt-done") : `${kind}${play("sunday", "Play")}`)}
@@ -3464,7 +3467,7 @@ ${statsTabs(stats, diff)}
     $("dpStartCard").innerHTML = `${HERO_SVG}<div class="dp-start-title">Unstruck</div>
       ${isNew ? "" : `<div class="dp-start-date">#${n} · ${day}</div>`}
       ${fridaySpecial(state.date) && game === "daily" ? `<div class="dp-start-theme"><div class="dp-theme-pill is-sunday"><b>Friday special</b> · bonus grid 4: ${fridaySpecial(state.date).label}</div></div>` : ""}
-      ${dayThemes(state.date) && game === "daily" ? `<div class="dp-start-theme"><div class="dp-theme-pill"><b>Sunday special</b> · ${themesLine(dayThemes(state.date))}</div></div>` : ""}
+
       ${started ? "" : `<div class="dp-start-pitch">16 words. One is the answer.<br>Three grids, about 3 minutes.</div>`}
       ${friend}
       <button type="button" class="dp-next dp-start-play" id="dpStartPlay">${label}</button>
