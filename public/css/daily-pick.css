@@ -2552,3 +2552,12 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 #dailyPickScreen.dp-light .dp-reward-card { background: #fffdf8; color: #2b2925; box-shadow: 0 16px 44px rgba(0,0,0,.18); }
 #dailyPickScreen.dp-light .dp-reward-tap { color: #b07d00; }
 @media (prefers-reduced-motion: reduce) { .dp-coin { animation: none; } .dp-reward.is-spun .dp-coin { animation: none; transform: rotateY(180deg); } }
+/* Themed backgrounds clip without being scrollable (a tour's scrollIntoView
+   could scroll a hidden-overflow card and cut its top off). */
+#dailyPickScreen[data-bg]:not(.dp-light) .dp-card.menu-center { overflow: clip; }
+/* Day 1: Practice as a button under Share. */
+.dp-practice-btn { display: flex; flex-direction: column; align-items: center; gap: 1px; width: min(280px, 100%); margin: 10px auto 0; padding: 10px 16px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.3); background: rgba(255,255,255,.05); color: inherit; font: inherit; cursor: pointer; }
+.dp-practice-btn b { font-size: 16px; font-weight: 800; }
+.dp-practice-btn span { font-size: 12.5px; opacity: .75; }
+.dp-practice-btn:active { transform: scale(.98); }
+#dailyPickScreen.dp-light .dp-practice-btn { border-color: rgba(43,41,37,.3); background: rgba(43,41,37,.04); }
