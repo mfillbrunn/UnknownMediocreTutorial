@@ -104,7 +104,7 @@
   const LOST_SCORE = 16;
   // Daily grids 1-3 have a guess limit (from CAPS_FROM). Run out and the grid
   // is lost; it then counts as its limit + CAP_PENALTY.
-  const GRID_CAPS = [4, 4, 6];
+  const GRID_CAPS = [4, 4, 7];
   const CAPS_FROM = "2026-12-06";
   const CAP_PENALTY = 2;
   // The Experimental sets (each grid has a kind, and its own rule card).
@@ -3712,7 +3712,7 @@ ${statsTabs(stats, diff)}
         <li><b>Read the colors</b> (like Wordle, against the secret):<br><span class="dp-help-chip" style="background:var(--dp-hit)"></span> right letter, right spot<br><span class="dp-help-chip" style="background:var(--dp-near)"></span> in the word, another spot<br><span class="dp-help-chip" style="background:var(--dp-miss)"></span> not in the word</li>
         <li><b>Cross out</b> words that can't be it: tap once.</li>
         <li><b>Guess again.</b> Hit the secret and you win. If not? Keep guessing.</li>
-        <li><b>3 grids a day,</b> each one harder, with <b>4, 4 and 6</b> guesses max. Your total guesses are your score.</li>
+        <li><b>3 grids a day,</b> each one harder, with <b>4, 4 and 7</b> guesses max. Your total guesses are your score.</li>
       </ol>
       <button type="button" class="dp-next dp-start-play">Let's go</button></div>`;
     let done = false;
@@ -4590,7 +4590,7 @@ ${statsTabs(stats, diff)}
           <li><b>Grid 3:</b> only counts: <i class="dp-rule-count is-correct">2</i> right spot, <i class="dp-rule-count is-present">1</i> wrong spot, not which letters.</li>
         </ul>
         <p>Your score is your guesses across all three grids (par is ${DAY_PAR}). Three new grids every day.</p>
-        <p>You get <b>4, 4 and 6 guesses</b> on grids 1, 2 and 3. Run out and the grid is lost: it counts as the limit + ${CAP_PENALTY}.</p>
+        <p>You get <b>4, 4 and 7 guesses</b> on grids 1, 2 and 3. Run out and the grid is lost: it counts as the limit + ${CAP_PENALTY}.</p>
         <p><b>Sunday specials:</b> grids 2 and 3 each take their words from a theme (a language, winter, food, even numbers). New ones each week.</p>
         ${BONUS_ON ? `<p><b>Friday specials:</b> a bonus <b>grid 4</b> with a twist (arrows, flags, a bigger grid...). A new one each week.</p>` : ""}
         ${EXPERIMENTAL_BUTTON && WEEKLY_ENABLED ? `<p><b>Experimental</b> (the button next to Share once you've finished the Daily) has two extras. <b>Flags · Colors · Arrows</b>, new every Monday, is three different grids: <b>Flags</b>, where each flag is split into a grid of colors; <b>Colors</b>, rows of five paints where a paint matches a tile when they have a color in common (white, red and pink all match pink); and <b>Arrows</b>, words where each letter's arrow points to the secret's letter in the alphabet. Each grid explains itself when it starts.</p>` : ""}
