@@ -2528,3 +2528,27 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-wd-said { font-size: 14px; font-weight: 800; letter-spacing: .08em; margin-right: 6px; animation: dp-wd-flip .35s ease-out both; }
 .dp-wd-row .dp-say-count { animation: dp-wd-flip .35s ease-out both; margin-left: 4px; }
 #dpRuleCard.is-demo .dp-tip-cap { margin: 0 0 4px; font-size: 15px; }
+/* Results tour: the highlighted piece stays bright; everything else dims. */
+.dp-coach-dim.is-clear { background: transparent; }
+.dp-tour-spot { border-radius: 14px; box-shadow: 0 0 0 3px var(--dp-accent), 0 0 0 100vmax rgba(10,9,8,.62) !important; }
+#dailyPickScreen.dp-light .dp-tour-spot { box-shadow: 0 0 0 3px var(--dp-accent), 0 0 0 100vmax rgba(40,32,20,.5) !important; }
+/* The first day's reward: tap the coin, it spins round to the badge. */
+.dp-reward { position: fixed; inset: 0; z-index: 75; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.62); animation: dp-welcome-in .25s ease-out; }
+.dp-reward-card { width: min(320px, 100%); padding: 22px 18px 18px; border-radius: 22px; background: #23211e; color: #f1ece2; text-align: center; box-shadow: 0 16px 44px rgba(0,0,0,.55); display: flex; flex-direction: column; align-items: center; }
+.dp-reward-h { font-size: 21px; font-weight: 900; }
+.dp-reward-sub { margin: 4px 0 14px; font-size: 15px; opacity: .8; }
+.dp-reward-coin { border: 0; background: none; padding: 6px; cursor: pointer; perspective: 600px; }
+.dp-coin { position: relative; display: block; width: 116px; height: 116px; transform-style: preserve-3d; animation: dp-coin-wobble 2.2s ease-in-out infinite; }
+.dp-coin-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; filter: drop-shadow(0 8px 14px rgba(0,0,0,.45)); }
+.dp-coin-face svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.dp-coin-face.is-front { transform: rotateY(180deg); }
+.dp-reward.is-spun .dp-coin { animation: dp-coin-spin 1.3s cubic-bezier(.2,.7,.25,1) forwards; }
+@keyframes dp-coin-wobble { 0%, 100% { transform: rotateY(-18deg); } 50% { transform: rotateY(18deg); } }
+@keyframes dp-coin-spin { from { transform: rotateY(0) scale(1); } 60% { transform: rotateY(1000deg) scale(1.12); } to { transform: rotateY(1260deg) scale(1); } }
+.dp-reward-tap { margin-top: 10px; font-size: 13px; font-weight: 700; color: #ffd54a; }
+.dp-reward-after { margin-top: 10px; animation: dp-welcome-in .3s ease-out; }
+.dp-reward-after b:first-child { font-size: 19px; display: block; }
+.dp-reward-after p { margin: 4px 0 14px; font-size: 14.5px; line-height: 1.4; opacity: .85; }
+#dailyPickScreen.dp-light .dp-reward-card { background: #fffdf8; color: #2b2925; box-shadow: 0 16px 44px rgba(0,0,0,.18); }
+#dailyPickScreen.dp-light .dp-reward-tap { color: #b07d00; }
+@media (prefers-reduced-motion: reduce) { .dp-coin { animation: none; } .dp-reward.is-spun .dp-coin { animation: none; transform: rotateY(180deg); } }

@@ -1601,14 +1601,9 @@
     if (game !== "daily" || playMode !== "daily" || tour) return;
     try { if (localStorage.getItem(TOUR_KEY)) return; localStorage.setItem(TOUR_KEY, "1"); } catch (e) { return; }
     badgeDefs();
-    const times = gridTimes();
-    const each = state.rounds.map((r, i) => `Grid ${i + 1}: <b>${r.guesses.length}</b> ${r.guesses.length === 1 ? "guess" : "guesses"}${times[i] != null ? ` in <b>${formatTime(times[i])}</b>` : ""}`).join("<br>");
-    tour = { i: 0, steps: [
-      { target: ".dp-score", text: `You solved all three grids! Your score is your <b>total guesses</b>:<br>${each}` },
-      // The first badge, handed over on the first day (no hunting for the trophy).
-      ...(badgeStore().open.includes(1) && Object.keys(loadHistory()).length === 1 && $("dpTrophyBtn") ? [{ target: "#dpTrophyBtn", text: `<span class="dp-say-badge">${badgeSvg(1)}</span>Your first badge: <b>First Star</b>! It's in your trophies up here.<br>Come back tomorrow for <b>Liftoff</b>, a 2-day streak.` }] : []),
-      ...($("dpPast") ? [{ target: "#dpPast", text: `Want more practice? You can play the <b>last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"}</b> here, with no guess limits. They don't count toward your streak or stats.` }] : []),
-      { text: "I hope you had fun. Come back tomorrow for the next Unstruck!" }
+    tour = { i: 0, reward: badgeStore().open.includes(1) && Object.keys(loadHistory()).length === 1 && !store.get(REWARD_KEY), steps: [
+      { target: ".dp-score", text: "Here you can see your scores." },
+      ...($("dpPast") ? [{ target: "#dpPast", text: `<b>Practice:</b> play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : [])
     ] };
     setTimeout(tourShow, 500);
   }
@@ -1623,6 +1618,7 @@
     if (!tour) return;
     const st = tour.steps[tour.i];
     document.querySelectorAll(".dp-coach-focus").forEach(el => el.classList.remove("dp-coach-focus"));
+    document.querySelectorAll(".dp-tour-spot").forEach(el => el.classList.remove("dp-tour-spot"));
     const dim = tourEl("dpTourDim", "dp-coach-dim");
     const say = tourEl("dpTourSay", "dp-coach-say");
     const hand = tourEl("dpTourHand", "dp-coach-hand");
@@ -1631,9 +1627,11 @@
     const last = tour.i === tour.steps.length - 1;
     say.innerHTML = `${st.text}${st.tap ? "" : `<small>${clk(last ? "Tap to finish" : "Tap anywhere to continue")}</small>`}${last ? "" : `<button type="button" class="dp-coach-skip" id="dpTourSkip">Skip</button>`}`;
     const target = st.target ? document.querySelector(st.target) : null;
+    // A highlighted piece stays bright: its own shadow dims everything else.
+    dim.classList.toggle("is-clear", !!target);
     if (target) {
       if (!st.tap) target.scrollIntoView({ block: "center", behavior: "instant" });
-      target.classList.add("dp-coach-focus");
+      target.classList.add("dp-coach-focus", "dp-tour-spot");
       const b = target.getBoundingClientRect();
       say.classList.toggle("is-low", b.top + b.height / 2 < innerHeight * 0.45);
       hand.hidden = !st.tap;
@@ -1666,10 +1664,46 @@
     requestAnimationFrame(tourShow);
   }
   function tourEnd() {
+    const reward = tour?.reward;
     tour = null;
     ["dpTourDim", "dpTourSay", "dpTourHand"].forEach(id => $(id)?.remove());
-    document.querySelectorAll(".dp-coach-focus").forEach(el => el.classList.remove("dp-coach-focus"));
+    document.querySelectorAll(".dp-coach-focus, .dp-tour-spot").forEach(el => el.classList.remove("dp-coach-focus", "dp-tour-spot"));
     if (settingsOpen()) closeSettings();
+    if (reward) setTimeout(rewardPop, 350);
+  }
+
+  // After the first day's tour: a thank-you and the first badge, a coin to
+  // tap that spins around to show it.
+  const REWARD_KEY = "umt.unstruck.firstReward";
+  function rewardPop() {
+    if (store.get(REWARD_KEY) || $("dpReward")) return;
+    store.set(REWARD_KEY, "1");
+    badgeDefs();
+    track("reward-shown");
+    const el = document.createElement("div");
+    el.id = "dpReward";
+    el.className = "dp-reward";
+    el.innerHTML = `<div class="dp-reward-card" role="dialog" aria-label="Your reward">
+      <div class="dp-reward-h">Thanks for playing today!</div>
+      <p class="dp-reward-sub">Here's your reward.</p>
+      <button type="button" class="dp-reward-coin" data-reward-coin aria-label="Claim your badge">
+        <span class="dp-coin"><span class="dp-coin-face is-back"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#e0a91c"/><circle cx="32" cy="32" r="24" fill="#f4c64a" stroke="#b8860b" stroke-width="2"/><text x="32" y="42" text-anchor="middle" font-size="28" font-weight="900" fill="#8a5a00" font-family="system-ui, sans-serif">?</text></svg></span>
+        <span class="dp-coin-face is-front">${badgeSvg(1)}</span></span>
+      </button>
+      <small class="dp-reward-tap">Tap to claim</small>
+      <div class="dp-reward-after" hidden><b>First Star</b><p>Keep playing to earn more.<br>Tomorrow: <b>Liftoff</b>, a 2-day streak.</p>
+        <button type="button" class="dp-next" data-reward-close>Nice!</button></div></div>`;
+    el.addEventListener("click", event => {
+      if (event.target.closest("[data-reward-coin]") && !el.classList.contains("is-spun")) {
+        el.classList.add("is-spun");
+        navigator.vibrate?.([10, 40, 18]);
+        track("reward-claimed");
+        setTimeout(() => { el.querySelector(".dp-reward-tap").hidden = true; el.querySelector(".dp-reward-after").hidden = false; }, 1300);
+        return;
+      }
+      if (event.target.closest("[data-reward-close]") || (event.target === el && el.classList.contains("is-spun"))) { el.remove(); badgeButtonUpdate(); }
+    });
+    ($("dailyPickScreen") || document.body).appendChild(el);
   }
 
   // Overall | Leaderboard | Details, for the results and the stats preview.
