@@ -26,12 +26,12 @@ export function easternDate(offsetDays = 0) {
 }
 
 // The Sunday that starts the Speed week a day falls in.
-// The weekly event's week: Sunday to Saturday at first, Speed #2 stretched
-// from Dec 6 to Dec 13, then Monday to Sunday from Dec 14 (Survival). Same as the game.
+// The weekly event's week: Sunday to Saturday at first (Speed); Sunday Dec 6 on its own (no event)
+// then Monday to Sunday from Dec 7 (Survival). Same as the game.
 export function easternWeekOf(day) {
   const d = new Date(`${day}T12:00:00Z`);
-  if (day >= "2026-12-14") d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
-  else if (day >= "2026-12-06") return "2026-12-06";
+  if (day >= "2026-12-07") d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
+  else if (day === "2026-12-06") return "2026-12-06";
   else d.setUTCDate(d.getUTCDate() - d.getUTCDay());
   return d.toISOString().slice(0, 10);
 }
@@ -40,7 +40,7 @@ export function easternWeek(offsetWeeks = 0) {
   return easternWeekOf(easternDate(offsetWeeks * 7));
 }
 const SPEED_GRIDS = 10;
-const SURVIVAL_FROM = "2026-12-14";
+const SURVIVAL_FROM = "2026-12-07";
 const SURVIVAL_GRIDS = 25;
 const BADGES = [0, 1, 2, 5, 10, 20, 30, 50, 75, 100, 1005, 1010, 1020, 1030, 1050, 1075, 1100, 1200, 1365]; // 1000 + n: days played
 const TRANSFER_MS = 15 * 60 * 1000;

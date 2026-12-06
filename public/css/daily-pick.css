@@ -1019,8 +1019,7 @@ body.dp-light-page { background: #f3eee3; }
 #dailyPickScreen.dp-light .dp-archive-day { background: #f4efe6; border-color: #ddd6ca; }
 #dailyPickScreen.dp-light .dp-archive-day em.is-done { color: #2e7d3c; }
 
-/* ======================================================================
-   Word cards: ✕ (cross out) on the left, ✓ (pick) on the right, and a
+/* ===============================================================   Word cards: ✕ (cross out) on the left, ✓ (pick) on the right, and a
    guessed word's feedback shown on the card itself.
    ====================================================================== */
 .dp-word {
@@ -2444,3 +2443,5 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 #dailyPickScreen.dp-light .dp-evt-row.is-fresh { box-shadow: inset 0 0 0 2px #e0a91c; }
 @media (prefers-reduced-motion: reduce) { .dp-evt-row.is-fresh { animation: none; } }
 .dp-evt { overflow: visible; }
+=======
+.dp-evt-soon { font-size: 13px; font-weight: 700; opacity: .7; }
