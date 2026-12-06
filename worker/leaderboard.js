@@ -82,6 +82,13 @@ export class Leaderboard extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
+    // One-time clean-ups, each run once: Dec 6's grids changed to all Winter,
+    // so that day's early scores are cleared.
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`);
+    if (!this.sql.exec(`SELECT 1 FROM meta WHERE k = 'reset-2026-12-06'`).toArray().length) {
+      try { this.sql.exec(`DELETE FROM scores WHERE day = '2026-12-06'`); } catch (e) { /* no scores table yet */ }
+      this.sql.exec(`INSERT INTO meta (k, v) VALUES ('reset-2026-12-06', '1')`);
+    }
     this.sql.exec(`CREATE TABLE IF NOT EXISTS scores (
       day TEXT NOT NULL, device TEXT NOT NULL, guesses INTEGER NOT NULL, time_ms INTEGER NOT NULL,
       grids TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (day, device))`);
