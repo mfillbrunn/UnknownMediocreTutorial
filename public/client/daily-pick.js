@@ -954,6 +954,11 @@
     setTimeout(badgeButtonUpdate, 0);
     if (game === "daily" && playMode === "daily") adTrack("finished");
     try { localStorage.setItem(G().historyKey, JSON.stringify(history)); } catch (e) { /* private mode */ }
+    // The first finished Daily earns First Star: opened right away, on the name.
+    if (game === "daily" && playMode === "daily" && Object.keys(history).length === 1) {
+      const b = badgeStore();
+      if (!b.open.includes(1)) { b.open.push(1); if (!b.pick) b.pick = 1; badgeSave(b); store.set(FIRST_STAR_KEY, "1"); track("badge-auto-1"); }
+    }
     if (game === "daily" && playMode === "daily") boardSubmit();
   }
 
@@ -1381,7 +1386,7 @@
   const survivedCount = () => state.rounds.filter(r => r.solved && !r.lost).length;
   const livesLeft = () => SURVIVAL_LIVES - state.rounds.filter(r => r.lost).length;
   const weekScore = () => (survival() ? survivedCount() : solvedCount());
-  const capOf = (i = current) => (survival() ? SURVIVAL_CAP : (game === "daily" || game === "archive") && playMode !== "practice" && !coach && state?.date >= CAPS_FROM
+  const capOf = (i = current) => (survival() ? SURVIVAL_CAP : game === "daily" && playMode !== "practice" && !coach && state?.date >= CAPS_FROM
     && i < GRID_CAPS.length && puzzles[i] && !puzzles[i].kind && ["full", "split", "counts"].includes(puzzles[i].mode) ? GRID_CAPS[i] : null);
   // No earlier Daily on this device: today is the player's first.
   const firstDay = () => game === "daily" && !Object.keys(loadHistory()).some(d => d < state.date);
@@ -1595,13 +1600,16 @@
   function maybeStartTour() {
     if (game !== "daily" || playMode !== "daily" || tour) return;
     try { if (localStorage.getItem(TOUR_KEY)) return; localStorage.setItem(TOUR_KEY, "1"); } catch (e) { return; }
+    badgeDefs();
     const times = gridTimes();
     const each = state.rounds.map((r, i) => `Grid ${i + 1}: <b>${r.guesses.length}</b> ${r.guesses.length === 1 ? "guess" : "guesses"}${times[i] != null ? ` in <b>${formatTime(times[i])}</b>` : ""}`).join("<br>");
     tour = { i: 0, steps: [
       { target: ".dp-score", text: `You solved all three grids! This is your <b>total number of guesses</b> across them, and <b>how long you took</b>.` },
       { target: ".dp-grid-scores", text: `Here's each grid:<br>${each}` },
+      // The first badge, handed over on the first day (no hunting for the trophy).
+      ...(badgeStore().open.includes(1) && Object.keys(loadHistory()).length === 1 && $("dpTrophyBtn") ? [{ target: "#dpTrophyBtn", text: `<span class="dp-say-badge">${badgeSvg(1)}</span>Your first badge: <b>First Star</b>! It's in your trophies up here.<br>Come back tomorrow for <b>Liftoff</b>, a 2-day streak.` }] : []),
       { target: ".dp-panes", text: "Down here are your stats over time: days played, your streak, averages, and your per-grid numbers under <b>Averages</b>." },
-      ...($("dpPast") ? [{ target: "#dpPast", text: "Want more practice? Play a few of the <b>past days' grids</b> here. They don't count toward your streak or stats." }] : []),
+      ...($("dpPast") ? [{ target: "#dpPast", text: `Want more practice? You can play the <b>last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"}</b> here, with no guess limits. They don't count toward your streak or stats.` }] : []),
       { target: "#dpBrag", text: "Share your result with friends: it sends your score, not the words." },
       { target: "#dpSettingsBtn", text: "The gear up here is <b>Settings</b>: light mode, color-blind colors, and other ways to pick a word (drag or hold)." },
       { text: "I hope you had fun. Come back tomorrow for the next Unstruck!" }
@@ -1670,15 +1678,17 @@
 
   // Overall | Leaderboard | Details, for the results and the stats preview.
   function statsTabs(stats, diff) {
+    if (summaryView === "board" && boardDay1()) summaryView = "overall";
     const stat = (value, label) => `<div class="dp-stat"><b>${value}</b><span>${label}</span></div>`;
     return `<div class="dp-views" role="tablist">
         <button type="button" class="dp-view${summaryView === "overall" ? " is-on" : ""}" data-view="overall" role="tab">Overall</button>
-        ${boardOn() && game === "daily" ? `<button type="button" class="dp-view dp-view-board${summaryView === "board" ? " is-on" : ""}" data-view="board" role="tab">Leaderboard</button>` : ""}
+        ${boardOn() && game === "daily" ? (boardDay1() ? `<button type="button" class="dp-view dp-view-board is-locked" disabled>Leaderboard<small>tomorrow</small></button>`
+          : `<button type="button" class="dp-view dp-view-board${summaryView === "board" ? " is-on" : ""}" data-view="board" role="tab">Leaderboard</button>`) : ""}
         <button type="button" class="dp-view${summaryView === "details" ? " is-on" : ""}" data-view="details" role="tab">Averages</button>
       </div>
       <div class="dp-panes">
       <div class="dp-pane" data-pane="details"${summaryView === "details" ? "" : " aria-hidden=\"true\""}>${detailsTable()}</div>
-      ${boardOn() && game === "daily" ? `<div class="dp-pane dp-pane-board" data-pane="board"${summaryView === "board" ? "" : " aria-hidden=\"true\""}></div>` : ""}
+      ${boardOn() && game === "daily" && !boardDay1() ? `<div class="dp-pane dp-pane-board" data-pane="board"${summaryView === "board" ? "" : " aria-hidden=\"true\""}></div>` : ""}
       <div class="dp-pane" data-pane="overall"${summaryView === "overall" ? "" : " aria-hidden=\"true\""}><div class="dp-stats${stats.best > stats.current ? "" : " is-four"}">
         ${stat(stats.played, "Played")}
         ${stat(stats.current, "Streak")}
@@ -1686,8 +1696,20 @@
         ${stat(stats.average ? stats.average.toFixed(1) : "–", "Average")}
         ${stat(stats.bestScore || "–", "Best score")}
       </div>
+      ${boardOn() && game === "daily" && boardDay1() ? `<div class="dp-day-avg" id="dpDayAvg">The leaderboard opens tomorrow.</div>` : ""}
       ${stats.played >= 4 || game !== "daily" ? distributionChart(diff) : ""}</div>
       </div>`;
+  }
+  // A player's first finished day: no leaderboard yet (it can feel like a
+  // wall of better scores), just today's average for context.
+  const boardDay1 = () => game === "daily" && playMode === "daily" && !Object.keys(loadHistory()).some(d => d < state.date);
+  async function dayAvgLoad() {
+    const el = $("dpDayAvg");
+    if (!el) return;
+    try {
+      const res = await (await fetch(`${API()}/api/board?day=${state.date}&device=${boardDevice()}`)).json();
+      if (res.avg?.n >= 3) el.innerHTML = `Today's average: <b>${res.avg.total.toFixed(1)}</b> guesses from ${res.avg.n} players.<br>The leaderboard opens tomorrow.`;
+    } catch (e) { /* keep the plain line */ }
   }
 
   // The score's verdict. A player's first three Dailies don't get "Over par"
@@ -1749,7 +1771,7 @@ ${statsTabs(stats, diff)}
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
-    if (game === "daily") maybeStartTour();
+    if (game === "daily") { dayAvgLoad(); maybeStartTour(); }
     if (game === "daily" && playMode === "daily") setMoveHash(); else clearMoveHash();
     // Finished before the leaderboard existed (or offline then): send it now.
     if (game === "daily" && playMode === "daily") boardSubmit();
@@ -3734,40 +3756,63 @@ ${statsTabs(stats, diff)}
     else welcomeCard(() => { if (coach?.live) coachShow(); });
   }
   // A new player's first moment: one card in the middle, then the tips.
-  // A/B test (from Dec 7): half of new players get the full how-to card,
-  // half a short one and learn from the tips as they play. Kept per browser.
-  const WELCOME_AB_KEY = "umt.unstruck.abWelcome";
-  const welcomeVariant = () => {
-    let v = store.get(WELCOME_AB_KEY);
-    if (v !== "long" && v !== "short") { v = Math.random() < 0.5 ? "long" : "short"; store.set(WELCOME_AB_KEY, v); }
-    return v;
-  };
+  // A new player's first moment: the rules in four short steps, with a small
+  // demo that plays itself on a loop (pick, guess, read the colors, cross
+  // out, guess again), then the tips on the real grid.
+  const DEMO_WORDS = ["crane", "sloth", "trace", "piano", "mouse", "brave"];
   function welcomeCard(then) {
     const el = document.createElement("div");
     el.className = "dp-welcome";
-    const variant = welcomeVariant();
-    track(`ab-welcome-${variant}`);
-    el.innerHTML = variant === "short" ? `<div class="dp-intro-card dp-start-card dp-welcome-card is-short" role="dialog" aria-label="Welcome">${HERO_SVG}
-      <div class="dp-welcome-hi">Welcome to</div>
-      <div class="dp-start-title">Unstruck</div>
-      <div class="dp-start-pitch"><b>16 words. One is the secret.</b><br>Find it in as few guesses as you can.</div>
-      <button type="button" class="dp-next dp-start-play">Let's go</button></div>`
-      : `<div class="dp-intro-card dp-start-card dp-welcome-card" role="dialog" aria-label="Welcome">${HERO_SVG}
+    const tile = w => `<span class="dp-wd-word" data-w="${w}">${w.toUpperCase()}</span>`;
+    el.innerHTML = `<div class="dp-intro-card dp-start-card dp-welcome-card is-demo" role="dialog" aria-label="Welcome">
       <div class="dp-welcome-hi">Welcome to</div>
       <div class="dp-start-title">Unstruck</div>
       <div class="dp-start-pitch"><b>16 words. One is the secret.</b> Find it!</div>
+      <div class="dp-wd" aria-hidden="true">
+        <div class="dp-wd-grid">${DEMO_WORDS.map(tile).join("")}</div>
+        <div class="dp-wd-bar"><span class="dp-wd-row">${"<i></i>".repeat(5)}</span><span class="dp-wd-go">Guess</span></div>
+        <span class="dp-wd-hand">${HAND_HTML}</span>
+      </div>
       <ol class="dp-welcome-steps">
-        <li><b>Guess:</b> tap a word twice, then press <b>Guess</b>.</li>
-        <li><b>Read the colors</b> (like Wordle, against the secret):<br><span class="dp-help-chip" style="background:var(--dp-hit)"></span> right letter, right spot<br><span class="dp-help-chip" style="background:var(--dp-near)"></span> in the word, another spot<br><span class="dp-help-chip" style="background:var(--dp-miss)"></span> not in the word</li>
-        <li><b>Cross out</b> words that can't be it: tap once.</li>
-        <li><b>Guess again.</b> Hit the secret and you win. If not? Keep guessing.</li>
-        <li><b>3 grids a day,</b> each one harder, with <b>4, 4 and 7</b> guesses max. Your total guesses are your score.</li>
+        <li data-s="1">Tap a word <b>twice</b>, then press <b>Guess</b>.</li>
+        <li data-s="2">The colors compare it to the secret:<br><span class="dp-help-chip" style="background:var(--dp-hit)"></span> right spot <span class="dp-help-chip" style="background:var(--dp-near)"></span> other spot <span class="dp-help-chip" style="background:var(--dp-miss)"></span> not in it</li>
+        <li data-s="3">Tap once to <b>cross out</b> words that can't be it.</li>
+        <li data-s="4"><b>Keep guessing</b> until you find it.</li>
       </ol>
+      <p class="dp-welcome-foot">3 grids a day, each harder (4, 4 and 7 guesses max).<br>Your score is your total guesses.</p>
       <button type="button" class="dp-next dp-start-play">Let's go</button></div>`;
     let done = false;
-    const close = () => { if (done) return; done = true; track("welcome-closed"); el.remove(); then(); };
+    const timers = [];
+    const close = () => { if (done) return; done = true; timers.forEach(clearTimeout); track("welcome-closed"); el.remove(); then(); };
     el.addEventListener("click", event => { event.stopPropagation(); close(); });
     ($("dailyPickScreen") || document.body).appendChild(el);
+    welcomeDemo(el, timers, () => done);
+  }
+  // The demo's loop: the secret is TRACE.
+  function welcomeDemo(el, timers, stopped) {
+    const box = el.querySelector(".dp-wd"), hand = el.querySelector(".dp-wd-hand"), row = el.querySelector(".dp-wd-row"), go = el.querySelector(".dp-wd-go");
+    const word = w => el.querySelector(`.dp-wd-word[data-w="${w}"]`);
+    const fb = { crane: ["present", "correct", "correct", "absent", "correct"], trace: ["correct", "correct", "correct", "correct", "correct"] };
+    const show = (w) => { row.innerHTML = [...w].map((l, i) => `<i class="is-${fb[w][i]}" style="--i:${i}">${l.toUpperCase()}</i>`).join(""); };
+    const step = n => el.querySelectorAll(".dp-welcome-steps li").forEach(li => li.classList.toggle("is-now", +li.dataset.s === n));
+    const at = target => { const b = box.getBoundingClientRect(), t = target.getBoundingClientRect(); hand.style.transform = `translate(${t.left - b.left + t.width / 2 - 4}px, ${t.top - b.top + t.height / 2 + 4}px)`; };
+    const tap = () => { hand.classList.remove("is-tap"); void hand.offsetWidth; hand.classList.add("is-tap"); };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      show("crane"); word("crane").classList.add("is-guessed"); word("sloth").classList.add("is-struck"); hand.hidden = true; return;
+    }
+    const plan = [
+      [0, () => { el.querySelectorAll(".dp-wd-word").forEach(w => w.className = "dp-wd-word"); row.innerHTML = "<i></i>".repeat(5); go.classList.remove("is-on"); hand.classList.add("is-rest"); step(1); }],
+      [500, () => { hand.classList.remove("is-rest"); at(word("crane")); }],
+      [900, tap], [1150, () => { tap(); word("crane").classList.add("is-picked"); go.classList.add("is-on"); }],
+      [1600, () => at(go)], [2000, () => { tap(); word("crane").className = "dp-wd-word is-guessed"; go.classList.remove("is-on"); show("crane"); step(2); }],
+      [3500, () => { step(3); at(word("sloth")); }], [3900, () => { tap(); word("sloth").classList.add("is-struck"); }],
+      [4300, () => at(word("mouse"))], [4700, () => { tap(); word("mouse").classList.add("is-struck"); }],
+      [5300, () => { step(4); at(word("trace")); }], [5700, tap], [5950, () => { tap(); word("trace").classList.add("is-picked"); go.classList.add("is-on"); }],
+      [6400, () => at(go)], [6800, () => { tap(); word("trace").className = "dp-wd-word is-solved"; go.classList.remove("is-on"); show("trace"); }],
+      [7300, () => hand.classList.add("is-rest")]
+    ];
+    const run = () => { if (stopped()) return; plan.forEach(([ms, fn]) => timers.push(setTimeout(() => { if (!stopped()) fn(); }, ms))); timers.push(setTimeout(run, 9300)); };
+    requestAnimationFrame(run);
   }
 
   // A new player's first day: on grids 2 and 3, one bubble once they've
