@@ -979,7 +979,10 @@
     { n: 1200, name: "Sage", how: "Play 200 days" },
     { n: 1365, name: "Legend", how: "Play 365 days" }
   ];
-  const ALL_BADGES = [...BADGES, ...PLAYED_BADGES];
+  // The test copy of the site (play-staging…, or a local copy): new things show there first.
+  const TEST_SITE = /(^|[.-])staging[.-]|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+  const PLAY_BADGES_ON = TEST_SITE; // Play rewards: on the test site only for now
+  const ALL_BADGES = PLAY_BADGES_ON ? [...BADGES, ...PLAYED_BADGES] : BADGES;
   const BADGE_KEY = "umt.unstruck.badges";
   const badgeSvg = (n, plain, cls = "") => BADGE_ART[n] ? `<svg class="dp-badge-svg ${cls}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${BADGE_ART[n][plain ? "plain" : "num"]}</svg>` : "";
   function badgeDefs() {
@@ -1031,12 +1034,37 @@
     el.classList.toggle("is-light", !!settings.light); // it sits outside the game screen
     // Opens on the set with a badge waiting (streaks first).
     { const st = dailyStreaks(), b = badgeStore(), waiting = list => list.some(x => badgeEarned(x.n, st) && !b.open.includes(x.n));
-      achTab = waiting(BADGES) ? "streak" : waiting(PLAYED_BADGES) ? "play" : achTab; }
+      achTab = waiting(BADGES) ? "streak" : PLAY_BADGES_ON && waiting(PLAYED_BADGES) ? "play" : PLAY_BADGES_ON ? achTab : "streak"; }
     el.hidden = false;
     achRender();
     track("achievements-open");
   }
   function closeAchievements() { const el = $("dpAch"); if (el) el.hidden = true; badgeButtonUpdate(); }
+  // The first badge ever unlocked: a word on what badges are for, then (on
+  // the results) a trip to the leaderboard to see it on your row.
+  const FIRST_STAR_KEY = "umt.unstruck.firstStarShown";
+  function firstStarPop() {
+    const card = document.querySelector("#dpAch .dp-ach-card");
+    if (!card) return;
+    const board = document.querySelector('#dailyPickScreen [data-view="board"]');
+    const pop = document.createElement("div");
+    pop.className = "dp-ach-pop";
+    pop.innerHTML = `<div class="dp-ach-pop-card"><span class="dp-ach-pop-art">${badgeSvg(1)}</span><b>Your first badge!</b>
+      <p>Badges show next to your name on the leaderboard. Only one shows at a time, and you can change it here.</p>
+      ${board ? `<p class="dp-ach-pop-go">Taking you to the leaderboard…</p>` : `<button type="button" class="dp-next" data-ach-pop-ok>Got it</button>`}</div>`;
+    card.appendChild(pop);
+    pop.addEventListener("click", e => { if (e.target.closest("[data-ach-pop-ok]")) pop.remove(); });
+    if (!board) return;
+    track("first-star-pop");
+    setTimeout(() => {
+      closeAchievements();
+      boardNudge = true;
+      board.click();
+      const pane = document.querySelector('#dailyPickScreen [data-pane="board"]');
+      pane?.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => document.querySelector("#dailyPickRoot .dp-lb-row.is-me")?.classList.add("is-flash"), 700);
+    }, 2600);
+  }
   let achTab = "streak"; // which set the Achievements window shows: streak | play
   function achRender(justOpened) {
     const el = $("dpAch");
@@ -1067,9 +1095,9 @@
     el.innerHTML = `<div class="dp-ach-card">
       <button type="button" class="dp-ach-close" data-ach-close aria-label="Close">✕</button>
       <div class="dp-ach-title">Achievements</div>
-      <div class="dp-ach-tabs" role="tablist">${[["streak", "Streak rewards", BADGES], ["play", "Play rewards", PLAYED_BADGES]].map(([k, l, list]) =>
-        `<button type="button" role="tab" data-ach-tab="${k}" class="${achTab === k ? "is-on" : ""}">${l}${list.some(x => badgeEarned(x.n, st) && !b.open.includes(x.n)) ? '<i class="dp-ach-dot"></i>' : ""}</button>`).join("")}</div>
-      ${achTab === "play" ? `<div class="dp-ach-sub">Dailies finished: <b>${st.played}</b>. No streak needed.</div>
+      ${PLAY_BADGES_ON ? `<div class="dp-ach-tabs" role="tablist">${[["streak", "Streak rewards", BADGES], ["play", "Play rewards", PLAYED_BADGES]].map(([k, l, list]) =>
+        `<button type="button" role="tab" data-ach-tab="${k}" class="${achTab === k ? "is-on" : ""}">${l}${list.some(x => badgeEarned(x.n, st) && !b.open.includes(x.n)) ? '<i class="dp-ach-dot"></i>' : ""}</button>`).join("")}</div>` : ""}
+      ${achTab === "play" && PLAY_BADGES_ON ? `<div class="dp-ach-sub">Dailies finished: <b>${st.played}</b>. No streak needed.</div>
       ${nextBox(PLAYED_BADGES, true)}
       <div class="dp-ach-grid">${cells(PLAYED_BADGES)}</div>` : `<div class="dp-ach-sub">Current streak: <b>${st.current}</b> · Best: <b>${st.best}</b></div>
       ${nextBox(BADGES, false)}
@@ -1095,6 +1123,7 @@
       achRender(n);
       badgeSend(b.pick);
       badgeButtonUpdate();
+      if (n === 1 && !store.get(FIRST_STAR_KEY)) { store.set(FIRST_STAR_KEY, "1"); firstStarPop(); }
       return;
     }
     b.pick = b.pick === n ? 0 : n;
@@ -1102,6 +1131,7 @@
     achRender();
     badgeSend(b.pick);
   }
+  let boardNudge = false; // after the first badge: ask for a name on the board
   async function badgeSend(n) {
     if (!boardOn() || !boardDevice()) return;
     try { await boardPost("badge", { device: boardDevice(), badge: n }); } catch (e) { /* offline: sent again with the next score */ }
@@ -1210,7 +1240,7 @@
     const perGrid = !speed && settings.boardGrids;
     const gridCells = r => (r.grids || []).slice(0, 3).map(n => `<span class="dp-lb-g">${n}</span>`).join("");
     const row = r => `<div class="dp-lb-row${r.me ? " is-me" : ""}${medal(r.rank)}"><span class="dp-lb-rank">${r.rank}</span>
-      <span class="dp-lb-name">${r.name ? esc(r.name) : `<span class="dp-lb-anon">—</span>`}${r.badge ? badgeSvg(r.badge, true, "dp-lb-badge") : ""}${r.me ? ` <em>you</em>` : ""}</span>
+      <span class="dp-lb-name">${r.name ? esc(r.name) : `<span class="dp-lb-anon">—</span>`}${(r.me ? badgeStore().pick : r.badge) ? badgeSvg(r.me ? badgeStore().pick : r.badge, true, "dp-lb-badge") : ""}${r.me ? ` <em>you</em>` : ""}</span>
       ${speed ? `<span class="dp-lb-score">${r.solved}</span><span class="dp-lb-time">${r.guesses}</span>` : `${perGrid ? gridCells(r) : ""}<span class="dp-lb-score">${r.guesses}</span><span class="dp-lb-time">${formatTime(r.timeMs)}</span>`}</div>`;
     // Today's averages over everyone on the board (from the server), above it.
     const avg = !speed && settings.boardAvg && boardData.avg?.n ? `<div class="dp-lb-avg"><span class="dp-lb-avg-label">Average · ${boardData.avg.n} ${boardData.avg.n === 1 ? "player" : "players"}</span>
@@ -1230,7 +1260,7 @@
       ${top.length ? "" : `<div class="dp-lb-title"><span>${title}</span></div>`}
       ${top.length ? `<div class="dp-lb-cols${cols.length > 1 ? " is-two" : ""}">${cols.map(c => `<div class="dp-lb-col">${head}${c.map(row).join("")}</div>`).join("")}</div>` : `<div class="dp-board-note">No scores yet ${speed ? "this week" : "today"}.</div>`}${me}
       <form class="dp-lb-form" id="dpLbForm"><input id="dpLbName" maxlength="16" autocomplete="nickname" placeholder="Your name" value="${esc(boardData.name || "")}"><button type="submit" class="dp-next dp-side-btn">Save</button></form>
-      <div class="dp-lb-msg" id="dpLbMsg">${boardData.name ? "" : "Add a name to show on the board (optional)."}</div>
+      <div class="dp-lb-msg${boardNudge && !boardData.name ? " is-nudge" : ""}" id="dpLbMsg">${boardData.name ? "" : boardNudge ? "Your badge is on! Add a name so everyone can see who earned it." : "Add a name to show on the board (optional)."}</div>
     </div>`;
   }
   async function boardSaveName(event) {
