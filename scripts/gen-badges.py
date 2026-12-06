@@ -72,6 +72,73 @@ def gorilla2():
 def tornado2():
     return f'<g transform="translate(32 33) scale(1.18) translate(-32 -32)">{tornado()}</g>'
 
+# ---- Days-played badges (a second set: total Dailies finished, no streak needed) ----
+def sprout():
+    return ('<ellipse cx="32" cy="47.5" rx="15" ry="4.8" fill="#6b4a2a"></ellipse><ellipse cx="32" cy="46.5" rx="12" ry="3" fill="#86603a"></ellipse>'
+            '<path d="M32 46 C32 40 31.5 35 32 29" stroke="#4caf3c" stroke-width="3" stroke-linecap="round" fill="none"></path>'
+            '<path d="M32 35 C25.5 35 19.5 31 18 23.5 C25.5 22.5 31 27 32 35 Z" fill="#6fd04a"></path>'
+            '<path d="M32 30 C33.5 21.5 40 16 48 16.5 C47.5 25 40.5 30 32 30 Z" fill="#8be35e"></path>'
+            '<path d="M31 33.5 C27 31 23.5 28 21 25 M33 29 C37 25.5 41 21.5 45.5 18.5" stroke="#c9f5a8" stroke-width="1.2" stroke-linecap="round" fill="none"></path>')
+def mug():
+    return ('<path d="M25 19 C23 16 27 14 25 10.5 M31.5 19 C29.5 16 33.5 14 31.5 10.5 M38 19 C36 16 40 14 38 10.5" stroke="#ffffff" stroke-opacity=".8" stroke-width="2" stroke-linecap="round" fill="none"></path>'
+            '<path d="M43 28.5 h2.5 a6.5 6.5 0 0 1 0 13 h-2.5" stroke="#c9d3e0" stroke-width="3.6" fill="none"></path>'
+            '<rect x="17" y="23" width="27" height="26" rx="5" fill="url(#ub-wh)"></rect>'
+            '<ellipse cx="30.5" cy="25.2" rx="11.2" ry="2.6" fill="#6b3e1e"></ellipse>'
+            '<path d="M30.5 41 C26 37.5 24.5 35.5 24.5 33.5 C24.5 31.6 26 30.4 27.6 30.4 C28.9 30.4 29.9 31.2 30.5 32.2 C31.1 31.2 32.1 30.4 33.4 30.4 C35 30.4 36.5 31.6 36.5 33.5 C36.5 35.5 35 37.5 30.5 41 Z" fill="#e8413a"></path>')
+def book_open():
+    return ('<path d="M9 23 V48.5 C17.5 46.5 25.5 46.5 32 49.5 C38.5 46.5 46.5 46.5 55 48.5 V23 Z" fill="#14608a"></path>'
+            '<path d="M32 21.5 C26 18.5 18 18.5 11.5 20.5 V45.5 C18 43.5 26 43.5 32 46.5 Z" fill="url(#ub-wh)"></path>'
+            '<path d="M32 21.5 C38 18.5 46 18.5 52.5 20.5 V45.5 C46 43.5 38 43.5 32 46.5 Z" fill="#e6ecf4"></path>'
+            '<path d="M15.5 26 C20 25 25 25 28.5 26.5 M15.5 31 C20 30 25 30 28.5 31.5 M15.5 36 C20 35 25 35 28.5 36.5 M35.5 26.5 C39 25 44 25 48.5 26 M35.5 31.5 C39 30 44 30 48.5 31 M35.5 36.5 C39 35 44 35 48.5 36" stroke="#a9b8cb" stroke-width="1.3" stroke-linecap="round" fill="none"></path>'
+            '<path d="M44 19.8 V30 L46.5 27.8 L49 30 V20.2" fill="#e8413a"></path>')
+def quill():
+    return ('<path d="M23.5 41 C29 30 39.5 18.5 52.5 9.5 C51 22 43 32 30 39 Z" fill="url(#ub-wh)"></path>'
+            '<path d="M23.5 41 C33 31 43 20 52.5 9.5" stroke="#9aa6b6" stroke-width="1.4" stroke-linecap="round" fill="none"></path>'
+            '<path d="M38 24 l4 1.5 M34 29 l4 1.5 M43 18.5 l3.5 1.3" stroke="#c3cddb" stroke-width="1.1" stroke-linecap="round"></path>'
+            '<rect x="12.5" y="38" width="17" height="12.5" rx="3.5" fill="#2a2f4a"></rect><rect x="16.5" y="34" width="9" height="5" rx="1.2" fill="#424a72"></rect>'
+            '<rect x="14.5" y="41" width="13" height="2.4" rx="1.2" fill="#5a6494"></rect><path d="M22 39.5 L24.5 41.5" stroke="#1b1a18" stroke-width="2" stroke-linecap="round"></path>')
+def book_stack():
+    return ('<rect x="13" y="42" width="38" height="9" rx="2" fill="#d8323a"></rect><rect x="45" y="43.5" width="4.5" height="6" rx="1" fill="#f4efe6"></rect>'
+            '<rect x="17" y="33" width="33" height="9" rx="2" fill="#3f9be6"></rect><rect x="18.5" y="34.5" width="4.5" height="6" rx="1" fill="#f4efe6"></rect>'
+            '<g transform="rotate(-7 32 28)"><rect x="14.5" y="23.5" width="34" height="9" rx="2" fill="#36b25a"></rect><rect x="42.5" y="25" width="4.5" height="6" rx="1" fill="#f4efe6"></rect>'
+            '<path d="M24 23.5 V16.5 L26.5 18.5 L29 16.5 V23.5" fill="#ffd34d"></path></g>'
+            '<path d="M13 46.5 H45 M17 37.5 H50" stroke="#000000" stroke-opacity=".15" stroke-width="1.2"></path>')
+def bulb():
+    rays = "".join(f'<path d="M{32+15*math.sin(a):.1f} {27-15*math.cos(a):.1f} L{32+19.5*math.sin(a):.1f} {27-19.5*math.cos(a):.1f}" stroke="#fff3b0" stroke-width="2" stroke-linecap="round"></path>'
+                   for a in [math.radians(d) for d in (-80, -45, 0, 45, 80)])
+    return (rays + '<circle cx="32" cy="27" r="12" fill="#ffd84a"></circle>'
+            '<path d="M25.5 34.5 C27 37.5 27 40 27 42 H37 C37 40 37 37.5 38.5 34.5 Z" fill="#ffd84a"></path>'
+            '<path d="M28 31 L30 25.5 L32 31 L34 25.5 L36 31" stroke="#c98410" stroke-width="1.5" stroke-linejoin="round" fill="none"></path>'
+            '<circle cx="27.5" cy="22.5" r="3" fill="#ffffff" opacity=".55"></circle>'
+            '<rect x="26.5" y="42" width="11" height="3.4" rx="1.2" fill="#b4bfcd"></rect><rect x="27.5" y="45.8" width="9" height="3.4" rx="1.2" fill="#8e9aae"></rect><rect x="29.5" y="49.5" width="5" height="2.4" rx="1.2" fill="#6f7a8c"></rect>')
+def grad_cap():
+    return ('<path d="M20 31 V39.5 C20 44 44 44 44 39.5 V31 L32 36 Z" fill="#1d2433"></path>'
+            '<path d="M32 17.5 L57 27 L32 36.5 L7 27 Z" fill="#2f3a52"></path><path d="M32 17.5 L57 27 L32 22.5 L7 27 Z" fill="#46557a"></path>'
+            '<path d="M32 27 L49.5 30.5 V41" stroke="#ffd34d" stroke-width="2" stroke-linecap="round" fill="none"></path>'
+            '<path d="M47.5 40 h4 l1 7 h-6 Z" fill="#f1b92e"></path><circle cx="32" cy="27" r="2" fill="#ffd34d"></circle>')
+def owl():
+    return ('<path d="M20 20 L23.5 13 L27 19 Z M44 20 L40.5 13 L37 19 Z" fill="#6e5230"></path>'
+            '<ellipse cx="32" cy="34" rx="14.5" ry="16.5" fill="#8a6a44"></ellipse>'
+            '<path d="M18 33 C14 40 16 47 22 49 C20 44 20 39 21 34 Z M46 33 C50 40 48 47 42 49 C44 44 44 39 43 34 Z" fill="#6e5230"></path>'
+            '<ellipse cx="32" cy="40" rx="9" ry="9.5" fill="#d9c29a"></ellipse>'
+            '<path d="M28 37 l1.5 1.5 l1.5 -1.5 M33 37 l1.5 1.5 l1.5 -1.5 M30.5 42 l1.5 1.5 l1.5 -1.5" stroke="#b39a6c" stroke-width="1.1" fill="none" stroke-linecap="round"></path>'
+            '<circle cx="26" cy="28" r="6.2" fill="#fff6e0"></circle><circle cx="38" cy="28" r="6.2" fill="#fff6e0"></circle>'
+            '<circle cx="26" cy="28" r="3.2" fill="#1b1a18"></circle><circle cx="38" cy="28" r="3.2" fill="#1b1a18"></circle>'
+            '<circle cx="27.1" cy="26.9" r="1.1" fill="#ffffff"></circle><circle cx="39.1" cy="26.9" r="1.1" fill="#ffffff"></circle>'
+            '<path d="M32 31 L29.6 34.2 L32 36.6 L34.4 34.2 Z" fill="#f0a818"></path>'
+            '<path d="M27 50 v2.5 M29.5 50 v2.5 M34.5 50 v2.5 M37 50 v2.5" stroke="#f0a818" stroke-width="1.8" stroke-linecap="round"></path>')
+def laurel():
+    leaves = []
+    for side in (-1, 1):
+        for i in range(6):
+            deg = (245 - i * 21) if side < 0 else (-65 + i * 21)
+            a = math.radians(deg)
+            x, y = 32 + 18 * math.cos(a), 33 - 18 * math.sin(a)
+            fill = "#7ccf52" if i % 2 == 0 else "#5aa83a"
+            leaves.append(f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="3" ry="6" fill="{fill}" transform="rotate({-deg + (8 if side < 0 else -8):.0f} {x:.1f} {y:.1f})"></ellipse>')
+    star_pts = star(32, 32, 11, 4.8, 5)
+    return ('<path d="M24.5 50 C28 47.5 36 47.5 39.5 50 L37 53.5 C34 52 30 52 27 53.5 Z" fill="#e8413a"></path>' + "".join(leaves)
+            + f'<polygon points="{star_pts}" fill="#b86a00" transform="translate(0 1.4)"></polygon><polygon points="{star_pts}" fill="#ffd34d" stroke="#fff3b0" stroke-width="1" stroke-linejoin="round"></polygon>')
 #### END ICONS ####
 import sys, os
 def star_icon():
@@ -156,6 +223,16 @@ B = {
  50:  (controller50(),  "#D9E8F5", "#45627C", "#254B69", "#081A2B", "#9ab8ff", False),
  75:  (gorilla75(),    "#8BF67A", "#087B32", "#145B39", "#05291C", "#7ad86a", False),
  100: (crown2(),        "#e09cff", "#7a2ad0", "#7424c0", "#33085e", "#c878ff", False),
+ # Days played (id 1000 + days; the pill shows the days).
+ 1005: (sprout(),       "#b6f29a", "#3a8a2a", "#4a8c34", "#173a12", "#a8f080", False),
+ 1010: (mug(),          "#f0c79a", "#8a5a2e", "#7a4e2a", "#2e1a0c", "#ffcf90", False),
+ 1020: (book_open(),    "#8fe6d8", "#1b7f74", "#1d6f6a", "#08302e", "#7fe8de", False),
+ 1030: (quill(),        "#b0b8ff", "#3a44b0", "#3a3f9c", "#12143e", "#9aa4ff", False),
+ 1050: (book_stack(),   "#ff9a9a", "#a8242a", "#8c2228", "#350a0d", "#ff8a8a", False),
+ 1075: (bulb(),         "#ffe08a", "#c98a10", "#b0700c", "#3e2604", "#ffe070", False),
+ 1100: (grad_cap(),     "#9ec4ff", "#1f4f9c", "#1d3f7c", "#08142e", "#8ab8ff", False),
+ 1200: (owl(),          "#d6c29a", "#6e5630", "#5e4a2a", "#221a0c", "#e8d29a", False),
+ 1365: (laurel(),       "#ffe9a8", "#b98a1a", "#6a2a9c", "#26083e", "#ffd870", False),
 }
 ICON_DEFS = (
  '<linearGradient id="ub-fo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"></stop><stop offset="1" stop-color="#ff4a1c"></stop></linearGradient>'
@@ -191,9 +268,10 @@ def svg(n, num):
     if num:
         k = {1: .78, 2: .74, 5: .8, 50: .78, 75: .8}.get(n, .8 if out_ else .68)
         o.append(f'<g transform="translate(32 {cy}) scale({k}) translate(-32 -32)">{icon}</g>')
-        w = 26 if n >= 100 else 21
+        label = n % 1000 if n >= 1000 else n
+        w = 26 if label >= 100 else 21
         o.append(f'<rect x="{32 - w/2}" y="45.5" width="{w}" height="13" rx="6.5" fill="{dd}" stroke="url(#ub-{n}-r)" stroke-width="2"></rect>')
-        o.append(f'<text x="32" y="55.6" fill="#ffffff" text-anchor="middle" font-size="10.5" font-weight="800" font-family="system-ui, -apple-system, sans-serif">{n}</text>')
+        o.append(f'<text x="32" y="55.6" fill="#ffffff" text-anchor="middle" font-size="10.5" font-weight="800" font-family="system-ui, -apple-system, sans-serif">{label}</text>')
     else:
         k = {1: 1.0, 2: .95, 5: 1.0, 20: .86, 50: 1.0, 75: 1.05}.get(n, 1.0)
         o.append(f'<g transform="translate(32 32) scale({k}) translate(-32 -32)">{icon}</g>')

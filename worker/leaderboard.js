@@ -42,7 +42,7 @@ export function easternWeek(offsetWeeks = 0) {
 const SPEED_GRIDS = 10;
 const SURVIVAL_FROM = "2026-12-14";
 const SURVIVAL_GRIDS = 25;
-const BADGES = [0, 1, 2, 5, 10, 20, 30, 50, 75, 100];
+const BADGES = [0, 1, 2, 5, 10, 20, 30, 50, 75, 100, 1005, 1010, 1020, 1030, 1050, 1075, 1100, 1200, 1365]; // 1000 + n: days played
 const TRANSFER_MS = 15 * 60 * 1000;
 const SPEED_MAX_MS = 3 * 60 * 1000 + 15000; // the 3 minutes, plus a little slack
 

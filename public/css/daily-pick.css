@@ -2406,3 +2406,8 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-ach.is-light .dp-ach-badge.is-ready small, .dp-ach.is-light .dp-ach-badge.is-picked small, .dp-ach.is-light .dp-ach-next.is-done { color: #b07d00; }
 .dp-ach.is-light .dp-ach-badge.is-picked .dp-ach-art { box-shadow: 0 0 0 3px #fffdf8, 0 0 0 5.5px #e0a91c; }
 .dp-speed-cell.is-out { background: #e5484d; border: 0; color: #fff; }
+/* Achievements: two sets (streaks, days played). */
+.dp-ach-h { font-size: 15px; font-weight: 900; margin-top: 2px; }
+.dp-ach-h.is-second { margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.12); }
+.dp-ach.is-light .dp-ach-h.is-second { border-top-color: rgba(43,41,37,.12); }
+.dp-ach-card .dp-ach-sub { margin-top: 2px; }
