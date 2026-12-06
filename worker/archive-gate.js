@@ -570,16 +570,16 @@ $("byAd").innerHTML = "<tr><th>Ad</th><th>Visitors</th><th>New</th><th>Pressed P
 // ---- where new players stop ---------------------------------------------------
 {
   const F = D.funnel;
-  const LABEL = { arrived: "Opened the game", "splash-play": "Pressed Play", "tutorial-start": "Saw the first tip", "tutorial-at-guess": "Picked a word",
+  const LABEL = { arrived: "Opened the game", "splash-play": "Pressed Play", "tutorial-start": "Saw the welcome card", "welcome-closed": "Closed the welcome card", "tutorial-at-guess": "Picked a word",
     "adpuzzle-start": "Got the ad's puzzle", "adpuzzle-picked": "Ad puzzle: picked a word", "adpuzzle-guessed": "Ad puzzle: guessed",
     "adpuzzle-solved": "Ad puzzle: solved", "adpuzzle-next": "Went on to the Daily",
     started: "Made a first guess", "tutorial-at-free": "Crossed one out", "solved-grid-1": "Solved grid 1", "solved-grid-2": "Solved grid 2", finished: "Finished all 3" };
-  const gname = g => g.name === "all" ? "All new players" : g.name === "noad" ? "Not from an ad" : g.name === "ads" ? "From any ad" : g.name === "adpuzzle" ? "Got an ad's puzzle" : "Ad: " + clean(g.name.slice(3));
+  const gname = g => g.name === "all" ? "All new players" : g.name === "noad" ? "Not from an ad" : g.name === "ads" ? "From any ad" : g.name === "adpuzzle" ? "Got an ad's puzzle" : g.name === "ab:long" ? "A/B: long welcome card" : g.name === "ab:short" ? "A/B: short welcome card" : "Ad: " + clean(g.name.slice(3));
   if (!F || !F.groups.length) {
     $("fGroup").style.display = "none";
     $("funnel").innerHTML = '<tr><td class="muted">No new players in this range yet.</td></tr>';
   } else {
-    const rank = g => g.name === "all" ? 0 : g.name === "noad" ? 1 : g.name === "ads" ? 2 : g.name === "adpuzzle" ? 3 : 4;
+    const rank = g => g.name === "all" ? 0 : g.name === "noad" ? 1 : g.name === "ads" ? 2 : g.name.startsWith("ab:") ? 3 : g.name === "adpuzzle" ? 4 : 5;
     const groups = F.groups.slice().sort((a, b) => rank(a) - rank(b) || b.n - a.n);
     $("fGroup").innerHTML = groups.map((g, i) => '<option value="' + i + '">' + gname(g) + " (" + g.n + ")</option>").join("");
     const draw = () => {

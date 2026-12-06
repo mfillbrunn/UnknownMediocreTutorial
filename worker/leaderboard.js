@@ -264,7 +264,7 @@ export class Leaderboard extends DurableObject {
       const lo = from > eventsStart ? from : eventsStart;
       if (lo > to) return null;
       // New players get tips on the real grid 1 (since Dec 4): pick, guess, cross one out.
-      const STEPS = ["arrived", "splash-play", "tutorial-start", "tutorial-at-guess", "started", "tutorial-at-free", "solved-grid-1", "solved-grid-2", "finished"];
+      const STEPS = ["arrived", "splash-play", "tutorial-start", "welcome-closed", "tutorial-at-guess", "started", "tutorial-at-free", "solved-grid-1", "solved-grid-2", "finished"];
       // Ad visitors may first get the ad's own puzzle (since Dec 4): its steps come before the Daily's.
       const AD_STEPS = ["arrived", "splash-play", "adpuzzle-start", "adpuzzle-picked", "adpuzzle-guessed", "adpuzzle-solved", "adpuzzle-next", ...STEPS.slice(2)];
       const firstDay = `JOIN people p ON p.device = x.device AND x.day = p.first_day WHERE p.first_day >= ? AND p.first_day <= ?`;
@@ -274,7 +274,7 @@ export class Leaderboard extends DurableObject {
       const finished = new Set(this.sql.exec(`SELECT x.device FROM scores x ${firstDay}`, lo, to).toArray().map(r => r.device));
       const groups = {};
       const add = (key, has, played, done, skipped) => {
-        const steps = key === "all" || key === "noad" ? STEPS : AD_STEPS;
+        const steps = key === "all" || key === "noad" || key.startsWith("ab:") ? STEPS : AD_STEPS;
         const g = groups[key] ||= { name: key, steps, n: 0, reached: steps.map(() => 0), stopped: steps.map(() => 0), skipped: 0 };
         const flags = steps.map(step => step === "arrived" ? true : step === "splash-play" ? played || has.has(step) : step === "finished" ? done
           : step === "adpuzzle-start" ? [...has].some(n => n.startsWith("adpuzzle-")) : has.has(step));
@@ -290,6 +290,9 @@ export class Leaderboard extends DurableObject {
         add(p.ad ? "ads" : "noad", ...args);
         if (p.ad) add("ad:" + p.ad, ...args);
         if ([...has].some(n => n.startsWith("adpuzzle-"))) add("adpuzzle", ...args);
+        // The welcome card A/B test: long how-to card vs a short one.
+        if (has.has("ab-welcome-long")) add("ab:long", ...args);
+        if (has.has("ab-welcome-short")) add("ab:short", ...args);
       }
       return { from: lo, steps: STEPS, groups: Object.values(groups) };
     })();

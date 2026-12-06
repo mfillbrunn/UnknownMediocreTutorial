@@ -872,7 +872,7 @@
   // stays short. All of them also go to the owner's own stats (/admin: the key
   // ones per day under "Key stats", the rest under "Other events"), once per
   // page load each, with the leaderboard's random browser id.
-  const KEY_EVENTS = new Set(["splash-play", "started", "finished", "tutorial-start", "tutorial-done", "shared", "arrive-friend",
+  const KEY_EVENTS = new Set(["splash-play", "started", "finished", "tutorial-start", "welcome-closed", "tutorial-done", "shared", "arrive-friend",
     "adpuzzle-start", "adpuzzle-picked", "adpuzzle-guessed", "adpuzzle-solved", "adpuzzle-next", "solved-grid-1"]);
   const eventsSent = new Set();
   function track(name, title) {
@@ -3688,10 +3688,25 @@ ${statsTabs(stats, diff)}
     else welcomeCard(() => { if (coach?.live) coachShow(); });
   }
   // A new player's first moment: one card in the middle, then the tips.
+  // A/B test (from Dec 7): half of new players get the full how-to card,
+  // half a short one and learn from the tips as they play. Kept per browser.
+  const WELCOME_AB_KEY = "umt.unstruck.abWelcome";
+  const welcomeVariant = () => {
+    let v = store.get(WELCOME_AB_KEY);
+    if (v !== "long" && v !== "short") { v = Math.random() < 0.5 ? "long" : "short"; store.set(WELCOME_AB_KEY, v); }
+    return v;
+  };
   function welcomeCard(then) {
     const el = document.createElement("div");
     el.className = "dp-welcome";
-    el.innerHTML = `<div class="dp-intro-card dp-start-card dp-welcome-card" role="dialog" aria-label="Welcome">${HERO_SVG}
+    const variant = welcomeVariant();
+    track(`ab-welcome-${variant}`);
+    el.innerHTML = variant === "short" ? `<div class="dp-intro-card dp-start-card dp-welcome-card is-short" role="dialog" aria-label="Welcome">${HERO_SVG}
+      <div class="dp-welcome-hi">Welcome to</div>
+      <div class="dp-start-title">Unstruck</div>
+      <div class="dp-start-pitch"><b>16 words. One is the secret.</b><br>Find it in as few guesses as you can.</div>
+      <button type="button" class="dp-next dp-start-play">Let's go</button></div>`
+      : `<div class="dp-intro-card dp-start-card dp-welcome-card" role="dialog" aria-label="Welcome">${HERO_SVG}
       <div class="dp-welcome-hi">Welcome to</div>
       <div class="dp-start-title">Unstruck</div>
       <div class="dp-start-pitch"><b>16 words. One is the secret.</b> Find it!</div>
@@ -3704,7 +3719,7 @@ ${statsTabs(stats, diff)}
       </ol>
       <button type="button" class="dp-next dp-start-play">Let's go</button></div>`;
     let done = false;
-    const close = () => { if (done) return; done = true; el.remove(); then(); };
+    const close = () => { if (done) return; done = true; track("welcome-closed"); el.remove(); then(); };
     el.addEventListener("click", event => { event.stopPropagation(); close(); });
     ($("dailyPickScreen") || document.body).appendChild(el);
   }
