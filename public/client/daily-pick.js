@@ -115,13 +115,17 @@
   // From SURVIVAL_FROM the weekly event is Survival: the same 25 grids for
   // everyone (feedback cycles grid 1, 2, 1, 2, 3), at most 3 guesses each;
   // miss the 3rd and the run is over. Score: grids survived.
-  const SURVIVAL_FROM = "2026-12-14";
+  const SURVIVAL_FROM = "2026-12-07";
   const SURVIVAL_GRIDS = 25;
   const SURVIVAL_CAP = 3;
   const SURVIVAL_LEVELS = [0, 1, 0, 1, 2];
   const isSurvival = week => !!week && (week >= SURVIVAL_FROM || TEST_SITE); // the test site has Survival already
   // The weekly event's name this week (or for a given week).
-  const weekName = (week = speedWeek(today())) => (isSurvival(week) ? "Survival" : "Speed");
+  const weekName = (week = speedWeek(today())) => (isSurvival(week) || eventPaused(week) ? "Survival" : "Speed");
+  // Sunday Dec 6: no weekly event ("preparing"); Survival #1 starts Monday Dec 7.
+  // (The test site keeps Survival playable.)
+  const EVENT_PAUSE = "2026-12-06";
+  const eventPaused = (week = speedWeek(today())) => !TEST_SITE && week === EVENT_PAUSE;
   const SPEED_MS = 180000;
   const SPEED_PENALTY_MS = 2000;
   const SPEED_ADVANCE_MS = 1100;
@@ -207,11 +211,12 @@
   const SPEED_LAUNCH_WEEK = "2026-11-29";
   // From WEEK_MONDAYS the weekly event runs Monday to Sunday (Survival); Speed #2
   // (from Dec 6) runs on until then.
-  const WEEK_MONDAYS = "2026-12-14";
-  const speedWeek = date => (date >= WEEK_MONDAYS ? weekStart(date) : date >= "2026-12-06" ? "2026-12-06"
+  const WEEK_MONDAYS = "2026-12-07";
+  const speedWeek = date => (date >= WEEK_MONDAYS ? weekStart(date) : date === "2026-12-06" ? "2026-12-06"
     : addDays(date, -new Date(dayIndex(date) * 86400000).getUTCDay()));
   const msUntilNextSpeed = () => { const w = speedWeek(today()); let k = 1; while (k < 14 && speedWeek(addDays(today(), k)) === w) k++; return msUntilNextDay() + (k - 1) * 86400000; };
-  const speedNumber = week => Math.max(1, Math.floor((dayIndex(week) - dayIndex(SPEED_LAUNCH_WEEK)) / 7) + 1);
+  // Speed and Survival each count their own weeks from #1.
+  const speedNumber = week => Math.max(1, Math.floor((dayIndex(week) - dayIndex(week >= SURVIVAL_FROM ? SURVIVAL_FROM : SPEED_LAUNCH_WEEK)) / 7) + 1);
   const weekStart = date => addDays(date, -((new Date(dayIndex(date) * 86400000).getUTCDay() + 6) % 7));
   const weekNumber = date => Math.round((dayIndex(date) - dayIndex(WEEKLY_LAUNCH)) / 7) + 1;
 
@@ -1223,7 +1228,7 @@
     } catch (e) { boardCache[kind] = boardCache[kind]?.top ? boardCache[kind] : { error: true, kind, day: undefined }; }
   }
   // The Daily's results can switch to Speed's board (Speed's own results show only its board).
-  const boardPick = () => (game === "daily" ? `<div class="dp-lb-pick" role="tablist">${[["daily", "Daily"], ["speed", `${weekName()} (weekly)`]].map(([k, l]) => `<button type="button" role="tab" data-board="${k}" class="${boardGame === k ? "is-on" : ""}">${l}</button>`).join("")}</div>` : "");
+  const boardPick = () => (game === "daily" ? `<div class="dp-lb-pick" role="tablist">${[["daily", "Daily"], ...(eventPaused() ? [] : [["speed", `${weekName()} (weekly)`]])].map(([k, l]) => `<button type="button" role="tab" data-board="${k}" class="${boardGame === k ? "is-on" : ""}">${l}</button>`).join("")}</div>` : "");
   function boardRender() {
     const pane = document.querySelector('#dailyPickRoot [data-pane="board"]');
     if (!pane) return;
@@ -2674,7 +2679,7 @@ ${statsTabs(stats, diff)}
     // A twist with a test round: its name opens the rules and a practice grid.
     const kind = bonus && TRY_KINDS[bonus.kind] ? `<button type="button" class="dp-evt-try" data-try="${bonus.kind}">${name} <small>(try me)</small></button>` : name;
     return `<div class="dp-events"><div class="dp-evt">
-      ${row("", `Weekly event: ${weekName()}`, sped ? play("speed", `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play"))}
+      ${row("", `Weekly event: ${weekName()}`, eventPaused() ? `<span class="dp-evt-soon">Preparing · starts tomorrow</span>` : sped ? play("speed", `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play"))}
       ${themes ? row(sun === t ? " is-today" : "", "Sunday themes:", themesLine(themes)) : ""}
       ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday special 4th grid", fri !== t ? kind
         : done ? play("sunday", `${name}: ${done.score} ${done.score === 1 ? "guess" : "guesses"}`, "dp-evt-done") : `${kind}${play("sunday", "Play")}`)}
@@ -3173,7 +3178,7 @@ ${statsTabs(stats, diff)}
 
   async function open(which = game) {
     if (typeof which !== "string" || !GAMES[which]) which = "daily"; // e.g. a click event passed straight in
-    if (which === "speed" && !speedUnlocked()) which = "daily";
+    if (which === "speed" && (!speedUnlocked() || eventPaused())) which = "daily";
     if (which === "sunday" && !fridaySpecial(today())) which = "daily"; // only on the day
     if ((!WEEKLY_ENABLED && which === "weekly") || (!SPEED_ENABLED && which === "speed") || (!TWISTS_ENABLED && which === "twists") || (!MINI_ENABLED && which === "mini")) which = "daily";
     if (playMode === "practice") leavePractice();
