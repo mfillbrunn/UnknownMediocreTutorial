@@ -2517,3 +2517,14 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-say-badge svg { width: 100%; height: 100%; display: block; overflow: visible; }
 #dailyPickScreen .dp-views .dp-view.dp-view-board.is-locked { color: inherit !important; opacity: .45; background: none !important; }
 .dp-welcome-card.is-demo .dp-welcome-steps { margin-bottom: 14px; }
+/* Grid 2 / grid 3 first-time cards: bigger, with a one-guess demo. */
+#dpRuleCard.is-demo { max-width: 340px; padding-top: 18px; }
+#dpRuleCard.is-demo .dp-rule-grid { font-size: 14px; }
+#dpRuleCard.is-demo .dp-tip-card { font-size: 17px; margin: 8px 0 12px; }
+#dpRuleCard.is-demo .dp-wd { margin: 0 0 12px; }
+#dpRuleCard.is-demo .dp-wd-word { font-size: 13px; padding: 9px 0; }
+#dpRuleCard.is-demo .dp-wd-row i { width: 26px; height: 26px; font-size: 13px; }
+#dpRuleCard.is-demo .dp-wd-row { align-items: center; min-height: 26px; }
+.dp-wd-said { font-size: 14px; font-weight: 800; letter-spacing: .08em; margin-right: 6px; animation: dp-wd-flip .35s ease-out both; }
+.dp-wd-row .dp-say-count { animation: dp-wd-flip .35s ease-out both; margin-left: 4px; }
+#dpRuleCard.is-demo .dp-tip-cap { margin: 0 0 4px; font-size: 15px; }

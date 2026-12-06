@@ -3173,6 +3173,8 @@ ${statsTabs(stats, diff)}
   function closeRule() {
     if (!ruleOpen()) return;
     $("dpRule").hidden = true;
+    ruleDemoTimers.forEach(clearTimeout);
+    $("dpRuleCard").classList.remove("is-demo");
     delete $("dpRuleCard").dataset.tap;
     startClock();
     if (flapPending) { flapPending = false; flapIn(); }
@@ -4165,12 +4167,47 @@ ${statsTabs(stats, diff)}
       ? `You see which letters are in the word ${splitTile("a")}, not whether they're in the right spot.`
       : `You see how many letters are in the ${countChip("X", "correct")} right spot and ${countChip("Y", "present")} wrong spot, not which ones.`;
     card.innerHTML = `<div class="dp-rule-grid">Grid ${current + 1} of ${puzzles.length}${themeSuffix()}</div>
-      <p class="dp-tip-card">${text}</p>${capOf() ? `<p class="dp-tip-cap">${capLine()}</p>` : ""}
+      <p class="dp-tip-card">${text}</p>
+      <div class="dp-wd is-one" aria-hidden="true">
+        <div class="dp-wd-grid">${["crane", "sloth", "trace"].map(w => `<span class="dp-wd-word" data-w="${w}">${w.toUpperCase()}</span>`).join("")}</div>
+        <div class="dp-wd-bar"><span class="dp-wd-row">${"<i></i>".repeat(5)}</span><span class="dp-wd-go">Guess</span></div>
+        <span class="dp-wd-hand">${HAND_HTML}</span>
+      </div>${capOf() ? `<p class="dp-tip-cap">${capLine()}</p>` : ""}
       <div class="dp-rule-foot"><button id="dpRuleClose" class="dp-next" type="button">Got it</button><small class="dp-tip-tap">or tap anywhere</small></div>`;
+    card.classList.add("is-demo");
     $("dpRule").hidden = false;
+    gridDemo(card, mode);
     $("dpRuleClose").focus({ preventScroll: true });
     card.scrollTop = 0;
     requestAnimationFrame(updateRuleFade);
+  }
+  // The grid 2 / grid 3 card's demo: one guess (CRANE, secret TRACE) and the
+  // feedback that grid gives, on a loop while the card is up.
+  let ruleDemoTimers = [];
+  function gridDemo(card, mode) {
+    ruleDemoTimers.forEach(clearTimeout);
+    ruleDemoTimers = [];
+    const box = card.querySelector(".dp-wd"), hand = card.querySelector(".dp-wd-hand"), row = card.querySelector(".dp-wd-row"), go = card.querySelector(".dp-wd-go");
+    const crane = card.querySelector('.dp-wd-word[data-w="crane"]');
+    const fb = ["present", "correct", "correct", "absent", "correct"];
+    const show = () => {
+      row.innerHTML = mode === "counts"
+        ? `<span class="dp-wd-said">CRANE</span>${countChip(3, "correct")}${countChip(1, "present")}`
+        : [..."CRANE"].map((l, i) => fb[i] === "absent" ? `<i class="is-absent" style="--i:${i}">${l}</i>` : `<i class="is-split" style="--i:${i};background:${SPLIT_FILL}">${l}</i>`).join("");
+    };
+    const at = t => { const b = box.getBoundingClientRect(), r = t.getBoundingClientRect(); hand.style.transform = `translate(${r.left - b.left + r.width / 2 - 4}px, ${r.top - b.top + r.height / 2 + 4}px)`; };
+    const tap = () => { hand.classList.remove("is-tap"); void hand.offsetWidth; hand.classList.add("is-tap"); };
+    const live = () => ruleOpen() && card.contains(box);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { show(); crane.classList.add("is-guessed"); hand.hidden = true; return; }
+    const plan = [
+      [0, () => { crane.className = "dp-wd-word"; row.innerHTML = "<i></i>".repeat(5); go.classList.remove("is-on"); hand.classList.add("is-rest"); }],
+      [450, () => { hand.classList.remove("is-rest"); at(crane); }],
+      [850, tap], [1100, () => { tap(); crane.classList.add("is-picked"); go.classList.add("is-on"); }],
+      [1550, () => at(go)], [1950, () => { tap(); crane.className = "dp-wd-word is-guessed"; go.classList.remove("is-on"); show(); }],
+      [2500, () => hand.classList.add("is-rest")]
+    ];
+    const run = () => { if (!live()) return; plan.forEach(([ms, fn]) => ruleDemoTimers.push(setTimeout(() => { if (live()) fn(); }, ms))); ruleDemoTimers.push(setTimeout(run, 5200)); };
+    requestAnimationFrame(run);
   }
   function tipClear() {
     $("dpTipSay")?.remove();
