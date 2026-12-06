@@ -338,14 +338,18 @@ export class Leaderboard extends DurableObject {
         const cohorts = {};
         for (const [device, day] of Object.entries(first)) if (day >= from && day <= to) (cohorts[day] ||= []).push(device);
         const back = (devs, d0, a, b) => devs.filter(dev => { for (let k = a; k <= b; k++) if (active.has(addDays(d0, k) + "|" + dev)) return true; return false; }).length;
+        // Who finished on their first day (the warmer half of a cohort).
+        const firstFin = new Set(this.sql.exec(`SELECT s.device, s.day FROM scores s JOIN people p ON p.device = s.device AND s.day = p.first_day WHERE p.first_day >= ? AND p.first_day <= ?`, from, to).toArray().map(r => r.day + "|" + r.device));
         return days.map(day => {
           const devs = cohorts[day] || [];
+          const fins = devs.filter(dev => firstFin.has(day + "|" + dev));
           const ready = n => addDays(day, n) <= today; // that window has started
           const done = n => addDays(day, n) < today;   // and is over
           return { day, size: devs.length,
             d1: devs.length && ready(1) ? back(devs, day, 1, 1) : null, d1Done: done(1),
             d7: devs.length && ready(1) ? back(devs, day, 1, 7) : null, d7Done: done(7),
-            d14: devs.length && ready(1) ? back(devs, day, 1, 14) : null, d14Done: done(14) };
+            d14: devs.length && ready(1) ? back(devs, day, 1, 14) : null, d14Done: done(14),
+            fin: fins.length, f1: fins.length && ready(1) ? back(fins, day, 1, 1) : null, f7: fins.length && ready(1) ? back(fins, day, 1, 7) : null };
         });
       })(),
       // Guesses needed on each grid, over everyone who finished in the range.

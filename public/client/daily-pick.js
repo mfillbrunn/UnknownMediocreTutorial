@@ -2652,8 +2652,9 @@ ${statsTabs(stats, diff)}
   const SHARE_GLYPH = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   function homeHint() {
     if (game !== "daily" || playMode !== "daily" || DEMO || !standalonePage() || !over()) return "";
-    if (!(isIOS() || isAndroid()) || inAppBrowser() || IN_HOME_APP) return "";
-    if (Object.keys(loadHistory()).length < 2) return "";
+    if (!(isIOS() || isAndroid()) || IN_HOME_APP) return "";
+    // From the first finished day (ad visitors often only have the one).
+    if (Object.keys(loadHistory()).length < 1) return "";
     let h;
     try { h = JSON.parse(localStorage.getItem(HOME_KEY) || "{}"); } catch (e) { return ""; }
     if (h.done) return "";
@@ -2671,7 +2672,12 @@ ${statsTabs(stats, diff)}
     // One quiet line, low on the page, with a ✕ to drop it.
     const steps = !isIOS() ? `<b>⋮</b> → Add to Home screen` : `<b>Share</b> ${SHARE_GLYPH} → Add to Home Screen`;
     void iosOther;
-    return `<div class="dp-home-hint is-mini"><span>Tip: add Unstruck to your Home Screen: ${steps}</span><button type="button" class="dp-home-x" data-home-hint aria-label="Hide this tip">✕</button></div>`;
+    // Inside an app's browser (Reddit, Instagram...): a return visit opens in
+    // the real browser, where this progress isn't, so say that first.
+    const app = /Reddit/i.test(ua) ? "the Reddit app" : "this app";
+    const line = inAppBrowser() ? `Playing in ${app}? Open <b>playunstruck.com</b> in your browser to keep your streak.`
+      : `Tip: add Unstruck to your Home Screen: ${steps}`;
+    return `<div class="dp-home-hint is-mini"><span>${line}</span><button type="button" class="dp-home-x" data-home-hint aria-label="Hide this tip">✕</button></div>`;
   }
 
   // Under Share on the Daily's results: the week's events, each with its day
