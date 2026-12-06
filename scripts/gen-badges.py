@@ -92,11 +92,21 @@ def book_open():
             '<path d="M15.5 26 C20 25 25 25 28.5 26.5 M15.5 31 C20 30 25 30 28.5 31.5 M15.5 36 C20 35 25 35 28.5 36.5 M35.5 26.5 C39 25 44 25 48.5 26 M35.5 31.5 C39 30 44 30 48.5 31 M35.5 36.5 C39 35 44 35 48.5 36" stroke="#a9b8cb" stroke-width="1.3" stroke-linecap="round" fill="none"></path>'
             '<path d="M44 19.8 V30 L46.5 27.8 L49 30 V20.2" fill="#e8413a"></path>')
 def quill():
-    return ('<path d="M23.5 41 C29 30 39.5 18.5 52.5 9.5 C51 22 43 32 30 39 Z" fill="url(#ub-wh)"></path>'
-            '<path d="M23.5 41 C33 31 43 20 52.5 9.5" stroke="#9aa6b6" stroke-width="1.4" stroke-linecap="round" fill="none"></path>'
-            '<path d="M38 24 l4 1.5 M34 29 l4 1.5 M43 18.5 l3.5 1.3" stroke="#c3cddb" stroke-width="1.1" stroke-linecap="round"></path>'
-            '<rect x="12.5" y="38" width="17" height="12.5" rx="3.5" fill="#2a2f4a"></rect><rect x="16.5" y="34" width="9" height="5" rx="1.2" fill="#424a72"></rect>'
-            '<rect x="14.5" y="41" width="13" height="2.4" rx="1.2" fill="#5a6494"></rect><path d="M22 39.5 L24.5 41.5" stroke="#1b1a18" stroke-width="2" stroke-linecap="round"></path>')
+    return ('<path d="M21 46 C28 32 41 16 57 4 C56 21 45 34 29 43 Z" fill="url(#ub-wh)"></path>'
+            '<path d="M21 46 C32 34 44 20 57 4" stroke="#9aa6b6" stroke-width="1.6" stroke-linecap="round" fill="none"></path>'
+            '<path d="M38 26 l5 1.8 M33 32 l5 1.8 M44 19 l4.5 1.6 M49 12.5 l4 1.4" stroke="#c3cddb" stroke-width="1.3" stroke-linecap="round"></path>'
+            '<path d="M19.5 47 L22.5 44 L23.5 45 L20.5 48.5 Z" fill="#1b1a18"></path>'
+            '<rect x="8" y="38" width="24" height="19" rx="5.5" fill="url(#ub-wh)"></rect><rect x="10.5" y="45" width="19" height="9.5" rx="3.5" fill="#2c3e8c"></rect>'
+            '<rect x="13.5" y="32" width="13" height="7" rx="1.8" fill="#a8743a"></rect><rect x="13.5" y="32" width="13" height="2.4" rx="1.2" fill="#c99257"></rect>'
+            '<rect x="11.5" y="40.5" width="4" height="10" rx="2" fill="#ffffff" opacity=".55"></rect>')
+def glasses():
+    lens = lambda x: (f'<rect x="{x}" y="22" width="22" height="18" rx="6" fill="#bfe6ff" fill-opacity=".85" stroke="#1b1a18" stroke-width="4.5"></rect>'
+                      f'<path d="M{x+4} 27 L{x+9} 23.5 M{x+4} 32 L{x+13} 25" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".85"></path>')
+    return ('<path d="M6 27 L1 24 M58 27 L63 24" stroke="#1b1a18" stroke-width="4" stroke-linecap="round"></path>'
+            + lens(6) + lens(36) +
+            '<path d="M28 29 C30 26.5 34 26.5 36 29" stroke="#1b1a18" stroke-width="4.5" fill="none"></path>'
+            '<rect x="28.5" y="25" width="7" height="6" rx="1" fill="#f4efe6" transform="rotate(-12 32 28)"></rect>'
+            '<path d="M29 26.5 L35 29.5 M29.5 29.5 L34.5 26.5" stroke="#c9bfae" stroke-width=".9"></path>')
 def book_stack():
     return ('<rect x="13" y="42" width="38" height="9" rx="2" fill="#d8323a"></rect><rect x="45" y="43.5" width="4.5" height="6" rx="1" fill="#f4efe6"></rect>'
             '<rect x="17" y="33" width="33" height="9" rx="2" fill="#3f9be6"></rect><rect x="18.5" y="34.5" width="4.5" height="6" rx="1" fill="#f4efe6"></rect>'
@@ -228,11 +238,11 @@ B = {
  1010: (mug(),          "#f0c79a", "#8a5a2e", "#7a4e2a", "#2e1a0c", "#ffcf90", False),
  1020: (book_open(),    "#8fe6d8", "#1b7f74", "#1d6f6a", "#08302e", "#7fe8de", False),
  1030: (quill(),        "#b0b8ff", "#3a44b0", "#3a3f9c", "#12143e", "#9aa4ff", False),
- 1050: (book_stack(),   "#ff9a9a", "#a8242a", "#8c2228", "#350a0d", "#ff8a8a", False),
- 1075: (bulb(),         "#ffe08a", "#c98a10", "#b0700c", "#3e2604", "#ffe070", False),
- 1100: (grad_cap(),     "#9ec4ff", "#1f4f9c", "#1d3f7c", "#08142e", "#8ab8ff", False),
- 1200: (owl(),          "#d6c29a", "#6e5630", "#5e4a2a", "#221a0c", "#e8d29a", False),
- 1365: (laurel(),       "#ffe9a8", "#b98a1a", "#6a2a9c", "#26083e", "#ffd870", False),
+ 1050: (glasses(),      "#ff9a9a", "#a8242a", "#8c2228", "#350a0d", "#ff8a8a", False),
+ 1075: (bulb(),         "#ffe08a", "#c98a10", "#b0700c", "#3e2604", "#ffe070", True),
+ 1100: (grad_cap(),     "#9ec4ff", "#1f4f9c", "#1d3f7c", "#08142e", "#8ab8ff", True),
+ 1200: (owl(),          "#d6c29a", "#6e5630", "#5e4a2a", "#221a0c", "#e8d29a", True),
+ 1365: (laurel(),       "#ffe9a8", "#b98a1a", "#6a2a9c", "#26083e", "#ffd870", True),
 }
 ICON_DEFS = (
  '<linearGradient id="ub-fo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"></stop><stop offset="1" stop-color="#ff4a1c"></stop></linearGradient>'
@@ -267,6 +277,7 @@ def svg(n, num):
     o.append(f'<circle cx="32" cy="{cy}" r="18" fill="url(#ub-{n}-g)"></circle>')
     if num:
         k = {1: .78, 2: .74, 5: .8, 50: .78, 75: .8}.get(n, .8 if out_ else .68)
+        if n >= 1000: k = 1.02 if out_ else .84
         o.append(f'<g transform="translate(32 {cy}) scale({k}) translate(-32 -32)">{icon}</g>')
         label = n % 1000 if n >= 1000 else n
         w = 26 if label >= 100 else 21
@@ -274,6 +285,7 @@ def svg(n, num):
         o.append(f'<text x="32" y="55.6" fill="#ffffff" text-anchor="middle" font-size="10.5" font-weight="800" font-family="system-ui, -apple-system, sans-serif">{label}</text>')
     else:
         k = {1: 1.0, 2: .95, 5: 1.0, 20: .86, 50: 1.0, 75: 1.05}.get(n, 1.0)
+        if n >= 1000: k = 1.32 if out_ else 1.14
         o.append(f'<g transform="translate(32 32) scale({k}) translate(-32 -32)">{icon}</g>')
     return "".join(o)
 if __name__ == "__main__":

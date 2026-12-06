@@ -2411,3 +2411,12 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-ach-h.is-second { margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.12); }
 .dp-ach.is-light .dp-ach-h.is-second { border-top-color: rgba(43,41,37,.12); }
 .dp-ach-card .dp-ach-sub { margin-top: 2px; }
+.dp-ach-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 10px 0 8px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,.07); }
+.dp-ach-tabs button { position: relative; font: inherit; font-weight: 800; font-size: 14px; padding: 8px 6px; border: 0; border-radius: 9px; background: none; color: inherit; opacity: .7; cursor: pointer; }
+.dp-ach-tabs button.is-on { background: rgba(255,255,255,.14); opacity: 1; }
+.dp-ach-dot { position: absolute; top: 6px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: #ffd54a; }
+.dp-ach.is-light .dp-ach-tabs { background: #f1ebdf; }
+.dp-ach.is-light .dp-ach-tabs button.is-on { background: #fffdf8; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.dp-ach.is-light .dp-ach-dot { background: #e0a91c; }
+.dp-ach-badge .dp-ach-art { overflow: visible; }
+.dp-ach-art svg, .dp-ach-next-art svg { overflow: visible; }
