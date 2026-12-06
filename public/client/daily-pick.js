@@ -1401,7 +1401,7 @@
     const clock = $("dpClock");
     if (!clock) return;
     $("dailyPickScreen")?.classList.toggle("is-first-game", firstGame());
-    clock.hidden = (over() && !advanceTimer) || statsPreview;
+    clock.hidden = (over() && !advanceTimer) || statsPreview || survival(); // Survival has no clock
     if (game !== "speed" || survival()) {
       clock.textContent = formatTime(elapsed());
       clock.classList.remove("is-low");
@@ -2843,8 +2843,9 @@ ${statsTabs(stats, diff)}
   };
   const SPEED_RULE = `You have <b>3 minutes</b> to solve as many of this week's ${SPEED_GRIDS} grids as you can. Every grid has full feedback, like grid 1.</p>
       <p>Every guess costs <b>2 seconds</b>, right or wrong. The clock starts when you press Start.`;
-  const SURVIVAL_RULE = `How many grids can you survive? This week's ${SURVIVAL_GRIDS} grids are the same for everyone, and the feedback cycles like the Daily: grid 1, 2, 1, 2, 3, and again.</p>
-      <p>You get <b>3 guesses</b> per grid. Miss the 3rd and you're out. Your score is how many grids you survived. No clock, so take your time.`;
+  const SURVIVAL_RULE = `How many grids can you survive? This week's ${SURVIVAL_GRIDS} grids are the same for everyone.</p>
+      <p>You get <b>3 guesses</b> per grid. Miss the 3rd and you're out. Your score is how many grids you survived.</p>
+      <p>No clock, so take your time. You can leave anytime and pick up right where you left off.`;
   const ruleOpen = () => !!$("dpRule") && !$("dpRule").hidden;
 
   // The Weekly's grids each get their own card, once a week, as they start.
