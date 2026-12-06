@@ -1599,6 +1599,8 @@
 
   function maybeStartTour() {
     if (game !== "daily" || playMode !== "daily" || tour) return;
+    // Only on a player's first finished day.
+    if (Object.keys(loadHistory()).length !== 1) return;
     try { if (localStorage.getItem(TOUR_KEY)) return; localStorage.setItem(TOUR_KEY, "1"); } catch (e) { return; }
     badgeDefs();
     tour = { i: 0, reward: badgeStore().open.includes(1) && Object.keys(loadHistory()).length === 1 && !store.get(REWARD_KEY), steps: [
