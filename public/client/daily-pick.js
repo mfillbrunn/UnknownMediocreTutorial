@@ -1238,10 +1238,11 @@
     const medal = rank => (rank === 1 ? " is-gold" : rank === 2 ? " is-silver" : rank === 3 ? " is-bronze" : "");
     const speed = boardKind() === "speed";
     const perGrid = !speed && settings.boardGrids;
+    const survBoard = speed && isSurvival(game === "speed" ? state.date : speedWeek(today())); // ranked on grids alone
     const gridCells = r => (r.grids || []).slice(0, 3).map(n => `<span class="dp-lb-g">${n}</span>`).join("");
     const row = r => `<div class="dp-lb-row${r.me ? " is-me" : ""}${medal(r.rank)}"><span class="dp-lb-rank">${r.rank}</span>
       <span class="dp-lb-name">${r.name ? esc(r.name) : `<span class="dp-lb-anon">—</span>`}${(r.me ? badgeStore().pick : r.badge) ? badgeSvg(r.me ? badgeStore().pick : r.badge, true, "dp-lb-badge") : ""}${r.me ? ` <em>you</em>` : ""}</span>
-      ${speed ? `<span class="dp-lb-score">${r.solved}</span><span class="dp-lb-time">${r.guesses}</span>` : `${perGrid ? gridCells(r) : ""}<span class="dp-lb-score">${r.guesses}</span><span class="dp-lb-time">${formatTime(r.timeMs)}</span>`}</div>`;
+      ${speed ? `<span class="dp-lb-score">${r.solved}</span><span class="dp-lb-time">${survBoard ? "" : r.guesses}</span>` : `${perGrid ? gridCells(r) : ""}<span class="dp-lb-score">${r.guesses}</span><span class="dp-lb-time">${formatTime(r.timeMs)}</span>`}</div>`;
     // Today's averages over everyone on the board (from the server), above it.
     const avg = !speed && settings.boardAvg && boardData.avg?.n ? `<div class="dp-lb-avg"><span class="dp-lb-avg-label">Average · ${boardData.avg.n} ${boardData.avg.n === 1 ? "player" : "players"}</span>
       <div class="dp-lb-avg-cells">${boardData.avg.grids.map((g, i) => `<span><small>${GRID_ICON(i)}</small><b>${g.toFixed(1)}</b></span>`).join("")}<span class="is-total"><small>Total</small><b>${boardData.avg.total.toFixed(1)}</b></span></div></div>` : "";
@@ -1251,8 +1252,8 @@
     // One column: a ranking reads straight down, and names fit.
     // The title sits in the column-header row, over the rank and name columns.
     const title = speed ? `${weekName(game === "speed" ? state.date : speedWeek(today()))} #${speedNumber(game === "speed" ? state.date : speedWeek(today()))} · top ${BOARD_SHOWN}` : `Today's top ${BOARD_SHOWN}`;
-    const lead = `<span class="dp-lb-htitle">${speed ? title : `<span class="dp-lb-long">Today's </span>Top ${BOARD_SHOWN}`}</span><span></span>`;
-    const head = speed ? `<div class="dp-lb-head">${lead}<span>Grids</span><span>Guesses</span></div>`
+    const lead = `<span class="dp-lb-htitle">${speed ? title.replace(/ · (top \d+)$/, '<span class="dp-lb-long"> · $1</span>') : `<span class="dp-lb-long">Today's </span>Top ${BOARD_SHOWN}`}</span><span></span>`;
+    const head = speed ? `<div class="dp-lb-head">${lead}${survBoard ? `<span>Grids</span><span></span>` : `<span>Grids</span><span>Guesses</span>`}</div>`
       : perGrid ? `<div class="dp-lb-head">${lead}<span>${GRID_ICON(0)}</span><span>${GRID_ICON(1)}</span><span>${GRID_ICON(2)}</span><span>Total</span><span>Time</span></div>`
       : `<div class="dp-lb-head">${lead}<span>Guesses</span><span>Time</span></div>`;
     const cols = [top];
@@ -2845,7 +2846,7 @@ ${statsTabs(stats, diff)}
       <p>Every guess costs <b>2 seconds</b>, right or wrong. The clock starts when you press Start.`;
   const SURVIVAL_RULE = `How many grids can you survive? This week's ${SURVIVAL_GRIDS} grids are the same for everyone.</p>
       <p>You get <b>3 guesses</b> per grid. Miss the 3rd and you're out. Your score is how many grids you survived.</p>
-      <p>No clock, so take your time. You can leave anytime and pick up right where you left off.`;
+      <p>No clock, so take your time. You can leave anytime and pick up right where you left off. Players with the same score share a place on the leaderboard.`;
   const ruleOpen = () => !!$("dpRule") && !$("dpRule").hidden;
 
   // The Weekly's grids each get their own card, once a week, as they start.

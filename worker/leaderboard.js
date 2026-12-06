@@ -131,19 +131,22 @@ export class Leaderboard extends DurableObject {
     return { ok: true };
   }
 
-  speedBoard(week, device) {
-    const order = `s.solved DESC, s.guesses, s.time_ms, s.at`;
+  speedBoard(week, device, testSite = false) {
+    // Survival: ranked on grids survived alone; equal scores share a place.
+    const surv = week >= SURVIVAL_FROM || testSite;
+    const order = surv ? `s.solved DESC, s.at` : `s.solved DESC, s.guesses, s.time_ms, s.at`;
     const rows = this.sql.exec(`SELECT s.device, s.solved, s.guesses, s.time_ms AS timeMs, n.name, n.badge FROM speed s
       LEFT JOIN names n ON n.device = s.device WHERE s.week = ? AND s.ranked = 1 ORDER BY ${order} LIMIT ?`, week, TOP).toArray();
     const total = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ranked = 1`, week).one().n;
     const strip = (r, rank) => ({ rank, name: r.name || "", badge: r.badge || 0, solved: r.solved, guesses: r.guesses, timeMs: r.timeMs, me: r.device === device });
-    const top = rows.map((r, i) => strip(r, i + 1));
+    const top = rows.map((r, i) => strip(r, surv ? rows.findIndex(x => x.solved === r.solved) + 1 : i + 1));
     let me = top.find(r => r.me) || null;
     if (!me && device) {
       const mine = this.sql.exec(`SELECT s.device, s.solved, s.guesses, s.time_ms AS timeMs, s.at, n.name, n.badge FROM speed s
         LEFT JOIN names n ON n.device = s.device WHERE s.week = ? AND s.device = ?`, week, device).toArray()[0];
       if (mine) {
-        const ahead = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ranked = 1 AND (solved > ? OR (solved = ? AND (guesses < ? OR (guesses = ? AND (time_ms < ? OR (time_ms = ? AND at < ?))))))`,
+        const ahead = surv ? this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ranked = 1 AND solved > ?`, week, mine.solved).one().n
+          : this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ranked = 1 AND (solved > ? OR (solved = ? AND (guesses < ? OR (guesses = ? AND (time_ms < ? OR (time_ms = ? AND at < ?))))))`,
           week, mine.solved, mine.solved, mine.guesses, mine.guesses, mine.timeMs, mine.timeMs, mine.at).one().n;
         me = strip(mine, ahead + 1);
       }
@@ -462,7 +465,7 @@ export async function handleApi(request, env) {
       const device = url.searchParams.get("device") || "";
       if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return json({ error: "Bad day." }, 400);
       const who = deviceOk(device) ? device : "";
-      return json(await (speed ? stub.speedBoard(day, who) : stub.board(day, who)));
+      return json(await (speed ? stub.speedBoard(day, who, /staging/.test(url.hostname)) : stub.board(day, who)));
     }
     if (request.method !== "POST") return json({ error: "Not found." }, 404);
     const limit = url.pathname === "/api/transfer" ? 150000 : 2000;
