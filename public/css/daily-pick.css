@@ -2438,3 +2438,9 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-evt-rules { margin-left: 6px; padding: 1px 8px; font: inherit; font-size: 12px; font-weight: 700; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; background: none; color: inherit; opacity: .85; cursor: pointer; vertical-align: 1px; }
 #dailyPickScreen.dp-light .dp-evt-rules { border-color: rgba(43,41,37,.3); }
 @media (max-width: 359px) { .dp-lb-htitle .dp-lb-long { display: none; } }
+/* A new weekly event: outlined and gently pulsing until it's opened. */
+.dp-evt-row.is-fresh { box-shadow: inset 0 0 0 2px #ffd54a; border-radius: 12px; animation: dp-evt-glow 1.8s ease-in-out infinite; }
+@keyframes dp-evt-glow { 50% { box-shadow: inset 0 0 0 2px #ffd54a, 0 0 14px rgba(255,213,74,.45); background: rgba(255,213,74,.10); } }
+#dailyPickScreen.dp-light .dp-evt-row.is-fresh { box-shadow: inset 0 0 0 2px #e0a91c; }
+@media (prefers-reduced-motion: reduce) { .dp-evt-row.is-fresh { animation: none; } }
+.dp-evt { overflow: visible; }

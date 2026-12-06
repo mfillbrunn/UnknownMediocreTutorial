@@ -2658,6 +2658,8 @@ ${statsTabs(stats, diff)}
 
   // Under Share on the Daily's results: the week's events, each with its day
   // (Sunday's themes, the weekly Speed, Friday's bonus grid 4).
+  // A new week's event glows in the table until the player opens it (Play or Rules).
+  const EVENT_SEEN_KEY = "umt.unstruck.eventSeen";
   function eventsCard() {
     if (game !== "daily" || playMode !== "daily" || DEMO || !state) return "";
     const t = today();
@@ -2675,7 +2677,7 @@ ${statsTabs(stats, diff)}
     // A twist with a test round: its name opens the rules and a practice grid.
     const kind = bonus && TRY_KINDS[bonus.kind] ? `<button type="button" class="dp-evt-try" data-try="${bonus.kind}">${name} <small>(try me)</small></button>` : name;
     return `<div class="dp-events"><div class="dp-evt">
-      ${row("", `Weekly event: ${weekName()}${weekName() === "Survival" ? ` <button type="button" class="dp-evt-rules" data-week-rules>Rules</button>` : ""}`, sped ? play("speed", `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play"))}
+      ${row(!sped && store.get(EVENT_SEEN_KEY) !== speedWeek(today()) ? " is-fresh" : "", `Weekly event: ${weekName()}${weekName() === "Survival" ? ` <button type="button" class="dp-evt-rules" data-week-rules>Rules</button>` : ""}`, sped ? play("speed", `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play"))}
       ${themes ? row(sun === t ? " is-today" : "", "Sunday themes:", themesLine(themes)) : ""}
       ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday special 4th grid", fri !== t ? kind
         : done ? play("sunday", `${name}: ${done.score} ${done.score === 1 ? "guess" : "guesses"}`, "dp-evt-done") : `${kind}${play("sunday", "Play")}`)}
@@ -4639,6 +4641,7 @@ ${statsTabs(stats, diff)}
     screen.addEventListener("change", onSettingChange);
     // Practice buttons live in the pop-up, the rules page and the scorecards.
     screen.addEventListener("click", event => {
+      if (event.target.closest?.('.dp-evt [data-game="speed"], [data-week-rules]')) store.set(EVENT_SEEN_KEY, speedWeek(today()));
       const tab = event.target.closest?.("[data-game]");
       if (tab) {
         if (tab.dataset.game !== game || playMode === "practice") open(tab.dataset.game);
