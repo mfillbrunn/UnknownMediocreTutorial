@@ -1726,9 +1726,9 @@
       <div class="dp-grid-scores">${grids}</div>
       <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>
 ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
-${homeHint()}
 ${statsTabs(stats, diff)}
       <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
+      ${homeHint()}
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}
       ${game === "daily" ? `<div class="dp-link-row">${DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : pastDays().length ? `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games</button>` : ""}<button type="button" class="dp-link dp-past-link" data-share-image>Share as image</button></div>` : ""}
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
@@ -2661,10 +2661,10 @@ ${statsTabs(stats, diff)}
     // results shares the score's text, which has no "Add to Home Screen".)
     const ua = navigator.userAgent;
     const iosOther = /CriOS/.test(ua) ? "Chrome" : /FxiOS/.test(ua) ? "Firefox" : /EdgiOS/.test(ua) ? "Edge" : /OPiOS|OPT\//.test(ua) ? "Opera" : /DuckDuckGo/.test(ua) ? "DuckDuckGo" : "";
-    const steps = !isIOS() ? `Tap <b>⋮</b> in the browser, then <b>Add to Home screen</b>.`
-      : iosOther ? `In ${iosOther}, tap the <b>Share</b> ${SHARE_GLYPH} button next to the address bar, then <b>Add to Home Screen</b> (scroll down if needed).`
-      : `In Safari, tap <b>Share</b> ${SHARE_GLYPH} (or <b>⋯</b>, then Share), then <b>Add to Home Screen</b>.`;
-    return `<div class="dp-home-hint"><div><b>Playing daily?</b> Put Unstruck on your Home Screen.<br><span>${steps}</span></div><button type="button" class="dp-link" data-home-hint>Got it</button></div>`;
+    // One quiet line, low on the page, with a ✕ to drop it.
+    const steps = !isIOS() ? `<b>⋮</b> → Add to Home screen` : `<b>Share</b> ${SHARE_GLYPH} → Add to Home Screen`;
+    void iosOther;
+    return `<div class="dp-home-hint is-mini"><span>Tip: add Unstruck to your Home Screen: ${steps}</span><button type="button" class="dp-home-x" data-home-hint aria-label="Hide this tip">✕</button></div>`;
   }
 
   // Under Share on the Daily's results: the week's events, each with its day
