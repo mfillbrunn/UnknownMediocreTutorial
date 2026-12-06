@@ -104,7 +104,7 @@
   const LOST_SCORE = 16;
   // Daily grids 1-3 have a guess limit (from CAPS_FROM). Run out and the grid
   // is lost; it then counts as its limit + CAP_PENALTY.
-  const GRID_CAPS = [4, 4, 6];
+  const GRID_CAPS = [4, 4, 7];
   const CAPS_FROM = "2026-12-06";
   const CAP_PENALTY = 2;
   // The Experimental sets (each grid has a kind, and its own rule card).
@@ -1470,7 +1470,10 @@
   // moment), the grid gives way to the day's scorecard.
   function setTitle(grid) {
     // A Sunday theme grid's background, while that grid is up.
-    const bg = grid && dailyLike() && playMode !== "practice" ? puzzles?.[grid - 1]?.theme?.key : null;
+    // A themed grid shows its background; so do the results of a day themed
+    // all one way (like all-Winter Dec 6).
+    const dayBg = () => { const keys = [...new Set((puzzles || []).map(p => p.theme?.key))]; return keys.length === 1 ? keys[0] : null; };
+    const bg = !dailyLike() || playMode === "practice" ? null : grid ? puzzles?.[grid - 1]?.theme?.key : game === "daily" && over() ? dayBg() : null;
     const screen = $("dailyPickScreen");
     if (screen && THEME_BACKGROUNDS.includes(bg)) screen.dataset.bg = bg;
     else if (screen) delete screen.dataset.bg;
@@ -1598,6 +1601,7 @@
       { target: ".dp-score", text: `You solved all three grids! This is your <b>total number of guesses</b> across them, and <b>how long you took</b>.` },
       { target: ".dp-grid-scores", text: `Here's each grid:<br>${each}` },
       { target: ".dp-panes", text: "Down here are your stats over time: days played, your streak, averages, and your per-grid numbers under <b>Averages</b>." },
+      ...($("dpPast") ? [{ target: "#dpPast", text: "Want more practice? Play a few of the <b>past days' grids</b> here. They don't count toward your streak or stats." }] : []),
       { target: "#dpBrag", text: "Share your result with friends: it sends your score, not the words." },
       { target: "#dpSettingsBtn", text: "The gear up here is <b>Settings</b>: light mode, color-blind colors, and other ways to pick a word (drag or hold)." },
       { text: "I hope you had fun. Come back tomorrow for the next Unstruck!" }
@@ -1694,7 +1698,8 @@
     const par = G().par;
     const detail = `<span>${diff === 0 ? `(even with par ${par})` : `(${relToPar(diff)} vs par ${par})`}</span>`;
     if (games <= 3 && diff > 0) {
-      return `<div class="dp-score-verdict is-good">All 3 grids solved!</div>
+      const lost = state.rounds.filter(r => r.lost).length;
+      return `<div class="dp-score-verdict ${lost ? "is-over" : "is-good"}">${lost ? `${state.rounds.length - lost} of ${state.rounds.length} grids solved` : `All ${state.rounds.length} grids solved!`}</div>
         <div class="dp-score-learn">Par is ${par}. It gets easier once the clues click.</div>`;
     }
     if (games <= 3) return `<div class="dp-score-verdict is-good">${golfTerm(diff)}${games === 1 ? " on your first day!" : "!"} ${detail}</div>`;
@@ -1736,9 +1741,9 @@
       <div class="dp-grid-scores">${grids}</div>
       <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>
 ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
-${homeHint()}
 ${statsTabs(stats, diff)}
       <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
+      ${homeHint()}
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}
       ${game === "daily" ? `<div class="dp-link-row">${DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : pastDays().length ? `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games</button>` : ""}<button type="button" class="dp-link dp-past-link" data-share-image>Share as image</button></div>` : ""}
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
@@ -2036,7 +2041,7 @@ ${statsTabs(stats, diff)}
     const pickName = !selected ? "" : pics ? name(selected) : paints ? paintRow(selected, "dp-paints dp-paints-inline") : selected.toUpperCase();
     // One guess left before the grid's limit: the Guess button says so.
     const lastOne = !done && !!capOf() && r.guesses.length === capOf() - 1;
-    if (!done && r.graced) hint = `<span class="dp-grace">Normally that was your last guess (max ${capOf() || GRID_CAPS[current]}). It's your first day, so keep going!</span>`;
+    if (!done && r.graced) hint = `<span class="dp-grace">Normally that was your last guess (max ${capOf() || GRID_CAPS[current]}). It's your first day, so keep going! From tomorrow, the limit counts.</span>`;
     if (lastOne && !tapping) hint = `<span class="dp-last-warn">Last guess!</span>`;
     const sideGuess = tapping && !done
       ? `<button type="button" class="dp-next dp-side-guess${lastOne ? " is-last" : ""}" id="dpGuess"${selected ? "" : " disabled"}>${lastOne ? "Last guess!" : "Guess"}</button>` : "";
@@ -2308,8 +2313,14 @@ ${statsTabs(stats, diff)}
     toggled = null;
     if (coach) coachAfterTap(word);
     if (state.adPuzzle && selected) track("adpuzzle-picked");
-    // Grid 3's example: gone once it's crossed out (or any other word is).
-    if (tip?.stage === "pick" && round().struck.includes(word)) tipClear();
+    // Grid 3's example: gone once it's crossed out (or any other word is),
+    // then one more tip on how to rule words out. That one goes at the next tap.
+    if (tip?.stage === "count") tipClear();
+    else if (tip?.stage === "pick" && round().struck.includes(word)) {
+      const counts = tip.mode === "counts";
+      tipClear();
+      if (counts && newTipsDay()) setTimeout(() => { if (!round().solved && puzzles[current]?.mode === "counts") gridTip("count"); }, 500);
+    }
     maybePressTip();
   }
 
@@ -2659,8 +2670,9 @@ ${statsTabs(stats, diff)}
   const SHARE_GLYPH = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   function homeHint() {
     if (game !== "daily" || playMode !== "daily" || DEMO || !standalonePage() || !over()) return "";
-    if (!(isIOS() || isAndroid()) || inAppBrowser() || IN_HOME_APP) return "";
-    if (Object.keys(loadHistory()).length < 2) return "";
+    if (!(isIOS() || isAndroid()) || IN_HOME_APP) return "";
+    // From the first finished day (ad visitors often only have the one).
+    if (Object.keys(loadHistory()).length < 1) return "";
     let h;
     try { h = JSON.parse(localStorage.getItem(HOME_KEY) || "{}"); } catch (e) { return ""; }
     if (h.done) return "";
@@ -2675,10 +2687,15 @@ ${statsTabs(stats, diff)}
     // results shares the score's text, which has no "Add to Home Screen".)
     const ua = navigator.userAgent;
     const iosOther = /CriOS/.test(ua) ? "Chrome" : /FxiOS/.test(ua) ? "Firefox" : /EdgiOS/.test(ua) ? "Edge" : /OPiOS|OPT\//.test(ua) ? "Opera" : /DuckDuckGo/.test(ua) ? "DuckDuckGo" : "";
-    const steps = !isIOS() ? `Tap <b>⋮</b> in the browser, then <b>Add to Home screen</b>.`
-      : iosOther ? `In ${iosOther}, tap the <b>Share</b> ${SHARE_GLYPH} button next to the address bar, then <b>Add to Home Screen</b> (scroll down if needed).`
-      : `In Safari, tap <b>Share</b> ${SHARE_GLYPH} (or <b>⋯</b>, then Share), then <b>Add to Home Screen</b>.`;
-    return `<div class="dp-home-hint"><div><b>Playing daily?</b> Put Unstruck on your Home Screen.<br><span>${steps}</span></div><button type="button" class="dp-link" data-home-hint>Got it</button></div>`;
+    // One quiet line, low on the page, with a ✕ to drop it.
+    const steps = !isIOS() ? `<b>⋮</b> → Add to Home screen` : `<b>Share</b> ${SHARE_GLYPH} → Add to Home Screen`;
+    void iosOther;
+    // Inside an app's browser (Reddit, Instagram...): a return visit opens in
+    // the real browser, where this progress isn't, so say that first.
+    const app = /Reddit/i.test(ua) ? "the Reddit app" : "this app";
+    const line = inAppBrowser() ? `Playing in ${app}? Open <b>playunstruck.com</b> in your browser to keep your streak.`
+      : `Tip: add Unstruck to your Home Screen: ${steps}`;
+    return `<div class="dp-home-hint is-mini"><span>${line}</span><button type="button" class="dp-home-x" data-home-hint aria-label="Hide this tip">✕</button></div>`;
   }
 
   // Under Share on the Daily's results: the week's events, each with its day
@@ -2702,8 +2719,8 @@ ${statsTabs(stats, diff)}
     // A twist with a test round: its name opens the rules and a practice grid.
     const kind = bonus && TRY_KINDS[bonus.kind] ? `<button type="button" class="dp-evt-try" data-try="${bonus.kind}">${name} <small>(try me)</small></button>` : name;
     return `<div class="dp-events"><div class="dp-evt">
-      ${row(!sped && !eventPaused() && store.get(EVENT_SEEN_KEY) !== speedWeek(today()) ? " is-fresh" : "", `Weekly event: ${weekName()}${weekName() === "Survival" ? ` <button type="button" class="dp-evt-rules" data-week-rules>Rules</button>` : ""}`, eventPaused() ? `<span class="dp-evt-soon">Starts tomorrow</span>` : sped ? play("speed", `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play"))}
-      ${themes ? row(sun === t ? " is-today" : "", "Sunday themes:", themesLine(themes)) : ""}
+      ${row(!sped && !eventPaused() && store.get(EVENT_SEEN_KEY) !== speedWeek(today()) ? " is-fresh" : "", `Weekly event:${weekName() === "Survival" ? ` <button type="button" class="dp-evt-rules" data-week-rules>Rules</button>` : ""}`, eventPaused() ? `<span>${weekName()} <span class="dp-evt-soon">(tomorrow)</span></span>` : `${weekName()}${sped ? play("speed", `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play")}`)}
+      ${themes ? row(sun === t ? " is-today" : "", "Sunday theme:", themesLine(themes)) : ""}
       ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday special 4th grid", fri !== t ? kind
         : done ? play("sunday", `${name}: ${done.score} ${done.score === 1 ? "guess" : "guesses"}`, "dp-evt-done") : `${kind}${play("sunday", "Play")}`)}
     </div></div>`;
@@ -3744,7 +3761,7 @@ ${statsTabs(stats, diff)}
         <li><b>Read the colors</b> (like Wordle, against the secret):<br><span class="dp-help-chip" style="background:var(--dp-hit)"></span> right letter, right spot<br><span class="dp-help-chip" style="background:var(--dp-near)"></span> in the word, another spot<br><span class="dp-help-chip" style="background:var(--dp-miss)"></span> not in the word</li>
         <li><b>Cross out</b> words that can't be it: tap once.</li>
         <li><b>Guess again.</b> Hit the secret and you win. If not? Keep guessing.</li>
-        <li><b>3 grids a day,</b> each one harder, with <b>4, 4 and 6</b> guesses max. Your total guesses are your score.</li>
+        <li><b>3 grids a day,</b> each one harder, with <b>4, 4 and 7</b> guesses max. Your total guesses are your score.</li>
       </ol>
       <button type="button" class="dp-next dp-start-play">Let's go</button></div>`;
     let done = false;
@@ -4130,7 +4147,7 @@ ${statsTabs(stats, diff)}
   }
   // One tip per grid, at its start, is enough: the first guess ends it.
   function tipAfterGuess() {
-    if (tip && ["pick", "press"].includes(tip.stage)) tipClear();
+    if (tip && ["pick", "press", "count"].includes(tip.stage)) tipClear();
     if (tip && tip.stage === "wait") tip = null;
   }
   const countChip = (n, kind) => `<span class="dp-say-count is-${kind}">${n}</span>`;
@@ -4146,6 +4163,7 @@ ${statsTabs(stats, diff)}
     if (tip.stage === "ad") return { text: `${tip.ask}<br><span class="dp-say-sub">Tap a word <b>twice</b> to pick it, then press <b>Guess</b>.</span>` };
     if (tip.stage === "same") return { text: `Same as before: tap a word <b>twice</b>,<br>then press <b>Guess</b>.`, compact: true };
     if (tip.stage === "press") return { text: `Now press <b>Guess</b>.`, compact: true, handOn: $("dpGuess") };
+    if (tip.stage === "count") return { text: `One way to eliminate words is by <b>counting the number of common letters</b> between the words.` };
     if (tip.stage === "pick") {
       if (tip.mode === "split") return { text: `Now you don't see whether a colored letter is ${colorName("hit")} or ${colorName("near")}.<br>Otherwise, it's similar.` };
       const lead = `This one's trickier: you only see <b>how many</b> letters are ${colorName("hit")} or ${colorName("near")}, not which ones.`;
@@ -4622,7 +4640,7 @@ ${statsTabs(stats, diff)}
           <li><b>Grid 3:</b> only counts: <i class="dp-rule-count is-correct">2</i> right spot, <i class="dp-rule-count is-present">1</i> wrong spot, not which letters.</li>
         </ul>
         <p>Your score is your guesses across all three grids (par is ${DAY_PAR}). Three new grids every day.</p>
-        <p>You get <b>4, 4 and 6 guesses</b> on grids 1, 2 and 3. Run out and the grid is lost: it counts as the limit + ${CAP_PENALTY}.</p>
+        <p>You get <b>4, 4 and 7 guesses</b> on grids 1, 2 and 3. Run out and the grid is lost: it counts as the limit + ${CAP_PENALTY}.</p>
         <p><b>Sunday specials:</b> grids 2 and 3 each take their words from a theme (a language, winter, food, even numbers). New ones each week.</p>
         ${BONUS_ON ? `<p><b>Friday specials:</b> a bonus <b>grid 4</b> with a twist (arrows, flags, a bigger grid...). A new one each week.</p>` : ""}
         ${EXPERIMENTAL_BUTTON && WEEKLY_ENABLED ? `<p><b>Experimental</b> (the button next to Share once you've finished the Daily) has two extras. <b>Flags · Colors · Arrows</b>, new every Monday, is three different grids: <b>Flags</b>, where each flag is split into a grid of colors; <b>Colors</b>, rows of five paints where a paint matches a tile when they have a color in common (white, red and pink all match pink); and <b>Arrows</b>, words where each letter's arrow points to the secret's letter in the alphabet. Each grid explains itself when it starts.</p>` : ""}

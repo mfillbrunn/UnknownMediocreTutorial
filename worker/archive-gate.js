@@ -260,7 +260,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 6px;b
 
 // Guesses needed per grid (finished players in the range), and how many would
 // go over a cap of 3 / 4 / 5 guesses on grids 1 / 2 / 3.
-const GRID_CAPS = [4, 4, 6];
+const GRID_CAPS = [4, 4, 7];
 function gridDistTable(d) {
   if (!d || !d.players) return `<p class="muted">No finished games in this range.</p>`;
   const cols = [1, 2, 3, 4, 5, 6];
@@ -310,7 +310,7 @@ ${loggedIn ? `<form method="post" action="/admin" style="margin:6px 0 10px"><inp
 <div class="card"><div class="legend"><span><i style="background:var(--ret)"></i>Returning players</span><span><i style="background:var(--new)"></i>First-day players</span></div>
 <div id="daily"></div><div class="tip" id="tip2"></div></div>
 <h2>Do new players come back?</h2>
-<div class="card wrap"><table id="ret"></table><p class="muted" style="margin:6px 0 0">Players grouped by the day they were first seen. "Came back": opened the game or finished it on a later day. A gray number is still counting (that window isn't over yet).</p></div>
+<div class="card wrap"><table id="ret"></table><p class="muted" style="margin:6px 0 0">Players grouped by the day they were first seen. "Came back": opened the game or finished it on a later day. "Finished day 1": those who finished all 3 grids on their first day, and how many of them came back. A gray number is still counting (that window isn't over yet).</p></div>
 <h2>Guesses per grid</h2>
 <div class="card wrap">${gridDistTable(data.gridDist)}</div>
 <h2>Each day</h2>
@@ -472,9 +472,11 @@ const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
   const cell = (n, size, done) => n == null || !size ? "<td>–</td>" : '<td' + (done ? "" : ' style="color:var(--muted)"') + ">" + Math.round(n / size * 100) + "% <span class='muted'>(" + n + ")</span></td>";
   const full = k => R.filter(r => r[k + "Done"] && r.size);
   const avg = k => { const rs = full(k), sz = rs.reduce((a, r) => a + r.size, 0); return sz ? Math.round(rs.reduce((a, r) => a + r[k], 0) / sz * 100) + "%" : "–"; };
-  $("ret").innerHTML = "<tr><th>First day</th><th>New players</th><th>Next day</th><th>Within 7 days</th><th>Within 14 days</th></tr>" +
-    "<tr><td><b>All finished windows</b></td><td><b>" + sum("size") + "</b></td><td><b>" + avg("d1") + "</b></td><td><b>" + avg("d7") + "</b></td><td><b>" + avg("d14") + "</b></td></tr>" +
-    R.slice().reverse().map(r => "<tr><td>" + wk(r.day) + " " + short(r.day) + "</td><td>" + r.size + "</td>" + cell(r.d1, r.size, r.d1Done) + cell(r.d7, r.size, r.d7Done) + cell(r.d14, r.size, r.d14Done) + "</tr>").join("");
+  // The same for those who finished on their first day.
+  const favg = (k, w) => { const rs = R.filter(r => r[w + "Done"] && r.fin), sz = rs.reduce((a, r) => a + r.fin, 0); return sz ? Math.round(rs.reduce((a, r) => a + (r[k] || 0), 0) / sz * 100) + "%" : "–"; };
+  $("ret").innerHTML = "<tr><th>First day</th><th>New players</th><th>Next day</th><th>Within 7 days</th><th>Within 14 days</th><th>Finished day 1</th><th>Of those: next day</th><th>Of those: within 7</th></tr>" +
+    "<tr><td><b>All finished windows</b></td><td><b>" + sum("size") + "</b></td><td><b>" + avg("d1") + "</b></td><td><b>" + avg("d7") + "</b></td><td><b>" + avg("d14") + "</b></td><td><b>" + sum("fin") + "</b></td><td><b>" + favg("f1", "d1") + "</b></td><td><b>" + favg("f7", "d7") + "</b></td></tr>" +
+    R.slice().reverse().map(r => "<tr><td>" + wk(r.day) + " " + short(r.day) + "</td><td>" + r.size + "</td>" + cell(r.d1, r.size, r.d1Done) + cell(r.d7, r.size, r.d7Done) + cell(r.d14, r.size, r.d14Done) + "<td>" + (r.fin || 0) + "</td>" + cell(r.f1, r.fin, r.d1Done) + cell(r.f7, r.fin, r.d7Done) + "</tr>").join("");
 }
 const vs = d => d.visitors ? Math.round(d.finished / d.visitors * 100) + "%" : "–";
 $("tbl").innerHTML = "<tr><th>Day</th><th>Visitors</th><th>Pressed Play</th><th>Finished</th><th>Finished / visitors</th><th>New players</th><th>Avg score</th><th>Avg time</th></tr>" +

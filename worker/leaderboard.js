@@ -89,6 +89,19 @@ export class Leaderboard extends DurableObject {
       try { this.sql.exec(`DELETE FROM scores WHERE day = '2026-12-06'`); } catch (e) { /* no scores table yet */ }
       this.sql.exec(`INSERT INTO meta (k, v) VALUES ('reset-2026-12-06', '1')`);
     }
+    // First-day players over a limit now rank: fix up Dec 6's scores sent before that.
+    if (!this.sql.exec(`SELECT 1 FROM meta WHERE k = 'rerank-firstday-2026-12-06'`).toArray().length) {
+      try {
+        const rows = this.sql.exec(`SELECT s.device, s.ip, s.at, s.grids FROM scores s JOIN people p ON p.device = s.device
+          WHERE s.day = '2026-12-06' AND s.ranked = 0 AND p.first_day = '2026-12-06'`).toArray();
+        for (const r of rows) {
+          const soon = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = '2026-12-06' AND ip = ? AND device != ? AND at < ? AND at > ?`,
+            r.ip, r.device, r.at, r.at - SAME_NETWORK_GAP_MS).one().n;
+          if (!soon) this.sql.exec(`UPDATE scores SET ranked = 1 WHERE day = '2026-12-06' AND device = ?`, r.device);
+        }
+      } catch (e) { /* tables not there yet */ }
+      this.sql.exec(`INSERT INTO meta (k, v) VALUES ('rerank-firstday-2026-12-06', '1')`);
+    }
     this.sql.exec(`CREATE TABLE IF NOT EXISTS scores (
       day TEXT NOT NULL, device TEXT NOT NULL, guesses INTEGER NOT NULL, time_ms INTEGER NOT NULL,
       grids TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (day, device))`);
@@ -177,8 +190,12 @@ export class Leaderboard extends DurableObject {
     // rank. (People sharing a home's network who play at other times do.)
     const soon = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ip = ? AND device != ? AND at > ?`,
       day, ip, device, Date.now() - SAME_NETWORK_GAP_MS).one().n;
+    // A player's first day plays on past the guess limits (the game lets
+    // them), so over-limit grids still rank then. First day: first seen today.
+    const seenFirst = this.sql.exec(`SELECT first_day FROM people WHERE device = ?`, device).toArray()[0]?.first_day;
+    const newToday = !seenFirst || seenFirst === day;
     this.sql.exec(`INSERT INTO scores (day, device, guesses, time_ms, grids, ip, at, ranked) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      day, device, guesses, timeMs, grids.join(","), ip, Date.now(), soon || lostGrid(day, grids) ? 0 : 1);
+      day, device, guesses, timeMs, grids.join(","), ip, Date.now(), soon || (lostGrid(day, grids) && !newToday) ? 0 : 1);
     // Old days go after a while; the board is about today.
     this.sql.exec(`DELETE FROM scores WHERE day < ?`, easternDate(-400)); // kept for the admin stats
     this.sql.exec(`INSERT OR IGNORE INTO people (device, first_day, first_at) VALUES (?, ?, ?)`, device, day, Date.now());
@@ -327,14 +344,18 @@ export class Leaderboard extends DurableObject {
         const cohorts = {};
         for (const [device, day] of Object.entries(first)) if (day >= from && day <= to) (cohorts[day] ||= []).push(device);
         const back = (devs, d0, a, b) => devs.filter(dev => { for (let k = a; k <= b; k++) if (active.has(addDays(d0, k) + "|" + dev)) return true; return false; }).length;
+        // Who finished on their first day (the warmer half of a cohort).
+        const firstFin = new Set(this.sql.exec(`SELECT s.device, s.day FROM scores s JOIN people p ON p.device = s.device AND s.day = p.first_day WHERE p.first_day >= ? AND p.first_day <= ?`, from, to).toArray().map(r => r.day + "|" + r.device));
         return days.map(day => {
           const devs = cohorts[day] || [];
+          const fins = devs.filter(dev => firstFin.has(day + "|" + dev));
           const ready = n => addDays(day, n) <= today; // that window has started
           const done = n => addDays(day, n) < today;   // and is over
           return { day, size: devs.length,
             d1: devs.length && ready(1) ? back(devs, day, 1, 1) : null, d1Done: done(1),
             d7: devs.length && ready(1) ? back(devs, day, 1, 7) : null, d7Done: done(7),
-            d14: devs.length && ready(1) ? back(devs, day, 1, 14) : null, d14Done: done(14) };
+            d14: devs.length && ready(1) ? back(devs, day, 1, 14) : null, d14Done: done(14),
+            fin: fins.length, f1: fins.length && ready(1) ? back(fins, day, 1, 1) : null, f7: fins.length && ready(1) ? back(fins, day, 1, 7) : null };
         });
       })(),
       // Guesses needed on each grid, over everyone who finished in the range.
@@ -405,7 +426,7 @@ export class Leaderboard extends DurableObject {
       LEFT JOIN names n ON n.device = s.device WHERE s.day = ? AND s.ranked = 1 ORDER BY s.guesses, s.time_ms, s.at LIMIT ?`, day, TOP).toArray();
     const total = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ranked = 1`, day).one().n;
     const strip = (r, rank) => ({ rank, name: r.name || "", badge: r.badge || 0, guesses: r.guesses, timeMs: r.timeMs, grids: r.grids.split(",").map(Number), me: r.device === device,
-      ...(lostGrid(day, r.grids.split(",").map(Number)) ? { lost: true } : {}) });
+      ...(r.ranked === 0 && lostGrid(day, r.grids.split(",").map(Number)) ? { lost: true } : {}) });
     const top = rows.map((r, i) => strip(r, i + 1));
     let me = top.find(r => r.me) || null;
     if (!me && device) {
@@ -429,7 +450,7 @@ export class Leaderboard extends DurableObject {
 
 // Daily guess limits (same as the game): from CAPS_FROM, a grid scored above
 // its limit was lost, and only days with every grid solved make the board.
-const GRID_CAPS = [4, 4, 6];
+const GRID_CAPS = [4, 4, 7];
 const CAPS_FROM = "2026-12-06";
 const lostGrid = (day, grids) => day >= CAPS_FROM && grids.some((n, i) => i < GRID_CAPS.length && n > GRID_CAPS[i]);
 
