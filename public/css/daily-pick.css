@@ -2319,15 +2319,16 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 /* Winter: night blue, snow falling slowly, drifts at the bottom. */
 #dailyPickScreen[data-bg="winter"]:not(.dp-light) .dp-card.menu-center {
   background: linear-gradient(180deg, #1a2742 0%, #121b30 60%, #0e1526 100%) !important; border-color: rgba(170,200,255,.3) !important; }
-#dailyPickScreen[data-bg="winter"]:not(.dp-light) .dp-card.menu-center::before { inset: -226px -40px 0 -40px;
+#dailyPickScreen[data-bg="winter"]:not(.dp-light) .dp-card.menu-center::before { inset: -451px -40px 0 -40px;
   background:
     radial-gradient(circle, rgba(255,255,255,.85) 1.6px, transparent 2.6px) 0 0 / 75px 75px,
     radial-gradient(circle, rgba(255,255,255,.55) 1.1px, transparent 2px) 31px 19px / 45px 45px,
     radial-gradient(circle, rgba(255,255,255,.35) 2.4px, transparent 3.6px) 13px 41px / 113px 113px;
-  animation: dp-snow 16s linear infinite; will-change: transform; }
-/* 225px: a whole number of each layer's tiles (75, 45), so the loop is seamless enough. */
+  animation: dp-snow 21s linear infinite; will-change: transform; }
+/* 450px a loop: a whole number of each layer's tiles (75, 45), so it repeats seamlessly enough. */
 /* A light wind: the snow sways a little to one side, then the other, as it falls. */
-@keyframes dp-snow { 0% { transform: translate(0, 0); } 25% { transform: translate(14px, 56px); } 50% { transform: translate(4px, 112px); } 75% { transform: translate(-12px, 169px); } 100% { transform: translate(0, 225px); } }
+@keyframes dp-snow { 0% { transform: translate(0, 0); } 12% { transform: translate(9px, 54px); } 30% { transform: translate(22px, 135px); } 42% { transform: translate(14px, 189px); }
+  58% { transform: translate(-10px, 261px); } 74% { transform: translate(-22px, 333px); } 88% { transform: translate(-9px, 396px); } 100% { transform: translate(0, 450px); } }
 #dailyPickScreen[data-bg="winter"]:not(.dp-light) .dp-card.menu-center::after { left: 0; right: 0; bottom: 0; height: 90px;
   background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='90' viewBox='0 0 400 90' preserveAspectRatio='none'><path d='M0 50 Q60 20 130 44 T260 38 T400 30 V90 H0z' fill='%23e8f0ff' fill-opacity='.10'/><path d='M0 66 Q90 44 190 62 T400 56 V90 H0z' fill='%23e8f0ff' fill-opacity='.16'/></svg>") bottom / 100% 100% no-repeat; }
 @media (prefers-reduced-motion: reduce) { #dailyPickScreen[data-bg="winter"] .dp-card.menu-center::before { animation: none; } }
@@ -2443,5 +2444,5 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-home-x { flex: none; border: 0; background: none; color: inherit; font: inherit; font-size: 12px; padding: 4px 6px; cursor: pointer; opacity: .8; }
 /* Winter results: softer, slower snow on a darker sky, easier to read over. */
 #dailyPickScreen[data-bg="winter"]:not(.dp-light) .dp-card.menu-center:has(.dp-summary) { background: linear-gradient(180deg, #131c31 0%, #0e1526 60%, #0b111f 100%) !important; }
-#dailyPickScreen[data-bg="winter"]:not(.dp-light) .dp-card.menu-center:has(.dp-summary)::before { opacity: .3; animation-duration: 32s; }
+#dailyPickScreen[data-bg="winter"]:not(.dp-light) .dp-card.menu-center:has(.dp-summary)::before { opacity: .3; animation-duration: 30s; }
 #dailyPickScreen[data-bg="winter"]:not(.dp-light) .dp-card.menu-center:has(.dp-summary)::after { opacity: .5; }
