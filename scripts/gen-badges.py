@@ -230,9 +230,9 @@ B = {
  10:  (blaze(),         "#ffb050", "#c85a10", "#e2731c", "#8e3606", "#ffb040", False),
  20:  (flame20(),       "#ff7a5a", "#b81c10", "#8a1e0c", "#2e0603", "#ff7a30", True),
  30:  (bolt2(),         "#7cc4ff", "#1a5ad0", "#1d47a6", "#0b1a4c", "#5aa0ff", True),
- 50:  (controller50(),  "#D9E8F5", "#45627C", "#254B69", "#081A2B", "#9ab8ff", False),
- 75:  (gorilla75(),    "#8BF67A", "#087B32", "#145B39", "#05291C", "#7ad86a", False),
- 100: (crown2(),        "#e09cff", "#7a2ad0", "#7424c0", "#33085e", "#c878ff", False),
+ 50:  (controller50(),  "#D9E8F5", "#45627C", "#254B69", "#081A2B", "#9ab8ff", True),
+ 75:  (gorilla75(),    "#8BF67A", "#087B32", "#145B39", "#05291C", "#7ad86a", True),
+ 100: (crown2(),        "#e09cff", "#7a2ad0", "#7424c0", "#33085e", "#c878ff", True),
  # Days played (id 1000 + days; the pill shows the days).
  1005: (sprout(),       "#b6f29a", "#3a8a2a", "#4a8c34", "#173a12", "#a8f080", False),
  1010: (mug(),          "#f0c79a", "#8a5a2e", "#7a4e2a", "#2e1a0c", "#ffcf90", False),
@@ -276,16 +276,16 @@ def svg(n, num):
     cy = (25.5 if out_ else 27) if num else 32
     o.append(f'<circle cx="32" cy="{cy}" r="18" fill="url(#ub-{n}-g)"></circle>')
     if num:
-        k = {1: .78, 2: .74, 5: .8, 50: .78, 75: .8}.get(n, .8 if out_ else .68)
-        if n >= 1000: k = 1.02 if out_ else .84
+        k = {1: .78, 2: .74, 5: .8, 50: 1.16, 75: 1.26, 100: 1.5}.get(n, .8 if out_ else .68)
+        if n >= 1000: k = 1.12 if out_ else .84
         o.append(f'<g transform="translate(32 {cy}) scale({k}) translate(-32 -32)">{icon}</g>')
         label = n % 1000 if n >= 1000 else n
         w = 26 if label >= 100 else 21
         o.append(f'<rect x="{32 - w/2}" y="45.5" width="{w}" height="13" rx="6.5" fill="{dd}" stroke="url(#ub-{n}-r)" stroke-width="2"></rect>')
         o.append(f'<text x="32" y="55.6" fill="#ffffff" text-anchor="middle" font-size="10.5" font-weight="800" font-family="system-ui, -apple-system, sans-serif">{label}</text>')
     else:
-        k = {1: 1.0, 2: .95, 5: 1.0, 20: .86, 50: 1.0, 75: 1.05}.get(n, 1.0)
-        if n >= 1000: k = 1.32 if out_ else 1.14
+        k = {1: 1.0, 2: .95, 5: 1.0, 20: .86, 50: 1.45, 75: 1.55, 100: 1.85}.get(n, 1.0)
+        if n >= 1000: k = 1.45 if out_ else 1.14
         o.append(f'<g transform="translate(32 32) scale({k}) translate(-32 -32)">{icon}</g>')
     return "".join(o)
 if __name__ == "__main__":
