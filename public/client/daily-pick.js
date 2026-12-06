@@ -1881,6 +1881,7 @@ ${statsTabs(stats, diff)}
       ${homeHint()}
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}
       ${game === "daily" ? `<div class="dp-link-row">${DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : pastDays().length && !practiceUp ? `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games</button>` : ""}<button type="button" class="dp-link dp-past-link" data-share-image>Share as image</button></div>` : ""}
+      ${TEST_SITE && game === "daily" ? `<div class="dp-link-row"><button type="button" class="dp-link" data-test-survey="new">Test: new-player survey</button><button type="button" class="dp-link" data-test-survey="regular">Test: regular survey</button></div>` : ""}
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
@@ -4886,6 +4887,8 @@ ${statsTabs(stats, diff)}
       }
       if (event.target.closest?.('[data-coach="again"]')) return startCoach();
       if (event.target.closest?.("[data-showcase]")) return startPractice(SHOWCASE_GRID);
+      const testSurvey = TEST_SITE && event.target.closest?.("[data-test-survey]");
+      if (testSurvey) { $("dpSurvey")?.remove(); return surveyPop(testSurvey.dataset.testSurvey); }
       if (TEST_SITE && event.target.closest?.("[data-test-reset]")) {
         // Test site only: forget this week's run so it can be played again.
         const week = GAMES.speed.period();
