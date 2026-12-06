@@ -202,8 +202,8 @@ tr.fast td{background:rgba(229,72,77,.18)}tr.off td{opacity:.55}.tag{font-size:1
 
 // Logged in or not, at the end of the admin tabs.
 // ---- /admin?view=survey: the in-game survey (players' own words: log in first) ----
-const SURVEY_RATINGS = [["fun", "Fun"], ["clear", "Easy to understand"], ["hard", "Difficulty (5 = too hard)"], ["again", "Will keep playing"], ["g1", "Grid 1"], ["g2", "Grid 2"], ["g3", "Grid 3"]];
-const SURVEY_TEXTS = [["whynot", "Why not fun"], ["back", "What would bring them back"], ["liked", "Liked"], ["disliked", "Didn't like"], ["missing", "Missing"], ["keeps", "What keeps them coming"]];
+const SURVEY_RATINGS = [["fun", "Enjoyed it"], ["hard", "How hard (1 too easy, 5 too hard)"], ["again", "Will come back"], ["tut", "Tutorial amount (1 too little, 5 too much)"], ["clear", "Easy to understand"], ["ui", "Screen clear to use"], ["g1", "Grid 1"], ["g2", "Grid 2"], ["g3", "Grid 3"], ["events", "Weekly events"]];
+const SURVEY_TEXTS = [["reasons", "Why come back, or not"], ["wish", "Wishes"], ["whynot", "Why not fun"], ["back", "What would bring them back"], ["liked", "Liked"], ["disliked", "Didn't like"], ["missing", "Missing"], ["keeps", "What keeps them coming"]];
 async function adminSurvey(stub, loggedIn) {
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const head = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unstruck survey</title>
@@ -217,8 +217,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:6px;borde
   const wants = list => { const c = {}; list.forEach(r => (r.data.want || []).forEach(w => { c[w] = (c[w] || 0) + 1; })); return Object.entries(c).sort((a, b) => b[1] - a[1]).map(([w, n]) => `${esc(w)} <b>${n}</b>`).join(" · ") || "–"; };
   let html = `<div class="wrap"><table><tr><th></th><th>New players (day 1)</th><th>Regulars</th></tr><tr><td>Answers</td><td>${groups.new.length}</td><td>${groups.regular.length}</td></tr>`;
   for (const [k, l] of SURVEY_RATINGS) html += `<tr><td>${l}</td><td>${avg(groups.new, k)}</td><td>${avg(groups.regular, k)}</td></tr>`;
-  html += `<tr><td>Play again: yes / maybe / no</td><td>${count(groups.new, "return", "yes")} / ${count(groups.new, "return", "maybe")} / ${count(groups.new, "return", "no")}</td><td>–</td></tr>`;
-  html += `<tr><td>Would like to see</td><td>${wants(groups.new)}</td><td>${wants(groups.regular)}</td></tr></table></div>`;
+  html += `<tr><td>Picked (what might stop them / make it better)</td><td>${wants(groups.new)}</td><td>${wants(groups.regular)}</td></tr></table></div>`;
   html += `<p class="muted">Ratings are 1–5. New players are asked after their first day; regulars after their 4th day.</p><h2>What they wrote</h2>`;
   for (const r of rows) {
     const texts = SURVEY_TEXTS.filter(([k]) => r.data[k]).map(([k, l]) => `<div><span class="muted">${l}:</span> ${esc(r.data[k])}</div>`).join("");

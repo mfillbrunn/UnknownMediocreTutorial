@@ -1680,7 +1680,8 @@
   // ---- A short survey: new players after their first day, regulars after
   // their 4th. Each sees it once; answers go to the owner's admin page.
   const SURVEY_KEY = "umt.unstruck.survey";
-  const SURVEY_WANTS = ["More community", "Harder grids", "Easier grids", "More competition"];
+  // What might stop them coming back (they can pick several).
+  const SURVEY_WANTS = ["Too hard", "Too easy", "Not enough variety", "Want more themes", "Want more community", "Want more competition", "Too competitive", "Takes too long", "I forget to come back", "Not my kind of game"];
   function surveyMaybe() {
     if (DEMO || game !== "daily" || playMode !== "daily" || !over() || $("dpSurvey") || $("dpReward") || tour) return;
     let seen = {};
@@ -1698,16 +1699,16 @@
     const scale = (key, q, lo, hi) => `<div class="dp-sv-q"><div class="dp-sv-label">${q}</div><div class="dp-sv-scale" data-key="${key}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-v="${n}">${n}</button>`).join("")}</div>${lo ? `<div class="dp-sv-ends"><span>${lo}</span><span>${hi}</span></div>` : ""}</div>`;
     const text = (key, q, cls = "") => `<label class="dp-sv-q ${cls}"><span class="dp-sv-label">${q}</span><textarea data-key="${key}" rows="2" maxlength="500" placeholder="Optional"></textarea></label>`;
     const pick = (key, q, opts) => `<div class="dp-sv-q"><div class="dp-sv-label">${q}</div><div class="dp-sv-pick" data-key="${key}">${opts.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join("")}</div></div>`;
-    const chips = `<div class="dp-sv-q"><div class="dp-sv-label">I'd like to see…</div><div class="dp-sv-chips">${SURVEY_WANTS.map(w => `<button type="button" data-want="${w}">${w}</button>`).join("")}</div></div>`;
+    const chips = `<div class="dp-sv-q"><div class="dp-sv-label">${kind === "new" ? "What might keep you from coming back?" : "What could make it better?"} <span class="dp-sv-any">pick any</span></div><div class="dp-sv-chips">${SURVEY_WANTS.map(w => `<button type="button" data-want="${w}">${w}</button>`).join("")}</div></div>`;
+    // All taps first (1 to 5), then reasons to pick, then two optional boxes.
     const steps = kind === "new" ? [
-      `${scale("fun", "Did you have fun?", "Not really", "Loved it")}${text("whynot", "What spoiled it?", "is-if-low")}
-       ${pick("return", "Will you play again?", [["yes", "Yes"], ["maybe", "Maybe"], ["no", "No"]])}${text("back", "What would bring you back?", "is-if-notyes")}`,
-      `<div class="dp-sv-sub">Rate it, 1 to 5</div>${scale("clear", "Easy to understand")}${scale("hard", "Difficulty", "Too easy", "Too hard")}${scale("g1", "Grid 1 · Wordle colors")}${scale("g2", "Grid 2 · split colors")}${scale("g3", "Grid 3 · counts only")}`,
-      `${text("liked", "What did you like?")}${text("disliked", "What didn't you like?")}${text("missing", "Anything missing?")}${chips}`
+      `${scale("fun", "Did you enjoy the game?", "Not really", "Loved it")}${scale("hard", "How hard was it?", "Too easy", "Too hard")}${scale("again", "Will you come back?", "Unlikely", "Definitely")}`,
+      `<div class="dp-sv-sub">The tutorial and the look</div>${scale("tut", "How much explaining was there?", "Too little", "Too much")}${scale("clear", "Was it easy to understand?", "Confusing", "Very clear")}${scale("ui", "Was the screen clear to use?", "Confusing", "Very clear")}`,
+      `${chips}${text("reasons", "Anything else? Why you'd come back, or not")}${text("wish", "What do you wish it did?")}`
     ] : [
-      `${scale("fun", "How much are you enjoying Unstruck?", "Not much", "A lot")}${scale("again", "How likely are you to keep playing?", "Unlikely", "Every day")}${text("back", "What would keep you playing?", "is-if-low-again")}`,
-      `<div class="dp-sv-sub">Rate it, 1 to 5</div>${scale("hard", "Difficulty", "Too easy", "Too hard")}${scale("g1", "Grid 1 · Wordle colors")}${scale("g2", "Grid 2 · split colors")}${scale("g3", "Grid 3 · counts only")}`,
-      `${text("keeps", "What keeps you coming back?")}${text("missing", "What's missing?")}${chips}`
+      `${scale("fun", "How much are you enjoying Unstruck?", "Not much", "A lot")}${scale("hard", "How hard is it?", "Too easy", "Too hard")}${scale("again", "Will you keep playing?", "Unlikely", "Every day")}`,
+      `<div class="dp-sv-sub">Rate each, 1 to 5</div>${scale("g1", "Grid 1 · Wordle colors")}${scale("g2", "Grid 2 · split colors")}${scale("g3", "Grid 3 · counts only")}${scale("events", "Weekly events (Survival, themes)")}`,
+      `${chips}${text("reasons", "Anything else? Why you keep playing, or might stop")}${text("wish", "What do you wish it did?")}`
     ];
     const el = document.createElement("div");
     el.id = "dpSurvey";
@@ -1724,9 +1725,6 @@
       el.querySelectorAll(".dp-sv-dots i").forEach((d, i) => d.classList.toggle("is-on", i === step));
       el.querySelector('[data-sv="back"]').textContent = step ? "Back" : "Not now";
       el.querySelector('[data-sv="next"]').textContent = step === steps.length - 1 ? "Send" : "Next";
-      el.querySelector(".is-if-low")?.toggleAttribute("hidden", !(a.fun && a.fun <= 2));
-      el.querySelector(".is-if-notyes")?.toggleAttribute("hidden", !(a.return === "maybe" || a.return === "no"));
-      el.querySelector(".is-if-low-again")?.toggleAttribute("hidden", !(a.again && a.again <= 2));
     };
     const send = () => {
       el.querySelectorAll("textarea[data-key]").forEach(t => { if (t.value.trim()) a[t.dataset.key] = t.value.trim(); });
