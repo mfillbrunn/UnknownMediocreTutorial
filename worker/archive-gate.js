@@ -102,11 +102,11 @@ async function adminLoggedIn(request, password) {
   return !!got && sameText(got.slice(ADMIN_COOKIE.length + 1), await adminToken(password));
 }
 // The admin tabs: "" (scores), "key" and "stats"; anything else is the scores.
-const adminView = v => (v === "key" || v === "stats" ? v : "");
+const adminView = v => (v === "key" || v === "stats" || v === "survey" ? v : "");
 const adminHref = v => (adminView(v) ? `/admin?view=${adminView(v)}` : "/admin");
 function adminTabs(on, loggedIn) {
   const tab = (v, label) => `<a href="${adminHref(v)}" style="text-decoration:none;padding:6px 12px;border-radius:999px;${v === on ? "background:#f1ece2;color:#1b1a18" : "color:#f1ece2;border:1px solid #34312d"}">${label}</a>`;
-  return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px">${tab("key", "Key stats")}${tab("", "Scores")}${tab("stats", "All stats")}${adminLoginBar(loggedIn, on)}</div>`;
+  return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px">${tab("key", "Key stats")}${tab("", "Scores")}${tab("stats", "All stats")}${tab("survey", "Survey")}${adminLoginBar(loggedIn, on)}</div>`;
 }
 function adminLogin(status, message, back = "") {
   return page(status, "Admin log in", `${message ? `<p>${message}</p>` : ""}
@@ -150,6 +150,7 @@ async function admin(request, env) {
   if (url.searchParams.get("view") === "login") return adminLogin(200, "", url.searchParams.get("back"));
   if (url.searchParams.get("view") === "stats") return adminStats(url, stub, env, loggedIn);
   if (url.searchParams.get("view") === "key") return adminKey(url, stub, env, loggedIn);
+  if (url.searchParams.get("view") === "survey") return adminSurvey(stub, loggedIn);
   const days = [easternDate(), easternDate(-1), easternDate(-2)];
   const data = await stub.adminList(days);
   const weeks = [easternWeek(), easternWeek(-1)];
@@ -200,6 +201,33 @@ tr.fast td{background:rgba(229,72,77,.18)}tr.off td{opacity:.55}.tag{font-size:1
 }
 
 // Logged in or not, at the end of the admin tabs.
+// ---- /admin?view=survey: the in-game survey (players' own words: log in first) ----
+const SURVEY_RATINGS = [["fun", "Fun"], ["clear", "Easy to understand"], ["hard", "Difficulty (5 = too hard)"], ["again", "Will keep playing"], ["g1", "Grid 1"], ["g2", "Grid 2"], ["g3", "Grid 3"]];
+const SURVEY_TEXTS = [["whynot", "Why not fun"], ["back", "What would bring them back"], ["liked", "Liked"], ["disliked", "Didn't like"], ["missing", "Missing"], ["keeps", "What keeps them coming"]];
+async function adminSurvey(stub, loggedIn) {
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const head = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unstruck survey</title>
+<style>body{margin:0;padding:16px;background:#1b1a18;color:#f1ece2;font:14px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif}h1{font-size:20px}h2{font-size:16px;margin:22px 0 8px}.muted{opacity:.6}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:6px;border-bottom:1px solid #34312d;text-align:left;vertical-align:top}th{opacity:.6;font-weight:600}.wrap{overflow-x:auto}.q{background:#24221f;border:1px solid #34312d;border-radius:10px;padding:8px 10px;margin:6px 0}.tag{font-size:11px;background:#3a3631;border-radius:4px;padding:1px 6px;margin-left:6px;opacity:.85}</style></head><body>${adminTabs("survey", loggedIn)}<h1>Survey</h1>`;
+  if (!loggedIn) return new Response(head + `<p>Players' answers are only shown when you're logged in.</p></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+  const rows = await stub.adminSurveys();
+  const groups = { new: rows.filter(r => r.kind === "new"), regular: rows.filter(r => r.kind === "regular") };
+  const avg = (list, k) => { const v = list.map(r => r.data[k]).filter(x => typeof x === "number" && x > 0); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) + ` <span class="muted">(${v.length})</span>` : "–"; };
+  const count = (list, k, v) => list.filter(r => r.data[k] === v).length;
+  const wants = list => { const c = {}; list.forEach(r => (r.data.want || []).forEach(w => { c[w] = (c[w] || 0) + 1; })); return Object.entries(c).sort((a, b) => b[1] - a[1]).map(([w, n]) => `${esc(w)} <b>${n}</b>`).join(" · ") || "–"; };
+  let html = `<div class="wrap"><table><tr><th></th><th>New players (day 1)</th><th>Regulars</th></tr><tr><td>Answers</td><td>${groups.new.length}</td><td>${groups.regular.length}</td></tr>`;
+  for (const [k, l] of SURVEY_RATINGS) html += `<tr><td>${l}</td><td>${avg(groups.new, k)}</td><td>${avg(groups.regular, k)}</td></tr>`;
+  html += `<tr><td>Play again: yes / maybe / no</td><td>${count(groups.new, "return", "yes")} / ${count(groups.new, "return", "maybe")} / ${count(groups.new, "return", "no")}</td><td>–</td></tr>`;
+  html += `<tr><td>Would like to see</td><td>${wants(groups.new)}</td><td>${wants(groups.regular)}</td></tr></table></div>`;
+  html += `<p class="muted">Ratings are 1–5. New players are asked after their first day; regulars after their 4th day.</p><h2>What they wrote</h2>`;
+  for (const r of rows) {
+    const texts = SURVEY_TEXTS.filter(([k]) => r.data[k]).map(([k, l]) => `<div><span class="muted">${l}:</span> ${esc(r.data[k])}</div>`).join("");
+    if (!texts) continue;
+    html += `<div class="q"><div class="muted">${esc(r.day)} · ${r.kind === "new" ? "new player" : "regular"} · ${r.data.days || 0} days played<span class="tag">${esc(r.device)}</span></div>${texts}</div>`;
+  }
+  return new Response(head + html + `</body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+}
+
 function adminLoginBar(loggedIn, back) {
   back = adminView(back);
   const field = back ? `<input type="hidden" name="back" value="${back}">` : "";

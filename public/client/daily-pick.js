@@ -1674,6 +1674,85 @@
     const card = document.querySelector("#dailyPickScreen .dp-card.menu-center");
     if (card) card.scrollTop = 0;
     if (reward) setTimeout(rewardPop, 350);
+    else setTimeout(surveyMaybe, 700);
+  }
+
+  // ---- A short survey: new players after their first day, regulars after
+  // their 4th. Each sees it once; answers go to the owner's admin page.
+  const SURVEY_KEY = "umt.unstruck.survey";
+  const SURVEY_WANTS = ["More community", "Harder grids", "Easier grids", "More competition"];
+  function surveyMaybe() {
+    if (DEMO || game !== "daily" || playMode !== "daily" || !over() || $("dpSurvey") || $("dpReward") || tour) return;
+    let seen = {};
+    try { seen = JSON.parse(localStorage.getItem(SURVEY_KEY) || "{}"); } catch (e) { return; }
+    const days = Object.keys(loadHistory()).length;
+    const kind = days === 1 && !seen.new ? "new" : days >= 4 && !seen.regular ? "regular" : "";
+    if (!kind) return;
+    seen[kind] = today();
+    try { localStorage.setItem(SURVEY_KEY, JSON.stringify(seen)); } catch (e) { return; }
+    surveyPop(kind);
+  }
+  function surveyPop(kind) {
+    track(`survey-shown-${kind}`);
+    const a = { want: [] };
+    const scale = (key, q, lo, hi) => `<div class="dp-sv-q"><div class="dp-sv-label">${q}</div><div class="dp-sv-scale" data-key="${key}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-v="${n}">${n}</button>`).join("")}</div>${lo ? `<div class="dp-sv-ends"><span>${lo}</span><span>${hi}</span></div>` : ""}</div>`;
+    const text = (key, q, cls = "") => `<label class="dp-sv-q ${cls}"><span class="dp-sv-label">${q}</span><textarea data-key="${key}" rows="2" maxlength="500" placeholder="Optional"></textarea></label>`;
+    const pick = (key, q, opts) => `<div class="dp-sv-q"><div class="dp-sv-label">${q}</div><div class="dp-sv-pick" data-key="${key}">${opts.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join("")}</div></div>`;
+    const chips = `<div class="dp-sv-q"><div class="dp-sv-label">I'd like to see…</div><div class="dp-sv-chips">${SURVEY_WANTS.map(w => `<button type="button" data-want="${w}">${w}</button>`).join("")}</div></div>`;
+    const steps = kind === "new" ? [
+      `${scale("fun", "Did you have fun?", "Not really", "Loved it")}${text("whynot", "What spoiled it?", "is-if-low")}
+       ${pick("return", "Will you play again?", [["yes", "Yes"], ["maybe", "Maybe"], ["no", "No"]])}${text("back", "What would bring you back?", "is-if-notyes")}`,
+      `<div class="dp-sv-sub">Rate it, 1 to 5</div>${scale("clear", "Easy to understand")}${scale("hard", "Difficulty", "Too easy", "Too hard")}${scale("g1", "Grid 1 · Wordle colors")}${scale("g2", "Grid 2 · split colors")}${scale("g3", "Grid 3 · counts only")}`,
+      `${text("liked", "What did you like?")}${text("disliked", "What didn't you like?")}${text("missing", "Anything missing?")}${chips}`
+    ] : [
+      `${scale("fun", "How much are you enjoying Unstruck?", "Not much", "A lot")}${scale("again", "How likely are you to keep playing?", "Unlikely", "Every day")}${text("back", "What would keep you playing?", "is-if-low-again")}`,
+      `<div class="dp-sv-sub">Rate it, 1 to 5</div>${scale("hard", "Difficulty", "Too easy", "Too hard")}${scale("g1", "Grid 1 · Wordle colors")}${scale("g2", "Grid 2 · split colors")}${scale("g3", "Grid 3 · counts only")}`,
+      `${text("keeps", "What keeps you coming back?")}${text("missing", "What's missing?")}${chips}`
+    ];
+    const el = document.createElement("div");
+    el.id = "dpSurvey";
+    el.className = "dp-survey";
+    el.innerHTML = `<div class="dp-sv-card" role="dialog" aria-label="Quick survey">
+      <div class="dp-sv-h">${kind === "new" ? "How was your first day?" : "Quick check-in"}</div>
+      <div class="dp-sv-hint">3 quick steps · helps make Unstruck better</div>
+      ${steps.map((h, i) => `<div class="dp-sv-step" data-step="${i}"${i ? " hidden" : ""}>${h}</div>`).join("")}
+      <div class="dp-sv-foot"><button type="button" class="dp-link" data-sv="back">Not now</button><span class="dp-sv-dots">${steps.map((_, i) => `<i class="${i ? "" : "is-on"}"></i>`).join("")}</span><button type="button" class="dp-next" data-sv="next">Next</button></div>
+    </div>`;
+    let step = 0;
+    const sync = () => {
+      el.querySelectorAll(".dp-sv-step").forEach(x => { x.hidden = +x.dataset.step !== step; });
+      el.querySelectorAll(".dp-sv-dots i").forEach((d, i) => d.classList.toggle("is-on", i === step));
+      el.querySelector('[data-sv="back"]').textContent = step ? "Back" : "Not now";
+      el.querySelector('[data-sv="next"]').textContent = step === steps.length - 1 ? "Send" : "Next";
+      el.querySelector(".is-if-low")?.toggleAttribute("hidden", !(a.fun && a.fun <= 2));
+      el.querySelector(".is-if-notyes")?.toggleAttribute("hidden", !(a.return === "maybe" || a.return === "no"));
+      el.querySelector(".is-if-low-again")?.toggleAttribute("hidden", !(a.again && a.again <= 2));
+    };
+    const send = () => {
+      el.querySelectorAll("textarea[data-key]").forEach(t => { if (t.value.trim()) a[t.dataset.key] = t.value.trim(); });
+      if (!a.want.length) delete a.want;
+      boardPost("survey", { device: boardDevice(), kind, answers: a }).catch(() => {});
+      track(`survey-sent-${kind}`);
+      el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-sv-h">Thank you!</div><p class="dp-sv-thanks">This really helps make Unstruck better.</p>`;
+      setTimeout(() => el.remove(), 1800);
+    };
+    el.addEventListener("click", event => {
+      const t = event.target;
+      const sc = t.closest(".dp-sv-scale button, .dp-sv-pick button");
+      if (sc) {
+        const box = sc.parentElement;
+        box.querySelectorAll("button").forEach(b => b.classList.toggle("is-on", b === sc));
+        a[box.dataset.key] = /^\d$/.test(sc.dataset.v) ? +sc.dataset.v : sc.dataset.v;
+        return sync();
+      }
+      const chip = t.closest("[data-want]");
+      if (chip) { chip.classList.toggle("is-on"); a.want = [...el.querySelectorAll("[data-want].is-on")].map(c => c.dataset.want); return; }
+      const nav = t.closest("[data-sv]");
+      if (nav?.dataset.sv === "next") { if (step === steps.length - 1) return send(); step++; el.querySelector(".dp-sv-card").scrollTop = 0; return sync(); }
+      if (nav?.dataset.sv === "back") { if (!step) { track(`survey-skip-${kind}`); return el.remove(); } step--; return sync(); }
+    });
+    ($("dailyPickScreen") || document.body).appendChild(el);
+    sync();
   }
 
   // After the first day's tour: a thank-you and the first badge, a coin to
@@ -1705,7 +1784,7 @@
         setTimeout(() => { el.querySelector(".dp-reward-tap").hidden = true; el.querySelector(".dp-reward-after").hidden = false; }, 1300);
         return;
       }
-      if (event.target.closest("[data-reward-close]") || (event.target === el && el.classList.contains("is-spun"))) { el.remove(); badgeButtonUpdate(); }
+      if (event.target.closest("[data-reward-close]") || (event.target === el && el.classList.contains("is-spun"))) { el.remove(); badgeButtonUpdate(); setTimeout(surveyMaybe, 700); }
     });
     ($("dailyPickScreen") || document.body).appendChild(el);
   }
@@ -1808,7 +1887,7 @@ ${statsTabs(stats, diff)}
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
-    if (game === "daily") { dayAvgLoad(); maybeStartTour(); }
+    if (game === "daily") { dayAvgLoad(); maybeStartTour(); if (!tour) setTimeout(surveyMaybe, 1800); }
     if (game === "daily" && playMode === "daily") setMoveHash(); else clearMoveHash();
     // Finished before the leaderboard existed (or offline then): send it now.
     if (game === "daily" && playMode === "daily") boardSubmit();

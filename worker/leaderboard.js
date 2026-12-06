@@ -236,6 +236,29 @@ export class Leaderboard extends DurableObject {
   }
 
   // One of the smaller moments (see the events table), once per browser a day.
+  // The in-game survey: one answer set per browser per kind (new / regular).
+  survey(device, kind, answers) {
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS surveys (device TEXT NOT NULL, kind TEXT NOT NULL, day TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (device, kind))`);
+    const clean = {};
+    for (const [k, v] of Object.entries(answers).slice(0, 30)) {
+      if (!/^[a-z0-9_]{1,24}$/.test(k)) continue;
+      if (typeof v === "number" && Number.isFinite(v)) clean[k] = Math.max(0, Math.min(10, Math.round(v)));
+      else if (typeof v === "string") clean[k] = v.slice(0, 500);
+      else if (Array.isArray(v)) clean[k] = v.filter(x => typeof x === "string").slice(0, 10).map(x => x.slice(0, 40));
+    }
+    const first = this.sql.exec(`SELECT first_day FROM people WHERE device = ?`, device).toArray()[0]?.first_day || "";
+    clean.days = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE device = ?`, device).one().n;
+    clean.first = first;
+    this.sql.exec(`INSERT OR REPLACE INTO surveys (device, kind, day, at, data) VALUES (?, ?, ?, ?, ?)`, device, kind, easternDate(), Date.now(), JSON.stringify(clean));
+    return { ok: true };
+  }
+
+  // For the admin page: every survey answer, newest first.
+  adminSurveys() {
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS surveys (device TEXT NOT NULL, kind TEXT NOT NULL, day TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (device, kind))`);
+    return this.sql.exec(`SELECT device, kind, day, at, data FROM surveys ORDER BY at DESC LIMIT 500`).toArray().map(r => ({ ...r, device: r.device.slice(0, 6), data: JSON.parse(r.data) }));
+  }
+
   event(device, name) {
     const day = easternDate();
     const known = this.sql.exec(`SELECT 1 FROM events WHERE day = ? AND name = ? LIMIT 1`, day, name).toArray().length;
@@ -496,7 +519,7 @@ export async function handleApi(request, env) {
       return json(await (speed ? stub.speedBoard(day, who, /staging/.test(url.hostname)) : stub.board(day, who)));
     }
     if (request.method !== "POST") return json({ error: "Not found." }, 404);
-    const limit = url.pathname === "/api/transfer" ? 150000 : 2000;
+    const limit = url.pathname === "/api/transfer" ? 150000 : url.pathname === "/api/survey" ? 8000 : 2000;
     if ((request.headers.get("Content-Length") || 0) > limit) return json({ error: "Too big." }, 413);
     const body = await request.json().catch(() => null);
     if (!body || !deviceOk(body.device)) return json({ error: "Bad request." }, 400);
@@ -520,6 +543,12 @@ export async function handleApi(request, env) {
       if (!["visit", "play"].includes(body.step)) return json({ error: "Bad request." }, 400);
       const ad = typeof body.ad === "string" ? body.ad.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 32) : "";
       return json(await stub.seen(body.device, body.step, ad));
+    }
+    if (url.pathname === "/api/survey") {
+      const kind = body.kind === "new" || body.kind === "regular" ? body.kind : "";
+      const answers = body.answers && typeof body.answers === "object" ? body.answers : null;
+      if (!kind || !answers) return json({ error: "Bad request." }, 400);
+      return json(await stub.survey(body.device, kind, answers));
     }
     if (url.pathname === "/api/event") {
       const name = typeof body.name === "string" ? body.name : "";
