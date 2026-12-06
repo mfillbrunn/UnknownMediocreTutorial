@@ -39,6 +39,8 @@ export function easternWeek(offsetWeeks = 0) {
   return d.toISOString().slice(0, 10);
 }
 const SPEED_GRIDS = 10;
+const SURVIVAL_FROM = "2026-12-13";
+const SURVIVAL_GRIDS = 25;
 const BADGES = [0, 1, 2, 5, 10, 20, 30, 50, 75, 100];
 const TRANSFER_MS = 15 * 60 * 1000;
 const SPEED_MAX_MS = 3 * 60 * 1000 + 15000; // the 3 minutes, plus a little slack
@@ -111,9 +113,11 @@ export class Leaderboard extends DurableObject {
 
   submitSpeed({ week, device, solved, guesses, timeMs }, ip) {
     if (week !== easternWeek() && week !== easternWeek(-1)) return { error: "That week isn't open." };
-    if (!Number.isInteger(solved) || solved < 0 || solved > SPEED_GRIDS) return { error: "Bad score." };
-    if (!Number.isInteger(guesses) || guesses < solved || guesses > SPEED_GRIDS * 16) return { error: "Bad score." };
-    if (!Number.isInteger(timeMs) || timeMs < solved * 3000 || timeMs > SPEED_MAX_MS) return { error: "Bad time." };
+    // From SURVIVAL_FROM the weekly is Survival: up to 25 grids, 3 guesses each, no clock.
+    const surv = week >= SURVIVAL_FROM, grids = surv ? SURVIVAL_GRIDS : SPEED_GRIDS;
+    if (!Number.isInteger(solved) || solved < 0 || solved > grids) return { error: "Bad score." };
+    if (!Number.isInteger(guesses) || guesses < solved || guesses > (surv ? (solved + 1) * 3 : SPEED_GRIDS * 16)) return { error: "Bad score." };
+    if (!Number.isInteger(timeMs) || timeMs < solved * 3000 || timeMs > (surv ? 2 * 60 * 60 * 1000 : SPEED_MAX_MS)) return { error: "Bad time." };
     const have = this.sql.exec(`SELECT 1 FROM speed WHERE week = ? AND device = ?`, week, device).toArray();
     if (have.length) return { ok: true, already: true };
     const fromIp = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ip = ?`, week, ip).one().n;

@@ -110,6 +110,16 @@
   // The Experimental sets (each grid has a kind, and its own rule card).
   const SET_GAMES = ["weekly", "twists", "sunday"];
   const SPEED_GRIDS = 10;
+  // From SURVIVAL_FROM the weekly event is Survival: the same 25 grids for
+  // everyone (feedback cycles grid 1, 2, 1, 2, 3), at most 3 guesses each;
+  // miss the 3rd and the run is over. Score: grids survived.
+  const SURVIVAL_FROM = "2026-12-13";
+  const SURVIVAL_GRIDS = 25;
+  const SURVIVAL_CAP = 3;
+  const SURVIVAL_LEVELS = [0, 1, 0, 1, 2];
+  const isSurvival = week => !!week && week >= SURVIVAL_FROM;
+  // The weekly event's name this week (or for a given week).
+  const weekName = (week = speedWeek(today())) => (isSurvival(week) ? "Survival" : "Speed");
   const SPEED_MS = 180000;
   const SPEED_PENALTY_MS = 2000;
   const SPEED_ADVANCE_MS = 1100;
@@ -265,8 +275,8 @@
     speed: {
       // Weekly: one set of grids from Monday to Sunday, numbered from #1.
       storeKey: "umt.unstruck.speed.w1", historyKey: "umt.unstruck.speedHistoryW", par: 0, step: 7,
-      period: () => speedWeek(today()), number: speedNumber, title: "Unstruck Speed", unit: "week", scoreLabel: "grids solved",
-      next: () => msUntilNextSpeed(), nextLabel: "Next Speed in"
+      period: () => speedWeek(today()), number: speedNumber, get title() { return weekName() === "Survival" ? "Unstruck Survival" : "Unstruck Speed"; }, unit: "week", scoreLabel: "grids solved",
+      next: () => msUntilNextSpeed(), get nextLabel() { return `Next ${weekName(addDays(speedWeek(today()), 7))} in`; }
     }
   };
   // ?demo in the address: a throwaway Daily for recording videos. Fresh
@@ -679,6 +689,12 @@
   // with full feedback, and no word twice.
   function buildSpeed(pool, date) {
     const taken = new Set();
+    if (isSurvival(date)) return Array.from({ length: SURVIVAL_GRIDS }, (_, i) => {
+      const seed = `unstruck-survival-1:${date}:${i + 1}`;
+      const puzzle = buildPuzzle(pool, seed, taken, pickRecipe(mulberry32(hash(`${seed}:recipe`))));
+      puzzle.words.forEach(w => taken.add(w));
+      return { ...puzzle, ...LEVELS[SURVIVAL_LEVELS[i % SURVIVAL_LEVELS.length]] };
+    });
     return Array.from({ length: SPEED_GRIDS }, (_, i) => {
       const seed = `unstruck-speed-1:${date}:${i + 1}`;
       const puzzle = buildPuzzle(pool, seed, taken, pickRecipe(mulberry32(hash(`${seed}:recipe`))));
@@ -1123,7 +1139,7 @@
     const key = `umt.unstruck.speedSent.${state.date}`;
     try { if (localStorage.getItem(key)) return; } catch (e) { return; }
     try {
-      const res = await boardPost("score", { game: "speed", week: state.date, device: boardDevice(), solved: solvedCount(), guesses: totalGuesses(), timeMs: Math.round(Math.min(elapsed(), SPEED_MS + 10000)) });
+      const res = await boardPost("score", { game: "speed", week: state.date, device: boardDevice(), solved: weekScore(), guesses: totalGuesses(), timeMs: Math.round(Math.min(elapsed(), survival() ? 7200000 : SPEED_MS + 10000)) });
       if (res.ok || res.error) localStorage.setItem(key, "1");
     } catch (e) { /* offline: tried again next time */ }
   }
@@ -1146,7 +1162,7 @@
     } catch (e) { boardCache[kind] = boardCache[kind]?.top ? boardCache[kind] : { error: true, kind, day: undefined }; }
   }
   // The Daily's results can switch to Speed's board (Speed's own results show only its board).
-  const boardPick = () => (game === "daily" ? `<div class="dp-lb-pick" role="tablist">${[["daily", "Daily"], ["speed", "Speed (weekly)"]].map(([k, l]) => `<button type="button" role="tab" data-board="${k}" class="${boardGame === k ? "is-on" : ""}">${l}</button>`).join("")}</div>` : "");
+  const boardPick = () => (game === "daily" ? `<div class="dp-lb-pick" role="tablist">${[["daily", "Daily"], ["speed", `${weekName()} (weekly)`]].map(([k, l]) => `<button type="button" role="tab" data-board="${k}" class="${boardGame === k ? "is-on" : ""}">${l}</button>`).join("")}</div>` : "");
   function boardRender() {
     const pane = document.querySelector('#dailyPickRoot [data-pane="board"]');
     if (!pane) return;
@@ -1173,7 +1189,7 @@
       : boardData.me && !top.some(r => r.me) ? `<div class="dp-lb-gap">⋯</div>${row(boardData.me)}` : "";
     // One column: a ranking reads straight down, and names fit.
     // The title sits in the column-header row, over the rank and name columns.
-    const title = speed ? `Speed #${speedNumber(game === "speed" ? state.date : speedWeek(today()))} · top ${BOARD_SHOWN}` : `Today's top ${BOARD_SHOWN}`;
+    const title = speed ? `${weekName(game === "speed" ? state.date : speedWeek(today()))} #${speedNumber(game === "speed" ? state.date : speedWeek(today()))} · top ${BOARD_SHOWN}` : `Today's top ${BOARD_SHOWN}`;
     const lead = `<span class="dp-lb-htitle">${speed ? title : `<span class="dp-lb-long">Today's </span>Top ${BOARD_SHOWN}`}</span><span></span>`;
     const head = speed ? `<div class="dp-lb-head">${lead}<span>Grids</span><span>Guesses</span></div>`
       : perGrid ? `<div class="dp-lb-head">${lead}<span>${GRID_ICON(0)}</span><span>${GRID_ICON(1)}</span><span>${GRID_ICON(2)}</span><span>Total</span><span>Time</span></div>`
@@ -1290,7 +1306,10 @@
   const gridScore = r => (r.lost ? (r.lostScore || LOST_SCORE) : r.guesses.length);
   // This grid's guess limit, or null: Daily and past Dailies from CAPS_FROM,
   // plain word grids 1-3 only, never practice or while the tutorial runs.
-  const capOf = (i = current) => ((game === "daily" || game === "archive") && playMode !== "practice" && !coach && state?.date >= CAPS_FROM
+  const survival = () => game === "speed" && !!state && isSurvival(state.date);
+  const survivedCount = () => state.rounds.filter(r => r.solved && !r.lost).length;
+  const weekScore = () => (survival() ? survivedCount() : solvedCount());
+  const capOf = (i = current) => (survival() ? SURVIVAL_CAP : (game === "daily" || game === "archive") && playMode !== "practice" && !coach && state?.date >= CAPS_FROM
     && i < GRID_CAPS.length && puzzles[i] && !puzzles[i].kind && ["full", "split", "counts"].includes(puzzles[i].mode) ? GRID_CAPS[i] : null);
   // No earlier Daily on this device: today is the player's first.
   const firstDay = () => game === "daily" && !Object.keys(loadHistory()).some(d => d < state.date);
@@ -1322,7 +1341,7 @@
     if (!clock) return;
     $("dailyPickScreen")?.classList.toggle("is-first-game", firstGame());
     clock.hidden = (over() && !advanceTimer) || statsPreview;
-    if (game !== "speed") {
+    if (game !== "speed" || survival()) {
       clock.textContent = formatTime(elapsed());
       clock.classList.remove("is-low");
       return;
@@ -1375,7 +1394,7 @@
     const title = $("dpTitle");
     if (!title) return;
     const number = state ? ` <span class="dp-title-grid">${G().title.replace(/^Unstruck ?/, "")} #${G().number(state.date)}</span>` : "";
-    const kind = SET_GAMES.includes(game) && grid ? gridLabel(grid - 1) : game === "speed" ? "Speed" : game === "mini" ? "12 ·" : game === "archive" && state ? `#${G().number(state.date)} ·` : "Grid";
+    const kind = SET_GAMES.includes(game) && grid ? gridLabel(grid - 1) : game === "speed" ? weekName(state?.date) : game === "mini" ? "12 ·" : game === "archive" && state ? `#${G().number(state.date)} ·` : "Grid";
     if (game === "sunday" && grid) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 4 · ${gridLabel(0)}</span>`;
     else if (playMode === "practice" && state?.showcase) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 1/3</span>`;
     else if (playMode === "practice") title.innerHTML = `Unstruck <span class="dp-title-grid">Practice${puzzles.length > 1 && grid ? ` ${grid}/${puzzles.length}` : ""}</span>`;
@@ -1685,25 +1704,28 @@ ${statsTabs(stats, diff)}
   function recordSpeed() {
     const history = loadHistory();
     if (history[state.date]) return;
-    history[state.date] = { score: solvedCount(), guesses: totalGuesses(), left: Math.round(speedLeft()), grids: state.rounds.map(r => (r.solved ? r.guesses.length : null)) };
-    track("finished", `${solvedCount()} grids`);
+    history[state.date] = { score: weekScore(), guesses: totalGuesses(), left: Math.round(speedLeft()), grids: state.rounds.map(r => (r.solved ? r.guesses.length : null)) };
+    track("finished", `${weekScore()} grids`);
     try { localStorage.setItem(G().historyKey, JSON.stringify(history)); } catch (e) { /* private mode */ }
   }
 
   function renderSpeedSummary(root) {
     recordSpeed();
     setTitle(0);
-    const solved = solvedCount();
+    const solved = weekScore();
     const stats = computeStats();
     const days = Object.values(loadHistory());
     const best = days.length ? Math.max(...days.map(d => d.score)) : 0;
     const stat = (value, label) => `<div class="dp-stat"><b>${value}</b><span>${label}</span></div>`;
-    const verdict = solved === SPEED_GRIDS ? `All ${SPEED_GRIDS}! <span>(${formatTime(speedLeft())} to spare)</span>` : `Time's up! <span>(${solved} of ${SPEED_GRIDS} grids)</span>`;
-    const cells = state.rounds.map((r, i) => `<span class="dp-speed-cell${r.solved ? " is-solved" : ""}">${r.solved ? r.guesses.length : ""}<small>${i + 1}</small></span>`).join("");
+    const surv = survival(), all = surv ? SURVIVAL_GRIDS : SPEED_GRIDS;
+    const verdict = surv ? (solved === all ? `You survived all ${all}!` : `Out on grid ${solved + 1}! <span>(${solved} survived)</span>`)
+      : solved === SPEED_GRIDS ? `All ${SPEED_GRIDS}! <span>(${formatTime(speedLeft())} to spare)</span>` : `Time's up! <span>(${solved} of ${SPEED_GRIDS} grids)</span>`;
+    const shown = surv ? state.rounds.slice(0, Math.min(all, solved + 1)) : state.rounds;
+    const cells = shown.map((r, i) => `<span class="dp-speed-cell${r.solved && !r.lost ? " is-solved" : r.lost ? " is-out" : ""}">${r.solved && !r.lost ? r.guesses.length : r.lost ? "✗" : ""}<small>${i + 1}</small></span>`).join("");
     root.innerHTML = `<div class="dp-summary">
       <div class="dp-score">
         <div class="dp-score-main">
-          <div><div class="dp-score-num">${solved}</div><div class="dp-score-label">grids solved</div></div>
+          <div><div class="dp-score-num">${solved}</div><div class="dp-score-label">${surv ? "grids survived" : "grids solved"}</div></div>
           <div><div class="dp-score-num dp-score-time">${totalGuesses()}</div><div class="dp-score-label">guesses</div></div>
         </div>
         <div class="dp-score-verdict ${solved === SPEED_GRIDS ? "is-good" : "is-over"}">${verdict}</div>
@@ -1896,7 +1918,7 @@ ${statsTabs(stats, diff)}
     let hint;
     let action = "";
     if (done && r.capped) {
-      hint = `<strong class="dp-result is-lost${revealing ? " is-new" : ""}">Out of guesses. The secret was ${secret.toUpperCase()}.</strong> ${allSolved() ? "" : "Next grid…"}`;
+      hint = `<strong class="dp-result is-lost${revealing ? " is-new" : ""}">Out of guesses. The secret was ${secret.toUpperCase()}.</strong> ${survival() ? "Your run is over." : allSolved() ? "" : "Next grid…"}`;
     } else if (done && r.lost) {
       hint = `<strong class="dp-result is-lost${revealing ? " is-new" : ""}">You struck out the secret, ${secret.toUpperCase()}.</strong> ${allSolved() ? "" : "Next grid…"}`;
     } else if (done && elim && !r.guesses.includes(secret)) {
@@ -2255,7 +2277,18 @@ ${statsTabs(stats, diff)}
       // Out of guesses: the grid is lost, and the secret is shown.
       const cap = capOf();
       // A player's first day: hitting the limit only shows a note, and they play on.
-      if (cap && r.guesses.length >= cap && firstDay()) {
+      if (cap && r.guesses.length >= cap && survival()) {
+        // Survival: out of guesses ends the run.
+        r.solved = true;
+        r.lost = true;
+        r.capped = true;
+        r.lostScore = r.guesses.length;
+        r.solvedAt = Math.round(elapsed());
+        state.timeUp = true;
+        track("survival-out", `${survivedCount()} grids`);
+        stopClock();
+        advanceTimer = setTimeout(nextPuzzle, ADVANCE_MS + 1200);
+      } else if (cap && r.guesses.length >= cap && firstDay()) {
         if (!r.graced) { r.graced = true; if (playMode === "daily") track(`grace-grid-${current + 1}`); }
       } else if (cap && r.guesses.length >= cap) {
         r.solved = true;
@@ -2271,7 +2304,7 @@ ${statsTabs(stats, diff)}
     selected = "";
     elimCheck();
     save();
-    if (game === "speed") {
+    if (game === "speed" && !survival()) {
       // Two seconds off, shown on the clock.
       const clock = $("dpClock");
       clock?.classList.remove("is-penalty");
@@ -2300,6 +2333,15 @@ ${statsTabs(stats, diff)}
   const dayThemes_ = () => ((game === "daily" || game === "archive") && playMode !== "practice" && state ? dayThemes(state.date) : null);
   function shareText() {
     const link = ARCHIVE ? `${location.origin}/` : location.origin + location.pathname.replace(/index\.html$/, "");
+    if (game === "speed" && survival()) {
+      const solved = survivedCount();
+      return [
+        `Unstruck Survival #${G().number(state.date)}`,
+        solved === SURVIVAL_GRIDS ? `Survived all ${SURVIVAL_GRIDS} grids!` : `Survived ${solved} ${solved === 1 ? "grid" : "grids"}`,
+        state.rounds.slice(0, Math.min(SURVIVAL_GRIDS, solved + 1)).map(r => (r.lost ? "🟥" : settings.colorblind ? "🟧" : "🟩")).join(""),
+        link
+      ].join("\n");
+    }
     if (game === "speed") {
       const solved = solvedCount();
       const streak = computeStats().current;
@@ -2570,7 +2612,7 @@ ${statsTabs(stats, diff)}
     // A twist with a test round: its name opens the rules and a practice grid.
     const kind = bonus && TRY_KINDS[bonus.kind] ? `<button type="button" class="dp-evt-try" data-try="${bonus.kind}">${name} <small>(try me)</small></button>` : name;
     return `<div class="dp-events"><div class="dp-evt">
-      ${row("", "Weekly event: Speed", sped ? play("speed", `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play"))}
+      ${row("", `Weekly event: ${weekName()}`, sped ? play("speed", `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play"))}
       ${themes ? row(sun === t ? " is-today" : "", "Sunday themes:", themesLine(themes)) : ""}
       ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday special 4th grid", fri !== t ? kind
         : done ? play("sunday", `${name}: ${done.score} ${done.score === 1 ? "guess" : "guesses"}`, "dp-evt-done") : `${kind}${play("sunday", "Play")}`)}
@@ -2739,6 +2781,8 @@ ${statsTabs(stats, diff)}
   };
   const SPEED_RULE = `You have <b>3 minutes</b> to solve as many of this week's ${SPEED_GRIDS} grids as you can. Every grid has full feedback, like grid 1.</p>
       <p>Every guess costs <b>2 seconds</b>, right or wrong. The clock starts when you press Start.`;
+  const SURVIVAL_RULE = `How many grids can you survive? This week's ${SURVIVAL_GRIDS} grids are the same for everyone, and the feedback cycles like the Daily: grid 1, 2, 1, 2, 3, and again.</p>
+      <p>You get <b>3 guesses</b> per grid. Miss the 3rd and you're out. Your score is how many grids you survived. No clock, so take your time.`;
   const ruleOpen = () => !!$("dpRule") && !$("dpRule").hidden;
 
   // The Weekly's grids each get their own card, once a week, as they start.
@@ -2950,9 +2994,10 @@ ${statsTabs(stats, diff)}
     const special = dailyLike() && !["full", "split", "counts"].includes(puzzles[current].mode) && !!WEEKLY_RULES[puzzles[current].mode];
     const rule = SET_GAMES.includes(game) ? WEEKLY_RULES[puzzles[current].kind]?.()
       : special ? WEEKLY_RULES[puzzles[current].mode]()
-      : game === "speed" ? (current === 0 ? SPEED_RULE : null) : RULES[puzzles[current].mode]?.();
+      : game === "speed" ? (current === 0 ? (survival() ? SURVIVAL_RULE : SPEED_RULE) : null) : RULES[puzzles[current].mode]?.();
     state.announced = state.announced || [];
     if (playMode !== "daily" || r.guesses.length || state.announced[current] || over()) return;
+    if (survival() && current > 0) { state.announced[current] = true; save(); return showBanner(); }
     // Grids 2 and 3: a short tip the first time, the banner after that.
     if (dailyLike() && !special && ["split", "counts"].includes(puzzles[current].mode)) {
       state.announced[current] = true;
@@ -2970,7 +3015,7 @@ ${statsTabs(stats, diff)}
     save();
     stopClock();
     $("dpRuleCard").dataset.sure = SET_GAMES.includes(game) || special ? "1" : "";
-    $("dpRuleCard").innerHTML = `<div class="dp-rule-grid">${game === "speed" ? `Speed · ${SPEED_GRIDS} grids` : game === "sunday" ? `Friday special · Grid 4 · ${gridLabel(current)}` : `${SET_GAMES.includes(game) ? `Experimental · ${gridLabel(current)} · ` : ""}Grid ${current + 1} of ${puzzles.length}${special ? ` · ${KIND_INFO[puzzles[current].mode]?.label || ""} · new` : themeSuffix()}`}</div>
+    $("dpRuleCard").innerHTML = `<div class="dp-rule-grid">${game === "speed" ? (survival() ? `Survival · ${SURVIVAL_GRIDS} grids` : `Speed · ${SPEED_GRIDS} grids`) : game === "sunday" ? `Friday special · Grid 4 · ${gridLabel(current)}` : `${SET_GAMES.includes(game) ? `Experimental · ${gridLabel(current)} · ` : ""}Grid ${current + 1} of ${puzzles.length}${special ? ` · ${KIND_INFO[puzzles[current].mode]?.label || ""} · new` : themeSuffix()}`}</div>
       <p>${rule}</p>
       <div class="dp-rule-foot"><button id="dpRuleClose" class="dp-next" type="button">${game === "speed" ? "Start" : "Got it"}</button></div>`;
     $("dpRule").hidden = false;
@@ -3042,7 +3087,7 @@ ${statsTabs(stats, diff)}
         slot.state = load(TWIST_KINDS.length);
       } else if (which === "speed") {
         slot.puzzles = buildSpeed(wordList, period);
-        slot.state = load(SPEED_GRIDS);
+        slot.state = load(slot.puzzles.length);
       } else if (which === "sunday") {
         if (PIC_KINDS.includes(fridaySpecial(period)?.kind) && !catalog) {
           catalog = await (await fetch(`${MEDIA_URL}weekly.json`)).json();

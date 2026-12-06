@@ -2405,3 +2405,4 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-ach.is-light .dp-ach-lock { color: #57524b; filter: none; }
 .dp-ach.is-light .dp-ach-badge.is-ready small, .dp-ach.is-light .dp-ach-badge.is-picked small, .dp-ach.is-light .dp-ach-next.is-done { color: #b07d00; }
 .dp-ach.is-light .dp-ach-badge.is-picked .dp-ach-art { box-shadow: 0 0 0 3px #fffdf8, 0 0 0 5.5px #e0a91c; }
+.dp-speed-cell.is-out { background: #e5484d; border: 0; color: #fff; }
