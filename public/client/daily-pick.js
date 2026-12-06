@@ -2026,7 +2026,7 @@ ${statsTabs(stats, diff)}
     const pickName = !selected ? "" : pics ? name(selected) : paints ? paintRow(selected, "dp-paints dp-paints-inline") : selected.toUpperCase();
     // One guess left before the grid's limit: the Guess button says so.
     const lastOne = !done && !!capOf() && r.guesses.length === capOf() - 1;
-    if (!done && r.graced) hint = `<span class="dp-grace">Normally that was your last guess (max ${capOf() || GRID_CAPS[current]}). It's your first day, so keep going!</span>`;
+    if (!done && r.graced) hint = `<span class="dp-grace">Normally that was your last guess (max ${capOf() || GRID_CAPS[current]}). It's your first day, so keep going! From tomorrow, the limit counts.</span>`;
     if (lastOne && !tapping) hint = `<span class="dp-last-warn">Last guess!</span>`;
     const sideGuess = tapping && !done
       ? `<button type="button" class="dp-next dp-side-guess${lastOne ? " is-last" : ""}" id="dpGuess"${selected ? "" : " disabled"}>${lastOne ? "Last guess!" : "Guess"}</button>` : "";
