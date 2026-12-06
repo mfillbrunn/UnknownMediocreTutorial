@@ -3018,9 +3018,9 @@ ${statsTabs(stats, diff)}
   };
   const SPEED_RULE = `You have <b>3 minutes</b> to solve as many of this week's ${SPEED_GRIDS} grids as you can. Every grid has full feedback, like grid 1.</p>
       <p>Every guess costs <b>2 seconds</b>, right or wrong. The clock starts when you press Start.`;
-  const SURVIVAL_RULE = `How many grids can you survive? This week's ${SURVIVAL_GRIDS} grids are the same for everyone.</p>
+  const SURVIVAL_RULE = `How many grids can you survive?</p>
       <p>You have <b>3 lives</b> and <b>3 guesses</b> per grid. Miss a grid and you lose a life and move on to the next. Lose all 3 lives and the run is over. Your score is how many grids you solved.</p>
-      <p>No clock, so take your time. You can leave anytime and pick up right where you left off. Players with the same score share a place on the leaderboard.`;
+      <p>No clock, so take your time. You can leave anytime and pick up right where you left off.`;
   const ruleOpen = () => !!$("dpRule") && !$("dpRule").hidden;
 
   // The Weekly's grids each get their own card, once a week, as they start.
