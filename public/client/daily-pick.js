@@ -109,6 +109,8 @@
   const CAP_PENALTY = 2;
   // The Experimental sets (each grid has a kind, and its own rule card).
   const SET_GAMES = ["weekly", "twists", "sunday"];
+  // The test copy of the site (play-staging…, or a local copy): new things show there first.
+  const TEST_SITE = /(^|[.-])staging[.-]|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
   const SPEED_GRIDS = 10;
   // From SURVIVAL_FROM the weekly event is Survival: the same 25 grids for
   // everyone (feedback cycles grid 1, 2, 1, 2, 3), at most 3 guesses each;
@@ -117,7 +119,7 @@
   const SURVIVAL_GRIDS = 25;
   const SURVIVAL_CAP = 3;
   const SURVIVAL_LEVELS = [0, 1, 0, 1, 2];
-  const isSurvival = week => !!week && week >= SURVIVAL_FROM;
+  const isSurvival = week => !!week && (week >= SURVIVAL_FROM || TEST_SITE); // the test site has Survival already
   // The weekly event's name this week (or for a given week).
   const weekName = (week = speedWeek(today())) => (isSurvival(week) ? "Survival" : "Speed");
   const SPEED_MS = 180000;
@@ -979,8 +981,6 @@
     { n: 1200, name: "Sage", how: "Play 200 days" },
     { n: 1365, name: "Legend", how: "Play 365 days" }
   ];
-  // The test copy of the site (play-staging…, or a local copy): new things show there first.
-  const TEST_SITE = /(^|[.-])staging[.-]|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
   const PLAY_BADGES_ON = TEST_SITE; // Play rewards: on the test site only for now
   const ALL_BADGES = PLAY_BADGES_ON ? [...BADGES, ...PLAYED_BADGES] : BADGES;
   const BADGE_KEY = "umt.unstruck.badges";
@@ -1803,6 +1803,7 @@ ${statsTabs(stats, diff)}
       ${boardOn() ? `<div class="dp-pane dp-pane-board dp-speed-board" data-pane="board"></div>` : ""}
       <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b>${tomorrowTease()}</div>
       <button type="button" class="dp-link" data-game="daily">Back to today's Daily →</button>
+      ${TEST_SITE ? `<button type="button" class="dp-link" data-test-reset>Test site: reset this week's run</button>` : ""}
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
@@ -4628,6 +4629,17 @@ ${statsTabs(stats, diff)}
       }
       if (event.target.closest?.('[data-coach="again"]')) return startCoach();
       if (event.target.closest?.("[data-showcase]")) return startPractice(SHOWCASE_GRID);
+      if (TEST_SITE && event.target.closest?.("[data-test-reset]")) {
+        // Test site only: forget this week's run so it can be played again.
+        const week = GAMES.speed.period();
+        try {
+          localStorage.removeItem(GAMES.speed.storeKey);
+          const h = JSON.parse(localStorage.getItem(GAMES.speed.historyKey) || "{}"); delete h[week]; localStorage.setItem(GAMES.speed.historyKey, JSON.stringify(h));
+          localStorage.removeItem(`umt.unstruck.speedSent.${week}`);
+        } catch (e) { /* private mode */ }
+        location.reload();
+        return;
+      }
       const tryIt = event.target.closest?.("[data-try]");
       if (tryIt) return openTry(tryIt.dataset.try);
       const tryGo = event.target.closest?.("[data-try-go]");

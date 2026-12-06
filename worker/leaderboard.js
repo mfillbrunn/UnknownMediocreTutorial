@@ -112,10 +112,10 @@ export class Leaderboard extends DurableObject {
     this.sql.exec(`UPDATE OR IGNORE speed SET week = '2026-11-29' WHERE week = '2026-11-30'`);
   }
 
-  submitSpeed({ week, device, solved, guesses, timeMs }, ip) {
+  submitSpeed({ week, device, solved, guesses, timeMs }, ip, testSite = false) {
     if (week !== easternWeek() && week !== easternWeek(-1)) return { error: "That week isn't open." };
     // From SURVIVAL_FROM the weekly is Survival: up to 25 grids, 3 guesses each, no clock.
-    const surv = week >= SURVIVAL_FROM, grids = surv ? SURVIVAL_GRIDS : SPEED_GRIDS;
+    const surv = week >= SURVIVAL_FROM || testSite, grids = surv ? SURVIVAL_GRIDS : SPEED_GRIDS;
     if (!Number.isInteger(solved) || solved < 0 || solved > grids) return { error: "Bad score." };
     if (!Number.isInteger(guesses) || guesses < solved || guesses > (surv ? (solved + 1) * 3 : SPEED_GRIDS * 16)) return { error: "Bad score." };
     if (!Number.isInteger(timeMs) || timeMs < solved * 3000 || timeMs > (surv ? 2 * 60 * 60 * 1000 : SPEED_MAX_MS)) return { error: "Bad time." };
@@ -467,7 +467,7 @@ export async function handleApi(request, env) {
     const body = await request.json().catch(() => null);
     if (!body || !deviceOk(body.device)) return json({ error: "Bad request." }, 400);
     if (url.pathname === "/api/score") {
-      const res = await (body.game === "speed" ? stub.submitSpeed(body, ip) : stub.submit(body, ip));
+      const res = await (body.game === "speed" ? stub.submitSpeed(body, ip, /staging/.test(url.hostname)) : stub.submit(body, ip));
       return json(res, res.error ? 400 : 200);
     }
     if (url.pathname === "/api/transfer") {
