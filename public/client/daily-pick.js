@@ -2331,14 +2331,8 @@ ${statsTabs(stats, diff)}
     toggled = null;
     if (coach) coachAfterTap(word);
     if (state.adPuzzle && selected) track("adpuzzle-picked");
-    // Grid 3's example: gone once it's crossed out (or any other word is),
-    // then one more tip on how to rule words out. That one goes at the next tap.
-    if (tip?.stage === "count") tipClear();
-    else if (tip?.stage === "pick" && round().struck.includes(word)) {
-      const counts = tip.mode === "counts";
-      tipClear();
-      if (counts && newTipsDay()) setTimeout(() => { if (!round().solved && puzzles[current]?.mode === "counts") gridTip("count"); }, 500);
-    }
+    // Grid 3's example: gone once it's crossed out (or any other word is).
+    if (tip?.stage === "pick" && round().struck.includes(word)) tipClear();
     maybePressTip();
   }
 
@@ -3829,10 +3823,14 @@ ${statsTabs(stats, diff)}
   }
   // Grid 3: a word the first guess's counts rule out (never the answer).
   const fbCounts = (g, w) => { const f = feedback(g, w); return [f.filter(x => x === "correct").length, f.filter(x => x === "present").length]; };
+  // Grid 3's example: a word the first guess rules out, ideally one that
+  // shares a different number of letters with the guess than the secret does
+  // (that's the counting trick the tip teaches).
   function countsExample() {
-    const r = round(), p = puzzles[current], g = r.guesses[0], want = fbCounts(g, p.answer).join();
-    const w = p.words.find(x => x !== p.answer && !r.guesses.includes(x) && !r.struck.includes(x) && fbCounts(g, x).join() !== want);
-    return w ? { word: w, guess: g, shows: fbCounts(g, w) } : null;
+    const r = round(), p = puzzles[current], g = r.guesses[0], want = fbCounts(g, p.answer), sum = c => c[0] + c[1];
+    const open = p.words.filter(x => x !== p.answer && !r.guesses.includes(x) && !r.struck.includes(x));
+    const w = open.find(x => sum(fbCounts(g, x)) !== sum(want)) || open.find(x => fbCounts(g, x).join() !== want.join());
+    return w ? { word: w, guess: g, shows: fbCounts(g, w), shares: sum(fbCounts(g, w)), secretShares: sum(want) } : null;
   }
   // Grid 2: once a word's picked (tapped twice), the hand points at Guess.
   function maybePressTip() {
@@ -4010,7 +4008,7 @@ ${statsTabs(stats, diff)}
         const ex = exo?.w;
         const lead = coach.msg ? `<span class="dp-say-lead">${coach.msg}</span>` : "";
         const why = ex ? (whyOut(ex, g, f, exo.kind) || whyOut(ex, g, f)) : null;
-        return { text: `${lead}${why ? `${why.short}.<br><b>Tap it once</b> to cross it out.` : "Cross out a word that can't be it: <b>tap it once</b>."}`,
+        return { text: `${lead}${why ? `${why.short}.<br><b>Tap it once</b> to cross it out (optional, but it helps).` : "Cross out a word that can't be it: <b>tap it once</b> (optional, but it helps)."}`,
           target: ex ? wordEl(ex) : null, avoid: [lit, document.querySelector("#dailyPickRoot .dp-key"), ...coachLeft().map(wordEl)], soft: unstruck.map(wordEl) };
       }
       case "auto":
@@ -4208,6 +4206,8 @@ ${statsTabs(stats, diff)}
       if (tip.mode === "split") return { text: `Now you don't see whether a colored letter is ${colorName("hit")} or ${colorName("near")}.<br>Otherwise, it's similar.` };
       const lead = `Now you only see <b>how many</b> letters are ${colorName("hit")} or ${colorName("near")}.`;
       if (!tip.word) return { text: lead };
+      if (tip.shares !== tip.secretShares) return { text: `Tip: <b>count the letters</b> each word shares with ${up(tip.guess)}. The secret shares <b>${tip.secretShares}</b>. ${up(tip.word)} shares ${tip.shares}, so it's out: <b>tap it once</b>.`,
+        handOn: wordEl(tip.word), single: true };
       return { text: `If ${up(tip.word)} were the secret, ${up(tip.guess)} would show ${countChip(tip.shows[0], "correct")} ${countChip(tip.shows[1], "present")}.<br>It doesn't, so <b>tap ${up(tip.word)} once</b> to cross it out.`,
         handOn: wordEl(tip.word), single: true };
     }
