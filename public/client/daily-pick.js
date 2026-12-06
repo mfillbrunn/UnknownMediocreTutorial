@@ -1456,7 +1456,10 @@
   // moment), the grid gives way to the day's scorecard.
   function setTitle(grid) {
     // A Sunday theme grid's background, while that grid is up.
-    const bg = grid && dailyLike() && playMode !== "practice" ? puzzles?.[grid - 1]?.theme?.key : null;
+    // A themed grid shows its background; so do the results of a day themed
+    // all one way (like all-Winter Dec 6).
+    const dayBg = () => { const keys = [...new Set((puzzles || []).map(p => p.theme?.key))]; return keys.length === 1 ? keys[0] : null; };
+    const bg = !dailyLike() || playMode === "practice" ? null : grid ? puzzles?.[grid - 1]?.theme?.key : game === "daily" && over() ? dayBg() : null;
     const screen = $("dailyPickScreen");
     if (screen && THEME_BACKGROUNDS.includes(bg)) screen.dataset.bg = bg;
     else if (screen) delete screen.dataset.bg;
@@ -1680,7 +1683,8 @@
     const par = G().par;
     const detail = `<span>${diff === 0 ? `(even with par ${par})` : `(${relToPar(diff)} vs par ${par})`}</span>`;
     if (games <= 3 && diff > 0) {
-      return `<div class="dp-score-verdict is-good">All 3 grids solved!</div>
+      const lost = state.rounds.filter(r => r.lost).length;
+      return `<div class="dp-score-verdict ${lost ? "is-over" : "is-good"}">${lost ? `${state.rounds.length - lost} of ${state.rounds.length} grids solved` : `All ${state.rounds.length} grids solved!`}</div>
         <div class="dp-score-learn">Par is ${par}. It gets easier once the clues click.</div>`;
     }
     if (games <= 3) return `<div class="dp-score-verdict is-good">${golfTerm(diff)}${games === 1 ? " on your first day!" : "!"} ${detail}</div>`;
