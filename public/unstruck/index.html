@@ -98,7 +98,14 @@
        where they came from, plus four Unstruck moments: started (first guess of
        the day), finished (with the golf result), shared, practice.
        No cookies, no personal data. -->
-  <script data-goatcounter="https://unstruck.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+  <!-- Only the live site counts (not the test copy at play-staging…, or local copies). -->
+  <script>
+    if (/^(playunstruck\.com|www\.playunstruck\.com|play\.unstruck\.workers\.dev)$/.test(location.hostname)) {
+      const gc = document.createElement("script");
+      gc.async = true; gc.src = "https://gc.zgo.at/count.js"; gc.dataset.goatcounter = "https://unstruck.goatcounter.com/count";
+      document.head.appendChild(gc);
+    }
+  </script>
   <script src="../client/daily-pick.js?v=327" data-words="../wordlists/daily-pick-words.txt" data-media="../unstruck-media/"></script>
 </body>
 </html>
