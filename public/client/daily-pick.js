@@ -1848,7 +1848,7 @@
       `${scale("fun", "Did you enjoy the game?", "Not really", "Loved it")}${scale("clear", "Was it easy to understand?", "Confusing", "Very clear")}${scale("hard", "How hard was it?", "Too easy", "Too hard")}${scale("again", "Will you come back?", "Unlikely", "Definitely")}${text("whyno", "Main reason?", "is-if-noback")}`,
       `${chips}${text("wish", "What do you wish it did?")}`
     ] : [
-      `${scale("fun", "How much are you enjoying it?", "Not much", "A lot")}${scale("hard", "How hard is it?", "Too easy", "Too hard")}${scale("again", "Will you keep playing?", "Unlikely", "Every day")}${text("whyno", "Main reason?", "is-if-noback")}`,
+      `${pick("times", "How often have you played Unstruck?", [["1-3", "1 to 3 times"], ["4-10", "4 to 10 times"], ["10+", "More than 10"]])}${scale("fun", "How much are you enjoying it?", "Not much", "A lot")}${scale("hard", "How hard is it?", "Too easy", "Too hard")}${scale("again", "Will you keep playing?", "Unlikely", "Every day")}${text("whyno", "Main reason?", "is-if-noback")}`,
       `<div class="dp-sv-sub">Rate each grid, 1 to 5</div>${scale("g1", "Grid 1 · Wordle colors")}${scale("g2", "Grid 2 · split colors")}${scale("g3", "Grid 3 · counts only")}`,
       `${chips}${text("wish", "Explain more")}`
     ];
