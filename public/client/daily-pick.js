@@ -1749,7 +1749,7 @@
     const scale = (key, q, lo, hi) => `<div class="dp-sv-q"><div class="dp-sv-label">${q}</div><div class="dp-sv-scale" data-key="${key}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-v="${n}">${n}</button>`).join("")}</div>${lo ? `<div class="dp-sv-ends"><span>${lo}</span><span>${hi}</span></div>` : ""}</div>`;
     const text = (key, q, cls = "") => `<label class="dp-sv-q ${cls}"><span class="dp-sv-label">${q}</span><textarea data-key="${key}" rows="2" maxlength="500" placeholder="Optional"></textarea></label>`;
     const pick = (key, q, opts) => `<div class="dp-sv-q"><div class="dp-sv-label">${q}</div><div class="dp-sv-pick" data-key="${key}">${opts.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join("")}</div></div>`;
-    const chips = `<div class="dp-sv-q"><div class="dp-sv-label">${kind === "new" ? "What would bring you back more?" : "What would make it better?"} <span class="dp-sv-any">pick any</span></div><div class="dp-sv-chips">${SURVEY_WANTS.map(w => `<button type="button" data-want="${w}">${w}</button>`).join("")}</div></div>`;
+    const chips = `<div class="dp-sv-q"><div class="dp-sv-label"><span class="dp-sv-wantq">${kind === "new" ? "What would bring you back more?" : "What would make it better?"}</span> <span class="dp-sv-any">pick any</span></div><div class="dp-sv-chips">${SURVEY_WANTS.map(w => `<button type="button" data-want="${w}">${w}</button>`).join("")}</div></div>`;
     // Taps first (1 to 5), then reasons to pick and one optional box.
     const steps = kind === "new" ? [
       `${scale("fun", "Did you enjoy the game?", "Not really", "Loved it")}${scale("clear", "Was it easy to understand?", "Confusing", "Very clear")}${scale("hard", "How hard was it?", "Too easy", "Too hard")}${scale("again", "Will you come back?", "Unlikely", "Definitely")}${text("whyno", "Main reason?", "is-if-noback")}`,
@@ -1776,6 +1776,9 @@
       el.querySelectorAll(".dp-sv-dots i").forEach((d, i) => d.classList.toggle("is-on", i === step));
       el.querySelector('[data-sv="back"]').textContent = step ? "Back" : "Not now";
       el.querySelector('[data-sv="next"]').textContent = step === steps.length - 1 ? "Send" : "Next";
+      // Coming back for sure (5): the reasons question becomes "anything to change?".
+      const wq = el.querySelector(".dp-sv-wantq");
+      if (wq) wq.textContent = a.again === 5 ? "Is there anything you'd like to change?" : kind === "new" ? "What would bring you back more?" : "What would make it better?";
       // Won't come back (1 or 2): ask for the main reason.
       el.querySelector(".is-if-noback")?.toggleAttribute("hidden", !(a.again && a.again <= 2));
     };
