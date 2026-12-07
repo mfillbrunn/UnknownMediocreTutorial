@@ -50,6 +50,12 @@
   const LAUNCH_DATE = "2026-11-07";
   const WORDS_URL = document.currentScript?.dataset.words || "wordlists/daily-pick-words.txt";
   const MEDIA_URL = document.currentScript?.dataset.media || "unstruck-media/";
+  // Accounts (test site): the Supabase project, and its public "anon" key. That
+  // key is made to sit in the page; row-level security keeps each save private.
+  const SB_URL = "";
+  const SB_KEY = "";
+  const SB_AUTH_KEY = "umt-auth"; // (not umt.*: never copied between devices)
+  const SB_LIB = (() => { try { return new URL("supabase-2.45.4.js", document.currentScript.src).href; } catch (e) { return ""; } })();
   // The words a typed guess may be (Grid 4 "Type a word"): next to the word list.
   const GUESSES_URL = WORDS_URL.split("?")[0].replace(/[^/]*$/, "guesses.txt");
   // Weekly puzzle #1 is the week starting Monday 9 November 2026.
@@ -960,6 +966,7 @@
       if (!b.open.includes(1)) { b.open.push(1); if (!b.pick) b.pick = 1; badgeSave(b); store.set(FIRST_STAR_KEY, "1"); track("badge-auto-1"); }
     }
     if (game === "daily" && playMode === "daily") boardSubmit();
+    acctSoon();
   }
 
   // ---- BADGE ART (made by scripts/gen-badges.py: edit that, then run it) ----
@@ -2020,6 +2027,7 @@
 ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
 ${statsTabs(stats, diff)}
       <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
+      ${accountsOn() && game === "daily" && !acct.user ? `<div class="dp-acct-nudge">Keep your streak on any device: <button type="button" class="dp-link" data-acct-open>make a free account</button></div>` : ""}
       ${homeHint()}
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}
       ${game === "daily" ? `<div class="dp-link-row">${DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : pastDays().length && !practiceUp ? `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games</button>` : ""}<button type="button" class="dp-link dp-past-link" data-share-image>Share as image</button></div>` : ""}
@@ -2908,6 +2916,222 @@ ${statsTabs(stats, diff)}
       xferMsg("Done! Loading your progress…");
       setTimeout(() => location.reload(), 700);
     } catch (e) { xferMsg("Couldn't reach the server. Try again in a bit."); }
+  }
+
+  // ---- Accounts (test site for now) ---------------------------------------------
+  // Optional: sign in with a code sent by email, pick a username, and the same
+  // progress (streak, stats, badges, leaderboard name) is on every device.
+  // Supabase holds it: its Auth for the sign-in, and two tables (made by
+  // supabase/schema.sql). Each save is the same set of umt.* keys the "Move your
+  // progress" code carries, merged the same way: every day played on either
+  // side, the badges of both, and the account's leaderboard id.
+  const acct = { user: null, name: "", step: "email", email: "", msg: "", busy: false, savedAt: 0, nameTry: "", reload: false };
+  let sbc = null, sbLoad = null;
+  const ACCT_SKIP = /^umt\.unstruck\.(seen\.|demo)/;
+  const accountsOn = () => TEST_SITE && !DEMO;
+  const sbReady = () => !!(SB_URL && SB_KEY && SB_LIB);
+  const escA = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  // The Supabase library, loaded only when it's needed (a sign-in, or a saved session).
+  function sbClient() {
+    if (!sbReady()) return Promise.resolve(null);
+    if (sbc) return Promise.resolve(sbc);
+    return sbLoad || (sbLoad = new Promise(resolve => {
+      const s = document.createElement("script");
+      s.src = SB_LIB;
+      s.async = true;
+      s.onload = () => {
+        try {
+          sbc = window.supabase.createClient(SB_URL, SB_KEY, { auth: { storageKey: SB_AUTH_KEY, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+          sbc.auth.onAuthStateChange(acctAuthChange);
+        } catch (e) { sbc = null; }
+        resolve(sbc);
+      };
+      s.onerror = () => { sbLoad = null; resolve(null); };
+      document.head.appendChild(s);
+    }));
+  }
+  // (Supabase asks for no awaited calls inside this callback: the work runs just after.)
+  function acctAuthChange(event, session) {
+    const was = acct.user?.id;
+    acct.user = session?.user || null;
+    if (acct.user && acct.user.id !== was) setTimeout(acctSignedIn, 0);
+    if (!acct.user && was) { acct.name = ""; acct.step = "email"; acctRender(); }
+  }
+  async function acctSignedIn() {
+    const c = sbc;
+    if (!c || !acct.user) return;
+    acct.step = "loading";
+    acctRender();
+    try {
+      const { data } = await c.from("profiles").select("username").eq("id", acct.user.id).maybeSingle();
+      acct.name = data?.username || "";
+    } catch (e) { /* offline: try the save anyway */ }
+    acct.reload = (await acctSync()) || acct.reload;
+    acct.step = acct.name ? "done" : "name";
+    if (acct.name && acct.reload) return acctReload();
+    acctRender();
+  }
+  function acctDump() {
+    const out = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^umt\./.test(k) && !ACCT_SKIP.test(k)) out[k] = localStorage.getItem(k); }
+    } catch (e) { /* storage blocked */ }
+    return out;
+  }
+  // This device's keys, plus the account's: days from both, badges from both,
+  // and the account's leaderboard id. Anything else: this device's, if it has one.
+  function acctMerge(local, cloud) {
+    const out = { ...local };
+    for (const [k, v] of Object.entries(cloud || {})) {
+      if (typeof v !== "string" || !/^umt\./.test(k) || ACCT_SKIP.test(k)) continue;
+      const have = local[k];
+      if (have == null || k === "umt.unstruck.device") { out[k] = v; continue; }
+      if (have === v) continue;
+      try {
+        const a = JSON.parse(have), b = JSON.parse(v);
+        if (!a || !b || typeof a !== "object" || typeof b !== "object" || Array.isArray(a)) continue;
+        if (k === BADGE_KEY) out[k] = JSON.stringify({ ...b, ...a, open: [...new Set([...(b.open || []), ...(a.open || [])])], pick: a.pick || b.pick || 0 });
+        else if (/history/i.test(k) || k === SURVEY_KEY) out[k] = JSON.stringify({ ...b, ...a });
+      } catch (e) { /* not JSON: keep this device's */ }
+    }
+    return out;
+  }
+  // Read the account's save, merge it in here, and save the merge back.
+  // Resolves true when something here changed (so the page should reload).
+  let acctSyncing = null;
+  function acctSync() {
+    if (acctSyncing) return acctSyncing;
+    acctSyncing = (async () => {
+      const c = sbc, id = acct.user?.id;
+      if (!c || !id) return false;
+      const { data, error } = await c.from("saves").select("data").eq("user_id", id).maybeSingle();
+      if (error) return false;
+      const local = acctDump(), merged = acctMerge(local, data?.data);
+      let changed = false;
+      for (const [k, v] of Object.entries(merged)) if (local[k] !== v) { try { localStorage.setItem(k, v); changed = true; } catch (e) { /* full */ } }
+      let days = 0;
+      try { days = Object.keys(JSON.parse(merged[HISTORY_KEY] || "{}")).length; } catch (e) { /* none */ }
+      const { error: e2 } = await c.from("saves").upsert({ user_id: id, data: merged, days, updated_at: new Date().toISOString() });
+      if (!e2) acct.savedAt = Date.now();
+      return changed;
+    })().catch(() => false);
+    acctSyncing.finally(() => { acctSyncing = null; });
+    return acctSyncing;
+  }
+  let acctTimer = 0;
+  function acctSoon() {
+    if (!acct.user || !acct.name) return;
+    clearTimeout(acctTimer);
+    acctTimer = setTimeout(acctSync, 1500);
+  }
+  function acctReload() {
+    try {
+      if (Date.now() - Number(sessionStorage.getItem("umt-acct-reload") || 0) < 20000) { acct.reload = false; return acctRender(); }
+      sessionStorage.setItem("umt-acct-reload", String(Date.now()));
+    } catch (e) { /* no session storage: reload once anyway */ }
+    acct.msg = "Loading your progress…";
+    acctRender();
+    setTimeout(() => location.reload(), 600);
+  }
+  function acctSay(t) {
+    acct.msg = t;
+    const m = document.querySelector("#dpAcct .dp-acct-msg");
+    if (m) m.innerHTML = t;
+  }
+  function acctRender() {
+    const box = $("dpAcctBody");
+    if (!box) return;
+    const note = t => `<p class="dp-setting-note">${t}</p>`;
+    const row = (id, input, btn) => `<form class="dp-xfer-row" id="${id}">${input}<button type="submit" class="dp-next dp-xfer-btn">${btn}</button></form>`;
+    let h;
+    if (!sbReady()) h = note("Accounts aren't switched on yet.");
+    else if (acct.step === "loading") h = note("Loading your account…");
+    else if (acct.user && !acct.name) h = note("Last step: pick a username. It's your name on the leaderboard too.")
+      + row("dpAcctNameForm", `<input id="dpAcctName" class="dp-acct-in" maxlength="16" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Username" value="${escA(acct.nameTry)}">`, "Save");
+    else if (acct.user) h = note(`Signed in as <b>${escA(acct.name)}</b>. Your streak, stats and badges are saved to your account.`)
+      + `<div class="dp-xfer-row"><button type="button" class="dp-link" id="dpAcctOut">Sign out</button></div>`;
+    else if (acct.step === "code") h = note(`We emailed a code to <b>${escA(acct.email)}</b>. Enter it here (or tap the link in the email).`)
+      + row("dpAcctCodeForm", `<input id="dpAcctCode" class="dp-acct-in is-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code" aria-label="Code from the email">`, "Sign in")
+      + `<div class="dp-xfer-row"><button type="button" class="dp-link" id="dpAcctBack">Use a different email</button></div>`;
+    else h = note("Keep your streak, stats and badges on any device, and get a username.")
+      + row("dpAcctEmailForm", `<input id="dpAcctEmail" class="dp-acct-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Email" value="${escA(acct.email)}" aria-label="Email">`, "Send code");
+    box.innerHTML = `${h}<p class="dp-setting-note dp-acct-msg" aria-live="polite">${acct.msg}</p>`;
+  }
+  async function acctSubmit(event) {
+    const f = event.target;
+    if (!f.closest?.("#dpAcct")) return;
+    event.preventDefault();
+    if (acct.busy) return;
+    acct.busy = true;
+    try {
+      const c = await sbClient();
+      if (!c) return acctSay("Couldn't reach the account server. Try again in a bit.");
+      if (f.id === "dpAcctEmailForm") {
+        const email = ($("dpAcctEmail").value || "").trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return acctSay("That doesn't look like an email address.");
+        acctSay("Sending…");
+        const { error } = await c.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
+        if (error) return acctSay(error.status === 429 ? "Too many tries. Wait a minute, then try again." : "Couldn't send the code. Try again in a bit.");
+        acct.email = email;
+        acct.step = "code";
+        acct.msg = "";
+        track("account-code-sent");
+        acctRender();
+        $("dpAcctCode")?.focus();
+      } else if (f.id === "dpAcctCodeForm") {
+        const token = ($("dpAcctCode").value || "").replace(/\D/g, "");
+        if (token.length < 6) return acctSay("Enter the code from the email.");
+        acctSay("Checking…");
+        const { error } = await c.auth.verifyOtp({ email: acct.email, token, type: "email" });
+        if (error) return acctSay("That code didn't work. Check it, or send a new one.");
+        acct.msg = "";
+        track("account-signed-in"); // the sign-in itself goes on in acctAuthChange
+      } else if (f.id === "dpAcctNameForm") {
+        const name = ($("dpAcctName").value || "").trim();
+        acct.nameTry = name;
+        if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) return acctSay("3 to 16 letters, numbers or _ (no spaces).");
+        acctSay("Saving…");
+        // The leaderboard's own name check first (it turns down rude names).
+        const board = await boardPost("name", { device: boardDevice(), name }).catch(() => ({}));
+        if (board.error) return acctSay(board.error);
+        const { error } = await c.from("profiles").insert({ id: acct.user.id, username: name });
+        if (error) return acctSay(error.code === "23505" ? "That username is taken. Try another." : "Couldn't save. Try again in a bit.");
+        acct.name = name;
+        acct.step = "done";
+        acct.msg = "";
+        track("account-created");
+        acct.reload = (await acctSync()) || acct.reload;
+        if (acct.reload) return acctReload();
+        acctRender();
+      }
+    } finally { acct.busy = false; }
+  }
+  async function acctClick(event) {
+    if (event.target.closest("#dpAcctBack")) { acct.step = "email"; acct.msg = ""; acctRender(); return; }
+    if (event.target.closest("#dpAcctOut")) {
+      await acctSync();
+      try { await sbc?.auth.signOut({ scope: "local" }); } catch (e) { /* signed out here anyway */ }
+      Object.assign(acct, { user: null, name: "", step: "email", msg: "Signed out. Your progress stays on this device too.", savedAt: 0 });
+      track("account-signed-out");
+      acctRender();
+    }
+  }
+  function acctInit() {
+    if (!accountsOn() || !$("dpAcct")) return;
+    $("dpAcct").hidden = false;
+    $("dpAcct").addEventListener("submit", acctSubmit);
+    $("dpAcct").addEventListener("click", acctClick);
+    acctRender();
+    // A saved session, or back from the email's link: sign in quietly.
+    let has = false;
+    try { has = !!localStorage.getItem(SB_AUTH_KEY) || /access_token=|error_description=/.test(location.hash) || /[?&]code=/.test(location.search); } catch (e) { /* blocked */ }
+    if (has) sbClient();
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") acctSoon(); });
+  }
+  // From the results: open Settings at the Account box.
+  function acctOpen() {
+    openSettings();
+    setTimeout(() => { $("dpAcct")?.scrollIntoView({ block: "center" }); $("dpAcctEmail")?.focus({ preventScroll: true }); }, 50);
   }
 
   // ---- "Add to Home Screen" hint ------------------------------------------------
@@ -4960,6 +5184,10 @@ ${statsTabs(stats, diff)}
             <label><input type="radio" name="dpBoardAvg" value="on"><span>On</span></label>
           </div>
         </div>
+        <div class="dp-setting-group dp-xfer dp-acct" id="dpAcct" hidden>
+          <div class="dp-setting-label">Account <span class="dp-acct-opt">optional</span></div>
+          <div id="dpAcctBody"></div>
+        </div>
         <div class="dp-setting-group dp-xfer" id="dpXfer">
           <div class="dp-setting-label">Move your progress</div>
           <p class="dp-setting-note">Streak, stats and leaderboard name, to another browser, phone or Home Screen icon.</p>
@@ -5031,6 +5259,7 @@ ${statsTabs(stats, diff)}
       }
       if (event.target.closest?.('[data-coach="again"]')) return startCoach();
       if (event.target.closest?.("[data-showcase]")) return startPractice(SHOWCASE_GRID);
+      if (event.target.closest?.("[data-acct-open]")) return acctOpen();
       const testSurvey = TEST_SITE && event.target.closest?.("[data-test-survey]");
       if (testSurvey) { $("dpSurvey")?.remove(); return surveyPop(testSurvey.dataset.testSurvey); }
       if (TEST_SITE && event.target.closest?.("[data-test-reset]")) {
@@ -5083,6 +5312,7 @@ ${statsTabs(stats, diff)}
     $("dpXferGet")?.addEventListener("click", xferGet);
     $("dpXferCode")?.addEventListener("click", xferCopyAgain);
     $("dpXferForm")?.addEventListener("submit", xferClaim);
+    acctInit();
     if (DEMO) $("dpXfer")?.setAttribute("hidden", "");
     $("dpHelpClose")?.addEventListener("click", closeHelp);
     $("dpIntro")?.addEventListener("click", onTutorialClick);

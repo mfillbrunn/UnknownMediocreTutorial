@@ -22,6 +22,7 @@ const site = (process.env.SITE_URL || SITE_URL).replace(/\/+$/, "");
 // Files copied as they are: [from (in public/), to (in the site)].
 const files = [
   ["client/daily-pick.js", "game.js"],
+  ["client/supabase-2.45.4.js", "supabase-2.45.4.js"], // accounts (test site), loaded only when used
   ["css/daily-pick.css", "game.css"],
   ["unstruck/unstruck.css", "unstruck.css"],
   ["wordlists/daily-pick-words.txt", "words.txt"],

@@ -2611,3 +2611,10 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-lucky-float { position: fixed; z-index: 80; transform: translate(-50%, -30%); pointer-events: none; font-weight: 900; font-size: 26px; color: #4fe06a; -webkit-text-stroke: 1.5px #0b3a16; paint-order: stroke fill; text-shadow: 0 3px 0 #0b3a16, 0 0 16px rgba(79,224,106,.6), 0 0 6px rgba(0,0,0,.6); animation: dp-lucky-up 1.5s cubic-bezier(.2,.8,.3,1) forwards; }
 @keyframes dp-lucky-up { 0% { opacity: 0; transform: translate(-50%, -10%) scale(.6); } 15% { opacity: 1; transform: translate(-50%, -60%) scale(1.15); } 30% { transform: translate(-50%, -80%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -260%) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .dp-lucky-float { animation-duration: 1.2s; } }
+.dp-acct-opt { font-weight: 600; font-size: 12px; opacity: .6; margin-left: 4px; text-transform: none; letter-spacing: 0; }
+#dailyPickScreen .dp-xfer-row input.dp-acct-in { text-transform: none; letter-spacing: normal; }
+#dailyPickScreen .dp-xfer-row input.dp-acct-in.is-code { letter-spacing: .2em; font-variant-numeric: tabular-nums; }
+.dp-acct-msg:empty { display: none; }
+.dp-acct .dp-link { margin: 0; padding: 0; }
+.dp-acct-nudge { text-align: center; font-size: 14px; opacity: .85; margin: 6px 0 2px; }
+.dp-acct-nudge .dp-link { display: inline; margin: 0; padding: 0; font-size: inherit; }
