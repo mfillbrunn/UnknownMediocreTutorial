@@ -15,6 +15,10 @@ import { DurableObject } from "cloudflare:workers";
 
 const MAX_PER_IP_PER_DAY = 8;
 const SAME_NETWORK_GAP_MS = 30 * 60 * 1000;
+// Networks that skip the "another browser on this network within 30 minutes"
+// rule (the network column on the admin page: its first 6 characters).
+const EXEMPT_NETS = ["697daa"];
+const netExempt = tag => EXEMPT_NETS.some(n => String(tag || "").startsWith(n));
 const TOP = 20;
 const MIN_MS_PER_GRID = 4000; // nobody reads 16 words, guesses and confirms in under 4s
 const MAX_MS = 6 * 60 * 60 * 1000;
@@ -102,6 +106,20 @@ export class Leaderboard extends DurableObject {
       } catch (e) { /* tables not there yet */ }
       this.sql.exec(`INSERT INTO meta (k, v) VALUES ('rerank-firstday-2026-12-06', '1')`);
     }
+    // Dec 7: scores from an exempt network held back by the 30-minute rule now rank
+    // (unless a grid went over its limit after the player's first 3 days).
+    if (!this.sql.exec(`SELECT 1 FROM meta WHERE k = 'exempt-nets-2026-12-07'`).toArray().length) {
+      try {
+        const rows = this.sql.exec(`SELECT device, ip, grids FROM scores WHERE day = '2026-12-07' AND ranked = 0`).toArray();
+        for (const r of rows) {
+          if (!netExempt(r.ip)) continue;
+          const early = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE device = ? AND day < '2026-12-07'`, r.device).one().n < 3;
+          if (lostGrid("2026-12-07", r.grids.split(",").map(Number)) && !early) continue;
+          this.sql.exec(`UPDATE scores SET ranked = 1 WHERE day = '2026-12-07' AND device = ?`, r.device);
+        }
+      } catch (e) { /* tables not there yet */ }
+      this.sql.exec(`INSERT INTO meta (k, v) VALUES ('exempt-nets-2026-12-07', '1')`);
+    }
     this.sql.exec(`CREATE TABLE IF NOT EXISTS scores (
       day TEXT NOT NULL, device TEXT NOT NULL, guesses INTEGER NOT NULL, time_ms INTEGER NOT NULL,
       grids TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (day, device))`);
@@ -143,7 +161,7 @@ export class Leaderboard extends DurableObject {
     if (have.length) return { ok: true, already: true };
     const fromIp = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ip = ?`, week, ip).one().n;
     if (fromIp >= MAX_PER_IP_PER_DAY) return { error: "Too many scores from here this week." };
-    const soon = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ip = ? AND device != ? AND at > ?`,
+    const soon = netExempt(ip) ? 0 : this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ip = ? AND device != ? AND at > ?`,
       week, ip, device, Date.now() - SAME_NETWORK_GAP_MS).one().n;
     this.sql.exec(`INSERT INTO speed (week, device, solved, guesses, time_ms, ip, at, ranked) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       week, device, solved, guesses, timeMs, ip, Date.now(), soon ? 0 : 1);
@@ -188,7 +206,7 @@ export class Leaderboard extends DurableObject {
     // A new browser on a network that sent a score in the last 30 minutes:
     // that's how a replay with the answers already known looks, so it doesn't
     // rank. (People sharing a home's network who play at other times do.)
-    const soon = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ip = ? AND device != ? AND at > ?`,
+    const soon = netExempt(ip) ? 0 : this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ip = ? AND device != ? AND at > ?`,
       day, ip, device, Date.now() - SAME_NETWORK_GAP_MS).one().n;
     // A player's first days play on past the guess limits (the game lets
     // them), so over-limit grids still rank then.
