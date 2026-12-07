@@ -2736,3 +2736,8 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 /* The Big grid: 25 words, 5 x 5, the guess spot underneath. */
 #dailyPickScreen .dp-board.is-diamond.is-huge { --card-h: clamp(50px, 7vh, 68px); grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(5, var(--card-h)) auto; gap: 6px; }
 #dailyPickScreen .dp-board.is-huge .dp-word { font-size: 13px; padding: 0 2px; }
+
+/* Arrows: the right letter (–) is green. */
+.dp-arrow-tile.is-same, #dailyPickScreen.dp-light .dp-arrow-tile.is-same { background: var(--dp-hit); border-color: transparent; color: #fff; }
+.dp-card-fb i.is-same, #dailyPickScreen.dp-light .dp-card-fb i.is-same { background: var(--dp-hit); }
+.dp-mini-arrows i.is-same { color: var(--dp-hit); }
