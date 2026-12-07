@@ -190,10 +190,10 @@ export class Leaderboard extends DurableObject {
     // rank. (People sharing a home's network who play at other times do.)
     const soon = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ip = ? AND device != ? AND at > ?`,
       day, ip, device, Date.now() - SAME_NETWORK_GAP_MS).one().n;
-    // A player's first day plays on past the guess limits (the game lets
-    // them), so over-limit grids still rank then. First day: first seen today.
-    const seenFirst = this.sql.exec(`SELECT first_day FROM people WHERE device = ?`, device).toArray()[0]?.first_day;
-    const newToday = !seenFirst || seenFirst === day;
+    // A player's first days play on past the guess limits (the game lets
+    // them), so over-limit grids still rank then.
+    // (now a player's first 3 days played)
+    const newToday = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE device = ? AND day < ?`, device, day).one().n < 3;
     this.sql.exec(`INSERT INTO scores (day, device, guesses, time_ms, grids, ip, at, ranked) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       day, device, guesses, timeMs, grids.join(","), ip, Date.now(), soon || (lostGrid(day, grids) && !newToday) ? 0 : 1);
     // Old days go after a while; the board is about today.

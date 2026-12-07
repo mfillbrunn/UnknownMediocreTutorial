@@ -1389,7 +1389,8 @@
   const capOf = (i = current) => (survival() ? SURVIVAL_CAP : game === "daily" && playMode !== "practice" && !coach && state?.date >= CAPS_FROM
     && i < GRID_CAPS.length && puzzles[i] && !puzzles[i].kind && ["full", "split", "counts"].includes(puzzles[i].mode) ? GRID_CAPS[i] : null);
   // No earlier Daily on this device: today is the player's first.
-  const firstDay = () => game === "daily" && !Object.keys(loadHistory()).some(d => d < state.date);
+  // A player's first 3 days: the guess limits don't bite yet (they play on).
+  const firstDay = () => game === "daily" && Object.keys(loadHistory()).filter(d => d < state.date).length < 3;
   const capLine = (i = current) => (capOf(i) ? `Max guesses: ${capOf(i)}` : "");
   const totalGuesses = () => state.rounds.reduce((sum, r) => sum + gridScore(r), 0);
   // A grid's name: Grid 2, or its kind (Flags, Autopilot, ...).
@@ -1674,7 +1675,35 @@
     const card = document.querySelector("#dailyPickScreen .dp-card.menu-center");
     if (card) card.scrollTop = 0;
     if (reward) setTimeout(rewardPop, 350);
-    else setTimeout(surveyMaybe, 700);
+    else setTimeout(afterResults, 700);
+  }
+
+  // The first time a player beats par (counted from Dec 7): a well done and
+  // an offer to share. Then the survey, if it's due.
+  const UNDER_PAR_KEY = "umt.unstruck.underParShown";
+  function afterResults() {
+    if (DEMO || game !== "daily" || playMode !== "daily" || !over() || $("dpSurvey") || $("dpReward") || $("dpUnderPar") || tour) return;
+    if (!store.get(UNDER_PAR_KEY) && totalGuesses() < G().par && !state.rounds.some(r => r.lost)) {
+      store.set(UNDER_PAR_KEY, state.date);
+      track("under-par-shown");
+      const el = document.createElement("div");
+      el.id = "dpUnderPar";
+      el.className = "dp-survey";
+      el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="Under par">
+        <div class="dp-sv-h">Well done, you're under par!</div>
+        <p class="dp-sv-thanks">${totalGuesses()} guesses, ${G().par - totalGuesses()} under par ${G().par}. Want to share?</p>
+        <div class="dp-sv-pick"><button type="button" data-up="no">Not now</button><button type="button" class="is-on" data-up="share">Share</button></div></div>`;
+      el.addEventListener("click", event => {
+        const b = event.target.closest("[data-up]");
+        if (!b) return;
+        if (b.dataset.up === "share") { track("under-par-share"); share(b); setTimeout(() => { el.remove(); setTimeout(surveyMaybe, 700); }, 1200); return; }
+        el.remove();
+        setTimeout(surveyMaybe, 700);
+      });
+      ($("dailyPickScreen") || document.body).appendChild(el);
+      return;
+    }
+    surveyMaybe();
   }
 
   // ---- A short survey: new players after their first day, regulars after
@@ -1840,7 +1869,7 @@
         setTimeout(() => { el.querySelector(".dp-reward-tap").hidden = true; el.querySelector(".dp-reward-after").hidden = false; }, 1300);
         return;
       }
-      if (event.target.closest("[data-reward-close]") || (event.target === el && el.classList.contains("is-spun"))) { el.remove(); badgeButtonUpdate(); setTimeout(surveyMaybe, 700); }
+      if (event.target.closest("[data-reward-close]") || (event.target === el && el.classList.contains("is-spun"))) { el.remove(); badgeButtonUpdate(); setTimeout(afterResults, 700); }
     });
     ($("dailyPickScreen") || document.body).appendChild(el);
   }
@@ -1944,7 +1973,7 @@ ${statsTabs(stats, diff)}
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
-    if (game === "daily") { dayAvgLoad(); maybeStartTour(); if (!tour) setTimeout(surveyMaybe, 1800); }
+    if (game === "daily") { dayAvgLoad(); maybeStartTour(); if (!tour) setTimeout(afterResults, 1800); }
     if (game === "daily" && playMode === "daily") setMoveHash(); else clearMoveHash();
     // Finished before the leaderboard existed (or offline then): send it now.
     if (game === "daily" && playMode === "daily") boardSubmit();
@@ -2237,7 +2266,7 @@ ${statsTabs(stats, diff)}
     const pickName = !selected ? "" : pics ? name(selected) : paints ? paintRow(selected, "dp-paints dp-paints-inline") : selected.toUpperCase();
     // One guess left before the grid's limit: the Guess button says so.
     const lastOne = !done && !!capOf() && r.guesses.length === capOf() - 1;
-    if (!done && r.graced) hint = `<span class="dp-grace">Normally that was your last guess (max ${capOf() || GRID_CAPS[current]}). It's your first day, so keep going! From tomorrow, the limit counts.</span>`;
+    if (!done && r.graced) hint = `<span class="dp-grace">Normally that was your last guess (max ${capOf() || GRID_CAPS[current]}). It's one of your first 3 days, so keep going! From day 4, the limit counts.</span>`;
     if (lastOne && !tapping) hint = `<span class="dp-last-warn">Last guess!</span>`;
     const sideGuess = tapping && !done
       ? `<button type="button" class="dp-next dp-side-guess${lastOne ? " is-last" : ""}" id="dpGuess"${selected ? "" : " disabled"}>${lastOne ? "Last guess!" : "Guess"}</button>` : "";
