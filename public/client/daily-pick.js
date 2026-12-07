@@ -1683,7 +1683,8 @@
   const UNDER_PAR_KEY = "umt.unstruck.underParShown";
   function afterResults() {
     if (DEMO || game !== "daily" || playMode !== "daily" || !over() || $("dpSurvey") || $("dpReward") || $("dpUnderPar") || tour) return;
-    if (!store.get(UNDER_PAR_KEY) && totalGuesses() < G().par && !state.rounds.some(r => r.lost)) {
+    // Not on a player's first day: from their second day on.
+    if (!store.get(UNDER_PAR_KEY) && Object.keys(loadHistory()).length >= 2 && totalGuesses() < G().par && !state.rounds.some(r => r.lost)) {
       store.set(UNDER_PAR_KEY, state.date);
       surveyMaybe(); // only notes a due survey for next time (no pile-up)
       track("under-par-shown");
