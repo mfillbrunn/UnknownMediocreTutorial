@@ -2711,14 +2711,13 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
     linear-gradient(180deg, transparent calc(50% - 1px), rgba(255,255,255,.1) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)); }
 
 /* Birthday: balloons along the top, confetti behind. */
-#dailyPickScreen[data-bg="birthday"]:not(.dp-light) .dp-card.menu-center { padding-top: 44px !important; border-color: rgba(255,160,220,.3) !important;
+#dailyPickScreen[data-bg="birthday"]:not(.dp-light) .dp-card.menu-center { padding-top: 40px !important; border-color: rgba(255,160,220,.3) !important;
   background:
-    radial-gradient(circle, rgba(255,210,63,.5) 1.6px, transparent 2.4px) 0 0 / 43px 39px,
-    radial-gradient(circle, rgba(80,200,255,.45) 1.5px, transparent 2.3px) 17px 21px / 59px 53px,
-    radial-gradient(circle, rgba(255,90,160,.45) 1.7px, transparent 2.5px) 29px 7px / 67px 71px,
+    radial-gradient(circle, rgba(255,210,63,.22) 1.4px, transparent 2.2px) 0 0 / 97px 89px,
+    radial-gradient(circle, rgba(255,90,160,.2) 1.4px, transparent 2.2px) 51px 43px / 131px 113px,
     linear-gradient(180deg, #2b1830, #1e1123) !important; }
-#dailyPickScreen[data-bg="birthday"]:not(.dp-light) .dp-card.menu-center::before { left: 0; right: 0; top: 2px; height: 46px; z-index: 1;
-  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='46' viewBox='0 0 180 46'><g><ellipse cx='20' cy='14' rx='9' ry='11' fill='%23ff5a9f'/><path d='M20 25 q-3 8 2 18' stroke='%23d8cbb8' fill='none' stroke-width='.8'/><ellipse cx='17' cy='10' rx='2.4' ry='3.4' fill='%23ffffff' opacity='.45'/><ellipse cx='75' cy='18' rx='9' ry='11' fill='%2350c8ff'/><path d='M75 29 q3 6 -1 14' stroke='%23d8cbb8' fill='none' stroke-width='.8'/><ellipse cx='72' cy='14' rx='2.4' ry='3.4' fill='%23ffffff' opacity='.45'/><ellipse cx='130' cy='13' rx='9' ry='11' fill='%23ffd23f'/><path d='M130 24 q-2 8 1 18' stroke='%23d8cbb8' fill='none' stroke-width='.8'/><ellipse cx='127' cy='9' rx='2.4' ry='3.4' fill='%23ffffff' opacity='.45'/></g></svg>") 0 0 / 180px 46px repeat-x; }
+#dailyPickScreen[data-bg="birthday"]:not(.dp-light) .dp-card.menu-center::before { left: 0; right: 0; top: 2px; height: 46px; z-index: 1; opacity: .55;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='46' viewBox='0 0 300 46'><g><ellipse cx='20' cy='14' rx='9' ry='11' fill='%23ff5a9f'/><path d='M20 25 q-3 8 2 18' stroke='%23d8cbb8' fill='none' stroke-width='.8'/><ellipse cx='17' cy='10' rx='2.4' ry='3.4' fill='%23ffffff' opacity='.45'/><ellipse cx='75' cy='18' rx='9' ry='11' fill='%2350c8ff'/><path d='M75 29 q3 6 -1 14' stroke='%23d8cbb8' fill='none' stroke-width='.8'/><ellipse cx='72' cy='14' rx='2.4' ry='3.4' fill='%23ffffff' opacity='.45'/><ellipse cx='130' cy='13' rx='9' ry='11' fill='%23ffd23f'/><path d='M130 24 q-2 8 1 18' stroke='%23d8cbb8' fill='none' stroke-width='.8'/><ellipse cx='127' cy='9' rx='2.4' ry='3.4' fill='%23ffffff' opacity='.45'/></g></svg>") 20px 0 / 300px 46px repeat-x; }
 
 /* Numbers: graph paper in blue-gray, digits faint. */
 #dailyPickScreen[data-bg="numbers"]:not(.dp-light) .dp-card.menu-center { border-color: rgba(150,190,255,.3) !important;
