@@ -779,7 +779,11 @@
   function arrowFeedback(guess, answer) {
     return [...guess].map((c, i) => (c === answer[i] ? "same" : answer[i] < c ? "left" : "right"));
   }
-  const ARROWS = { left: "←", right: "→", same: "–" };
+  const ARROWS = { left: "←", right: "→", same: "–", le: "←=", ge: "=→" };
+  // Arrows grid 2: each letter shows only "earlier or the same" (⇐) or
+  // "later or the same" (=→); a right letter gets one of the two by a coin
+  // toss (fixed for that guess, so it never changes on screen).
+  const arrowSplit = (fb, guess, answer) => fb.map((f, i) => (f === "left" ? "le" : f === "right" ? "ge" : hash(`${answer}:${guess}:${i}`) % 2 ? "le" : "ge"));
 
   // Sixteen rows of five paints, built like the word grids: each new row
   // changes one to three paints of an earlier one, so rows share a lot. No
@@ -2189,10 +2193,14 @@ ${statsTabs(stats, diff)}
     const compare = (g, a) => (pics ? colorFeedback(g, a) : paints ? paintFeedback(g, a) : arrows ? arrowFeedback(g, a) : feedback(g, a));
     // One letter: each guess only shows the letter in turn (1st guess letter
     // 1, 2nd letter 2, ... 6th letter 1 again); the rest stay hidden.
-    const shownResult = guess => compare(code(guess), code(secret)).map((f, i) => (
+    const arrowMode = arrows ? puzzle.arrowMode || "full" : "";
+    const shownResult = guess => (arrowMode === "split" && guess !== secret ? arrowSplit(compare(guess, secret), guess, secret) : compare(code(guess), code(secret))).map((f, i) => (
       oneLetter && guess !== secret && i !== r.guesses.indexOf(guess) % 5 ? "hidden"
         : mode === "split" && guess !== secret && f !== "absent" ? "in" : f));
     if (elim && !done) ensureOffer();
+    // Arrows grid 3: how many of each, not which letter.
+    const arrowCounts = guess => { const fb = compare(guess, secret); return ["left", "right", "same"].map(k => fb.filter(f => f === k).length); };
+    const arrowCountsHtml = (guess, cls) => arrowCounts(guess).map((n, i) => `<i class="${cls} is-${["left", "right", "same"][i]}">${n}<small>${ARROWS[["left", "right", "same"][i]]}</small></i>`).join("");
     const counts = guess => {
       const result = compare(code(guess), code(secret));
       return [result.filter(f => f === "correct").length, result.filter(f => f === "present").length];
@@ -2201,6 +2209,7 @@ ${statsTabs(stats, diff)}
     // evidence stays on the board.
     const mini = guess => {
       if (pics) return `<span class="dp-mini dp-mini-grid" style="--cols:${info.cols}">${shownResult(guess).map(f => `<i class="is-${f}"></i>`).join("")}</span>`;
+      if (arrows && arrowMode === "counts") return `<span class="dp-mini dp-mini-arrows">${arrowCounts(guess).map((n, i) => `<i class="is-${["left", "right", "same"][i]}">${n}${ARROWS[["left", "right", "same"][i]]}</i>`).join("")}</span>`;
       if (arrows) return `<span class="dp-mini dp-mini-arrows">${shownResult(guess).map(f => `<i class="is-${f}">${ARROWS[f]}</i>`).join("")}</span>`;
       if (mode === "counts") {
         const [g, y] = counts(guess);
@@ -2217,6 +2226,7 @@ ${statsTabs(stats, diff)}
     // their colors (or, on grid 3, the word and its two counts).
     const wordCards = !pics && !paints;
     const cardFeedback = guess => {
+      if (arrows && arrowMode === "counts") return `<span class="dp-card-word">${guess}</span><span class="dp-card-counts dp-arrow-counts">${arrowCountsHtml(guess, "")}</span>`;
       if (mode === "counts") {
         const [g, y] = counts(guess);
         return `<span class="dp-card-word">${guess}</span><span class="dp-card-counts"><i class="is-correct">${g}</i><i class="is-present">${y}</i></span>`;
@@ -2268,6 +2278,10 @@ ${statsTabs(stats, diff)}
       ? swatch("var(--dp-hit)", "Right spot") + swatch("var(--dp-near)", "Wrong spot") + swatch("var(--dp-miss)", "Not in word")
       : paints
       ? swatch("var(--dp-hit)", "Shares a color, this spot") + swatch("var(--dp-near)", "Another spot") + swatch("var(--dp-miss)", "Not in it")
+      : arrows && arrowMode === "split"
+      ? `<span><b>←=</b> earlier or same</span><span><b>=→</b> later or same</span>`
+      : arrows && arrowMode === "counts"
+      ? `<span><b>←</b> how many earlier</span><span><b>→</b> how many later</span><span><b>–</b> how many right</span>`
       : arrows
       ? `<span><b>←</b> earlier (A side)</span><span><b>→</b> later (Z side)</span><span><b>–</b> right letter</span>`
       : pics
@@ -2294,6 +2308,9 @@ ${statsTabs(stats, diff)}
       if (paints) {
         return `<div class="${rowClass}">${shownResult(guess).map((f, i) =>
           `<span class="dp-tile dp-paint-tile" style="--i:${i}"><i style="background:${PAINTS[guess[i]].hex}"></i><b class="is-${f}"></b></span>`).join("")}</div>`;
+      }
+      if (arrows && arrowMode === "counts" && guess !== secret) {
+        return `<div class="${rowClass}"><span class="dp-plain-word" style="--i:0">${guess}</span>${arrowCounts(guess).map((n, i) => `<span class="dp-tile dp-arrow-tile dp-count-tile is-${["left", "right", "same"][i]}" style="--i:${i + 2}">${n}<small>${ARROWS[["left", "right", "same"][i]]}</small></span>`).join("")}</div>`;
       }
       if (arrows) {
         return `<div class="${rowClass}">${shownResult(guess).map((f, i) =>
@@ -4828,7 +4845,7 @@ ${statsTabs(stats, diff)}
   const LAB_ITEMS = [
     ["Daily grids", [["g1", "Grid 1 · full colors", "done"], ["g2", "Grid 2 · split colors", "done"], ["g3", "Grid 3 · counts only", "done"],
       ["day", "A whole day (3 grids)", "done"], ["letters", "Letter grid (few letters)", "test"]]],
-    ["Special grids", [["big", "Big grid (25 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows", "test"],
+    ["Special grids", [["big", "Big grid (25 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows (3 grids)", "test"],
       ["typed", "Typing", "test"], ["colors", "Colors", "test"], ["flags", "Flags", "test"], ["oneletter", "One letter", "test"],
       ["auto", "Autopilot", "test"], ["choice", "Pick two", "test"], ["numbers", "Numbers (5-digit numbers)", "test"]]],
     ["Weekly events", [["survival", `Survival (${SURVIVAL_GRIDS} grids, 3 lives)`, "done"], ["speed", "Speed (3 minutes)", "test"]]]
@@ -4909,7 +4926,10 @@ ${statsTabs(stats, diff)}
     else if (id === "colors") grids = [{ kind: "colors", ...buildColors(seed(1)), mode: "full" }];
     else if (id === "flags") grids = [picPuzzle(catalog, "flags", seed(1))].filter(Boolean);
     else if (id === "big") grids = [{ ...word(1, BIG_GRID), kind: "big", mode: "full" }];
-    else if (id === "numbers") { const t = themeOf("numbers", `lab-${nonce}`); grids = [{ ...word(1, WORD_COUNT, new Set(), t.list), mode: "full" }]; }
+    else if (id === "arrows") {
+      const taken = new Set();
+      grids = ["full", "split", "counts"].map((arrowMode, i) => { const p = word(i + 1, WORD_COUNT, taken); p.words.forEach(w => taken.add(w)); return { ...p, kind: "arrows", mode: "full", arrowMode }; });
+    } else if (id === "numbers") { const t = themeOf("numbers", `lab-${nonce}`); grids = [{ ...word(1, WORD_COUNT, new Set(), t.list), mode: "full" }]; }
     else if (id === "small") grids = [{ ...word(1, MINI_WORDS), kind: "small", mode: "counts" }];
     else grids = [{ ...word(1), kind: id, mode: "full" }]; // arrows, typed, oneletter, auto, choice
     if (!grids.length) return;
@@ -4939,7 +4959,7 @@ ${statsTabs(stats, diff)}
     else if (custom?.lab) track(`lab-${custom.lab.id}`);
     else if (!custom?.showcase) track(custom ? (introSeen() ? "tutorial-replay" : "tutorial-start") : "practice");
     if (coach && !custom) coachEnd(false);
-    puzzles = custom?.grids ? custom.grids.map(g => ({ answer: g.answer, words: g.words.slice(), mode: g.mode, ...(g.kind ? { kind: g.kind } : {}), ...(g.theme ? { theme: g.theme } : {}) }))
+    puzzles = custom?.grids ? custom.grids.map(g => ({ answer: g.answer, words: g.words.slice(), mode: g.mode, ...(g.kind ? { kind: g.kind } : {}), ...(g.theme ? { theme: g.theme } : {}), ...(g.arrowMode ? { arrowMode: g.arrowMode } : {}) }))
       : [{ ...buildPuzzle(wordList, PRACTICE_SEED, new Set(), RECIPES[0], PRACTICE_WORDS), ...LEVELS[0] }];
     state = { date: "practice", coached: !!custom && !custom.showcase && !custom.tryKind && !custom.lab, showcase: !!custom?.showcase, tryKind: custom?.tryKind || "", lab: custom?.lab || null, adPuzzle: custom?.ad || "", rounds: puzzles.map(() => ({ guesses: [], struck: [], solved: false })) };
     current = 0;

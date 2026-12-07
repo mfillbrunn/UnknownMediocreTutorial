@@ -2735,3 +2735,12 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-arrow-tile.is-same, #dailyPickScreen.dp-light .dp-arrow-tile.is-same { background: var(--dp-hit); border-color: transparent; color: #fff; }
 .dp-card-fb i.is-same, #dailyPickScreen.dp-light .dp-card-fb i.is-same { background: var(--dp-hit); }
 .dp-mini-arrows i.is-same { color: var(--dp-hit); }
+
+/* Arrows grid 2 (⇐ / ⇒) and grid 3 (counts of each). */
+.dp-card-fb i.is-le, .dp-card-fb i.is-ge { background: #5f5b55; height: auto; padding: 3px 0; gap: 1px; }
+#dailyPickScreen.dp-light .dp-card-fb i.is-le, #dailyPickScreen.dp-light .dp-card-fb i.is-ge { background: #8b867c; }
+.dp-card-counts.dp-arrow-counts i { width: auto; padding: 0 5px; border-radius: 10px; display: inline-flex; align-items: center; gap: 1px; background: #5f5b55; color: #fff; }
+.dp-card-counts.dp-arrow-counts i.is-same { background: var(--dp-hit); }
+.dp-arrow-counts i small { font-size: .75em; }
+.dp-arrow-tile.is-le small, .dp-arrow-tile.is-ge small, .dp-card-fb i.is-le small, .dp-card-fb i.is-ge small { letter-spacing: -.12em; }
+.dp-mini-arrows i.is-le, .dp-mini-arrows i.is-ge { letter-spacing: -.15em; }
