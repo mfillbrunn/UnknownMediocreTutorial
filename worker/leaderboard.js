@@ -257,7 +257,7 @@ export class Leaderboard extends DurableObject {
   adminSurveyCounts() {
     const rows = this.sql.exec(`SELECT name, COUNT(DISTINCT device) AS n FROM events WHERE name LIKE '%survey-%' GROUP BY name`).toArray();
     const out = {};
-    for (const r of rows) { const m = r.name.match(/survey-(shown|accept|decline|skip|sent)-(new|regular|survival)$/); if (m) (out[m[2]] ||= {})[m[1]] = (out[m[2]]?.[m[1]] || 0) + r.n; }
+    for (const r of rows) { const m = r.name.match(/survey-(shown|enjoyyes|enjoyno|accept|decline|skip|sent)-(new|regular|survival)$/); if (m) (out[m[2]] ||= {})[m[1]] = (out[m[2]]?.[m[1]] || 0) + r.n; }
     return out;
   }
 

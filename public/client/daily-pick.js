@@ -1705,12 +1705,32 @@
     try { localStorage.setItem(SURVEY_KEY, JSON.stringify(seen)); } catch (e) { return; }
     surveyPop("survival");
   }
-  // First a yes/no: ok to answer a few questions? A no just says thanks.
+  // First one tap: did you enjoy it? (a smiling or a frowning face). Then:
+  // ok to answer a few questions? A no just says thanks.
+  const FACE = mood => `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="${mood === "yes" ? "#f4c64a" : "#9aa4b2"}"/><circle cx="23" cy="27" r="3.6" fill="#2b2925"/><circle cx="41" cy="27" r="3.6" fill="#2b2925"/>${mood === "yes" ? `<path d="M20 38 Q32 50 44 38" stroke="#2b2925" stroke-width="4" fill="none" stroke-linecap="round"/>` : `<path d="M21 46 Q32 36 43 46" stroke="#2b2925" stroke-width="4" fill="none" stroke-linecap="round"/>`}</svg>`;
   function surveyPop(kind) {
     track(`survey-shown-${kind}`);
     const el = document.createElement("div");
     el.id = "dpSurvey";
     el.className = "dp-survey";
+    if (kind !== "survival") {
+      el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="Quick question">
+        <div class="dp-sv-h">Did you enjoy playing Unstruck?</div>
+        <div class="dp-sv-faces"><button type="button" data-face="yes" aria-label="Yes">${FACE("yes")}<span>Yes</span></button><button type="button" data-face="no" aria-label="No">${FACE("no")}<span>Not really</span></button></div></div>`;
+      el.addEventListener("click", function pickFace(event) {
+        const f = event.target.closest("[data-face]");
+        if (!f) return;
+        el.removeEventListener("click", pickFace);
+        track(`survey-enjoy${f.dataset.face}-${kind}`);
+        surveyAsk(el, kind, f.dataset.face);
+      });
+      ($("dailyPickScreen") || document.body).appendChild(el);
+      return;
+    }
+    ($("dailyPickScreen") || document.body).appendChild(el);
+    surveyAsk(el, kind, "");
+  }
+  function surveyAsk(el, kind, enjoyed) {
     el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="Quick survey">
       <div class="dp-sv-h">Got a minute?</div>
       <p class="dp-sv-thanks">OK to answer a few quick questions? (1 minute)</p>
@@ -1718,15 +1738,14 @@
     el.addEventListener("click", event => {
       const b = event.target.closest("[data-ask]");
       if (!b) return;
-      if (b.dataset.ask === "yes") { track(`survey-accept-${kind}`); el.remove(); return surveyForm(kind); }
+      if (b.dataset.ask === "yes") { track(`survey-accept-${kind}`); el.remove(); return surveyForm(kind, enjoyed); }
       track(`survey-decline-${kind}`);
       el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-sv-h">No worries!</div><p class="dp-sv-thanks">Thank you for playing!</p>`;
       setTimeout(() => el.remove(), 1600);
     });
-    ($("dailyPickScreen") || document.body).appendChild(el);
   }
-  function surveyForm(kind) {
-    const a = { want: [] };
+  function surveyForm(kind, enjoyed) {
+    const a = { want: [], ...(enjoyed ? { enjoyed } : {}) };
     const scale = (key, q, lo, hi) => `<div class="dp-sv-q"><div class="dp-sv-label">${q}</div><div class="dp-sv-scale" data-key="${key}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-v="${n}">${n}</button>`).join("")}</div>${lo ? `<div class="dp-sv-ends"><span>${lo}</span><span>${hi}</span></div>` : ""}</div>`;
     const text = (key, q, cls = "") => `<label class="dp-sv-q ${cls}"><span class="dp-sv-label">${q}</span><textarea data-key="${key}" rows="2" maxlength="500" placeholder="Optional"></textarea></label>`;
     const pick = (key, q, opts) => `<div class="dp-sv-q"><div class="dp-sv-label">${q}</div><div class="dp-sv-pick" data-key="${key}">${opts.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join("")}</div></div>`;

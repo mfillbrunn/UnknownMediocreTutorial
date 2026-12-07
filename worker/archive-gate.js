@@ -219,8 +219,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:6px;borde
   const C = await stub.adminSurveyCounts();
   const c = (k, f) => C[k]?.[f] || 0;
   // Who saw it, said no, said yes then left, or sent answers (browsers, all time).
-  let html = `<h2>Who answered</h2><div class="wrap"><table><tr><th></th><th>Asked</th><th>Said no</th><th>Said yes</th><th>Left it (Not now)</th><th>Sent answers</th></tr>` +
-    [["new", "New players"], ["regular", "Regulars"], ["survival", "Survival"]].map(([k, l]) => `<tr><td>${l}</td><td>${c(k, "shown")}</td><td>${c(k, "decline")}</td><td>${c(k, "accept")}</td><td>${c(k, "skip")}</td><td>${c(k, "sent")}</td></tr>`).join("") +
+  let html = `<h2>Who answered</h2><div class="wrap"><table><tr><th></th><th>Asked</th><th>Enjoyed it: yes / not really</th><th>Said no</th><th>Said yes</th><th>Left it (Not now)</th><th>Sent answers</th></tr>` +
+    [["new", "New players"], ["regular", "Regulars"], ["survival", "Survival"]].map(([k, l]) => `<tr><td>${l}</td><td>${c(k, "shown")}</td><td>${k === "survival" ? "–" : `${c(k, "enjoyyes")} / ${c(k, "enjoyno")}`}</td><td>${c(k, "decline")}</td><td>${c(k, "accept")}</td><td>${c(k, "skip")}</td><td>${c(k, "sent")}</td></tr>`).join("") +
     `</table></div><p class="muted">Counts browsers. "Asked" started counting with the survey; "Said no / yes" from the yes/no question onward. Empty sends count as "Not now".</p>`;
   html += `<h2>Answers</h2><div class="wrap"><table><tr><th></th><th>New players (day 1)</th><th>Regulars</th></tr><tr><td>Answers</td><td>${groups.new.length}</td><td>${groups.regular.length}</td></tr>`;
   for (const [k, l] of SURVEY_RATINGS) html += `<tr><td>${l}</td><td>${avg(groups.new, k)}</td><td>${avg(groups.regular, k)}</td></tr>`;
