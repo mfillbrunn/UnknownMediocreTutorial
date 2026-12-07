@@ -149,6 +149,10 @@ def laurel():
     star_pts = star(32, 32, 11, 4.8, 5)
     return ('<path d="M24.5 50 C28 47.5 36 47.5 39.5 50 L37 53.5 C34 52 30 52 27 53.5 Z" fill="#e8413a"></path>' + "".join(leaves)
             + f'<polygon points="{star_pts}" fill="#b86a00" transform="translate(0 1.4)"></polygon><polygon points="{star_pts}" fill="#ffd34d" stroke="#fff3b0" stroke-width="1" stroke-linejoin="round"></polygon>')
+def clover():
+    leaf = lambda a: f'<g transform="rotate({a} 32 30)"><path d="M32 30 C26 24 22 15 27 11 C30 8.5 32 10.5 32 13 C32 10.5 34 8.5 37 11 C42 15 38 24 32 30 Z" fill="#4cc45a" stroke="#a6f0a0" stroke-width=".8"></path><path d="M32 29 C29 24 28 18 30 14" stroke="#7fdc85" stroke-width="1.4" fill="none" stroke-linecap="round"></path></g>'
+    return ('<path d="M32 31 C33 39 36 45 41 50" stroke="#2e8a3a" stroke-width="3.4" fill="none" stroke-linecap="round"></path>'
+            + "".join(leaf(a) for a in (0, 90, 180, 270)) + '<circle cx="32" cy="30" r="2.6" fill="#2e8a3a"></circle>')
 #### END ICONS ####
 import sys, os
 def star_icon():
@@ -242,6 +246,7 @@ B = {
  1075: (bulb(),         "#ffe08a", "#c98a10", "#b0700c", "#3e2604", "#ffe070", True),
  1100: (grad_cap(),     "#9ec4ff", "#1f4f9c", "#1d3f7c", "#08142e", "#8ab8ff", True),
  1200: (owl(),          "#d6c29a", "#6e5630", "#5e4a2a", "#221a0c", "#e8d29a", True),
+ 2001: (clover(),       "#ffe9a0", "#c9900f", "#24502c", "#081a0c", "#7ef07a", False),
  1365: (laurel(),       "#ffe9a8", "#b98a1a", "#6a2a9c", "#26083e", "#ffd870", True),
 }
 ICON_DEFS = (
@@ -278,6 +283,10 @@ def svg(n, num):
     if num:
         k = {1: .78, 2: .74, 5: .8, 50: 1.16, 75: 1.26, 100: 1.5}.get(n, .8 if out_ else .68)
         if n >= 1000: k = 1.12 if out_ else .84
+        if n >= 2000:  # special badges: no number, the icon centered and big
+            o[-1] = f'<circle cx="32" cy="32" r="18" fill="url(#ub-{n}-g)"></circle>'
+            o.append(f'<g transform="translate(32 32) scale(1.05) translate(-32 -32)">{icon}</g>')
+            return "".join(o)
         o.append(f'<g transform="translate(32 {cy}) scale({k}) translate(-32 -32)">{icon}</g>')
         label = n % 1000 if n >= 1000 else n
         w = 26 if label >= 100 else 21

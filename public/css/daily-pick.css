@@ -2600,3 +2600,11 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-sv-faces svg { width: 64px; height: 64px; display: block; }
 .dp-sv-faces button:active { transform: scale(.96); }
 #dailyPickScreen.dp-light .dp-sv-faces button { background: #f4efe6; border-color: #e2d9c6; }
+/* Lucky: the badge the first time, a small toast after that. */
+.dp-lucky-card { text-align: center; }
+.dp-lucky-art { display: block; width: 96px; height: 96px; margin: 0 auto 6px; animation: dp-ach-pop .7s cubic-bezier(.2,1.6,.4,1); }
+.dp-lucky-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.dp-lucky-toast { position: fixed; left: 50%; top: 18%; z-index: 76; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 8px; border-radius: 999px; background: #23211e; color: #f1ece2; box-shadow: 0 10px 28px rgba(0,0,0,.45); font-size: 15px; animation: dp-welcome-in .25s ease-out; }
+.dp-lucky-mini { width: 34px; height: 34px; }
+.dp-lucky-mini svg { width: 100%; height: 100%; display: block; }
+#dailyPickScreen.dp-light .dp-lucky-toast { background: #fffdf8; color: #2b2925; }
