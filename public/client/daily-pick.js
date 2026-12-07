@@ -1687,7 +1687,9 @@
     let seen = {};
     try { seen = JSON.parse(localStorage.getItem(SURVEY_KEY) || "{}"); } catch (e) { return; }
     const days = Object.keys(loadHistory()).length;
-    const kind = days === 1 && !seen.new ? "new" : days >= 4 && !seen.regular ? "regular" : "";
+    // Once per player, ever: a new player who saw it on day 1 isn't asked again on day 4.
+    if (seen.new || seen.regular) return;
+    const kind = days === 1 ? "new" : days >= 4 ? "regular" : "";
     if (!kind) return;
     seen[kind] = today();
     try { localStorage.setItem(SURVEY_KEY, JSON.stringify(seen)); } catch (e) { return; }
