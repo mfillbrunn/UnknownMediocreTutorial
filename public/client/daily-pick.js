@@ -609,7 +609,7 @@
   };
   const THEME_PLAN = { "2026-12-06": "winter", "2026-12-20": "christmas", "2027-02-14": "love" };
   const THEME_TURNS_FROM = "2026-12-13";
-  const THEME_TURNS = ["spanish", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday", "numbers"];
+  const THEME_TURNS = ["spanish", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday"];
   // Grid by grid ([grid 1, grid 2, grid 3]): a Sunday's themes, else null.
   function dayThemes(date) {
     if (!date || date < THEME_FROM || new Date(`${date}T12:00:00Z`).getUTCDay() !== 0) return null;
@@ -626,7 +626,7 @@
   // "Spanish + Winter"
   const themesLine = grids => [...new Set(grids.filter(Boolean).map(t => t.short))].join(" + ");
   // Themes with their own background behind the grid (daily-pick.css).
-  const THEME_BACKGROUNDS = ["spanish", "winter", ...(TEST_SITE ? ["christmas", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday", "numbers", "love"] : [])];
+  const THEME_BACKGROUNDS = ["spanish", "winter", ...(TEST_SITE ? ["christmas", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday", "love"] : [])];
   const themeWords = new Map();
   function themeOf(key, date) {
     const t = THEMES[key];
@@ -4830,10 +4830,10 @@ ${statsTabs(stats, diff)}
       ["day", "A whole day (3 grids)", "done"], ["letters", "Letter grid (few letters)", "test"]]],
     ["Special grids", [["big", "Big grid (25 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows", "test"],
       ["typed", "Typing", "test"], ["colors", "Colors", "test"], ["flags", "Flags", "test"], ["oneletter", "One letter", "test"],
-      ["auto", "Autopilot", "test"], ["choice", "Pick two", "test"]]],
+      ["auto", "Autopilot", "test"], ["choice", "Pick two", "test"], ["numbers", "Numbers (5-digit numbers)", "test"]]],
     ["Weekly events", [["survival", `Survival (${SURVIVAL_GRIDS} grids, 3 lives)`, "done"], ["speed", "Speed (3 minutes)", "test"]]]
   ];
-  const LAB_THEMES = ["spanish", "winter", "christmas", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday", "numbers", "love"];
+  const LAB_THEMES = ["spanish", "winter", "christmas", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday", "love"];
   const LAB_THEME_DONE = ["spanish", "winter"];
   let labTheme = "christmas";
   let labCount = 0;
@@ -4909,6 +4909,7 @@ ${statsTabs(stats, diff)}
     else if (id === "colors") grids = [{ kind: "colors", ...buildColors(seed(1)), mode: "full" }];
     else if (id === "flags") grids = [picPuzzle(catalog, "flags", seed(1))].filter(Boolean);
     else if (id === "big") grids = [{ ...word(1, BIG_GRID), kind: "big", mode: "full" }];
+    else if (id === "numbers") { const t = themeOf("numbers", `lab-${nonce}`); grids = [{ ...word(1, WORD_COUNT, new Set(), t.list), mode: "full" }]; }
     else if (id === "small") grids = [{ ...word(1, MINI_WORDS), kind: "small", mode: "counts" }];
     else grids = [{ ...word(1), kind: id, mode: "full" }]; // arrows, typed, oneletter, auto, choice
     if (!grids.length) return;
