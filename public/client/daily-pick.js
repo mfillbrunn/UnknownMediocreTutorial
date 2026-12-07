@@ -30,7 +30,7 @@
   // around the middle spot). Switched off: every grid has 16, in four
   // straight columns with empty space either side of the middle spot.
   const BIG_GRID_FROM = "9999-12-31";
-  const BIG_GRID = 18;
+  const BIG_GRID = 25; // the Big grid (test lab): 5 x 5 words, the guess spot underneath
   // The practice grid, the same for everyone.
   const PRACTICE_WORDS = 16;
   const PUZZLE_COUNT = 3;
@@ -2227,13 +2227,16 @@ ${statsTabs(stats, diff)}
     // Where each card goes: a 4 x 5 board with the middle two spots of the
     // third row kept for guessing. 18 words fill every other spot; 16 words
     // leave the third row's ends empty.
-    const full = words.length >= 18;
+    // 25 words (the Big grid): a 5 x 5 board, the spot underneath.
+    const huge = words.length >= 25;
+    const full = !huge && words.length >= 18;
+    const cols = huge ? 5 : 4;
     // "bottom": the 4 x 4 grid, with the spot as a fifth row underneath.
-    const bottom = settings.layout === "bottom" && !full;
-    const boardRows = full ? 5 : Math.ceil(words.length / 4) + 1;
+    const bottom = huge || (settings.layout === "bottom" && !full);
+    const boardRows = full ? 5 : Math.ceil(words.length / cols) + 1;
     const spotRow = bottom ? boardRows - 1 : Math.ceil((boardRows - 1) / 2);
     const spots = [];
-    for (let r = 0; r < boardRows; r++) for (let c = 0; c < 4; c++) {
+    for (let r = 0; r < boardRows; r++) for (let c = 0; c < cols; c++) {
       if (r === spotRow && (c === 1 || c === 2)) continue;
       if (r === spotRow && !full) continue;
       spots.push([r, c]);
@@ -2355,12 +2358,12 @@ ${statsTabs(stats, diff)}
     const inMiddle = typed ? (done ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : typeForm)
       : guessButton || (lastGuess && wordCards ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : `<span class="dp-drop-text">${clk(dropText)}</span>`);
     // With 16 words the third row is free, so the spot takes all of it.
-    const middle = `<div class="dp-drop${lastGuess && wordCards && !guessButton ? " has-guess" : ""}${guessButton ? " has-button" : ""}${full ? "" : " is-wide"}${bottom ? " is-bottom" : ""}" id="dpDrop" style="grid-row:${spotRow + 1};grid-column:${full ? "2 / 4" : "1 / 5"}">${inMiddle}</div>`;
+    const middle = `<div class="dp-drop${lastGuess && wordCards && !guessButton ? " has-guess" : ""}${guessButton ? " has-button" : ""}${full ? "" : " is-wide"}${bottom ? " is-bottom" : ""}" id="dpDrop" style="grid-row:${spotRow + 1};grid-column:${full ? "2 / 4" : `1 / ${cols + 1}`}">${inMiddle}</div>`;
     // Autopilot's countdown to its next guess: big, red, see-through, behind play.
     const autoCount = kind === "auto" && !done ? `<div class="dp-auto-count" id="dpAutoCount" aria-hidden="true">${Math.max(1, Math.ceil(((r.autoDue ?? elapsed()) - elapsed()) / 1000)) || ""}</div>` : "";
     requestAnimationFrame(fitWords);
     if (coach) requestAnimationFrame(coachShow);
-    root.innerHTML = `<div class="dp-board is-diamond${full ? " is-full" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>
+    root.innerHTML = `<div class="dp-board is-diamond${full ? " is-full" : ""}${huge ? " is-huge" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>
       <div class="dp-center">${typed ? `${typedMsg ? `<div class="dp-type-msg">${typedMsg}</div>` : ""}${r.guesses.length ? `<div class="dp-type-list">${r.guesses.map(g => tiles(g)).join("")}</div>` : `<div class="dp-type-help">Type any 5-letter word. Tap cards to cross them out.</div>`}<div class="dp-key">${key}</div>` : `${lastGuess && !wordCards ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div>${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div>` : `<div class="dp-key">${key}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
   }
 
@@ -4825,7 +4828,7 @@ ${statsTabs(stats, diff)}
   const LAB_ITEMS = [
     ["Daily grids", [["g1", "Grid 1 · full colors", "done"], ["g2", "Grid 2 · split colors", "done"], ["g3", "Grid 3 · counts only", "done"],
       ["day", "A whole day (3 grids)", "done"], ["letters", "Letter grid (few letters)", "test"]]],
-    ["Special grids", [["big", "Big grid (18 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows", "test"],
+    ["Special grids", [["big", "Big grid (25 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows", "test"],
       ["typed", "Typing", "test"], ["colors", "Colors", "test"], ["flags", "Flags", "test"], ["oneletter", "One letter", "test"],
       ["auto", "Autopilot", "test"], ["choice", "Pick two", "test"]]],
     ["Weekly events", [["survival", `Survival (${SURVIVAL_GRIDS} grids, 3 lives)`, "done"], ["speed", "Speed (3 minutes)", "test"]]]
