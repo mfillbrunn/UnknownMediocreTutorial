@@ -1685,6 +1685,7 @@
     if (DEMO || game !== "daily" || playMode !== "daily" || !over() || $("dpSurvey") || $("dpReward") || $("dpUnderPar") || tour) return;
     if (!store.get(UNDER_PAR_KEY) && totalGuesses() < G().par && !state.rounds.some(r => r.lost)) {
       store.set(UNDER_PAR_KEY, state.date);
+      surveyMaybe(); // only notes a due survey for next time (no pile-up)
       track("under-par-shown");
       const el = document.createElement("div");
       el.id = "dpUnderPar";
@@ -1696,9 +1697,8 @@
       el.addEventListener("click", event => {
         const b = event.target.closest("[data-up]");
         if (!b) return;
-        if (b.dataset.up === "share") { track("under-par-share"); share(b); setTimeout(() => { el.remove(); setTimeout(surveyMaybe, 700); }, 1200); return; }
+        if (b.dataset.up === "share") { track("under-par-share"); share(b); setTimeout(() => el.remove(), 1200); return; }
         el.remove();
-        setTimeout(surveyMaybe, 700);
       });
       ($("dailyPickScreen") || document.body).appendChild(el);
       return;
@@ -1709,6 +1709,7 @@
   // ---- A short survey: new players after their first day, regulars after
   // their 4th. Each sees it once; answers go to the owner's admin page.
   const SURVEY_KEY = "umt.unstruck.survey";
+  const SURVEY_LATER_KEY = "umt.unstruck.surveyLater";
   // What might stop them coming back (they can pick several).
   const SURVEY_WANTS = ["Make it harder", "Make it easier", "More variety", "More themes", "More community", "More competition", "Less competition", "Shorter games", "Reminders to come back", "Hints"];
   function surveyMaybe() {
@@ -1718,8 +1719,15 @@
     const days = Object.keys(loadHistory()).length;
     // Once per player, ever: a new player who saw it on day 1 isn't asked again on day 4.
     if (seen.new || seen.regular) return;
-    const kind = days === 1 ? "new" : days >= 4 ? "regular" : "";
+    let kind = days === 1 ? "new" : days >= 4 ? "regular" : "";
+    // Put off on an earlier day (under-par pop-up): ask now, on a later day.
+    let later = null;
+    try { later = JSON.parse(store.get(SURVEY_LATER_KEY) || "null"); } catch (e) { /* ignore */ }
+    if (later) { if (later.date === state.date) return; kind = later.kind || kind; }
     if (!kind) return;
+    // They saw the under-par pop-up today: don't pile a survey on top; ask next time.
+    if (store.get(UNDER_PAR_KEY) === state.date) { store.set(SURVEY_LATER_KEY, JSON.stringify({ kind, date: state.date })); return; }
+    try { localStorage.removeItem(SURVEY_LATER_KEY); } catch (e) { /* ignore */ }
     seen[kind] = today();
     try { localStorage.setItem(SURVEY_KEY, JSON.stringify(seen)); } catch (e) { return; }
     surveyPop(kind);
