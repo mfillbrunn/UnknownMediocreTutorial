@@ -50,6 +50,8 @@
   const LAUNCH_DATE = "2026-11-07";
   const WORDS_URL = document.currentScript?.dataset.words || "wordlists/daily-pick-words.txt";
   const MEDIA_URL = document.currentScript?.dataset.media || "unstruck-media/";
+  // /lab on the test site: its own page for the test lab (see openLab).
+  const LAB_PAGE = "lab" in (document.currentScript?.dataset || {});
   // Accounts (test site): the Supabase project, and its public "anon" key. That
   // key is made to sit in the page; row-level security keeps each save private.
   const SB_URL = "";
@@ -1579,7 +1581,6 @@
       <div class="dp-verdict-sub">${total} ${total === 1 ? "guess" : "guesses"} · ${formatTime(elapsed())} · test lab, doesn't count</div>
       <button type="button" class="dp-next dp-brag" data-lab-go="${state.lab.id}"${state.lab.theme ? ` data-lab-theme="${state.lab.theme}"` : ""}>New ${puzzles.length > 1 ? "grids" : "grid"}</button>
       <button type="button" class="dp-next" data-lab-open>Test lab</button>
-      <button type="button" class="dp-link" data-practice="end">Today's Unstruck →</button>
     </div>`;
       return;
     }
@@ -2049,7 +2050,7 @@ ${statsTabs(stats, diff)}
       ${homeHint()}
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}
       ${game === "daily" ? `<div class="dp-link-row">${DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : pastDays().length && !practiceUp ? `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games</button>` : ""}<button type="button" class="dp-link dp-past-link" data-share-image>Share as image</button></div>` : ""}
-      ${TEST_SITE ? `<div class="dp-link-row"><button type="button" class="dp-link" data-lab-open>Test lab</button>${game === "daily" ? `<button type="button" class="dp-link" data-test-survey="new">Test: new-player survey</button><button type="button" class="dp-link" data-test-survey="regular">Test: regular survey</button>` : ""}</div>` : ""}
+      ${TEST_SITE ? `<div class="dp-link-row">${LAB_PAGE ? `<button type="button" class="dp-link" data-lab-open>Test lab</button>` : ""}${game === "daily" ? `<button type="button" class="dp-link" data-test-survey="new">Test: new-player survey</button><button type="button" class="dp-link" data-test-survey="regular">Test: regular survey</button>` : ""}</div>` : ""}
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
@@ -3791,6 +3792,13 @@ ${statsTabs(stats, diff)}
       }
       seenPing("visit");
     }
+    // The test lab page: always the lab, never the Daily.
+    if (LAB_PAGE && TEST_SITE && which === "daily" && playMode === "daily") {
+      splashDone = true;
+      openLab();
+      bootDone();
+      return;
+    }
     // Opening Unstruck shows the start screen first (not once the day is done).
     if (game === "daily" && playMode === "daily" && !splashDone && !over()) {
       splashDone = true;
@@ -4830,7 +4838,7 @@ ${statsTabs(stats, diff)}
   const labStatusOf = (id, dflt) => labStatuses()[id] || dflt;
   const labChip = (id, dflt) => { const v = labStatusOf(id, dflt); return `<button type="button" class="dp-lab-status is-${v}" data-lab-status="${id}" data-lab-dflt="${dflt}">${v === "done" ? "Finished" : "Needs more testing"}</button>`; };
   function openLab() {
-    if (!TEST_SITE) return;
+    if (!TEST_SITE || !LAB_PAGE) return;
     closeSplash(); // (the start screen would sit on top of it)
     hideBanner();
     stopClock();
@@ -4842,7 +4850,7 @@ ${statsTabs(stats, diff)}
       <div class="dp-rate-group"><div class="dp-rate-head">Sunday themes (3 grids, with the background)</div>
         <div class="dp-lab-themes" role="radiogroup" aria-label="Theme">${themes}</div>
         <button type="button" class="dp-next dp-brag" data-lab-go="theme">Play a themed day</button></div>
-      <button type="button" class="dp-link" id="dpChooseClose">Close</button>`;
+      <a class="dp-link" href="/">Go to the test game</a>`;
     $("dpChoose").hidden = false;
     $("dpChooseCard").scrollTop = 0;
   }
@@ -4948,6 +4956,7 @@ ${statsTabs(stats, diff)}
   }
 
   function endPractice() {
+    if (LAB_PAGE && TEST_SITE) { leavePractice(); render(); return openLab(); }
     leavePractice();
     current = firstUnsolved();
     selected = "";
@@ -5249,7 +5258,6 @@ ${statsTabs(stats, diff)}
       </div>
       <div id="dpSettings" class="dp-help dp-settings-panel" role="dialog" aria-modal="true" aria-labelledby="dpSettingsTitle" hidden>
         <h3 id="dpSettingsTitle">Settings</h3>
-        ${TEST_SITE ? `<button type="button" class="dp-next dp-lab-btn" id="dpLabBtn">Test lab: all grids, events and themes</button>` : ""}
         <div class="dp-setting-group is-row">
           <div class="dp-setting-label">Theme</div>
           <div class="dp-seg" role="radiogroup" aria-label="Theme">
@@ -5431,7 +5439,6 @@ ${statsTabs(stats, diff)}
     badgeDefs();
     badgeButtonUpdate();
     $("dpSettingsClose")?.addEventListener("click", closeSettings);
-    $("dpLabBtn")?.addEventListener("click", () => { closeSettings(); openLab(); });
     $("dpXferGet")?.addEventListener("click", xferGet);
     $("dpXferCode")?.addEventListener("click", xferCopyAgain);
     $("dpXferForm")?.addEventListener("submit", xferClaim);
@@ -5477,6 +5484,7 @@ ${statsTabs(stats, diff)}
     $("dpBanner")?.addEventListener("click", () => $("dpBanner").classList.contains("is-ex") && !$("dpBanner").classList.contains("is-fly") ? flyBanner() : hideBanner(true));
     $("dpChoose")?.addEventListener("click", event => {
       if (TEST_SITE && labClick(event)) return;
+      if (LAB_PAGE) return; // the lab page stays on the lab
       if (event.target.closest("#dpChooseClose") || event.target === $("dpChoose")) closeChooser();
       else if (event.target.closest("#dpRateOpen")) openRatings();
       else if (event.target.closest("#dpRateBack")) openChooser();

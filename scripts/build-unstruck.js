@@ -72,6 +72,14 @@ for (const [pattern, replacement] of swaps) {
 }
 fs.writeFileSync(path.join(out, "index.html"), html);
 
+// The test lab (does something on the test site only): the same page, opening
+// straight into the lab, at /lab.
+const lab = html.replace(/<script src="(game\.js[^"]*)"/, '<script src="$1" data-lab')
+  .replace(/<title>[^<]*<\/title>/, "<title>Unstruck – test lab</title>")
+  .replace("<head>", '<head>\n  <meta name="robots" content="noindex">');
+if (!lab.includes("data-lab")) throw new Error("build-unstruck: couldn't make the lab page");
+fs.writeFileSync(path.join(out, "lab.html"), lab);
+
 // The archive page: the same page in archive mode, at /archive/, so its
 // paths point at the site's root. It's written OUTSIDE the site folder on
 // purpose: worker/archive-gate.js bundles it and only hands it out after the
@@ -95,6 +103,8 @@ fs.writeFileSync(path.join(out, "_headers"), [
   "/",
   "  Cache-Control: no-cache",
   "/index.html",
+  "  Cache-Control: no-cache",
+  "/lab",
   "  Cache-Control: no-cache",
   "/version.json",
   "  Cache-Control: no-store",
