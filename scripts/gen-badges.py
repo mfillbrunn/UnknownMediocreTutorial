@@ -150,9 +150,26 @@ def laurel():
     return ('<path d="M24.5 50 C28 47.5 36 47.5 39.5 50 L37 53.5 C34 52 30 52 27 53.5 Z" fill="#e8413a"></path>' + "".join(leaves)
             + f'<polygon points="{star_pts}" fill="#b86a00" transform="translate(0 1.4)"></polygon><polygon points="{star_pts}" fill="#ffd34d" stroke="#fff3b0" stroke-width="1" stroke-linejoin="round"></polygon>')
 def clover():
-    leaf = lambda a: f'<g transform="rotate({a} 32 30)"><path d="M32 30 C26 24 22 15 27 11 C30 8.5 32 10.5 32 13 C32 10.5 34 8.5 37 11 C42 15 38 24 32 30 Z" fill="#4cc45a" stroke="#a6f0a0" stroke-width=".8"></path><path d="M32 29 C29 24 28 18 30 14" stroke="#7fdc85" stroke-width="1.4" fill="none" stroke-linecap="round"></path></g>'
-    return ('<path d="M32 31 C33 39 36 45 41 50" stroke="#2e8a3a" stroke-width="3.4" fill="none" stroke-linecap="round"></path>'
-            + "".join(leaf(a) for a in (0, 90, 180, 270)) + '<circle cx="32" cy="30" r="2.6" fill="#2e8a3a"></circle>')
+    # Plump, glossy heart leaves: deep shadow layer, juicy gradient body,
+    # pale vein, a big wet highlight and a dew drop.
+    body = 'M32 31 C24 26 17 17 21.5 10.5 C25 6 30.5 7.5 32 12.5 C33.5 7.5 39 6 42.5 10.5 C47 17 40 26 32 31 Z'
+    def leaf(a):
+        return (f'<g transform="rotate({a} 32 31)">'
+                f'<path d="{body}" fill="#0d4a1c" transform="translate(0 1.6)"></path>'
+                f'<path d="{body}" fill="url(#ub-cl)" stroke="#c8ffb8" stroke-opacity=".55" stroke-width=".7"></path>'
+                '<path d="M32 30 C31.6 24 31.8 18 32 13.5" stroke="#d6ffc4" stroke-opacity=".55" stroke-width="1.1" fill="none" stroke-linecap="round"></path>'
+                '<path d="M24.5 12.5 C26.5 10.5 29 11 29.8 13.4 C27.6 13 25.8 14 24.8 16 Z" fill="#ffffff" opacity=".55"></path>'
+                '<path d="M35 12 C37.5 10.6 40.6 11.2 41.4 14 C39.6 13.2 37.2 13.2 35 12 Z" fill="#ffffff" opacity=".3"></path>'
+                '</g>')
+    stem = ('<path d="M32.5 32 C34 40 37.5 46 43.5 51" stroke="#0d4a1c" stroke-width="4.4" fill="none" stroke-linecap="round"></path>'
+            '<path d="M32.5 32 C34 40 37.5 46 43.5 51" stroke="url(#ub-cs)" stroke-width="3" fill="none" stroke-linecap="round"></path>')
+    dew = ('<circle cx="44" cy="23" r="2.4" fill="#e8fff4" opacity=".75"></circle>'
+           '<circle cx="43.3" cy="22.2" r=".9" fill="#ffffff"></circle>')
+    sparks = ('<path d="M13 15 l.9 2 2 .9 -2 .9 -.9 2 -.9 -2 -2 -.9 2 -.9 Z" fill="#fff6c8"></path>'
+              '<path d="M51 44 l.7 1.6 1.6 .7 -1.6 .7 -.7 1.6 -.7 -1.6 -1.6 -.7 1.6 -.7 Z" fill="#fff6c8"></path>')
+    return (stem + "".join(leaf(a) for a in (45, 135, 225, 315))
+            + '<circle cx="32" cy="31" r="3" fill="#2a9a3c"></circle><circle cx="31.3" cy="30.2" r="1.1" fill="#b8ffb0" opacity=".8"></circle>'
+            + dew + sparks)
 #### END ICONS ####
 import sys, os
 def star_icon():
@@ -246,7 +263,7 @@ B = {
  1075: (bulb(),         "#ffe08a", "#c98a10", "#b0700c", "#3e2604", "#ffe070", True),
  1100: (grad_cap(),     "#9ec4ff", "#1f4f9c", "#1d3f7c", "#08142e", "#8ab8ff", True),
  1200: (owl(),          "#d6c29a", "#6e5630", "#5e4a2a", "#221a0c", "#e8d29a", True),
- 2001: (clover(),       "#ffe9a0", "#c9900f", "#24502c", "#081a0c", "#7ef07a", False),
+ 2001: (clover(),       "#fff1b0", "#c9900f", "#2f7a3c", "#06260f", "#9dff8a", False),
  1365: (laurel(),       "#ffe9a8", "#b98a1a", "#6a2a9c", "#26083e", "#ffd870", True),
 }
 ICON_DEFS = (
@@ -263,6 +280,8 @@ ICON_DEFS = (
  '<radialGradient id="ub-gh" cx=".5" cy=".2" r=".8"><stop offset="0" stop-color="#55555e"></stop><stop offset="1" stop-color="#1e1e22"></stop></radialGradient>'
  '<radialGradient id="ub-sk" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#8a7e74"></stop><stop offset="1" stop-color="#4c4540"></stop></radialGradient>'
  '<radialGradient id="ub-ey" cx=".55" cy=".5" r=".6"><stop offset="0" stop-color="#ffd24a"></stop><stop offset="1" stop-color="#e8561a"></stop></radialGradient>'
+ '<radialGradient id="ub-cl" cx=".42" cy=".3" r=".85"><stop offset="0" stop-color="#b6ff8a"></stop><stop offset=".45" stop-color="#4fd65c"></stop><stop offset="1" stop-color="#17883a"></stop></radialGradient>'
+ '<linearGradient id="ub-cs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fe07a"></stop><stop offset="1" stop-color="#238a3a"></stop></linearGradient>'
  '<linearGradient id="ub-gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3a2e"></stop><stop offset="1" stop-color="#0b150c"></stop></linearGradient>')
 def defs():
     out = [ICON_DEFS]
