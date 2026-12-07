@@ -126,7 +126,10 @@
   const SURVIVAL_CAP = 3;
   const SURVIVAL_LEVELS = [0, 1, 2]; // feedback cycles grid 1, 2, 3
   const SURVIVAL_LIVES = 3; // a missed grid costs a life; the run ends with the last one
-  const isSurvival = week => !!week && (week >= SURVIVAL_FROM || TEST_SITE); // the test site has Survival already
+  // Test lab (test site): a fresh Survival or Speed run, apart from the real week's.
+  let labRun = null; // { event: "survival" | "speed", seed }
+  let labNext = false;
+  const isSurvival = week => (labRun ? labRun.event === "survival" : !!week && (week >= SURVIVAL_FROM || TEST_SITE)); // the test site has Survival already
   // The weekly event's name this week (or for a given week).
   const weekName = (week = speedWeek(today())) => (isSurvival(week) || eventPaused(week) ? "Survival" : "Speed");
   // Sunday Dec 6: no weekly event ("preparing"); Survival #1 starts Monday Dec 7.
@@ -292,7 +295,7 @@
     },
     speed: {
       // Weekly: one set of grids from Monday to Sunday, numbered from #1.
-      storeKey: "umt.unstruck.speed.w1", historyKey: "umt.unstruck.speedHistoryW", par: 0, step: 7,
+      get storeKey() { return labRun ? "unstruck-lab.speed" : "umt.unstruck.speed.w1"; }, get historyKey() { return labRun ? "unstruck-lab.speedHistory" : "umt.unstruck.speedHistoryW"; }, par: 0, step: 7,
       period: () => speedWeek(today()), number: speedNumber, get title() { return weekName() === "Survival" ? "Unstruck Survival" : "Unstruck Speed"; }, unit: "week", scoreLabel: "grids solved",
       next: () => msUntilNextSpeed(), get nextLabel() { return `Next ${weekName(addDays(speedWeek(today()), 7))} in`; }
     }
@@ -621,7 +624,7 @@
   // "Spanish + Winter"
   const themesLine = grids => [...new Set(grids.filter(Boolean).map(t => t.short))].join(" + ");
   // Themes with their own background behind the grid (daily-pick.css).
-  const THEME_BACKGROUNDS = ["spanish", "winter"];
+  const THEME_BACKGROUNDS = ["spanish", "winter", ...(TEST_SITE ? ["christmas", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday", "numbers", "love"] : [])];
   const themeWords = new Map();
   function themeOf(key, date) {
     const t = THEMES[key];
@@ -713,13 +716,13 @@
   function buildSpeed(pool, date) {
     const taken = new Set();
     if (isSurvival(date)) return Array.from({ length: SURVIVAL_GRIDS }, (_, i) => {
-      const seed = `unstruck-survival-1:${date}:${i + 1}`;
+      const seed = `unstruck-survival-1:${date}${labRun ? `:lab-${labRun.seed}` : ""}:${i + 1}`;
       const puzzle = buildPuzzle(pool, seed, taken, pickRecipe(mulberry32(hash(`${seed}:recipe`))));
       puzzle.words.forEach(w => taken.add(w));
       return { ...puzzle, ...LEVELS[SURVIVAL_LEVELS[i % SURVIVAL_LEVELS.length]] };
     });
     return Array.from({ length: SPEED_GRIDS }, (_, i) => {
-      const seed = `unstruck-speed-1:${date}:${i + 1}`;
+      const seed = `unstruck-speed-1:${date}${labRun ? `:lab-${labRun.seed}` : ""}:${i + 1}`;
       const puzzle = buildPuzzle(pool, seed, taken, pickRecipe(mulberry32(hash(`${seed}:recipe`))));
       puzzle.words.forEach(w => taken.add(w));
       return { ...puzzle, ...LEVELS[0] };
@@ -1222,7 +1225,7 @@
   }
   // Speed's run for the week: grids solved, then guesses (fewer is better).
   async function speedSubmit() {
-    if (!boardOn() || game !== "speed" || !boardDevice() || !over()) return;
+    if (!boardOn() || game !== "speed" || !boardDevice() || !over() || labRun) return;
     const key = `umt.unstruck.speedSent.${state.date}`;
     try { if (localStorage.getItem(key)) return; } catch (e) { return; }
     try {
@@ -1491,7 +1494,7 @@
     // A themed grid shows its background; so do the results of a day themed
     // all one way (like all-Winter Dec 6).
     const dayBg = () => { const keys = [...new Set((puzzles || []).map(p => p.theme?.key))]; return keys.length === 1 ? keys[0] : null; };
-    const bg = !dailyLike() || playMode === "practice" ? null : grid ? puzzles?.[grid - 1]?.theme?.key : game === "daily" && over() ? dayBg() : null;
+    const bg = playMode === "practice" && state?.lab ? (grid ? puzzles?.[grid - 1]?.theme?.key : state.lab.theme) || null : !dailyLike() || playMode === "practice" ? null : grid ? puzzles?.[grid - 1]?.theme?.key : game === "daily" && over() ? dayBg() : null;
     const screen = $("dailyPickScreen");
     if (screen && THEME_BACKGROUNDS.includes(bg)) screen.dataset.bg = bg;
     else if (screen) delete screen.dataset.bg;
@@ -1501,6 +1504,7 @@
     const kind = SET_GAMES.includes(game) && grid ? gridLabel(grid - 1) : game === "speed" ? weekName(state?.date) : game === "mini" ? "12 ·" : game === "archive" && state ? `#${G().number(state.date)} ·` : "Grid";
     if (game === "sunday" && grid) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 4 · ${gridLabel(0)}</span>`;
     else if (playMode === "practice" && state?.showcase) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 1/3</span>`;
+    else if (playMode === "practice" && state?.lab) title.innerHTML = `Unstruck <span class="dp-title-grid">Lab${puzzles.length > 1 && grid ? ` ${grid}/${puzzles.length}` : ""}</span>`;
     else if (playMode === "practice") title.innerHTML = `Unstruck <span class="dp-title-grid">Practice${puzzles.length > 1 && grid ? ` ${grid}/${puzzles.length}` : ""}</span>`;
     else title.innerHTML = grid ? `Unstruck <span class="dp-title-grid">${kind} ${grid}/${puzzles.length}</span>` : `Unstruck${number}`;
     document.querySelectorAll("#dailyPickScreen .dp-tab").forEach(tab => tab.classList.toggle("is-on", tab.dataset.game === game));
@@ -1566,6 +1570,17 @@
         <p class="dp-done-lead">That's Unstruck. Today's puzzle has 3 grids,<br>each a little trickier.</p>
         <button type="button" class="dp-next dp-brag dp-done-play" data-ad-done>Play today's puzzle</button>
       </div>`;
+      return;
+    }
+    if (state.lab) {
+      const total = state.rounds.reduce((a, r) => a + r.guesses.length, 0);
+      root.innerHTML = `<div class="dp-summary">
+      <div class="dp-verdict">Done: ${state.lab.label}</div>
+      <div class="dp-verdict-sub">${total} ${total === 1 ? "guess" : "guesses"} · ${formatTime(elapsed())} · test lab, doesn't count</div>
+      <button type="button" class="dp-next dp-brag" data-lab-go="${state.lab.id}"${state.lab.theme ? ` data-lab-theme="${state.lab.theme}"` : ""}>New ${puzzles.length > 1 ? "grids" : "grid"}</button>
+      <button type="button" class="dp-next" data-lab-open>Test lab</button>
+      <button type="button" class="dp-link" data-practice="end">Today's Unstruck →</button>
+    </div>`;
       return;
     }
     if (state.tryKind) {
@@ -2034,7 +2049,7 @@ ${statsTabs(stats, diff)}
       ${homeHint()}
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}
       ${game === "daily" ? `<div class="dp-link-row">${DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : pastDays().length && !practiceUp ? `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games</button>` : ""}<button type="button" class="dp-link dp-past-link" data-share-image>Share as image</button></div>` : ""}
-      ${TEST_SITE && game === "daily" ? `<div class="dp-link-row"><button type="button" class="dp-link" data-test-survey="new">Test: new-player survey</button><button type="button" class="dp-link" data-test-survey="regular">Test: regular survey</button></div>` : ""}
+      ${TEST_SITE ? `<div class="dp-link-row"><button type="button" class="dp-link" data-lab-open>Test lab</button>${game === "daily" ? `<button type="button" class="dp-link" data-test-survey="new">Test: new-player survey</button><button type="button" class="dp-link" data-test-survey="regular">Test: regular survey</button>` : ""}</div>` : ""}
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
@@ -3675,7 +3690,7 @@ ${statsTabs(stats, diff)}
   async function prepare(which) {
     const slot = slots[which];
     const period = GAMES[which].period();
-    if (slot.puzzles && slot.state.date === period) return;
+    if (slot.puzzles && slot.state.date === period && (which !== "speed" || slot.lab === (labRun?.seed || ""))) return;
     const previous = game;
     game = which; // load() reads the game's own keys
     try {
@@ -3699,6 +3714,7 @@ ${statsTabs(stats, diff)}
       } else if (which === "speed") {
         slot.puzzles = buildSpeed(wordList, period);
         slot.state = load(slot.puzzles.length);
+        slot.lab = labRun?.seed || "";
       } else if (which === "sunday") {
         if (PIC_KINDS.includes(fridaySpecial(period)?.kind) && !catalog) {
           catalog = await (await fetch(`${MEDIA_URL}weekly.json`)).json();
@@ -3722,6 +3738,8 @@ ${statsTabs(stats, diff)}
 
   async function open(which = game) {
     if (typeof which !== "string" || !GAMES[which]) which = "daily"; // e.g. a click event passed straight in
+    if (!labNext) labRun = null; // any other way in leaves the test lab's run
+    labNext = false;
     if (which === "speed" && (!speedUnlocked() || eventPaused())) which = "daily";
     if (which === "sunday" && !fridaySpecial(today())) which = "daily"; // only on the day
     if ((!WEEKLY_ENABLED && which === "weekly") || (!SPEED_ENABLED && which === "speed") || (!TWISTS_ENABLED && which === "twists") || (!MINI_ENABLED && which === "mini")) which = "daily";
@@ -3736,7 +3754,7 @@ ${statsTabs(stats, diff)}
     stopClock();
     clearTimeout(advanceTimer);
     advanceTimer = null;
-    if (state) slots[game] = { puzzles, state };
+    if (state) slots[game] = { puzzles, state, lab: slots[game]?.lab };
     if (!slots[which].puzzles || slots[which].state.date !== GAMES[which].period()) {
       root.textContent = which === "weekly" ? "Loading this week's puzzles…" : "Loading today's puzzles…";
     }
@@ -3879,7 +3897,7 @@ ${statsTabs(stats, diff)}
     stopClock();
     clearTimeout(advanceTimer);
     advanceTimer = null;
-    if (state) slots[game] = { puzzles, state };
+    if (state) slots[game] = { puzzles, state, lab: slots[game]?.lab };
     $("dailyPickScreen").classList.remove("is-results");
     $("dpClock").hidden = true;
     $("dpTitle").innerHTML = `Unstruck <span class="dp-title-grid">Archive</span>`;
@@ -4790,6 +4808,102 @@ ${statsTabs(stats, diff)}
     await startPractice({ tryKind: kind, grids: [{ answer: p.answer, words: p.words, mode: "full", kind }] });
   }
 
+  // ---- Test lab (test site only) -------------------------------------------------
+  // Every kind of grid, the weekly events and the Sunday themes, each a fresh
+  // deal every time it's picked. Played as practice (no stats, no leaderboard),
+  // except Survival / Speed, which run as the real thing on their own storage.
+  // Each one has a status (tap it to change), kept on this device.
+  const LAB_STATUS_KEY = "unstruck-lab.status"; // (not umt.*: never synced)
+  const LAB_ITEMS = [
+    ["Daily grids", [["g1", "Grid 1 · full colors", "done"], ["g2", "Grid 2 · split colors", "done"], ["g3", "Grid 3 · counts only", "done"],
+      ["day", "A whole day (3 grids)", "done"], ["letters", "Letter grid (few letters)", "test"]]],
+    ["Special grids", [["big", "Big grid (18 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows", "test"],
+      ["typed", "Typing", "test"], ["colors", "Colors", "test"], ["flags", "Flags", "test"], ["oneletter", "One letter", "test"],
+      ["auto", "Autopilot", "test"], ["choice", "Pick two", "test"]]],
+    ["Weekly events", [["survival", `Survival (${SURVIVAL_GRIDS} grids, 3 lives)`, "done"], ["speed", "Speed (3 minutes)", "test"]]]
+  ];
+  const LAB_THEMES = ["spanish", "winter", "christmas", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday", "numbers", "love"];
+  const LAB_THEME_DONE = ["spanish", "winter"];
+  let labTheme = "christmas";
+  let labCount = 0;
+  const labStatuses = () => { try { return JSON.parse(localStorage.getItem(LAB_STATUS_KEY)) || {}; } catch (e) { return {}; } };
+  const labStatusOf = (id, dflt) => labStatuses()[id] || dflt;
+  const labChip = (id, dflt) => { const v = labStatusOf(id, dflt); return `<button type="button" class="dp-lab-status is-${v}" data-lab-status="${id}" data-lab-dflt="${dflt}">${v === "done" ? "Finished" : "Needs more testing"}</button>`; };
+  function openLab() {
+    if (!TEST_SITE) return;
+    closeSplash(); // (the start screen would sit on top of it)
+    hideBanner();
+    stopClock();
+    const row = ([id, label, dflt]) => `<div class="dp-lab-row"><button type="button" class="dp-lab-play" data-lab-go="${id}">${label}</button>${labChip(id, dflt)}</div>`;
+    const themes = LAB_THEMES.map(key => `<label class="dp-lab-theme"><input type="radio" name="dpLabTheme" value="${key}"${key === labTheme ? " checked" : ""}><span>${THEMES[key].short}</span>${labChip(`theme-${key}`, LAB_THEME_DONE.includes(key) ? "done" : "test")}</label>`).join("");
+    $("dpChooseCard").innerHTML = `<div class="dp-rule-grid">Test lab</div>
+      <div class="dp-rate-note">Tap one for a fresh grid every time. Tap a status to change it.</div>
+      ${LAB_ITEMS.map(([head, items]) => `<div class="dp-rate-group"><div class="dp-rate-head">${head}</div>${items.map(row).join("")}</div>`).join("")}
+      <div class="dp-rate-group"><div class="dp-rate-head">Sunday themes (3 grids, with the background)</div>
+        <div class="dp-lab-themes" role="radiogroup" aria-label="Theme">${themes}</div>
+        <button type="button" class="dp-next dp-brag" data-lab-go="theme">Play a themed day</button></div>
+      <button type="button" class="dp-link" id="dpChooseClose">Close</button>`;
+    $("dpChoose").hidden = false;
+    $("dpChooseCard").scrollTop = 0;
+  }
+  function labClick(event) {
+    const st = event.target.closest("[data-lab-status]");
+    if (st) {
+      event.preventDefault();
+      const all = labStatuses(), id = st.dataset.labStatus;
+      all[id] = labStatusOf(id, st.dataset.labDflt) === "done" ? "test" : "done";
+      try { localStorage.setItem(LAB_STATUS_KEY, JSON.stringify(all)); } catch (e) { /* private mode */ }
+      st.outerHTML = labChip(id, st.dataset.labDflt);
+      event.stopPropagation();
+      return true;
+    }
+    const radio = event.target.closest('input[name="dpLabTheme"]');
+    if (radio) { labTheme = radio.value; return true; }
+    const go = event.target.closest("[data-lab-go]");
+    if (go) { event.stopPropagation(); labStart(go.dataset.labGo, go.dataset.labGo === "theme" ? labTheme : ""); return true; }
+    return false;
+  }
+  const labLabel = (id, theme) => (id === "theme" ? `${THEMES[theme].short} day` : LAB_ITEMS.flatMap(([, items]) => items).find(([k]) => k === id)?.[1] || id);
+  async function labStart(id, theme) {
+    closeChooser();
+    const nonce = `${Date.now().toString(36)}${labCount++}`;
+    if (id === "survival" || id === "speed") {
+      try { localStorage.removeItem("unstruck-lab.speed"); } catch (e) { /* none */ }
+      if (playMode === "practice") leavePractice();
+      labRun = { event: id, seed: nonce };
+      labNext = true;
+      track(`lab-${id}`);
+      return open("speed");
+    }
+    if (!wordList) await open("daily");
+    if (!wordList) return;
+    if (id === "typed") await loadGuessDict();
+    if (id === "flags" && !catalog) {
+      try {
+        catalog = await (await fetch(`${MEDIA_URL}weekly.json`)).json();
+        for (const kind of PIC_KINDS) if (catalog[kind]) catalog[kind].byId = Object.fromEntries(catalog[kind].items.map(item => [item.id, item]));
+      } catch (e) { return; }
+    }
+    const seed = n => `unstruck-lab:${id}:${nonce}:${n}`;
+    const recipe = n => pickRecipe(mulberry32(hash(`${seed(n)}:recipe`)));
+    const word = (n, size = WORD_COUNT, taken = new Set(), list = wordList) => buildPuzzle(list, seed(n), taken, recipe(n), size);
+    let grids;
+    if (id === "g1" || id === "g2" || id === "g3") grids = [{ ...word(1), ...LEVELS[+id[1] - 1] }];
+    else if (id === "day" || id === "theme") {
+      const t = id === "theme" ? themeOf(theme, `lab-${nonce}`) : null;
+      const list = t ? [...new Set(t.list.filter(w => /^[a-z0-9]{5}$/.test(w)))].sort() : wordList;
+      const taken = new Set();
+      grids = [0, 1, 2].map(i => { const p = word(i + 1, WORD_COUNT, taken, list); p.words.forEach(w => taken.add(w)); return { ...p, ...LEVELS[i], ...(t ? { theme: { key: t.key, label: t.label, short: t.short } } : {}) }; });
+    } else if (id === "letters") grids = [{ ...buildLetterGrid(wordList, seed(1), new Set(), "full"), mode: "full" }];
+    else if (id === "colors") grids = [{ kind: "colors", ...buildColors(seed(1)), mode: "full" }];
+    else if (id === "flags") grids = [picPuzzle(catalog, "flags", seed(1))].filter(Boolean);
+    else if (id === "big") grids = [{ ...word(1, BIG_GRID), kind: "big", mode: "full" }];
+    else if (id === "small") grids = [{ ...word(1, MINI_WORDS), kind: "small", mode: "counts" }];
+    else grids = [{ ...word(1), kind: id, mode: "full" }]; // arrows, typed, oneletter, auto, choice
+    if (!grids.length) return;
+    await startPractice({ lab: { id, label: labLabel(id, theme), ...(theme ? { theme } : {}) }, grids });
+  }
+
   async function startPractice(custom) {
     clearMoveHash();
     if (game !== "daily" || !wordList) await open("daily");
@@ -4810,11 +4924,12 @@ ${statsTabs(stats, diff)}
     playMode = "practice";
     // The tutorial runs as practice; count it on its own (first time or a replay).
     if (custom?.tryKind) track(`try-${custom.tryKind}`);
+    else if (custom?.lab) track(`lab-${custom.lab.id}`);
     else if (!custom?.showcase) track(custom ? (introSeen() ? "tutorial-replay" : "tutorial-start") : "practice");
     if (coach && !custom) coachEnd(false);
-    puzzles = custom?.grids ? custom.grids.map(g => ({ answer: g.answer, words: g.words.slice(), mode: g.mode, ...(g.kind ? { kind: g.kind } : {}) }))
+    puzzles = custom?.grids ? custom.grids.map(g => ({ answer: g.answer, words: g.words.slice(), mode: g.mode, ...(g.kind ? { kind: g.kind } : {}), ...(g.theme ? { theme: g.theme } : {}) }))
       : [{ ...buildPuzzle(wordList, PRACTICE_SEED, new Set(), RECIPES[0], PRACTICE_WORDS), ...LEVELS[0] }];
-    state = { date: "practice", coached: !!custom && !custom.showcase && !custom.tryKind, showcase: !!custom?.showcase, tryKind: custom?.tryKind || "", adPuzzle: custom?.ad || "", rounds: puzzles.map(() => ({ guesses: [], struck: [], solved: false })) };
+    state = { date: "practice", coached: !!custom && !custom.showcase && !custom.tryKind && !custom.lab, showcase: !!custom?.showcase, tryKind: custom?.tryKind || "", lab: custom?.lab || null, adPuzzle: custom?.ad || "", rounds: puzzles.map(() => ({ guesses: [], struck: [], solved: false })) };
     current = 0;
     selected = "";
     render();
@@ -5134,6 +5249,7 @@ ${statsTabs(stats, diff)}
       </div>
       <div id="dpSettings" class="dp-help dp-settings-panel" role="dialog" aria-modal="true" aria-labelledby="dpSettingsTitle" hidden>
         <h3 id="dpSettingsTitle">Settings</h3>
+        ${TEST_SITE ? `<button type="button" class="dp-next dp-lab-btn" id="dpLabBtn">Test lab: all grids, events and themes</button>` : ""}
         <div class="dp-setting-group is-row">
           <div class="dp-setting-label">Theme</div>
           <div class="dp-seg" role="radiogroup" aria-label="Theme">
@@ -5263,6 +5379,9 @@ ${statsTabs(stats, diff)}
       if (event.target.closest?.('[data-coach="again"]')) return startCoach();
       if (event.target.closest?.("[data-showcase]")) return startPractice(SHOWCASE_GRID);
       if (event.target.closest?.("[data-acct-open]")) return acctOpen();
+      if (TEST_SITE && event.target.closest?.("[data-lab-open]")) return openLab();
+      const labGo = TEST_SITE && event.target.closest?.("[data-lab-go]");
+      if (labGo) return labStart(labGo.dataset.labGo, labGo.dataset.labTheme || labTheme);
       const testSurvey = TEST_SITE && event.target.closest?.("[data-test-survey]");
       if (testSurvey) { $("dpSurvey")?.remove(); return surveyPop(testSurvey.dataset.testSurvey); }
       if (TEST_SITE && event.target.closest?.("[data-test-reset]")) {
@@ -5312,6 +5431,7 @@ ${statsTabs(stats, diff)}
     badgeDefs();
     badgeButtonUpdate();
     $("dpSettingsClose")?.addEventListener("click", closeSettings);
+    $("dpLabBtn")?.addEventListener("click", () => { closeSettings(); openLab(); });
     $("dpXferGet")?.addEventListener("click", xferGet);
     $("dpXferCode")?.addEventListener("click", xferCopyAgain);
     $("dpXferForm")?.addEventListener("submit", xferClaim);
@@ -5356,6 +5476,7 @@ ${statsTabs(stats, diff)}
     });
     $("dpBanner")?.addEventListener("click", () => $("dpBanner").classList.contains("is-ex") && !$("dpBanner").classList.contains("is-fly") ? flyBanner() : hideBanner(true));
     $("dpChoose")?.addEventListener("click", event => {
+      if (TEST_SITE && labClick(event)) return;
       if (event.target.closest("#dpChooseClose") || event.target === $("dpChoose")) closeChooser();
       else if (event.target.closest("#dpRateOpen")) openRatings();
       else if (event.target.closest("#dpRateBack")) openChooser();
