@@ -1744,6 +1744,8 @@
     const send = () => {
       el.querySelectorAll("textarea[data-key]").forEach(t => { if (t.value.trim()) a[t.dataset.key] = t.value.trim(); });
       if (!a.want.length) delete a.want;
+      // Sent with nothing filled in: count it as "Not now", don't save it.
+      if (!Object.keys(a).length) { track(`survey-skip-${kind}`); return el.remove(); }
       boardPost("survey", { device: boardDevice(), kind, answers: a }).catch(() => {});
       track(`survey-sent-${kind}`);
       el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-sv-h">Thank you!</div><p class="dp-sv-thanks">This really helps make Unstruck better.</p>`;

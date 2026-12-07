@@ -210,7 +210,8 @@ async function adminSurvey(stub, loggedIn) {
 <style>body{margin:0;padding:16px;background:#1b1a18;color:#f1ece2;font:14px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif}h1{font-size:20px}h2{font-size:16px;margin:22px 0 8px}.muted{opacity:.6}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:6px;border-bottom:1px solid #34312d;text-align:left;vertical-align:top}th{opacity:.6;font-weight:600}.wrap{overflow-x:auto}.q{background:#24221f;border:1px solid #34312d;border-radius:10px;padding:8px 10px;margin:6px 0}.tag{font-size:11px;background:#3a3631;border-radius:4px;padding:1px 6px;margin-left:6px;opacity:.85}</style></head><body>${adminTabs("survey", loggedIn)}<h1>Survey</h1>`;
   if (!loggedIn) return new Response(head + `<p>Players' answers are only shown when you're logged in.</p></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
-  const rows = await stub.adminSurveys();
+  // Answers with nothing filled in (sent before empty ones were dropped) aren't shown.
+  const rows = (await stub.adminSurveys()).filter(r => Object.keys(r.data).some(k => k !== "days" && k !== "first"));
   const groups = { new: rows.filter(r => r.kind === "new"), regular: rows.filter(r => r.kind === "regular"), survival: rows.filter(r => r.kind === "survival") };
   const avg = (list, k) => { const v = list.map(r => r.data[k]).filter(x => typeof x === "number" && x > 0); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) + ` <span class="muted">(${v.length})</span>` : "–"; };
   const count = (list, k, v) => list.filter(r => r.data[k] === v).length;
