@@ -203,7 +203,7 @@ tr.fast td{background:rgba(229,72,77,.18)}tr.off td{opacity:.55}.tag{font-size:1
 // Logged in or not, at the end of the admin tabs.
 // ---- /admin?view=survey: the in-game survey (players' own words: log in first) ----
 const SURVEY_RATINGS = [["fun", "Enjoyed it"], ["hard", "How hard (1 too easy, 5 too hard)"], ["again", "Will come back"], ["clear", "Easy to understand"], ["g1", "Grid 1"], ["g2", "Grid 2"], ["g3", "Grid 3"]];
-const SURVEY_TEXTS = [["reasons", "Why come back, or not"], ["wish", "Wishes"], ["whynot", "Why not fun"], ["back", "What would bring them back"], ["liked", "Liked"], ["disliked", "Didn't like"], ["missing", "Missing"], ["keeps", "What keeps them coming"]];
+const SURVEY_TEXTS = [["whyno", "Main reason not coming back"], ["reasons", "Why come back, or not"], ["wish", "Wishes"], ["whynot", "Why not fun"], ["back", "What would bring them back"], ["liked", "Liked"], ["disliked", "Didn't like"], ["missing", "Missing"], ["keeps", "What keeps them coming"]];
 async function adminSurvey(stub, loggedIn) {
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const head = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unstruck survey</title>

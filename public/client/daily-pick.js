@@ -1714,10 +1714,10 @@
     const chips = `<div class="dp-sv-q"><div class="dp-sv-label">${kind === "new" ? "What would bring you back more?" : "What would make it better?"} <span class="dp-sv-any">pick any</span></div><div class="dp-sv-chips">${SURVEY_WANTS.map(w => `<button type="button" data-want="${w}">${w}</button>`).join("")}</div></div>`;
     // Taps first (1 to 5), then reasons to pick and one optional box.
     const steps = kind === "new" ? [
-      `${scale("fun", "Did you enjoy the game?", "Not really", "Loved it")}${scale("clear", "Was it easy to understand?", "Confusing", "Very clear")}${scale("hard", "How hard was it?", "Too easy", "Too hard")}${scale("again", "Will you come back?", "Unlikely", "Definitely")}`,
+      `${scale("fun", "Did you enjoy the game?", "Not really", "Loved it")}${scale("clear", "Was it easy to understand?", "Confusing", "Very clear")}${scale("hard", "How hard was it?", "Too easy", "Too hard")}${scale("again", "Will you come back?", "Unlikely", "Definitely")}${text("whyno", "Main reason?", "is-if-noback")}`,
       `${chips}${text("wish", "What do you wish it did?")}`
     ] : [
-      `${scale("fun", "How much are you enjoying it?", "Not much", "A lot")}${scale("hard", "How hard is it?", "Too easy", "Too hard")}${scale("again", "Will you keep playing?", "Unlikely", "Every day")}`,
+      `${scale("fun", "How much are you enjoying it?", "Not much", "A lot")}${scale("hard", "How hard is it?", "Too easy", "Too hard")}${scale("again", "Will you keep playing?", "Unlikely", "Every day")}${text("whyno", "Main reason?", "is-if-noback")}`,
       `<div class="dp-sv-sub">Rate each grid, 1 to 5</div>${scale("g1", "Grid 1 · Wordle colors")}${scale("g2", "Grid 2 · split colors")}${scale("g3", "Grid 3 · counts only")}`,
       `${chips}${text("wish", "Explain more")}`
     ];
@@ -1738,6 +1738,8 @@
       el.querySelectorAll(".dp-sv-dots i").forEach((d, i) => d.classList.toggle("is-on", i === step));
       el.querySelector('[data-sv="back"]').textContent = step ? "Back" : "Not now";
       el.querySelector('[data-sv="next"]').textContent = step === steps.length - 1 ? "Send" : "Next";
+      // Won't come back (1 or 2): ask for the main reason.
+      el.querySelector(".is-if-noback")?.toggleAttribute("hidden", !(a.again && a.again <= 2));
     };
     const send = () => {
       el.querySelectorAll("textarea[data-key]").forEach(t => { if (t.value.trim()) a[t.dataset.key] = t.value.trim(); });
