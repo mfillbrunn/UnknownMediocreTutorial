@@ -1695,6 +1695,16 @@
     try { localStorage.setItem(SURVEY_KEY, JSON.stringify(seen)); } catch (e) { return; }
     surveyPop(kind);
   }
+  // Once per player: after their first finished Survival run.
+  function surveySurvival() {
+    if (DEMO || !survival() || !over() || $("dpSurvey")) return;
+    let seen = {};
+    try { seen = JSON.parse(localStorage.getItem(SURVEY_KEY) || "{}"); } catch (e) { return; }
+    if (seen.survival) return;
+    seen.survival = today();
+    try { localStorage.setItem(SURVEY_KEY, JSON.stringify(seen)); } catch (e) { return; }
+    surveyPop("survival");
+  }
   function surveyPop(kind) {
     track(`survey-shown-${kind}`);
     const a = { want: [] };
@@ -1709,14 +1719,16 @@
     ] : [
       `${scale("fun", "How much are you enjoying it?", "Not much", "A lot")}${scale("hard", "How hard is it?", "Too easy", "Too hard")}${scale("again", "Will you keep playing?", "Unlikely", "Every day")}`,
       `<div class="dp-sv-sub">Rate each grid, 1 to 5</div>${scale("g1", "Grid 1 · Wordle colors")}${scale("g2", "Grid 2 · split colors")}${scale("g3", "Grid 3 · counts only")}`,
-      `${chips}${text("wish", "What do you wish it did?")}`
+      `${chips}${text("wish", "Explain more")}`
     ];
+    // After a Survival run: one question and room for ideas.
+    if (kind === "survival") steps.splice(0, steps.length, `${scale("fun", "Did you enjoy Survival?", "Not really", "Loved it")}${text("wish", "Ideas to make it better?")}`);
     const el = document.createElement("div");
     el.id = "dpSurvey";
     el.className = "dp-survey";
     el.innerHTML = `<div class="dp-sv-card" role="dialog" aria-label="Quick survey">
-      <div class="dp-sv-h">${kind === "new" ? "How was your first day?" : "Quick check-in"}</div>
-      <div class="dp-sv-hint">${steps.length} quick steps · helps make Unstruck better</div>
+      <div class="dp-sv-h">${kind === "new" ? "How was your first day?" : kind === "survival" ? "How was Survival?" : "Quick check-in"}</div>
+      <div class="dp-sv-hint">${steps.length === 1 ? "One quick question" : `${steps.length} quick steps`} · helps make Unstruck better</div>
       ${steps.map((h, i) => `<div class="dp-sv-step" data-step="${i}"${i ? " hidden" : ""}>${h}</div>`).join("")}
       <div class="dp-sv-foot"><button type="button" class="dp-link" data-sv="back">Not now</button><span class="dp-sv-dots">${steps.map((_, i) => `<i class="${i ? "" : "is-on"}"></i>`).join("")}</span><button type="button" class="dp-next" data-sv="next">Next</button></div>
     </div>`;
@@ -1973,6 +1985,7 @@ ${statsTabs(stats, diff)}
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
     if (boardOn()) { boardRender(); boardLoad(); }
+    if (survival()) setTimeout(surveySurvival, 1500);
   }
 
   // Counts down on the scorecard; at midnight Eastern the new day loads.

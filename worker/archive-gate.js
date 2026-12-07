@@ -211,7 +211,7 @@ async function adminSurvey(stub, loggedIn) {
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:6px;border-bottom:1px solid #34312d;text-align:left;vertical-align:top}th{opacity:.6;font-weight:600}.wrap{overflow-x:auto}.q{background:#24221f;border:1px solid #34312d;border-radius:10px;padding:8px 10px;margin:6px 0}.tag{font-size:11px;background:#3a3631;border-radius:4px;padding:1px 6px;margin-left:6px;opacity:.85}</style></head><body>${adminTabs("survey", loggedIn)}<h1>Survey</h1>`;
   if (!loggedIn) return new Response(head + `<p>Players' answers are only shown when you're logged in.</p></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
   const rows = await stub.adminSurveys();
-  const groups = { new: rows.filter(r => r.kind === "new"), regular: rows.filter(r => r.kind === "regular") };
+  const groups = { new: rows.filter(r => r.kind === "new"), regular: rows.filter(r => r.kind === "regular"), survival: rows.filter(r => r.kind === "survival") };
   const avg = (list, k) => { const v = list.map(r => r.data[k]).filter(x => typeof x === "number" && x > 0); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) + ` <span class="muted">(${v.length})</span>` : "–"; };
   const count = (list, k, v) => list.filter(r => r.data[k] === v).length;
   const wants = list => { const c = {}; list.forEach(r => (r.data.want || []).forEach(w => { c[w] = (c[w] || 0) + 1; })); return Object.entries(c).sort((a, b) => b[1] - a[1]).map(([w, n]) => `${esc(w)} <b>${n}</b>`).join(" · ") || "–"; };
@@ -219,12 +219,14 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:6px;borde
   for (const [k, l] of SURVEY_RATINGS) html += `<tr><td>${l}</td><td>${avg(groups.new, k)}</td><td>${avg(groups.regular, k)}</td></tr>`;
   html += `<tr><td>Picked (what would bring them back / make it better)</td><td>${wants(groups.new)}</td><td>${wants(groups.regular)}</td></tr></table></div>`;
   html += `<p class="muted">Ratings are 1–5. New players are asked after their first day; regulars after their 4th day.</p>`;
+  html += `<h2>Survival</h2><p>Enjoyed it: <b>${avg(groups.survival, "fun")}</b> · ${groups.survival.length} answers (asked once, after a player's first run)</p>` +
+    (groups.survival.filter(r => r.data.wish).map(r => `<div class="q"><div class="muted">${esc(r.day)} · ${r.played} days played<span class="tag">${esc(r.device)}</span></div>${esc(r.data.wish)}</div>`).join("") || "");
   // Every answer, with how much that player has played (now, not just when they answered).
   const since = d => d ? Math.round((Date.parse(r0day) - Date.parse(d)) / 86400000) + 1 : "–";
   const r0day = new Date().toISOString().slice(0, 10);
   const n = v => (typeof v === "number" ? v : "–");
   html += `<h2>Each answer</h2><div class="wrap"><table><tr><th>Answered</th><th>Who</th><th>Days played</th><th>Days since first seen</th><th>Enjoy</th><th>Hard</th><th>Come back</th><th>Picked</th><th>Wish</th></tr>` +
-    rows.map(r => `<tr><td>${esc(r.day)}</td><td>${r.kind === "new" ? "New" : "Regular"}<span class="tag">${esc(r.device)}</span></td><td>${r.played ?? r.data.days ?? "–"}${r.played != null && r.data.days != null && r.played !== r.data.days ? ` <span class="muted">(${r.data.days} then)</span>` : ""}</td><td>${since(r.data.first)}</td><td>${n(r.data.fun)}</td><td>${n(r.data.hard)}</td><td>${n(r.data.again)}</td><td>${esc((r.data.want || []).join(", ")) || "–"}</td><td>${esc(r.data.wish || "")}</td></tr>`).join("") + `</table></div>`;
+    rows.map(r => `<tr><td>${esc(r.day)}</td><td>${r.kind === "new" ? "New" : r.kind === "survival" ? "Survival" : "Regular"}<span class="tag">${esc(r.device)}</span></td><td>${r.played ?? r.data.days ?? "–"}${r.played != null && r.data.days != null && r.played !== r.data.days ? ` <span class="muted">(${r.data.days} then)</span>` : ""}</td><td>${since(r.data.first)}</td><td>${n(r.data.fun)}</td><td>${n(r.data.hard)}</td><td>${n(r.data.again)}</td><td>${esc((r.data.want || []).join(", ")) || "–"}</td><td>${esc(r.data.wish || "")}</td></tr>`).join("") + `</table></div>`;
   const texts = rows.filter(r => SURVEY_TEXTS.some(([k]) => k !== "wish" && r.data[k]));
   if (texts.length) {
     html += `<h2>Other things they wrote</h2>`;

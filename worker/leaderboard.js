@@ -547,7 +547,7 @@ export async function handleApi(request, env) {
       return json(await stub.seen(body.device, body.step, ad));
     }
     if (url.pathname === "/api/survey") {
-      const kind = body.kind === "new" || body.kind === "regular" ? body.kind : "";
+      const kind = ["new", "regular", "survival"].includes(body.kind) ? body.kind : "";
       const answers = body.answers && typeof body.answers === "object" ? body.answers : null;
       if (!kind || !answers) return json({ error: "Bad request." }, 400);
       return json(await stub.survey(body.device, kind, answers));
