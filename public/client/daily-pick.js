@@ -1705,8 +1705,27 @@
     try { localStorage.setItem(SURVEY_KEY, JSON.stringify(seen)); } catch (e) { return; }
     surveyPop("survival");
   }
+  // First a yes/no: ok to answer a few questions? A no just says thanks.
   function surveyPop(kind) {
     track(`survey-shown-${kind}`);
+    const el = document.createElement("div");
+    el.id = "dpSurvey";
+    el.className = "dp-survey";
+    el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="Quick survey">
+      <div class="dp-sv-h">Got a minute?</div>
+      <p class="dp-sv-thanks">OK to answer a few quick questions? (1 minute)</p>
+      <div class="dp-sv-pick"><button type="button" data-ask="no">No thanks</button><button type="button" class="is-on" data-ask="yes">Sure</button></div></div>`;
+    el.addEventListener("click", event => {
+      const b = event.target.closest("[data-ask]");
+      if (!b) return;
+      if (b.dataset.ask === "yes") { track(`survey-accept-${kind}`); el.remove(); return surveyForm(kind); }
+      track(`survey-decline-${kind}`);
+      el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-sv-h">No worries!</div><p class="dp-sv-thanks">Thank you for playing!</p>`;
+      setTimeout(() => el.remove(), 1600);
+    });
+    ($("dailyPickScreen") || document.body).appendChild(el);
+  }
+  function surveyForm(kind) {
     const a = { want: [] };
     const scale = (key, q, lo, hi) => `<div class="dp-sv-q"><div class="dp-sv-label">${q}</div><div class="dp-sv-scale" data-key="${key}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-v="${n}">${n}</button>`).join("")}</div>${lo ? `<div class="dp-sv-ends"><span>${lo}</span><span>${hi}</span></div>` : ""}</div>`;
     const text = (key, q, cls = "") => `<label class="dp-sv-q ${cls}"><span class="dp-sv-label">${q}</span><textarea data-key="${key}" rows="2" maxlength="500" placeholder="Optional"></textarea></label>`;

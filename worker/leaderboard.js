@@ -253,6 +253,14 @@ export class Leaderboard extends DurableObject {
     return { ok: true };
   }
 
+  // For the admin page: how many browsers saw, accepted, skipped or sent each survey.
+  adminSurveyCounts() {
+    const rows = this.sql.exec(`SELECT name, COUNT(DISTINCT device) AS n FROM events WHERE name LIKE '%survey-%' GROUP BY name`).toArray();
+    const out = {};
+    for (const r of rows) { const m = r.name.match(/survey-(shown|accept|decline|skip|sent)-(new|regular|survival)$/); if (m) (out[m[2]] ||= {})[m[1]] = (out[m[2]]?.[m[1]] || 0) + r.n; }
+    return out;
+  }
+
   // For the admin page: every survey answer, newest first.
   adminSurveys() {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS surveys (device TEXT NOT NULL, kind TEXT NOT NULL, day TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (device, kind))`);

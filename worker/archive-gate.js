@@ -216,7 +216,13 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:6px;borde
   const avg = (list, k) => { const v = list.map(r => r.data[k]).filter(x => typeof x === "number" && x > 0); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) + ` <span class="muted">(${v.length})</span>` : "–"; };
   const count = (list, k, v) => list.filter(r => r.data[k] === v).length;
   const wants = list => { const c = {}; list.forEach(r => (r.data.want || []).forEach(w => { c[w] = (c[w] || 0) + 1; })); return Object.entries(c).sort((a, b) => b[1] - a[1]).map(([w, n]) => `${esc(w)} <b>${n}</b>`).join(" · ") || "–"; };
-  let html = `<div class="wrap"><table><tr><th></th><th>New players (day 1)</th><th>Regulars</th></tr><tr><td>Answers</td><td>${groups.new.length}</td><td>${groups.regular.length}</td></tr>`;
+  const C = await stub.adminSurveyCounts();
+  const c = (k, f) => C[k]?.[f] || 0;
+  // Who saw it, said no, said yes then left, or sent answers (browsers, all time).
+  let html = `<h2>Who answered</h2><div class="wrap"><table><tr><th></th><th>Asked</th><th>Said no</th><th>Said yes</th><th>Left it (Not now)</th><th>Sent answers</th></tr>` +
+    [["new", "New players"], ["regular", "Regulars"], ["survival", "Survival"]].map(([k, l]) => `<tr><td>${l}</td><td>${c(k, "shown")}</td><td>${c(k, "decline")}</td><td>${c(k, "accept")}</td><td>${c(k, "skip")}</td><td>${c(k, "sent")}</td></tr>`).join("") +
+    `</table></div><p class="muted">Counts browsers. "Asked" started counting with the survey; "Said no / yes" from the yes/no question onward. Empty sends count as "Not now".</p>`;
+  html += `<h2>Answers</h2><div class="wrap"><table><tr><th></th><th>New players (day 1)</th><th>Regulars</th></tr><tr><td>Answers</td><td>${groups.new.length}</td><td>${groups.regular.length}</td></tr>`;
   for (const [k, l] of SURVEY_RATINGS) html += `<tr><td>${l}</td><td>${avg(groups.new, k)}</td><td>${avg(groups.regular, k)}</td></tr>`;
   html += `<tr><td>Picked (what would bring them back / make it better)</td><td>${wants(groups.new)}</td><td>${wants(groups.regular)}</td></tr></table></div>`;
   html += `<p class="muted">Ratings are 1–5. New players are asked after their first day; regulars after their 4th day.</p>`;
