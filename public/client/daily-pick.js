@@ -1681,7 +1681,7 @@
   // their 4th. Each sees it once; answers go to the owner's admin page.
   const SURVEY_KEY = "umt.unstruck.survey";
   // What might stop them coming back (they can pick several).
-  const SURVEY_WANTS = ["Too hard", "Too easy", "Not enough variety", "Want more themes", "Want more community", "Want more competition", "Too competitive", "Takes too long", "I forget to come back", "Not my kind of game"];
+  const SURVEY_WANTS = ["Make it harder", "Make it easier", "More variety", "More themes", "More community", "More competition", "Less competition", "Shorter games", "Reminders to come back", "Hints"];
   function surveyMaybe() {
     if (DEMO || game !== "daily" || playMode !== "daily" || !over() || $("dpSurvey") || $("dpReward") || tour) return;
     let seen = {};
@@ -1699,7 +1699,7 @@
     const scale = (key, q, lo, hi) => `<div class="dp-sv-q"><div class="dp-sv-label">${q}</div><div class="dp-sv-scale" data-key="${key}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-v="${n}">${n}</button>`).join("")}</div>${lo ? `<div class="dp-sv-ends"><span>${lo}</span><span>${hi}</span></div>` : ""}</div>`;
     const text = (key, q, cls = "") => `<label class="dp-sv-q ${cls}"><span class="dp-sv-label">${q}</span><textarea data-key="${key}" rows="2" maxlength="500" placeholder="Optional"></textarea></label>`;
     const pick = (key, q, opts) => `<div class="dp-sv-q"><div class="dp-sv-label">${q}</div><div class="dp-sv-pick" data-key="${key}">${opts.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join("")}</div></div>`;
-    const chips = `<div class="dp-sv-q"><div class="dp-sv-label">${kind === "new" ? "What might keep you from coming back?" : "What could make it better?"} <span class="dp-sv-any">pick any</span></div><div class="dp-sv-chips">${SURVEY_WANTS.map(w => `<button type="button" data-want="${w}">${w}</button>`).join("")}</div></div>`;
+    const chips = `<div class="dp-sv-q"><div class="dp-sv-label">${kind === "new" ? "What would bring you back more?" : "What would make it better?"} <span class="dp-sv-any">pick any</span></div><div class="dp-sv-chips">${SURVEY_WANTS.map(w => `<button type="button" data-want="${w}">${w}</button>`).join("")}</div></div>`;
     // Taps first (1 to 5), then reasons to pick and one optional box.
     const steps = kind === "new" ? [
       `${scale("fun", "Did you enjoy the game?", "Not really", "Loved it")}${scale("clear", "Was it easy to understand?", "Confusing", "Very clear")}${scale("hard", "How hard was it?", "Too easy", "Too hard")}${scale("again", "Will you come back?", "Unlikely", "Definitely")}`,

@@ -202,7 +202,7 @@ tr.fast td{background:rgba(229,72,77,.18)}tr.off td{opacity:.55}.tag{font-size:1
 
 // Logged in or not, at the end of the admin tabs.
 // ---- /admin?view=survey: the in-game survey (players' own words: log in first) ----
-const SURVEY_RATINGS = [["fun", "Enjoyed it"], ["hard", "How hard (1 too easy, 5 too hard)"], ["again", "Will come back"], ["tut", "Tutorial amount (1 too little, 5 too much)"], ["clear", "Easy to understand"], ["ui", "Screen clear to use"], ["g1", "Grid 1"], ["g2", "Grid 2"], ["g3", "Grid 3"], ["events", "Weekly events"]];
+const SURVEY_RATINGS = [["fun", "Enjoyed it"], ["hard", "How hard (1 too easy, 5 too hard)"], ["again", "Will come back"], ["clear", "Easy to understand"], ["g1", "Grid 1"], ["g2", "Grid 2"], ["g3", "Grid 3"]];
 const SURVEY_TEXTS = [["reasons", "Why come back, or not"], ["wish", "Wishes"], ["whynot", "Why not fun"], ["back", "What would bring them back"], ["liked", "Liked"], ["disliked", "Didn't like"], ["missing", "Missing"], ["keeps", "What keeps them coming"]];
 async function adminSurvey(stub, loggedIn) {
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -217,12 +217,18 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:6px;borde
   const wants = list => { const c = {}; list.forEach(r => (r.data.want || []).forEach(w => { c[w] = (c[w] || 0) + 1; })); return Object.entries(c).sort((a, b) => b[1] - a[1]).map(([w, n]) => `${esc(w)} <b>${n}</b>`).join(" · ") || "–"; };
   let html = `<div class="wrap"><table><tr><th></th><th>New players (day 1)</th><th>Regulars</th></tr><tr><td>Answers</td><td>${groups.new.length}</td><td>${groups.regular.length}</td></tr>`;
   for (const [k, l] of SURVEY_RATINGS) html += `<tr><td>${l}</td><td>${avg(groups.new, k)}</td><td>${avg(groups.regular, k)}</td></tr>`;
-  html += `<tr><td>Picked (what might stop them / make it better)</td><td>${wants(groups.new)}</td><td>${wants(groups.regular)}</td></tr></table></div>`;
-  html += `<p class="muted">Ratings are 1–5. New players are asked after their first day; regulars after their 4th day.</p><h2>What they wrote</h2>`;
-  for (const r of rows) {
-    const texts = SURVEY_TEXTS.filter(([k]) => r.data[k]).map(([k, l]) => `<div><span class="muted">${l}:</span> ${esc(r.data[k])}</div>`).join("");
-    if (!texts) continue;
-    html += `<div class="q"><div class="muted">${esc(r.day)} · ${r.kind === "new" ? "new player" : "regular"} · ${r.data.days || 0} days played<span class="tag">${esc(r.device)}</span></div>${texts}</div>`;
+  html += `<tr><td>Picked (what would bring them back / make it better)</td><td>${wants(groups.new)}</td><td>${wants(groups.regular)}</td></tr></table></div>`;
+  html += `<p class="muted">Ratings are 1–5. New players are asked after their first day; regulars after their 4th day.</p>`;
+  // Every answer, with how much that player has played (now, not just when they answered).
+  const since = d => d ? Math.round((Date.parse(r0day) - Date.parse(d)) / 86400000) + 1 : "–";
+  const r0day = new Date().toISOString().slice(0, 10);
+  const n = v => (typeof v === "number" ? v : "–");
+  html += `<h2>Each answer</h2><div class="wrap"><table><tr><th>Answered</th><th>Who</th><th>Days played</th><th>Days since first seen</th><th>Enjoy</th><th>Hard</th><th>Come back</th><th>Picked</th><th>Wish</th></tr>` +
+    rows.map(r => `<tr><td>${esc(r.day)}</td><td>${r.kind === "new" ? "New" : "Regular"}<span class="tag">${esc(r.device)}</span></td><td>${r.played ?? r.data.days ?? "–"}${r.played != null && r.data.days != null && r.played !== r.data.days ? ` <span class="muted">(${r.data.days} then)</span>` : ""}</td><td>${since(r.data.first)}</td><td>${n(r.data.fun)}</td><td>${n(r.data.hard)}</td><td>${n(r.data.again)}</td><td>${esc((r.data.want || []).join(", ")) || "–"}</td><td>${esc(r.data.wish || "")}</td></tr>`).join("") + `</table></div>`;
+  const texts = rows.filter(r => SURVEY_TEXTS.some(([k]) => k !== "wish" && r.data[k]));
+  if (texts.length) {
+    html += `<h2>Other things they wrote</h2>`;
+    for (const r of texts) html += `<div class="q"><div class="muted">${esc(r.day)} · ${r.kind === "new" ? "new player" : "regular"}<span class="tag">${esc(r.device)}</span></div>${SURVEY_TEXTS.filter(([k]) => k !== "wish" && r.data[k]).map(([k, l]) => `<div><span class="muted">${l}:</span> ${esc(r.data[k])}</div>`).join("")}</div>`;
   }
   return new Response(head + html + `</body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
 }

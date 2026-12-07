@@ -256,7 +256,9 @@ export class Leaderboard extends DurableObject {
   // For the admin page: every survey answer, newest first.
   adminSurveys() {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS surveys (device TEXT NOT NULL, kind TEXT NOT NULL, day TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (device, kind))`);
-    return this.sql.exec(`SELECT device, kind, day, at, data FROM surveys ORDER BY at DESC LIMIT 500`).toArray().map(r => ({ ...r, device: r.device.slice(0, 6), data: JSON.parse(r.data) }));
+    // With how many Dailies each has finished by now (they may have kept playing).
+    const played = Object.fromEntries(this.sql.exec(`SELECT device, COUNT(*) AS n FROM scores GROUP BY device`).toArray().map(r => [r.device, r.n]));
+    return this.sql.exec(`SELECT device, kind, day, at, data FROM surveys ORDER BY at DESC LIMIT 500`).toArray().map(r => ({ ...r, played: played[r.device] || 0, device: r.device.slice(0, 6), data: JSON.parse(r.data) }));
   }
 
   event(device, name) {
