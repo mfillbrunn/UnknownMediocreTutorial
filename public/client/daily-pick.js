@@ -524,11 +524,11 @@
   const BOARD_RESETS = { "2026-12-06": 1 };
 
   // ---- Sunday specials: theme grids ----------------------------------------------
-  // Every Sunday from THEME_FROM, the Daily's grids 2 and 3 each use a theme's
-  // words instead of the usual list (all 16 words of the grid), two different
-  // themes; grid 1 stays a normal grid. THEME_PLAN sets the themes for listed
-  // Sundays ([grid 2, grid 3]: the seasonal ones); other Sundays, grid 2 is
-  // the next language (or numbers) and grid 3 the next topic, in turn.
+  // Every Sunday from THEME_FROM, all three of the Daily's grids use one
+  // theme's words instead of the usual list. THEME_PLAN sets the theme for
+  // listed Sundays (the seasonal ones); other Sundays from THEME_TURNS_FROM
+  // take the next theme in THEME_TURNS, in turn (a planned Sunday doesn't
+  // use up a turn).
   // To add a theme: a key below with 55+ five-letter words (a-z only, no
   // accents), then put it in the plan. Words in other languages only need
   // to be words: the colors do the work.
@@ -602,19 +602,21 @@
       groom happy heart honey jewel laugh lilac lover loves match mates music notes pairs peach pearl petal poems poets rings roses share sighs smile songs
       spark sweet swoon toast treat truly trust tulip unity waltz` }
   };
-  const THEME_PLAN = { "2026-12-06": ["winter", "winter", "winter"], "2026-12-20": ["italian", "christmas"], "2027-02-14": ["italian", "love"] };
-  const THEME_TURNS = [["spanish", "french", "italian", "numbers"], ["birthday", "food", "animals", "music", "ocean", "sports"]];
+  const THEME_PLAN = { "2026-12-06": "winter", "2026-12-20": "christmas", "2027-02-14": "love" };
+  const THEME_TURNS_FROM = "2026-12-13";
+  const THEME_TURNS = ["spanish", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday", "numbers"];
   // Grid by grid ([grid 1, grid 2, grid 3]): a Sunday's themes, else null.
   function dayThemes(date) {
     if (!date || date < THEME_FROM || new Date(`${date}T12:00:00Z`).getUTCDay() !== 0) return null;
-    let keys = THEME_PLAN[date];
-    if (!keys) {
-      const weeks = Math.round((dayIndex(date) - dayIndex(THEME_FROM)) / 7);
-      keys = THEME_TURNS.map(turn => turn[weeks % turn.length]);
+    let key = THEME_PLAN[date];
+    if (!key) {
+      if (date < THEME_TURNS_FROM) return null;
+      let turn = 0;
+      for (let d = THEME_TURNS_FROM; d < date; d = addDays(d, 7)) if (!THEME_PLAN[d]) turn++;
+      key = THEME_TURNS[turn % THEME_TURNS.length];
     }
-    // Two keys: grids 2 and 3. Three keys: all three grids.
-    const grids = keys.length === 3 ? keys.map(key => themeOf(key, date)) : [null, ...keys.map(key => themeOf(key, date))];
-    return grids.some(Boolean) ? grids : null;
+    const theme = themeOf(key, date);
+    return theme ? [theme, theme, theme] : null;
   }
   // "Spanish + Winter"
   const themesLine = grids => [...new Set(grids.filter(Boolean).map(t => t.short))].join(" + ");
