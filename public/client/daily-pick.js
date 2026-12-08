@@ -1730,15 +1730,18 @@
     const out = p.words.filter(w => !r.struck.includes(w) && !r.guesses.includes(w) && r.guesses.some(g => modeKey(p, g, w) !== modeKey(p, g, p.answer)));
     if (!out.length) return;
     track("auto-cross");
-    out.forEach((w, i) => setTimeout(() => {
-      if (round() !== r || r.solved || r.struck.includes(w)) return;
-      r.struck.push(w);
-      if (selected === w) selected = "";
-      toggled = { word: w, kind: "whoosh" };
-      save();
-      render();
-    }, i * 85));
+    // All at once, but each card starts a moment after the one before (in
+    // board order), so one continuous swoosh runs across the grid.
+    const order = p.words.filter(w => out.includes(w));
+    sweep = new Map(order.map((w, i) => [w, i * 55]));
+    order.forEach(w => r.struck.push(w));
+    if (out.includes(selected)) selected = "";
+    save();
+    render();
+    clearTimeout(sweepTimer);
+    sweepTimer = setTimeout(() => { sweep = null; }, order.length * 55 + 900);
   }
+  let sweep = null, sweepTimer = 0; // word -> delay (ms) while a swoosh runs
 
   // Lucky: the winning guess was one of 3 or more words still possible, given
   // the feedback this grid shows (test site for now).
@@ -2364,14 +2367,14 @@ ${statsTabs(stats, diff)}
       const disabled = done || guessed;
       const won = done && word === secret && !r.lost;
       const offered = kind === "choice" && !done && (r.offer || []).includes(word);
-      const snap = toggled && toggled.word === word ? ` just-${toggled.kind}` : "";
+      const snap = sweep?.has(word) ? " just-sweep" : toggled && toggled.word === word ? ` just-${toggled.kind}` : "";
       const fresh = revealing && word === lastGuess ? " just-guessed" : "";
       const classes = `dp-word${won ? " is-solved" : struck ? " is-struck" : ""}${guessed && !won ? " is-guessed" : ""}${word === selected ? " is-selected" : ""}${offered ? " is-offered" : ""}${done && r.lost && word === secret ? " is-lost-secret" : ""}${snap}${fresh}`;
       const shown = guessed && !won ? (wordCards ? cardFeedback(word) : face(word) + mini(word)) : face(word);
       // Tapping a card crosses the word out (or brings it back); dragging it
       // into the middle spot guesses it.
       const xStrip = settings.input === "xbtn" && !elim && !disabled ? `<span class="dp-xbtn" aria-hidden="true">${struck ? "↺" : "✕"}</span>` : "";
-      return `<div class="${classes}${disabled ? "" : " is-tappable"}${xStrip ? " has-xbtn" : ""}${slide > 0 ? " is-slid-down" : slide < 0 ? " is-slid-up" : ""}" data-word="${word}" data-slide="${slide}" style="grid-row:${gr + 1};grid-column:${gc + 1}"${disabled ? " disabled" : ""} role="button" tabindex="${disabled ? -1 : 0}" aria-label="${name(word)}: ${settings.input === "xbtn" && !elim ? (struck ? "crossed out: tap the left side to bring it back" : "tap the left side to cross it out, the word to pick it") : settings.input === "tap" && !elim ? (word === selected ? "picked, tap to clear" : struck ? "crossed out, tap to pick" : "tap to cross out") : `tap to ${struck ? "bring it back" : "cross it out"}${elim ? "" : ", or drag it to the guessing spot"}`}">${xStrip}<span class="dp-card-face">${shown}</span></div>`;
+      return `<div class="${classes}${disabled ? "" : " is-tappable"}${xStrip ? " has-xbtn" : ""}${slide > 0 ? " is-slid-down" : slide < 0 ? " is-slid-up" : ""}" data-word="${word}" data-slide="${slide}" style="${sweep?.has(word) ? `--sd:${sweep.get(word)}ms;` : ""}grid-row:${gr + 1};grid-column:${gc + 1}"${disabled ? " disabled" : ""} role="button" tabindex="${disabled ? -1 : 0}" aria-label="${name(word)}: ${settings.input === "xbtn" && !elim ? (struck ? "crossed out: tap the left side to bring it back" : "tap the left side to cross it out, the word to pick it") : settings.input === "tap" && !elim ? (word === selected ? "picked, tap to clear" : struck ? "crossed out, tap to pick" : "tap to cross out") : `tap to ${struck ? "bring it back" : "cross it out"}${elim ? "" : ", or drag it to the guessing spot"}`}">${xStrip}<span class="dp-card-face">${shown}</span></div>`;
     }).join("");
 
     const SPLIT_TILE = SPLIT_FILL;
