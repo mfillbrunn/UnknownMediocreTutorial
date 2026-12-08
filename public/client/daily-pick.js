@@ -2038,11 +2038,65 @@
     return `<div class="dp-score-verdict ${diff <= 0 ? "is-good" : "is-over"}">${golfTerm(diff)} ${detail}</div>`;
   }
 
+  // ---- The end screen (test site): right after grid 3, the day at a glance --------
+  // The golf term spelled in tiles (green under par, yellow at par, gray over),
+  // the total in a ring, each grid's guesses and time; it animates in.
+  const END_SCREEN_ON = TEST_SITE;
+  function endScreen() {
+    const par = G().par, total = totalGuesses(), diff = total - par;
+    const term = golfTerm(diff).toUpperCase();
+    const tone = diff < 0 ? "var(--dp-hit)" : diff === 0 ? "var(--dp-near)" : "var(--dp-miss)";
+    const words = term.split(" ");
+    const longest = Math.max(...words.map(w => w.length));
+    const room = Math.min(346, window.innerWidth - 44);
+    const size = Math.min(46, Math.floor((room - (longest - 1) * 6) / longest));
+    let k = 0;
+    const tiles = words.map(w => `<div class="dp-end-row">${[...w].map(ch => `<span class="dp-end-tile es-tile${diff === 0 ? " is-par" : ""}" style="animation-delay:${150 + 90 * k++}ms;width:${size}px;height:${Math.round(size * 1.13)}px;font-size:${Math.round(size * .56)}px;background:${tone}">${ch}</span>`).join("")}</div>`).join("");
+    const t0 = 150 + 90 * k + 250;
+    const lost = state.rounds.map((r, i) => (r.lost ? i + 1 : 0)).filter(Boolean);
+    const sub = `${diff < 0 ? `${-diff} under par ${par}` : diff === 0 ? `Even with par ${par}` : `${diff} over par ${par}`}${lost.length ? ` · grid ${lost.join(" and ")} ran out of guesses` : ""}`;
+    const C = 2 * Math.PI * 66, drawn = Math.round(C * (diff <= 0 ? 1 : Math.max(.25, par / total)));
+    const times = gridTimes();
+    const rules = { full: "Full colors", split: "Split colors", counts: "Counts only" };
+    const cards = state.rounds.map((r, i) => `<div class="dp-end-card es-rise${r.lost ? " is-lost" : ""}" style="animation-delay:${t0 + 800 + 120 * i}ms">
+        <span class="dp-end-cname">${gridLabel(i).toUpperCase()}</span><b>${gridScore(r)}</b>
+        <span class="dp-end-cnote">${r.lost ? "Out of guesses (+2)" : rules[puzzles[i].mode] || ""}</span>
+        <span class="dp-end-ctime">${CLOCK_ICON}${times[i] != null ? formatTime(times[i]) : "–"}</span></div>`).join("");
+    const el = document.createElement("div");
+    el.id = "dpEnd";
+    el.className = "dp-end";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", `${golfTerm(diff)}: ${total} guesses`);
+    el.innerHTML = `<div class="dp-end-in">
+      <div class="dp-end-head"><span><b>UNSTRUCK</b> #${G().number(state.date)}</span><span>${new Date(`${state.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</span></div>
+      <div class="dp-end-tiles">${tiles}</div>
+      <div class="dp-end-sub es-rise" style="animation-delay:${t0}ms">${sub}</div>
+      <div class="dp-end-ring"><svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="66" class="dp-end-track"></circle>
+        <circle cx="75" cy="75" r="66" class="es-ring" style="stroke:${tone};stroke-dasharray:${drawn} ${Math.round(C)};--len:${drawn}px;animation-delay:${t0 + 100}ms" transform="rotate(-90 75 75)"></circle></svg>
+        <div><b class="es-pop" style="animation-delay:${t0 + 500}ms">${total}</b><span>guesses</span></div></div>
+      <div class="dp-end-cards">${cards}</div>
+      <div class="dp-end-foot es-rise" style="animation-delay:${t0 + 1250}ms"><span>Total time <b>${formatTime(elapsed())}</b></span><span>Streak <b>${computeStats().current}</b></span></div>
+      <div class="dp-end-btns es-rise" style="animation-delay:${t0 + 1400}ms"><button type="button" class="dp-next dp-brag" data-end="share">${SHARE_LABEL}</button><button type="button" class="dp-next dp-end-close" data-end="close">See stats &amp; leaderboard</button></div>
+    </div>`;
+    el.addEventListener("click", event => {
+      const b = event.target.closest("[data-end]");
+      if (!b) return;
+      if (b.dataset.end === "share") { track("end-share"); share(b); return; }
+      el.remove();
+      maybeStartTour();
+      if (!tour) setTimeout(afterResults, 900);
+    });
+    ($("dailyPickScreen") || document.body).appendChild(el);
+    track("end-shown");
+  }
+
     function renderSummary(root) {
     $("dailyPickScreen")?.classList.add("is-results");
     if (playMode === "practice") return renderPracticeSummary(root);
     if (game === "speed") return renderSpeedSummary(root);
     if (game === "archive") return renderArchiveSummary(root);
+    // Just finished (not a reload of a finished day): the end screen first.
+    const justDone = END_SCREEN_ON && game === "daily" && playMode === "daily" && !DEMO && !loadHistory()[state.date];
     recordDay();
     setTitle(0);
     // A player's first day: practice on past days is a real button under Share.
@@ -2086,7 +2140,9 @@ ${statsTabs(stats, diff)}
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
-    if (game === "daily") { dayAvgLoad(); maybeStartTour(); if (!tour) setTimeout(afterResults, 1800); }
+    if (game === "daily") dayAvgLoad();
+    if (justDone) endScreen(); // the tour and pop-ups wait until it's closed
+    else if (game === "daily") { maybeStartTour(); if (!tour) setTimeout(afterResults, 1800); }
     if (game === "daily" && playMode === "daily") setMoveHash(); else clearMoveHash();
     // Finished before the leaderboard existed (or offline then): send it now.
     if (game === "daily" && playMode === "daily") boardSubmit();
