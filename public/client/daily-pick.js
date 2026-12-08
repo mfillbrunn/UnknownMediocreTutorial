@@ -1638,8 +1638,8 @@
     badgeDefs();
     tour = { i: 0, reward: badgeStore().open.includes(1) && Object.keys(loadHistory()).length === 1 && !store.get(REWARD_KEY), steps: [
       { target: ".dp-score", text: "Here you can see your scores." },
-      ...homeTourStep(),
-      ...($("dpPast") ? [{ target: "#dpPast", text: `<b>Practice:</b> play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : [])
+      ...($("dpPast") ? [{ target: "#dpPast", text: `<b>Practice:</b> play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : []),
+      ...homeTourStep()
     ] };
     setTimeout(tourShow, 500);
   }
@@ -1670,6 +1670,7 @@
     hand.innerHTML = HAND_HTML;
     dim.hidden = false;
     const last = tour.i === tour.steps.length - 1;
+    say.style.animation = "none"; void say.offsetWidth; say.style.animation = ""; // each step puffs in
     say.innerHTML = `${st.text}${st.tap ? "" : `<small>${clk(last ? "Tap to finish" : "Tap anywhere to continue")}</small>`}${last ? "" : `<button type="button" class="dp-coach-skip" id="dpTourSkip">Skip</button>`}`;
     const target = st.target ? document.querySelector(st.target) : null;
     // A highlighted piece stays bright: its own shadow dims everything else.

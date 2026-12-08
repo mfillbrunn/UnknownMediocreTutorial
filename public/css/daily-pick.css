@@ -2746,3 +2746,28 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-mini-arrows i.is-le, .dp-mini-arrows i.is-ge { letter-spacing: -.15em; }
 .dp-sv-ask .dp-sv-pick.dp-sv-tap { grid-template-columns: repeat(3, 1fr); }
 .dp-sv-ask .dp-sv-later { margin: 12px auto 0; display: block; }
+
+/* Tutorial bubbles: they puff up like a little cloud from where they point
+   (their thought dots), instead of sliding down from the top. */
+.dp-coach-say.dp-think { transition: none; }
+.dp-think.is-pop { animation: dp-sprout .5s cubic-bezier(.2,1.5,.4,1) both; transform-origin: var(--tail-x, 50%) 50%; }
+.dp-think.is-pop.is-tail-down { transform-origin: var(--tail-x, 50%) calc(100% + 20px); }
+.dp-think.is-pop.is-tail-up { transform-origin: var(--tail-x, 50%) -20px; }
+@keyframes dp-sprout {
+  0% { opacity: 0; transform: scale(.2); filter: blur(3px); border-radius: 50%; }
+  45% { opacity: 1; filter: blur(0); }
+  60% { transform: scale(1.05); border-radius: 30px; }
+  80% { transform: scale(.985); }
+  100% { transform: none; }
+}
+.dp-think.is-pop .dp-think-dot { animation: dp-dot-pop .3s cubic-bezier(.2,1.6,.4,1) both; }
+.dp-think.is-pop .dp-think-dot.is-1 { animation-delay: .05s; }
+@keyframes dp-dot-pop { from { transform: translateX(-50%) scale(0); } }
+/* The results tour's bubble: the same puff, from its middle. */
+@keyframes dp-say-in {
+  0% { opacity: 0; transform: translateX(-50%) scale(.3); filter: blur(3px); }
+  55% { opacity: 1; transform: translateX(-50%) scale(1.04); filter: blur(0); }
+  100% { transform: translateX(-50%) scale(1); }
+}
+#dpTourSay.dp-coach-say { animation: dp-say-in .45s cubic-bezier(.2,1.4,.4,1) both; }
+@media (prefers-reduced-motion: reduce) { .dp-think.is-pop, .dp-think.is-pop .dp-think-dot, #dpTourSay.dp-coach-say { animation: none; } }
