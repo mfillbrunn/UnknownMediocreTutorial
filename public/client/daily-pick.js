@@ -1652,8 +1652,8 @@
     // at the top right. (A page can't see the browser's own buttons.)
     const ua = navigator.userAgent;
     const ipad = /iPad/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    const arrow = inAppBrowser() ? "" : isIOS() && !ipad && !/CriOS|EdgiOS/.test(ua) ? "bottom" : "top-right";
-    const where = arrow === "bottom" ? " (at the bottom)" : arrow ? " (at the top right)" : "";
+    const arrow = inAppBrowser() ? "" : isIOS() && !ipad && !/CriOS|EdgiOS/.test(ua) ? "bottom" : isIOS() && /CriOS|EdgiOS/.test(ua) ? "top-bar" : "top-right";
+    const where = arrow === "bottom" ? " (at the bottom)" : arrow === "top-bar" ? " (in the address bar)" : arrow ? " (at the top right)" : "";
     const text = inAppBrowser() ? `Next time, open <b>playunstruck.com</b> in your phone's browser to keep your streak going.`
       : isIOS() ? `If you'd like an easy way back (and a little reminder), you can add Unstruck to your Home Screen: tap <b>Share</b> ${SHARE_GLYPH}${where}, then <b>Add to Home Screen</b>.`
       : `If you'd like an easy way back (and a little reminder), you can add Unstruck to your Home screen: tap <b>⋮</b>${where}, then <b>Add to Home screen</b>.`;
@@ -1699,7 +1699,7 @@
       if (st.tap) { hand.style.left = `${b.left + b.width / 2}px`; hand.style.top = `${b.top + b.height * 0.65}px`; }
     } else {
       hand.hidden = true;
-      say.classList.toggle("is-low", st.arrow !== "top-right");
+      say.classList.toggle("is-low", !/^top/.test(st.arrow || ""));
       say.classList.toggle("has-arrow", !!st.arrow);
     }
     if (st.settings) say.classList.add("is-low");
@@ -1884,7 +1884,8 @@
         if (!f) return;
         el.removeEventListener("click", pickFace);
         track(`survey-enjoy${f.dataset.face}-${kind}`);
-        surveyAsk(el, kind, f.dataset.face);
+        if (f.dataset.face === "no") surveyWhy(el, kind);
+        else surveyAsk(el, kind, f.dataset.face);
       });
       ($("dailyPickScreen") || document.body).appendChild(el);
       return;
@@ -1923,18 +1924,42 @@
       });
     });
   }
-  function surveyForm(kind, enjoyed, next) {
-    const a = { want: [], ...(enjoyed ? { enjoyed } : {}), ...(next ? { next } : {}) };
+  // "Not really": first a gentle why (free text), then the offer of the full
+  // questions (without "will you come back?").
+  function surveyWhy(el, kind) {
+    el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="Quick question">
+      <div class="dp-sv-h">Sorry to hear that</div>
+      <label class="dp-sv-q"><span class="dp-sv-label" style="text-align:center">Would you mind telling me why you didn't enjoy the game?</span><textarea data-why rows="3" maxlength="500" placeholder="Optional"></textarea></label>
+      <div class="dp-sv-pick"><button type="button" data-why-go="skip">Skip</button><button type="button" class="is-on" data-why-go="send">Send</button></div></div>`;
+    el.addEventListener("click", function onWhy(event) {
+      const b = event.target.closest("[data-why-go]");
+      if (!b) return;
+      el.removeEventListener("click", onWhy);
+      const why = b.dataset.whyGo === "send" ? (el.querySelector("[data-why]")?.value || "").trim() : "";
+      boardPost("survey", { device: boardDevice(), kind, answers: { enjoyed: "no", ...(why ? { whynot: why } : {}) } }).catch(() => {});
+      track(`survey-${why ? "why" : "whyskip"}-${kind}`);
+      el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-sv-h">Thank you!</div><p class="dp-sv-thanks">That really helps make it better.</p>
+        <div class="dp-sv-pick"><button type="button" data-more="no">Done</button><button type="button" class="is-on" data-more="yes">A few more questions (1 min)</button></div>`;
+      el.addEventListener("click", event2 => {
+        const m = event2.target.closest("[data-more]");
+        if (!m) return;
+        el.remove();
+        if (m.dataset.more === "yes") { track(`survey-accept-${kind}`); surveyForm(kind, "no", "", why); }
+      });
+    });
+  }
+  function surveyForm(kind, enjoyed, next, whynot) {
+    const a = { want: [], ...(enjoyed ? { enjoyed } : {}), ...(next ? { next } : {}), ...(whynot ? { whynot } : {}) };
     const scale = (key, q, lo, hi) => `<div class="dp-sv-q"><div class="dp-sv-label">${q}</div><div class="dp-sv-scale" data-key="${key}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-v="${n}">${n}</button>`).join("")}</div>${lo ? `<div class="dp-sv-ends"><span>${lo}</span><span>${hi}</span></div>` : ""}</div>`;
     const text = (key, q, cls = "") => `<label class="dp-sv-q ${cls}"><span class="dp-sv-label">${q}</span><textarea data-key="${key}" rows="2" maxlength="500" placeholder="Optional"></textarea></label>`;
     const pick = (key, q, opts) => `<div class="dp-sv-q"><div class="dp-sv-label">${q}</div><div class="dp-sv-pick" data-key="${key}">${opts.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join("")}</div></div>`;
     const chips = `<div class="dp-sv-q"><div class="dp-sv-label"><span class="dp-sv-wantq">${kind === "new" ? "What would bring you back more?" : "What would make it better?"}</span> <span class="dp-sv-any">pick any</span></div><div class="dp-sv-chips">${SURVEY_WANTS.map(w => `<button type="button" data-want="${w}">${w}</button>`).join("")}</div></div>`;
     // Taps first (1 to 5), then reasons to pick and one optional box.
     const steps = kind === "new" ? [
-      `${scale("fun", "Did you enjoy the game?", "Not really", "Loved it")}${scale("clear", "Was it easy to understand?", "Confusing", "Very clear")}${scale("hard", "How hard was it?", "Too easy", "Too hard")}${scale("again", "Will you come back?", "Unlikely", "Definitely")}${text("whyno", "Main reason?", "is-if-noback")}`,
+      `${scale("fun", "Did you enjoy the game?", "Not really", "Loved it")}${scale("clear", "Was it easy to understand?", "Confusing", "Very clear")}${scale("hard", "How hard was it?", "Too easy", "Too hard")}${enjoyed === "no" ? "" : `${scale("again", "Will you come back?", "Unlikely", "Definitely")}${text("whyno", "Main reason?", "is-if-noback")}`}`,
       `${chips}${text("wish", "What do you wish it did?")}`
     ] : [
-      `${pick("times", "How often have you played Unstruck?", [["1-3", "1 to 3 times"], ["4-10", "4 to 10 times"], ["10+", "More than 10"]])}${scale("fun", "How much are you enjoying it?", "Not much", "A lot")}${scale("hard", "How hard is it?", "Too easy", "Too hard")}${scale("again", "Will you keep playing?", "Unlikely", "Every day")}${text("whyno", "Main reason?", "is-if-noback")}`,
+      `${pick("times", "How often have you played Unstruck?", [["1-3", "1 to 3 times"], ["4-10", "4 to 10 times"], ["10+", "More than 10"]])}${scale("fun", "How much are you enjoying it?", "Not much", "A lot")}${scale("hard", "How hard is it?", "Too easy", "Too hard")}${enjoyed === "no" ? "" : `${scale("again", "Will you keep playing?", "Unlikely", "Every day")}${text("whyno", "Main reason?", "is-if-noback")}`}`,
       `<div class="dp-sv-sub">Rate each grid, 1 to 5</div>${scale("g1", "Grid 1 · Wordle colors")}${scale("g2", "Grid 2 · split colors")}${scale("g3", "Grid 3 · counts only")}`,
       `${chips}${text("wish", "Explain more")}`
     ];
