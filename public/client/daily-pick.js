@@ -4928,7 +4928,7 @@ ${statsTabs(stats, diff)}
     else if (id === "big") grids = [{ ...word(1, BIG_GRID), kind: "big", mode: "full" }];
     else if (id === "arrows") {
       const taken = new Set();
-      grids = ["full", "split", "counts"].map((arrowMode, i) => { const p = word(i + 1, WORD_COUNT, taken); p.words.forEach(w => taken.add(w)); return { ...p, kind: "arrows", mode: "full", arrowMode }; });
+      grids = ["full", "full", "split"].map((arrowMode, i) => { const p = word(i + 1, WORD_COUNT, taken); p.words.forEach(w => taken.add(w)); return { ...p, kind: "arrows", mode: "full", arrowMode }; });
     } else if (id === "numbers") { const t = themeOf("numbers", `lab-${nonce}`); grids = [{ ...word(1, WORD_COUNT, new Set(), t.list), mode: "full" }]; }
     else if (id === "small") grids = [{ ...word(1, MINI_WORDS), kind: "small", mode: "counts" }];
     else grids = [{ ...word(1), kind: id, mode: "full" }]; // arrows, typed, oneletter, auto, choice
