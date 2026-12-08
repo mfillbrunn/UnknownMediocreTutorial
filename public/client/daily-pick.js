@@ -1646,11 +1646,11 @@
 
   // The tour's Home Screen step (phones only, when the tip line is there).
   function homeTourStep() {
-    if (!document.querySelector(".dp-home-hint")) return [];
+    if (DEMO || !standalonePage() || !(isIOS() || isAndroid()) || IN_HOME_APP) return [];
     const text = inAppBrowser() ? `<b>Keep your streak:</b> open <b>playunstruck.com</b> in your phone's browser next time. Progress made here stays in this app.`
       : isIOS() ? `<b>Come back in one tap:</b> add Unstruck to your Home Screen. Tap <b>Share</b> ${SHARE_GLYPH}, then <b>Add to Home Screen</b>.`
       : `<b>Come back in one tap:</b> add Unstruck to your Home screen. Tap <b>⋮</b> at the top right, then <b>Add to Home screen</b>.`;
-    return [{ target: ".dp-home-hint", text }];
+    return [{ text }];
   }
 
   function tourEl(id, cls) {
@@ -2064,6 +2064,7 @@
   // The golf term spelled in tiles (green under par, yellow at par, gray over),
   // the total in a ring, each grid's guesses and time; it animates in.
   const END_SCREEN_ON = TEST_SITE;
+  const END_TOUR_KEY = "umt.unstruck.endTour";
   function endScreen() {
     const par = G().par, total = totalGuesses(), diff = total - par;
     const term = golfTerm(diff).toUpperCase();
@@ -2104,12 +2105,28 @@
       const b = event.target.closest("[data-end]");
       if (!b) return;
       if (b.dataset.end === "share") { track("end-share"); share(b); return; }
+      if (tour?.onEnd) { tour = null; ["dpTourDim", "dpTourSay", "dpTourHand"].forEach(id => $(id)?.remove()); }
       el.remove();
+      $("dailyPickScreen")?.classList.remove("has-end");
       maybeStartTour();
       if (!tour) setTimeout(afterResults, 900);
     });
+    // The results stay hidden underneath (no flash of them while this comes up).
+    $("dailyPickScreen")?.classList.add("has-end");
     ($("dailyPickScreen") || document.body).appendChild(el);
     track("end-shown");
+    // A player's first day: two quick bubbles here once it has played in.
+    if (Object.keys(loadHistory()).length === 1 && !store.get(END_TOUR_KEY)) {
+      store.set(END_TOUR_KEY, "1");
+      setTimeout(() => {
+        if (!$("dpEnd") || tour) return;
+        tour = { i: 0, onEnd: true, steps: [
+          { target: '[data-end="share"]', text: "<b>Here you can share</b> your score with friends." },
+          { target: '[data-end="close"]', text: "<b>Here you can see your results:</b> your stats, streak and the leaderboard. Tap it!", tap: true, tapSel: '[data-end="close"]' }
+        ] };
+        tourShow();
+      }, t0 + 1900);
+    }
   }
 
     function renderSummary(root) {
@@ -3313,6 +3330,7 @@ ${statsTabs(stats, diff)}
   const inAppBrowser = () => /FBAN|FBAV|Instagram|Reddit|Snapchat|Line\/|TikTok|musical_ly|Twitter|LinkedIn|GSA\//i.test(navigator.userAgent);
   const SHARE_GLYPH = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   function homeHint() {
+    if (TEST_SITE) return ""; // (test site: the first-day tour says it instead)
     if (game !== "daily" || playMode !== "daily" || DEMO || !standalonePage() || !over()) return "";
     if (!(isIOS() || isAndroid()) || IN_HOME_APP) return "";
     // From the first finished day (ad visitors often only have the one).
@@ -5601,6 +5619,7 @@ ${statsTabs(stats, diff)}
       const st = tour.steps[tour.i];
       if (st.tap) {
         // Only the gear goes on from here (its own handler opens Settings).
+        if (st.tapSel && event.target.closest?.(st.tapSel)) return; // its own handler takes it from here
         if (event.target.closest?.("#dpSettingsBtn")) { setTimeout(() => { if (!tour) return; tour.i++; tourShow(); }, 50); return; }
         event.stopPropagation(); event.preventDefault(); const h = $("dpTourHand"); h?.classList.remove("is-nudge"); void h?.offsetWidth; h?.classList.add("is-nudge");
         return;

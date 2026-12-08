@@ -2773,7 +2773,7 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 @media (prefers-reduced-motion: reduce) { .dp-think.is-pop, .dp-think.is-pop .dp-think-dot, #dpTourSay.dp-coach-say { animation: none; } }
 
 /* ---- End screen (test site): right after grid 3 ---- */
-.dp-end { position: fixed; inset: 0; z-index: 70; overflow-y: auto; background: #1b1a18; color: #f1ece2; animation: es-fade .25s ease-out both; }
+.dp-end { position: fixed; inset: 0; z-index: 70; overflow-y: auto; background: #1b1a18; color: #f1ece2; }
 #dailyPickScreen.dp-light .dp-end { background: #f4efe6; color: #2b2925; }
 .dp-end-in { box-sizing: border-box; min-height: 100%; max-width: 430px; margin: 0 auto; padding: max(22px, env(safe-area-inset-top)) 22px max(22px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 22px; }
 .dp-end-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; opacity: .7; }
@@ -2838,3 +2838,11 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
   100% { transform: scaleX(1); opacity: 1; box-shadow: 0 0 6px rgba(255,100,100,.45); }
 }
 @media (prefers-reduced-motion: reduce) { .dp-word.just-sweep, .dp-word.just-sweep::after { animation: none; } }
+
+/* While the end screen is up: the results under it stay hidden, and the
+   first-day tour's bubble and hand sit above it. */
+#dailyPickScreen.has-end #dailyPickRoot { visibility: hidden; }
+#dailyPickScreen.has-end #dpTourSay, #dailyPickScreen.has-end #dpTourHand { z-index: 76; }
+#dailyPickScreen.has-end #dpTourDim { z-index: 71; background: transparent; pointer-events: none; }
+#dailyPickScreen .dp-end-btns .dp-end-close.dp-tour-spot { box-shadow: 0 0 0 3px var(--dp-accent), 0 0 0 100vmax rgba(10,9,8,.62) !important; }
+#dailyPickScreen.dp-light .dp-end-btns .dp-end-close.dp-tour-spot { box-shadow: 0 0 0 3px var(--dp-accent), 0 0 0 100vmax rgba(40,32,20,.5) !important; }
