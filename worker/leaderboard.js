@@ -17,7 +17,7 @@ const MAX_PER_IP_PER_DAY = 8;
 const SAME_NETWORK_GAP_MS = 30 * 60 * 1000;
 // Networks that skip the "another browser on this network within 30 minutes"
 // rule (the network column on the admin page: its first 6 characters).
-const EXEMPT_NETS = ["697daa"];
+const EXEMPT_NETS = ["697daa", "09afb0"];
 const netExempt = tag => EXEMPT_NETS.some(n => String(tag || "").startsWith(n));
 const TOP = 20;
 const MIN_MS_PER_GRID = 4000; // nobody reads 16 words, guesses and confirms in under 4s
