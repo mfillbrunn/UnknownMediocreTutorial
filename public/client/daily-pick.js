@@ -1608,11 +1608,26 @@
     badgeDefs();
     tour = { i: 0, reward: badgeStore().open.includes(1) && Object.keys(loadHistory()).length === 1 && !store.get(REWARD_KEY), steps: [
       { target: ".dp-score", text: "Here you can see your scores." },
-      ...($("dpPast") ? [{ target: "#dpPast", text: `<b>Practice:</b> play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : [])
+      ...($("dpPast") ? [{ target: "#dpPast", text: `<b>Practice:</b> play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : []),
+      ...homeTourStep()
     ] };
     setTimeout(tourShow, 500);
   }
 
+  function homeTourStep() {
+    if (DEMO || !standalonePage() || !(isIOS() || isAndroid()) || IN_HOME_APP) return [];
+    // Where the browser keeps its Share (or ⋮) button, as best we can tell:
+    // iPhone Safari at the bottom; Chrome on iPhone, iPad Safari and Android
+    // at the top right. (A page can't see the browser's own buttons.)
+    const ua = navigator.userAgent;
+    const ipad = /iPad/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const arrow = inAppBrowser() ? "" : isIOS() && !ipad && !/CriOS|EdgiOS/.test(ua) ? "bottom" : isIOS() && /CriOS|EdgiOS/.test(ua) ? "top-bar" : "top-right";
+    const where = arrow === "bottom" ? " (at the bottom)" : arrow === "top-bar" ? " (in the address bar)" : arrow ? " (at the top right)" : "";
+    const text = inAppBrowser() ? `Next time, open <b>playunstruck.com</b> in your phone's browser to keep your streak going.`
+      : isIOS() ? `If you'd like an easy way back (and a little reminder), you can add Unstruck to your Home Screen: tap <b>Share</b> ${SHARE_GLYPH}${where}, then <b>Add to Home Screen</b>.`
+      : `If you'd like an easy way back (and a little reminder), you can add Unstruck to your Home screen: tap <b>⋮</b>${where}, then <b>Add to Home screen</b>.`;
+    return [{ text, arrow }];
+  }
   function tourEl(id, cls) {
     let el = $(id);
     if (!el) { el = document.createElement("div"); el.id = id; el.className = cls; $("dailyPickScreen").appendChild(el); }
@@ -1629,7 +1644,16 @@
     const hand = tourEl("dpTourHand", "dp-coach-hand");
     hand.innerHTML = HAND_HTML;
     dim.hidden = false;
+    $("dpTourArrow")?.remove();
+    if (st.arrow) {
+      const a = document.createElement("div");
+      a.id = "dpTourArrow";
+      a.className = `dp-tour-arrow is-${st.arrow}`;
+      a.innerHTML = `<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M12 4v15M5.5 12.5 12 19l6.5-6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      $("dailyPickScreen").appendChild(a);
+    }
     const last = tour.i === tour.steps.length - 1;
+    say.style.animation = "none"; void say.offsetWidth; say.style.animation = ""; // each step puffs in
     say.innerHTML = `${st.text}${st.tap ? "" : `<small>${clk(last ? "Tap to finish" : "Tap anywhere to continue")}</small>`}${last ? "" : `<button type="button" class="dp-coach-skip" id="dpTourSkip">Skip</button>`}`;
     const target = st.target ? document.querySelector(st.target) : null;
     // A highlighted piece stays bright: its own shadow dims everything else.
@@ -1643,7 +1667,8 @@
       if (st.tap) { hand.style.left = `${b.left + b.width / 2}px`; hand.style.top = `${b.top + b.height * 0.65}px`; }
     } else {
       hand.hidden = true;
-      say.classList.add("is-low");
+      say.classList.toggle("is-low", !/^top/.test(st.arrow || ""));
+      say.classList.toggle("has-arrow", !!st.arrow);
     }
     if (st.settings) say.classList.add("is-low");
   }
@@ -1671,7 +1696,7 @@
   function tourEnd() {
     const reward = tour?.reward;
     tour = null;
-    ["dpTourDim", "dpTourSay", "dpTourHand"].forEach(id => $(id)?.remove());
+    ["dpTourDim", "dpTourSay", "dpTourHand", "dpTourArrow"].forEach(id => $(id)?.remove());
     document.querySelectorAll(".dp-coach-focus, .dp-tour-spot").forEach(el => el.classList.remove("dp-coach-focus", "dp-tour-spot"));
     if (settingsOpen()) closeSettings();
     const card = document.querySelector("#dailyPickScreen .dp-card.menu-center");
@@ -1937,11 +1962,82 @@
     return `<div class="dp-score-verdict ${diff <= 0 ? "is-good" : "is-over"}">${golfTerm(diff)} ${detail}</div>`;
   }
 
+  // ---- The end screen: right after grid 3, the day at a glance --------
+  // The golf term spelled in tiles (green under par, yellow at par, gray over),
+  // the total in a ring, each grid's guesses and time; it animates in.
+  const END_SCREEN_ON = true;
+  const END_TOUR_KEY = "umt.unstruck.endTour";
+  function endScreen() {
+    const par = G().par, total = totalGuesses(), diff = total - par;
+    const term = golfTerm(diff).toUpperCase();
+    const tone = diff < 0 ? "var(--dp-hit)" : diff === 0 ? "var(--dp-near)" : "var(--dp-miss)";
+    const words = term.split(" ");
+    const longest = Math.max(...words.map(w => w.length));
+    const room = Math.min(346, window.innerWidth - 44);
+    const size = Math.min(46, Math.floor((room - (longest - 1) * 6) / longest));
+    let k = 0;
+    const tiles = words.map(w => `<div class="dp-end-row">${[...w].map(ch => `<span class="dp-end-tile es-tile${diff === 0 ? " is-par" : ""}" style="animation-delay:${150 + 90 * k++}ms;width:${size}px;height:${Math.round(size * 1.13)}px;font-size:${Math.round(size * .56)}px;background:${tone}">${ch}</span>`).join("")}</div>`).join("");
+    const t0 = 150 + 90 * k + 250;
+    const lost = state.rounds.map((r, i) => (r.lost ? i + 1 : 0)).filter(Boolean);
+    const sub = `${diff < 0 ? `${-diff} under par ${par}` : diff === 0 ? `Even with par ${par}` : `${diff} over par ${par}`}${lost.length ? ` · grid ${lost.join(" and ")} ran out of guesses` : ""}`;
+    const C = 2 * Math.PI * 66, drawn = Math.round(C * (diff <= 0 ? 1 : Math.max(.25, par / total)));
+    const times = gridTimes();
+    const rules = { full: "Full colors", split: "Split colors", counts: "Counts only" };
+    const cards = state.rounds.map((r, i) => `<div class="dp-end-card es-rise${r.lost ? " is-lost" : ""}" style="animation-delay:${t0 + 800 + 120 * i}ms">
+        <span class="dp-end-cname">${gridLabel(i).toUpperCase()}</span><b>${gridScore(r)}</b>
+        <span class="dp-end-cnote">${r.lost ? "Out of guesses (+2)" : rules[puzzles[i].mode] || ""}</span>
+        <span class="dp-end-ctime">${CLOCK_ICON}${times[i] != null ? formatTime(times[i]) : "–"}</span></div>`).join("");
+    const el = document.createElement("div");
+    el.id = "dpEnd";
+    el.className = "dp-end";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", `${golfTerm(diff)}: ${total} guesses`);
+    el.innerHTML = `<div class="dp-end-in">
+      <div class="dp-end-head"><span><b>UNSTRUCK</b> #${G().number(state.date)}</span><span>${new Date(`${state.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</span></div>
+      <div class="dp-end-tiles">${tiles}</div>
+      <div class="dp-end-sub es-rise" style="animation-delay:${t0}ms">${sub}</div>
+      <div class="dp-end-ring"><svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="66" class="dp-end-track"></circle>
+        <circle cx="75" cy="75" r="66" class="es-ring" style="stroke:${tone};stroke-dasharray:${drawn} ${Math.round(C)};--len:${drawn}px;animation-delay:${t0 + 100}ms" transform="rotate(-90 75 75)"></circle></svg>
+        <div><b class="es-pop" style="animation-delay:${t0 + 500}ms">${total}</b><span>guesses</span></div></div>
+      <div class="dp-end-cards">${cards}</div>
+      <div class="dp-end-foot es-rise" style="animation-delay:${t0 + 1250}ms"><span>Total time <b>${formatTime(elapsed())}</b></span><span>Streak <b>${computeStats().current}</b></span></div>
+      <div class="dp-end-btns es-rise" style="animation-delay:${t0 + 1400}ms"><button type="button" class="dp-next dp-brag" data-end="share">${SHARE_LABEL}</button><button type="button" class="dp-next dp-end-close" data-end="close">See stats &amp; leaderboard</button></div>
+    </div>`;
+    el.addEventListener("click", event => {
+      const b = event.target.closest("[data-end]");
+      if (!b) return;
+      if (b.dataset.end === "share") { track("end-share"); share(b); return; }
+      if (tour?.onEnd) { tour = null; ["dpTourDim", "dpTourSay", "dpTourHand"].forEach(id => $(id)?.remove()); }
+      el.remove();
+      $("dailyPickScreen")?.classList.remove("has-end");
+      maybeStartTour();
+      if (!tour) setTimeout(afterResults, 900);
+    });
+    // The results stay hidden underneath (no flash of them while this comes up).
+    $("dailyPickScreen")?.classList.add("has-end");
+    ($("dailyPickScreen") || document.body).appendChild(el);
+    track("end-shown");
+    // A player's first day: two quick bubbles here once it has played in.
+    if (Object.keys(loadHistory()).length === 1 && !store.get(END_TOUR_KEY)) {
+      store.set(END_TOUR_KEY, "1");
+      setTimeout(() => {
+        if (!$("dpEnd") || tour) return;
+        tour = { i: 0, onEnd: true, steps: [
+          { target: '[data-end="share"]', text: "<b>Here you can share</b> your score with friends." },
+          { target: '[data-end="close"]', text: "<b>Here you can see your results:</b> your stats, streak and the leaderboard. Tap it!", tap: true, tapSel: '[data-end="close"]' }
+        ] };
+        tourShow();
+      }, t0 + 1900);
+    }
+  }
+
     function renderSummary(root) {
     $("dailyPickScreen")?.classList.add("is-results");
     if (playMode === "practice") return renderPracticeSummary(root);
     if (game === "speed") return renderSpeedSummary(root);
     if (game === "archive") return renderArchiveSummary(root);
+    // Just finished (not a reload of a finished day): the end screen first.
+    const justDone = END_SCREEN_ON && game === "daily" && playMode === "daily" && !DEMO && !loadHistory()[state.date];
     recordDay();
     setTitle(0);
     // A player's first day: practice on past days is a real button under Share.
@@ -1971,7 +2067,7 @@
         </div>
         ${verdictHtml(diff)}
       </div>
-      <div class="dp-grid-scores">${grids}</div>
+      ${END_SCREEN_ON && game === "daily" ? "" : `<div class="dp-grid-scores">${grids}</div>`}
       <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>
       ${practiceUp ? `<button type="button" class="dp-practice-btn" id="dpPast" data-past><b>Practice</b><span>Play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"}, no guess limits</span></button>` : ""}
 ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
@@ -1984,7 +2080,9 @@ ${statsTabs(stats, diff)}
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
-    if (game === "daily") { dayAvgLoad(); maybeStartTour(); if (!tour) setTimeout(afterResults, 1800); }
+    if (game === "daily") dayAvgLoad();
+    if (justDone) endScreen(); // the tour and pop-ups wait until it's closed
+    else if (game === "daily") { maybeStartTour(); if (!tour) setTimeout(afterResults, 1800); }
     if (game === "daily" && playMode === "daily") setMoveHash(); else clearMoveHash();
     // Finished before the leaderboard existed (or offline then): send it now.
     if (game === "daily" && playMode === "daily") boardSubmit();
@@ -2899,6 +2997,7 @@ ${statsTabs(stats, diff)}
   const inAppBrowser = () => /FBAN|FBAV|Instagram|Reddit|Snapchat|Line\/|TikTok|musical_ly|Twitter|LinkedIn|GSA\//i.test(navigator.userAgent);
   const SHARE_GLYPH = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   function homeHint() {
+    if (END_SCREEN_ON) return ""; // (the first-day tour says it instead)
     if (game !== "daily" || playMode !== "daily" || DEMO || !standalonePage() || !over()) return "";
     if (!(isIOS() || isAndroid()) || IN_HOME_APP) return "";
     // From the first finished day (ad visitors often only have the one).
@@ -5052,6 +5151,7 @@ ${statsTabs(stats, diff)}
       const st = tour.steps[tour.i];
       if (st.tap) {
         // Only the gear goes on from here (its own handler opens Settings).
+        if (st.tapSel && event.target.closest?.(st.tapSel)) return; // its own handler takes it from here
         if (event.target.closest?.("#dpSettingsBtn")) { setTimeout(() => { if (!tour) return; tour.i++; tourShow(); }, 50); return; }
         event.stopPropagation(); event.preventDefault(); const h = $("dpTourHand"); h?.classList.remove("is-nudge"); void h?.offsetWidth; h?.classList.add("is-nudge");
         return;
