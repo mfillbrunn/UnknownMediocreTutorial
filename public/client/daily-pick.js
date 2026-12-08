@@ -1647,10 +1647,17 @@
   // The tour's Home Screen step (phones only, when the tip line is there).
   function homeTourStep() {
     if (DEMO || !standalonePage() || !(isIOS() || isAndroid()) || IN_HOME_APP) return [];
-    const text = inAppBrowser() ? `<b>Keep your streak:</b> open <b>playunstruck.com</b> in your phone's browser next time. Progress made here stays in this app.`
-      : isIOS() ? `<b>Come back in one tap:</b> add Unstruck to your Home Screen. Tap <b>Share</b> ${SHARE_GLYPH}, then <b>Add to Home Screen</b>.`
-      : `<b>Come back in one tap:</b> add Unstruck to your Home screen. Tap <b>⋮</b> at the top right, then <b>Add to Home screen</b>.`;
-    return [{ text }];
+    // Where the browser keeps its Share (or ⋮) button, as best we can tell:
+    // iPhone Safari at the bottom; Chrome on iPhone, iPad Safari and Android
+    // at the top right. (A page can't see the browser's own buttons.)
+    const ua = navigator.userAgent;
+    const ipad = /iPad/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const arrow = inAppBrowser() ? "" : isIOS() && !ipad && !/CriOS|EdgiOS/.test(ua) ? "bottom" : "top-right";
+    const where = arrow === "bottom" ? " (at the bottom)" : arrow ? " (at the top right)" : "";
+    const text = inAppBrowser() ? `Next time, open <b>playunstruck.com</b> in your phone's browser to keep your streak going.`
+      : isIOS() ? `If you'd like an easy way back (and a little reminder), you can add Unstruck to your Home Screen: tap <b>Share</b> ${SHARE_GLYPH}${where}, then <b>Add to Home Screen</b>.`
+      : `If you'd like an easy way back (and a little reminder), you can add Unstruck to your Home screen: tap <b>⋮</b>${where}, then <b>Add to Home screen</b>.`;
+    return [{ text, arrow }];
   }
 
   function tourEl(id, cls) {
@@ -1669,6 +1676,14 @@
     const hand = tourEl("dpTourHand", "dp-coach-hand");
     hand.innerHTML = HAND_HTML;
     dim.hidden = false;
+    $("dpTourArrow")?.remove();
+    if (st.arrow) {
+      const a = document.createElement("div");
+      a.id = "dpTourArrow";
+      a.className = `dp-tour-arrow is-${st.arrow}`;
+      a.innerHTML = `<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M12 4v15M5.5 12.5 12 19l6.5-6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      $("dailyPickScreen").appendChild(a);
+    }
     const last = tour.i === tour.steps.length - 1;
     say.style.animation = "none"; void say.offsetWidth; say.style.animation = ""; // each step puffs in
     say.innerHTML = `${st.text}${st.tap ? "" : `<small>${clk(last ? "Tap to finish" : "Tap anywhere to continue")}</small>`}${last ? "" : `<button type="button" class="dp-coach-skip" id="dpTourSkip">Skip</button>`}`;
@@ -1684,7 +1699,8 @@
       if (st.tap) { hand.style.left = `${b.left + b.width / 2}px`; hand.style.top = `${b.top + b.height * 0.65}px`; }
     } else {
       hand.hidden = true;
-      say.classList.add("is-low");
+      say.classList.toggle("is-low", st.arrow !== "top-right");
+      say.classList.toggle("has-arrow", !!st.arrow);
     }
     if (st.settings) say.classList.add("is-low");
   }
@@ -1712,7 +1728,7 @@
   function tourEnd() {
     const reward = tour?.reward;
     tour = null;
-    ["dpTourDim", "dpTourSay", "dpTourHand"].forEach(id => $(id)?.remove());
+    ["dpTourDim", "dpTourSay", "dpTourHand", "dpTourArrow"].forEach(id => $(id)?.remove());
     document.querySelectorAll(".dp-coach-focus, .dp-tour-spot").forEach(el => el.classList.remove("dp-coach-focus", "dp-tour-spot"));
     if (settingsOpen()) closeSettings();
     const card = document.querySelector("#dailyPickScreen .dp-card.menu-center");
@@ -1769,7 +1785,7 @@
     el.style.left = `${b.left + b.width / 2}px`;
     el.style.top = `${b.top}px`;
     document.body.appendChild(el);
-    setTimeout(() => el.remove(), 1500);
+    setTimeout(() => el.remove(), 2600);
   }
   function luckyPop(left) {
     const first = !store.get(LUCKY_KEY);
