@@ -2818,3 +2818,11 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 #dailyPickScreen .dp-end-btns .dp-next svg { flex: none; }
 #dailyPickScreen .dp-end-btns .dp-end-close { background: transparent !important; color: inherit !important; border: 1.5px solid rgba(236,228,214,.3) !important; box-shadow: none !important; }
 #dailyPickScreen.dp-light .dp-end-btns .dp-end-close { border-color: #cfc6b6 !important; }
+
+/* Auto cross-out: each ruled-out word gets a quick whoosh, the line sweeping
+   across with a soft trail. */
+.dp-word.just-whoosh { animation: dp-whoosh .42s cubic-bezier(.3,.7,.3,1); }
+.dp-word.just-whoosh::after { animation: dp-whoosh-line .36s cubic-bezier(.2,.8,.2,1); }
+@keyframes dp-whoosh { 0% { transform: none; } 28% { transform: translateX(6px) rotate(.8deg) scale(.96); } 60% { transform: translateX(-2px); } 100% { transform: none; } }
+@keyframes dp-whoosh-line { 0% { transform: scaleX(0); opacity: .3; filter: blur(2px); box-shadow: -18px 0 14px rgba(255,120,120,.5); } 70% { transform: scaleX(1.05); opacity: 1; filter: blur(0); } 100% { transform: scaleX(1); box-shadow: 0 0 6px rgba(255,100,100,.45); } }
+@media (prefers-reduced-motion: reduce) { .dp-word.just-whoosh, .dp-word.just-whoosh::after { animation: none; } }

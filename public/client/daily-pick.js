@@ -183,7 +183,7 @@
   // the Guess button in that spot).
   // firstPick (Tap mode): a grid's first guess picked with "double" taps like
   // every other pick (once crosses out, twice picks), or a "single" tap.
-  let settings = { colorblind: false, light: false, layout: "bottom", input: "tap", firstPick: "double", boardGrids: false, boardAvg: false };
+  let settings = { colorblind: false, light: false, layout: "bottom", input: "tap", firstPick: "double", boardGrids: false, boardAvg: false, autoX: false };
   try { settings = { ...settings, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)) }; } catch (e) { /* defaults */ }
   const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* private mode */ } };
   // Color-blind mode swaps green/yellow for orange/blue (as Wordle's high
@@ -1721,6 +1721,25 @@
     else setTimeout(afterResults, 700);
   }
 
+  // Auto cross-out (a setting, test site): after a wrong guess, every word the
+  // feedback rules out is struck, one after another, with a whoosh.
+  const modeKey = (p, g, w) => { const f = feedback(g, w); return p.mode === "counts" ? `${f.filter(x => x === "correct").length},${f.filter(x => x === "present").length}` : p.mode === "split" ? f.map(x => (x === "absent" ? 0 : 1)).join("") : f.join(); };
+  function autoCross(r) {
+    const p = puzzles[current];
+    if (!p || round() !== r || r.solved || (p.kind && !["big", "small"].includes(p.kind))) return;
+    const out = p.words.filter(w => !r.struck.includes(w) && !r.guesses.includes(w) && r.guesses.some(g => modeKey(p, g, w) !== modeKey(p, g, p.answer)));
+    if (!out.length) return;
+    track("auto-cross");
+    out.forEach((w, i) => setTimeout(() => {
+      if (round() !== r || r.solved || r.struck.includes(w)) return;
+      r.struck.push(w);
+      if (selected === w) selected = "";
+      toggled = { word: w, kind: "whoosh" };
+      save();
+      render();
+    }, i * 85));
+  }
+
   // Lucky: the winning guess was one of 3 or more words still possible, given
   // the feedback this grid shows (test site for now).
   function luckyCheck(r) {
@@ -2808,6 +2827,7 @@ ${statsTabs(stats, diff)}
     selected = "";
     elimCheck();
     save();
+    if (TEST_SITE && settings.autoX && !r.solved) setTimeout(() => autoCross(r), 650);
     if (game === "speed" && !survival()) {
       // Two seconds off, shown on the clock.
       const clock = $("dpClock");
@@ -5088,6 +5108,7 @@ ${statsTabs(stats, diff)}
     document.querySelectorAll('#dailyPickScreen input[name="dpLayout"]').forEach(el => { el.checked = el.value === settings.layout; });
     document.querySelectorAll('#dailyPickScreen input[name="dpInput"]').forEach(el => { el.checked = el.value === settings.input; });
     document.querySelectorAll('#dailyPickScreen input[name="dpFirstPick"]').forEach(el => { el.checked = el.value === settings.firstPick; });
+    document.querySelectorAll('#dailyPickScreen input[name="dpAutoX"]').forEach(el => { el.checked = el.value === (settings.autoX ? "on" : "off"); });
     document.querySelectorAll('#dailyPickScreen input[name="dpBoardGrids"]').forEach(el => { el.checked = el.value === (settings.boardGrids ? "on" : "off"); });
     document.querySelectorAll('#dailyPickScreen input[name="dpBoardAvg"]').forEach(el => { el.checked = el.value === (settings.boardAvg ? "on" : "off"); });
     $("dpFirstPickGroup")?.toggleAttribute("hidden", settings.input !== "tap");
@@ -5109,6 +5130,11 @@ ${statsTabs(stats, diff)}
       track(`setting-${event.target.name === "dpBoardGrids" ? "board-grids" : "board-avg"}-${event.target.value}`);
       saveSettings();
       boardRender();
+      return;
+    }
+    if (event.target.name === "dpAutoX") {
+      settings.autoX = event.target.value === "on";
+      saveSettings();
       return;
     }
     if (event.target.name === "dpFirstPick") {
@@ -5397,6 +5423,14 @@ ${statsTabs(stats, diff)}
           </div>
           <p class="dp-setting-note" id="dpInputNote"></p>
         </div>
+        ${TEST_SITE ? `<div class="dp-setting-group is-row">
+          <div class="dp-setting-label">Auto cross-out</div>
+          <div class="dp-seg" role="radiogroup" aria-label="Auto cross-out">
+            <label><input type="radio" name="dpAutoX" value="off"><span>Off</span></label>
+            <label><input type="radio" name="dpAutoX" value="on"><span>On</span></label>
+          </div>
+        </div>
+        <p class="dp-setting-note" style="margin-top:-6px">After each guess, the words it rules out cross themselves out.</p>` : ""}
         <div class="dp-setting-group is-row" id="dpFirstPickGroup">
           <div class="dp-setting-label">First pick of a grid</div>
           <div class="dp-seg" role="radiogroup" aria-label="First pick of a grid">
