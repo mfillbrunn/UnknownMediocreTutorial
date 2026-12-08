@@ -112,7 +112,7 @@
   const LOST_SCORE = 16;
   // Daily grids 1-3 have a guess limit (from CAPS_FROM). Run out and the grid
   // is lost; it then counts as its limit + CAP_PENALTY.
-  const GRID_CAPS = [4, 4, 7];
+  const GRID_CAPS = [5, 5, 8];
   const CAPS_FROM = "2026-12-06";
   const CAP_PENALTY = 2;
   // The Experimental sets (each grid has a kind, and its own rule card).
