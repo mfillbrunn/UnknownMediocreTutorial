@@ -304,7 +304,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 6px;b
 
 // Guesses needed per grid (finished players in the range), and how many would
 // go over a cap of 3 / 4 / 5 guesses on grids 1 / 2 / 3.
-const GRID_CAPS = [5, 5, 8];
+const GRID_CAPS = [5, 5, 9];
 function gridDistTable(d) {
   if (!d || !d.players) return `<p class="muted">No finished games in this range.</p>`;
   const cols = [1, 2, 3, 4, 5, 6];
