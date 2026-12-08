@@ -2104,7 +2104,7 @@
   // ---- The end screen (test site): right after grid 3, the day at a glance --------
   // The golf term spelled in tiles (green under par, yellow at par, gray over),
   // the total in a ring, each grid's guesses and time; it animates in.
-  const END_SCREEN_ON = TEST_SITE;
+  const END_SCREEN_ON = true;
   const END_TOUR_KEY = "umt.unstruck.endTour";
   function endScreen() {
     const par = G().par, total = totalGuesses(), diff = total - par;
@@ -3371,7 +3371,7 @@ ${statsTabs(stats, diff)}
   const inAppBrowser = () => /FBAN|FBAV|Instagram|Reddit|Snapchat|Line\/|TikTok|musical_ly|Twitter|LinkedIn|GSA\//i.test(navigator.userAgent);
   const SHARE_GLYPH = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   function homeHint() {
-    if (TEST_SITE) return ""; // (test site: the first-day tour says it instead)
+    if (END_SCREEN_ON) return ""; // (the first-day tour says it instead)
     if (game !== "daily" || playMode !== "daily" || DEMO || !standalonePage() || !over()) return "";
     if (!(isIOS() || isAndroid()) || IN_HOME_APP) return "";
     // From the first finished day (ad visitors often only have the one).
