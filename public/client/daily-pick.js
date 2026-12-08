@@ -1638,9 +1638,19 @@
     badgeDefs();
     tour = { i: 0, reward: badgeStore().open.includes(1) && Object.keys(loadHistory()).length === 1 && !store.get(REWARD_KEY), steps: [
       { target: ".dp-score", text: "Here you can see your scores." },
+      ...homeTourStep(),
       ...($("dpPast") ? [{ target: "#dpPast", text: `<b>Practice:</b> play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : [])
     ] };
     setTimeout(tourShow, 500);
+  }
+
+  // The tour's Home Screen step (phones only, when the tip line is there).
+  function homeTourStep() {
+    if (!document.querySelector(".dp-home-hint")) return [];
+    const text = inAppBrowser() ? `<b>Keep your streak:</b> open <b>playunstruck.com</b> in your phone's browser next time. Progress made here stays in this app.`
+      : isIOS() ? `<b>Come back in one tap:</b> add Unstruck to your Home Screen. Tap <b>Share</b> ${SHARE_GLYPH}, then <b>Add to Home Screen</b>.`
+      : `<b>Come back in one tap:</b> add Unstruck to your Home screen. Tap <b>⋮</b> at the top right, then <b>Add to Home screen</b>.`;
+    return [{ target: ".dp-home-hint", text }];
   }
 
   function tourEl(id, cls) {
@@ -1843,22 +1853,39 @@
     ($("dailyPickScreen") || document.body).appendChild(el);
     surveyAsk(el, kind, "");
   }
+  // One tap (most players skip a longer survey): will they be back? Sent at
+  // once; "Tell us more" then opens the full questions, for those who want.
+  const SURVEY_TAP = {
+    new: ["Will you play again tomorrow?", [["yes", "Yes"], ["maybe", "Maybe"], ["no", "No"]]],
+    regular: ["Will you keep playing?", [["yes", "Every day"], ["maybe", "Sometimes"], ["no", "Probably not"]]],
+    survival: ["Did you enjoy Survival?", [["yes", "Yes"], ["maybe", "It was OK"], ["no", "Not really"]]]
+  };
   function surveyAsk(el, kind, enjoyed) {
-    el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="Quick survey">
-      <div class="dp-sv-h">Got a minute?</div>
-      <p class="dp-sv-thanks">OK to answer a few quick questions? (1 minute)</p>
-      <div class="dp-sv-pick"><button type="button" data-ask="no">No thanks</button><button type="button" class="is-on" data-ask="yes">Sure</button></div></div>`;
-    el.addEventListener("click", event => {
-      const b = event.target.closest("[data-ask]");
+    const [q, opts] = SURVEY_TAP[kind] || SURVEY_TAP.regular;
+    el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="Quick question">
+      <div class="dp-sv-h">${q}</div>
+      <div class="dp-sv-pick dp-sv-tap">${opts.map(([v, l]) => `<button type="button" data-tap="${v}">${l}</button>`).join("")}</div>
+      <button type="button" class="dp-link dp-sv-later" data-tap-skip>Not now</button></div>`;
+    el.addEventListener("click", function onTap(event) {
+      if (event.target.closest("[data-tap-skip]")) { track(`survey-decline-${kind}`); return el.remove(); }
+      const b = event.target.closest("[data-tap]");
       if (!b) return;
-      if (b.dataset.ask === "yes") { track(`survey-accept-${kind}`); el.remove(); return surveyForm(kind, enjoyed); }
-      track(`survey-decline-${kind}`);
-      el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-sv-h">No worries!</div><p class="dp-sv-thanks">Thank you for playing!</p>`;
-      setTimeout(() => el.remove(), 1600);
+      el.removeEventListener("click", onTap);
+      const next = b.dataset.tap;
+      track(`survey-tap${next}-${kind}`);
+      boardPost("survey", { device: boardDevice(), kind, answers: { ...(enjoyed ? { enjoyed } : {}), next } }).catch(() => {});
+      el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-sv-h">Thank you!</div><p class="dp-sv-thanks">That really helps.</p>
+        <div class="dp-sv-pick"><button type="button" data-more="no">Done</button><button type="button" class="is-on" data-more="yes">Tell us more (1 min)</button></div>`;
+      el.addEventListener("click", event2 => {
+        const m = event2.target.closest("[data-more]");
+        if (!m) return;
+        el.remove();
+        if (m.dataset.more === "yes") { track(`survey-accept-${kind}`); surveyForm(kind, enjoyed, next); }
+      });
     });
   }
-  function surveyForm(kind, enjoyed) {
-    const a = { want: [], ...(enjoyed ? { enjoyed } : {}) };
+  function surveyForm(kind, enjoyed, next) {
+    const a = { want: [], ...(enjoyed ? { enjoyed } : {}), ...(next ? { next } : {}) };
     const scale = (key, q, lo, hi) => `<div class="dp-sv-q"><div class="dp-sv-label">${q}</div><div class="dp-sv-scale" data-key="${key}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-v="${n}">${n}</button>`).join("")}</div>${lo ? `<div class="dp-sv-ends"><span>${lo}</span><span>${hi}</span></div>` : ""}</div>`;
     const text = (key, q, cls = "") => `<label class="dp-sv-q ${cls}"><span class="dp-sv-label">${q}</span><textarea data-key="${key}" rows="2" maxlength="500" placeholder="Optional"></textarea></label>`;
     const pick = (key, q, opts) => `<div class="dp-sv-q"><div class="dp-sv-label">${q}</div><div class="dp-sv-pick" data-key="${key}">${opts.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join("")}</div></div>`;

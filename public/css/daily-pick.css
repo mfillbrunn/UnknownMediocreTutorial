@@ -2744,3 +2744,5 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-arrow-counts i small { font-size: .75em; }
 .dp-arrow-tile.is-le small, .dp-arrow-tile.is-ge small, .dp-card-fb i.is-le small, .dp-card-fb i.is-ge small { letter-spacing: -.12em; }
 .dp-mini-arrows i.is-le, .dp-mini-arrows i.is-ge { letter-spacing: -.15em; }
+.dp-sv-ask .dp-sv-pick.dp-sv-tap { grid-template-columns: repeat(3, 1fr); }
+.dp-sv-ask .dp-sv-later { margin: 12px auto 0; display: block; }
