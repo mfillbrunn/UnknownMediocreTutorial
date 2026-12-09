@@ -2758,3 +2758,19 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 @media (prefers-reduced-motion: reduce) { .dp-push-bell { animation: none; } }
 .dp-tour-arrow.is-over-pop { z-index: 80; color: #f2c64d; }
 #dailyPickScreen.dp-light .dp-push-bell { color: #b98a10; background: rgba(185,138,16,.12); }
+
+/* Tour bubbles right next to what they point at, with an arrow between. */
+#dpTourSay.dp-coach-say.is-near { bottom: auto; }
+
+/* Tour: a gold arrow from the bubble to what it's about. */
+.dp-tour-pointer { position: fixed; z-index: 64; color: #f4c64a; pointer-events: none; filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); animation: dp-ptr-up 1s ease-in-out infinite; }
+.dp-tour-pointer.is-down { transform: rotate(180deg); animation-name: dp-ptr-down; }
+@keyframes dp-ptr-up { 0%, 100% { transform: translateY(3px); } 50% { transform: translateY(-3px); } }
+@keyframes dp-ptr-down { 0%, 100% { transform: rotate(180deg) translateY(3px); } 50% { transform: rotate(180deg) translateY(-3px); } }
+#dailyPickScreen.dp-light .dp-tour-pointer { color: #c9992a; }
+@media (prefers-reduced-motion: reduce) { .dp-tour-pointer { animation: none; } }
+
+/* The end-screen tour arrow sits over the end screen too. Email reminder button next to Turn on. */
+#dailyPickScreen.has-end #dpTourPointer { z-index: 76; }
+#dailyPickScreen .dp-remind .dp-xfer-row .dp-remind-email { flex: 0 0 auto; background: transparent; color: inherit; border: 1.5px solid rgba(236,228,214,.35); }
+#dailyPickScreen.dp-light .dp-remind .dp-xfer-row .dp-remind-email { border-color: #cfc6b5; }

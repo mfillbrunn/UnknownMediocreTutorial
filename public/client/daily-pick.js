@@ -1608,7 +1608,7 @@
     badgeDefs();
     tour = { i: 0, reward: badgeStore().open.includes(1) && Object.keys(loadHistory()).length === 1 && !store.get(REWARD_KEY), steps: [
       ...(REMIND_ON ? [] : [{ target: ".dp-score", text: "Here you can see your scores." }]),
-      ...($("dpRemind") ? [{ target: "#dpRemind", text: "<b>Want a nudge each morning?</b> Turn on a daily notification here." }] : []),
+      ...($("dpRemind") ? [{ target: "#dpRemind", text: "<b>Want a nudge each morning?</b> Sign up for a daily reminder here." }] : []),
       ...($("dpPast") ? [{ target: "#dpPast", text: `<b>Practice:</b> play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : []),
       ...homeTourStep()
     ] };
@@ -1646,7 +1646,7 @@
     if (!tour) return;
     const st = tour.steps[tour.i];
     document.querySelectorAll(".dp-coach-focus").forEach(el => el.classList.remove("dp-coach-focus"));
-    document.querySelectorAll(".dp-tour-spot").forEach(el => el.classList.remove("dp-tour-spot"));
+    document.querySelectorAll(".dp-tour-spot").forEach(el => el.classList.remove("dp-tour-spot", "is-big-spot"));
     const dim = tourEl("dpTourDim", "dp-coach-dim");
     const say = tourEl("dpTourSay", "dp-coach-say");
     const hand = tourEl("dpTourHand", "dp-coach-hand");
@@ -1671,10 +1671,28 @@
       target.classList.add("dp-coach-focus", "dp-tour-spot");
       const b = target.getBoundingClientRect();
       say.classList.toggle("is-low", b.top + b.height / 2 < innerHeight * 0.45);
+      // A small button up top: the bubble sits just under it, and the ring is bigger.
+      target.classList.toggle("is-big-spot", !!st.big);
+      $("dpTourPointer")?.remove();
+      if (st.near) {
+        // Right next to it (below, or above when asked and there's room), with an arrow between.
+        say.classList.remove("is-low"); say.classList.add("is-near"); say.style.bottom = "auto";
+        const above = st.near === "above" && b.top - say.offsetHeight - 48 > 8;
+        say.style.top = `${Math.round(above ? b.top - say.offsetHeight - 46 : b.bottom + 46)}px`;
+        const ptr = document.createElement("div");
+        ptr.id = "dpTourPointer";
+        ptr.className = `dp-tour-pointer${above ? " is-down" : ""}`;
+        ptr.innerHTML = `<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        ptr.style.left = `${Math.round(b.left + b.width / 2 - 15)}px`;
+        ptr.style.top = `${Math.round(above ? b.top - 40 : b.bottom + 10)}px`;
+        $("dailyPickScreen").appendChild(ptr);
+      } else { say.classList.remove("is-near"); say.style.top = ""; say.style.bottom = ""; }
       hand.hidden = !st.tap;
       if (st.tap) { hand.style.left = `${b.left + b.width / 2}px`; hand.style.top = `${b.top + b.height * 0.65}px`; }
     } else {
       hand.hidden = true;
+      $("dpTourPointer")?.remove();
+      say.classList.remove("is-near"); say.style.top = ""; say.style.bottom = "";
       say.classList.toggle("is-low", !/^top/.test(st.arrow || ""));
       say.classList.toggle("has-arrow", !!st.arrow);
     }
@@ -1704,8 +1722,8 @@
   function tourEnd() {
     const reward = tour?.reward;
     tour = null;
-    ["dpTourDim", "dpTourSay", "dpTourHand", "dpTourArrow"].forEach(id => $(id)?.remove());
-    document.querySelectorAll(".dp-coach-focus, .dp-tour-spot").forEach(el => el.classList.remove("dp-coach-focus", "dp-tour-spot"));
+    ["dpTourDim", "dpTourSay", "dpTourHand", "dpTourArrow", "dpTourPointer"].forEach(id => $(id)?.remove());
+    document.querySelectorAll(".dp-coach-focus, .dp-tour-spot").forEach(el => el.classList.remove("dp-coach-focus", "dp-tour-spot", "is-big-spot"));
     if (settingsOpen()) closeSettings();
     const card = document.querySelector("#dailyPickScreen .dp-card.menu-center");
     if (card) card.scrollTop = 0;
@@ -1883,7 +1901,6 @@
     el.className = "dp-survey";
     el.innerHTML = `<div class="dp-sv-card" role="dialog" aria-label="Quick survey">
       <div class="dp-sv-h">${kind === "new" ? "How was your first day?" : kind === "survival" ? "How was Survival?" : "Quick check-in"}</div>
-      <div class="dp-sv-hint">${steps.length === 1 ? "One quick question" : `${steps.length} quick steps`} · helps make Unstruck better</div>
       ${steps.map((h, i) => `<div class="dp-sv-step" data-step="${i}"${i ? " hidden" : ""}>${h}</div>`).join("")}
       <div class="dp-sv-foot"><button type="button" class="dp-link" data-sv="back">Not now</button><span class="dp-sv-dots">${steps.map((_, i) => `<i class="${i ? "" : "is-on"}"></i>`).join("")}</span><button type="button" class="dp-next" data-sv="next">Next</button></div>
     </div>`;
@@ -2033,15 +2050,23 @@
   const pushOffer = () => !pushIsOn() && (pushCan() || pushIosSteps());
   const iosSteps = () => `<ol class="dp-push-steps"><li>Tap <b>Share</b> ${SHARE_GLYPH}${shareSpot().where}</li><li>Tap <b>Add to Home Screen</b></li><li>Open Unstruck from the new icon (your streak comes with it)</li><li>Tap <b>Turn on notifications</b> there</li></ol>`;
   const PUSH_BLURB = "A notification on this phone each morning when the new puzzle is ready.";
+  // Or an email instead (worker/reminders.js): a confirmation email first,
+  // then one short email a morning. "sent" (waiting on that link) or "on".
+  const REMIND_KEY = "umt.unstruck.remind";
+  const emailIsOn = () => ["sent", "on"].includes(store.get(REMIND_KEY));
+  const EMAIL_FORM = `<form class="dp-xfer-row dp-remind-form"><input class="dp-acct-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Email"><button type="submit" class="dp-next dp-xfer-btn">Remind me</button></form>`;
+  const EMAIL_BLURB = "A short email each morning when the new puzzle is ready. We only use your email for this reminder, nothing else.";
   function remindCard() {
     if (!REMIND_ON || DEMO || game !== "daily" || playMode !== "daily" || !over()) return "";
-    if (!pushOffer() || store.get(PUSH_ASK_KEY) === "no") return "";
+    if (pushIsOn() || emailIsOn() || store.get(PUSH_ASK_KEY) === "no") return "";
     track("remind-shown");
+    const emailBtn = `<button type="button" class="dp-next dp-xfer-btn dp-remind-email" data-remind-email>Email reminder</button>`;
     return `<div class="dp-remind" id="dpRemind">
       <div class="dp-remind-top"><div class="dp-remind-h">Want a daily reminder?</div><button type="button" class="dp-link dp-remind-no" data-remind-no>Not interested</button></div>
-      <p>${PUSH_BLURB}</p>
-      ${pushCan() && pushDenied() ? `<p>${pushBlocked()}</p>` : pushCan() ? `<div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-push-on>Turn on notifications</button></div>`
-        : `<p>On iPhone, they come from the Home Screen icon:</p>${iosSteps()}`}
+      ${!pushOffer() ? `<p>${EMAIL_BLURB}</p>${EMAIL_FORM}`
+        : `<p>${PUSH_BLURB}</p>
+      ${pushCan() && pushDenied() ? `<p>${pushBlocked()}</p><div class="dp-xfer-row">${emailBtn}</div>` : pushCan() ? `<div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-push-on>Turn on notifications</button>${emailBtn}</div>`
+        : `<p>On iPhone, they come from the Home Screen icon:</p>${iosSteps()}<div class="dp-xfer-row">${emailBtn}</div>`}`}
       <p class="dp-remind-msg" id="dpRemindMsg" aria-live="polite"></p>
     </div>`;
   }
@@ -2085,6 +2110,43 @@
     else if (pushCan()) box.innerHTML = `${intro}<div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-push-on>Turn on notifications</button></div><p class="dp-setting-note dp-remind-msg" aria-live="polite"></p>`;
     else if (pushIosSteps()) box.innerHTML = `${intro}<p class="dp-setting-note">On iPhone, they come from the Home Screen icon:</p>${iosSteps()}`;
     else box.innerHTML = `${intro}<p class="dp-setting-note">${pushWhyNot()}</p>`;
+    const st = store.get(REMIND_KEY);
+    box.insertAdjacentHTML("beforeend", st === "sent" ? `<p class="dp-setting-note dp-push-row">Email reminder: check your inbox for the link that turns it on.</p>`
+      : st === "on" ? `<p class="dp-setting-note dp-push-row">You're getting the email reminder. Each email has a link to stop them.</p>`
+      : `<p class="dp-setting-note dp-push-row">Or <button type="button" class="dp-link" data-remind-email>get an email reminder instead</button></p>`);
+    if (!box.querySelector(".dp-remind-msg")) box.insertAdjacentHTML("beforeend", `<p class="dp-setting-note dp-remind-msg" aria-live="polite"></p>`);
+  }
+  // "Email reminder": the email box shows up in its place.
+  function remindEmailOpen(btn) {
+    const box = btn.closest(".dp-remind, #dpRemindSet");
+    if (!box || box.querySelector(".dp-remind-form")) return;
+    track("remind-email-open");
+    // After its row (Settings' line, or the card's buttons), then the button goes.
+    const row = btn.closest(".dp-push-row, .dp-xfer-row") || btn;
+    row.insertAdjacentHTML("afterend", box.id === "dpRemindSet" ? `<p class="dp-setting-note">${EMAIL_BLURB}</p>${EMAIL_FORM}` : `<p>${EMAIL_BLURB}</p>${EMAIL_FORM}`);
+    btn.remove();
+    if (row !== btn && !row.querySelector("button")) row.remove();
+    box.querySelector(".dp-remind-form input")?.focus();
+  }
+  async function remindSubmit(event) {
+    event.preventDefault();
+    const form = event.target;
+    const box = form.closest(".dp-remind, #dpRemindSet");
+    const email = (form.querySelector('input[type="email"]')?.value || "").trim();
+    const msg = t => { const m = box?.querySelector(".dp-remind-msg"); if (m) m.textContent = t; };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg("That doesn't look like an email address.");
+    msg("Sending…");
+    let tz = "";
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { /* the server picks New York */ }
+    try {
+      const res = await boardPost("remind", { device: boardDevice(), email, tz });
+      if (res.error) return msg(res.error);
+      store.set(REMIND_KEY, res.already ? "on" : "sent");
+      track("remind-signup");
+      if (box?.id === "dpRemindSet") { remindSettings(); return; }
+      const card = $("dpRemind");
+      if (card) card.outerHTML = res.already ? `<div class="dp-remind is-done">You're already getting reminders. See you tomorrow!</div>` : `<div class="dp-remind is-done"><b>Almost there!</b> We sent you an email: tap the link in it to turn on your reminder.</div>`;
+    } catch (e) { msg("Couldn't reach the server. Try again in a bit."); }
   }
   // Said no to the phone's prompt (it won't ask again): where to undo it.
   const pushBlocked = () => isIOS() ? "No problem! If you change your mind: iPhone Settings, then Notifications, then Unstruck, then Allow Notifications."
@@ -2198,7 +2260,7 @@
       const b = event.target.closest("[data-end]");
       if (!b) return;
       if (b.dataset.end === "share") { track("end-share"); share(b); return; }
-      if (tour?.onEnd) { tour = null; ["dpTourDim", "dpTourSay", "dpTourHand"].forEach(id => $(id)?.remove()); }
+      if (tour?.onEnd) { tour = null; ["dpTourDim", "dpTourSay", "dpTourHand", "dpTourPointer"].forEach(id => $(id)?.remove()); }
       el.remove();
       $("dailyPickScreen")?.classList.remove("has-end");
       maybeStartTour();
@@ -2214,8 +2276,8 @@
       setTimeout(() => {
         if (!$("dpEnd") || tour) return;
         tour = { i: 0, onEnd: true, steps: [
-          { target: '[data-end="share"]', text: "<b>Here you can share</b> your score with friends." },
-          { target: '[data-end="close"]', text: "<b>Here you can see your results:</b> your stats, streak and the leaderboard. Tap it!", tap: true, tapSel: '[data-end="close"]' }
+          { target: '[data-end="share"]', near: "above", text: "<b>Here you can share</b> your score with friends." },
+          { target: '[data-end="close"]', near: "above", text: "<b>Here you can see your results:</b> your stats, streak and the leaderboard. Tap it!", tap: true, tapSel: '[data-end="close"]' }
         ] };
         tourShow();
       }, t0 + 1900);
@@ -5214,7 +5276,7 @@ ${statsTabs(stats, diff)}
           </div>
         </div>
         </details>
-        ${REMIND_ON ? `<details class="dp-sec"><summary class="dp-sec-title">Daily reminder <small>phone notification</small></summary><div class="dp-setting-group" id="dpRemindSet"></div></details>` : ""}
+        ${REMIND_ON ? `<details class="dp-sec"><summary class="dp-sec-title">Daily reminder <small>notification or email</small></summary><div class="dp-setting-group" id="dpRemindSet"></div></details>` : ""}
         <details class="dp-sec"><summary class="dp-sec-title">Other devices <small>move your streak</small></summary>
         <div class="dp-setting-group dp-xfer" id="dpXfer">
           <p class="dp-setting-note">Streak, stats and leaderboard name, to another browser, phone or Home Screen icon.</p>
@@ -5406,6 +5468,11 @@ ${statsTabs(stats, diff)}
     document.addEventListener("keydown", event => {
       if (event.key === "Escape") { closeRule(); closeIntro(); closeHelp(); closeSettings(); closeChooser(); }
     });
+    $("dailyPickRoot")?.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) return remindSubmit(event); });
+    $("dpSettings")?.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) remindSubmit(event); });
+    const emailClick = event => { const b = event.target.closest?.("[data-remind-email]"); if (b) remindEmailOpen(b); };
+    $("dailyPickRoot")?.addEventListener("click", emailClick);
+    $("dpSettings")?.addEventListener("click", emailClick);
     // Phone notifications on / off (the card and Settings).
     const pushClick = async event => {
       if (event.target.closest?.("[data-push-test]")) {
