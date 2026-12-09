@@ -1607,7 +1607,8 @@
     try { if (localStorage.getItem(TOUR_KEY)) return; localStorage.setItem(TOUR_KEY, "1"); } catch (e) { return; }
     badgeDefs();
     tour = { i: 0, reward: badgeStore().open.includes(1) && Object.keys(loadHistory()).length === 1 && !store.get(REWARD_KEY), steps: [
-      { target: ".dp-score", text: "Here you can see your scores." },
+      ...(REMIND_ON ? [] : [{ target: ".dp-score", text: "Here you can see your scores." }]),
+      ...($("dpRemind") ? [{ target: "#dpRemind", text: "<b>Want a nudge each morning?</b> You can sign up here." }] : []),
       ...($("dpPast") ? [{ target: "#dpPast", text: `<b>Practice:</b> play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : []),
       ...homeTourStep()
     ] };
@@ -1962,6 +1963,55 @@
     return `<div class="dp-score-verdict ${diff <= 0 ? "is-good" : "is-over"}">${golfTerm(diff)} ${detail}</div>`;
   }
 
+  // ---- Daily email reminder: sign up on the results ------------------
+  // A confirmation email first (worker/reminders.js), then one short email a
+  // morning, only on days the player hasn't played yet.
+  const REMIND_ON = true;
+  const REMIND_KEY = "umt.unstruck.remind";
+  function remindCard() {
+    if (!REMIND_ON || DEMO || game !== "daily" || playMode !== "daily" || !over()) return "";
+    const st = store.get(REMIND_KEY);
+    if (st === "sent") return `<div class="dp-remind is-done"><b>Check your inbox</b> to turn on your daily reminder.</div>`;
+    if (st) return "";
+    return `<div class="dp-remind" id="dpRemind">
+      <div class="dp-remind-top"><div class="dp-remind-h">Want a daily reminder?</div><button type="button" class="dp-link dp-remind-no" data-remind-no>Not interested</button></div>
+      <p>A short email each morning when the new puzzle is ready, never on days you've already played. We only use your email for this reminder, nothing else.</p>
+      <form class="dp-xfer-row dp-remind-form" id="dpRemindForm"><input id="dpRemindEmail" class="dp-acct-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Email"><button type="submit" class="dp-next dp-xfer-btn">Remind me</button></form>
+      <p class="dp-remind-msg" id="dpRemindMsg" aria-live="polite"></p>
+    </div>`;
+  }
+  // The same sign-up in Settings (Daily reminder).
+  function remindSettings() {
+    const box = $("dpRemindSet");
+    if (!box) return;
+    const st = store.get(REMIND_KEY);
+    box.innerHTML = st === "on" || st === "sent"
+      ? `<p class="dp-setting-note">${st === "sent" ? "Check your inbox for the link that turns it on." : "You're signed up. Each email has a link to stop them."}</p>`
+      : `<p class="dp-setting-note">A short email each morning when the new puzzle is ready, never on days you've already played. We only use your email for this reminder, nothing else.</p>
+        <form class="dp-xfer-row dp-remind-form"><input class="dp-acct-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Email"><button type="submit" class="dp-next dp-xfer-btn">Remind me</button></form>
+        <p class="dp-setting-note dp-remind-msg" aria-live="polite"></p>`;
+  }
+  async function remindSubmit(event) {
+    event.preventDefault();
+    const form = event.target;
+    const box = form.closest(".dp-remind, #dpRemindSet");
+    const email = (form.querySelector('input[type="email"]')?.value || "").trim();
+    const msg = t => { const m = box?.querySelector(".dp-remind-msg"); if (m) m.textContent = t; };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg("That doesn't look like an email address.");
+    msg("Sending…");
+    let tz = "";
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { /* the server picks New York */ }
+    try {
+      const res = await boardPost("remind", { device: boardDevice(), email, tz });
+      if (res.error) return msg(res.error);
+      store.set(REMIND_KEY, res.already ? "on" : "sent");
+      track("remind-signup");
+      if (box?.id === "dpRemindSet") { remindSettings(); msg(""); return; }
+      const card = $("dpRemind");
+      if (card) card.outerHTML = res.already ? `<div class="dp-remind is-done">You're already getting reminders. See you tomorrow!</div>` : `<div class="dp-remind is-done"><b>Almost there!</b> We sent you an email: tap the link in it to turn on your reminder.</div>`;
+    } catch (e) { msg("Couldn't reach the server. Try again in a bit."); }
+  }
+
   // ---- The end screen: right after grid 3, the day at a glance --------
   // The golf term spelled in tiles (green under par, yellow at par, gray over),
   // the total in a ring, each grid's guesses and time; it animates in.
@@ -2041,7 +2091,8 @@
     recordDay();
     setTitle(0);
     // A player's first day: practice on past days is a real button under Share.
-    const practiceUp = game === "daily" && !DEMO && pastDays().length > 0 && boardDay1();
+    // (New players get the same "Play past games" link as everyone; the reminder sign-up takes this spot.)
+    const practiceUp = !REMIND_ON && game === "daily" && !DEMO && pastDays().length > 0 && boardDay1();
     const stats = computeStats();
     const stat = (value, label) => `<div class="dp-stat"><b>${value}</b><span>${label}</span></div>`;
     const diff = totalGuesses() - G().par;
@@ -2069,6 +2120,7 @@
       </div>
       ${END_SCREEN_ON && game === "daily" ? "" : `<div class="dp-grid-scores">${grids}</div>`}
       <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>
+      ${remindCard()}
       ${practiceUp ? `<button type="button" class="dp-practice-btn" id="dpPast" data-past><b>Practice</b><span>Play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"}, no guess limits</span></button>` : ""}
 ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
 ${statsTabs(stats, diff)}
@@ -3048,7 +3100,7 @@ ${statsTabs(stats, diff)}
     // A twist with a test round: its name opens the rules and a practice grid.
     const kind = bonus && TRY_KINDS[bonus.kind] ? `<button type="button" class="dp-evt-try" data-try="${bonus.kind}">${name} <small>(try me)</small></button>` : name;
     return `<div class="dp-events"><div class="dp-evt">
-      ${row(!sped && !eventPaused() && store.get(EVENT_SEEN_KEY) !== speedWeek(today()) ? " is-fresh" : "", `Weekly event:${weekName() === "Survival" ? ` <button type="button" class="dp-evt-rules" data-week-rules>Rules</button>` : ""}`, eventPaused() ? `<span>${weekName()} <span class="dp-evt-soon">(tomorrow)</span></span>` : `${weekName()}${sped ? play("speed", `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play")}`)}
+      ${row(!sped && !eventPaused() && store.get(EVENT_SEEN_KEY) !== speedWeek(today()) ? " is-fresh" : "", "Weekly event:", eventPaused() ? `<span>${weekName()} <span class="dp-evt-soon">(tomorrow)</span></span>` : `${weekName()}${weekName() === "Survival" ? ` <button type="button" class="dp-evt-rules" data-week-rules>Rules</button>` : ""}${sped ? play("speed", `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play")}`)}
       ${themes ? row(sun === t ? " is-today" : "", "Sunday theme:", themesLine(themes)) : ""}
       ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday special 4th grid", fri !== t ? kind
         : done ? play("sunday", `${name}: ${done.score} ${done.score === 1 ? "guess" : "guesses"}`, "dp-evt-done") : `${kind}${play("sunday", "Play")}`)}
@@ -4679,6 +4731,7 @@ ${statsTabs(stats, diff)}
   }
 
   function syncSettingsUi() {
+    if (REMIND_ON) remindSettings();
     document.querySelectorAll('#dailyPickScreen input[name="dpTheme"]').forEach(el => { el.checked = el.value === (settings.light ? "light" : "dark"); });
     document.querySelectorAll('#dailyPickScreen input[name="dpColors"]').forEach(el => { el.checked = el.value === (settings.colorblind ? "colorblind" : "standard"); });
     document.querySelectorAll('#dailyPickScreen input[name="dpLayout"]').forEach(el => { el.checked = el.value === settings.layout; });
@@ -4962,6 +5015,8 @@ ${statsTabs(stats, diff)}
       </div>
       <div id="dpSettings" class="dp-help dp-settings-panel" role="dialog" aria-modal="true" aria-labelledby="dpSettingsTitle" hidden>
         <h3 id="dpSettingsTitle">Settings</h3>
+        ${REMIND_ON ? `<section class="dp-sec is-open-always"><div class="dp-sec-title">Daily reminder</div><div class="dp-setting-group" id="dpRemindSet"></div></section>` : ""}
+        <details class="dp-sec"><summary class="dp-sec-title">Look <small>theme, colors, guess box</small></summary>
         <div class="dp-setting-group is-row">
           <div class="dp-setting-label">Theme</div>
           <div class="dp-seg" role="radiogroup" aria-label="Theme">
@@ -4983,8 +5038,9 @@ ${statsTabs(stats, diff)}
             <label><input type="radio" name="dpLayout" value="bottom"><span>Bottom</span></label>
           </div>
         </div>
+        </details>
+        <details class="dp-sec"><summary class="dp-sec-title">How to guess <small>tap, drag, hold…</small></summary>
         <div class="dp-setting-group">
-          <div class="dp-setting-label">How to guess</div>
           <div class="dp-seg" role="radiogroup" aria-label="How to guess">
             <label><input type="radio" name="dpInput" value="drag"><span>Drag</span></label>
             <label><input type="radio" name="dpInput" value="tap"><span>Tap</span></label>
@@ -5000,7 +5056,8 @@ ${statsTabs(stats, diff)}
             <label><input type="radio" name="dpFirstPick" value="single"><span>1 tap</span></label>
           </div>
         </div>
-        <div class="dp-setting-head">Leaderboard</div>
+        </details>
+        <details class="dp-sec"><summary class="dp-sec-title">Leaderboard <small>what it shows</small></summary>
         <div class="dp-setting-group is-row is-sub">
           <div class="dp-setting-label">Guesses per grid</div>
           <div class="dp-seg" role="radiogroup" aria-label="Leaderboard: guesses per grid">
@@ -5015,13 +5072,15 @@ ${statsTabs(stats, diff)}
             <label><input type="radio" name="dpBoardAvg" value="on"><span>On</span></label>
           </div>
         </div>
+        </details>
+        <details class="dp-sec"><summary class="dp-sec-title">Other devices <small>move your streak</small></summary>
         <div class="dp-setting-group dp-xfer" id="dpXfer">
-          <div class="dp-setting-label">Move your progress</div>
           <p class="dp-setting-note">Streak, stats and leaderboard name, to another browser, phone or Home Screen icon.</p>
           <div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn" id="dpXferGet">Get a code</button><span class="dp-xfer-code" id="dpXferCode"></span></div>
           <form class="dp-xfer-row" id="dpXferForm"><input id="dpXferInput" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter a code" aria-label="Code from your other browser"><button type="submit" class="dp-next dp-xfer-btn">Bring it here</button></form>
           <p class="dp-setting-note" id="dpXferMsg" aria-live="polite"></p>
         </div>
+        </details>
         <button id="dpSettingsClose" class="dp-next" type="button">Done</button>
       </div>
       <div id="dpHelp" class="dp-help" role="dialog" aria-modal="true" aria-labelledby="dpHelpTitle" hidden>
@@ -5204,6 +5263,18 @@ ${statsTabs(stats, diff)}
     window.addEventListener("resize", () => requestAnimationFrame(fitWords));
     document.addEventListener("keydown", event => {
       if (event.key === "Escape") { closeRule(); closeIntro(); closeHelp(); closeSettings(); closeChooser(); }
+    });
+    $("dailyPickRoot")?.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) return remindSubmit(event); });
+    $("dpSettings")?.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) remindSubmit(event); });
+    // "Not interested": the card goes, with a note that it's in Settings.
+    $("dailyPickRoot")?.addEventListener("click", event => {
+      if (!event.target.closest?.("[data-remind-no]")) return;
+      store.set(REMIND_KEY, "no");
+      track("remind-no");
+      const card = $("dpRemind");
+      if (card) card.outerHTML = `<div class="dp-remind is-done is-quiet" id="dpRemindNote">Okay! You can turn on reminders any time in Settings.</div>`;
+      // A few seconds, then it fades away (and it's gone on a reload anyway).
+      setTimeout(() => { const n = $("dpRemindNote"); if (!n) return; n.classList.add("is-fading"); setTimeout(() => n.remove(), 600); }, 5000);
     });
     $("dailyPickRoot")?.addEventListener("submit", event => { if (event.target.id === "dpLbForm") boardSaveName(event); if (event.target.id === "dpTypeForm") typedSubmit(event); });
     // Typing with the phone keyboard up: shrink the cards so the whole grid
