@@ -2155,7 +2155,7 @@
   const pushIosSteps = () => PUSH_ON && !DEMO && isIOS() && !IN_HOME_APP && standalonePage() && !inAppBrowser();
   const pushOffer = () => !pushIsOn() && (pushCan() || pushIosSteps());
   const iosSteps = () => `<ol class="dp-push-steps"><li>Tap <b>Share</b> ${SHARE_GLYPH}${shareSpot().where}</li><li>Tap <b>Add to Home Screen</b></li><li>Open Unstruck from the new icon (your streak comes with it)</li><li>Tap <b>Turn on notifications</b> there</li></ol>`;
-  const PUSH_BLURB = "A notification on this phone each morning when the new puzzle is ready, never on days you've already played.";
+  const PUSH_BLURB = "A notification on this phone each morning when the new puzzle is ready.";
   function remindCard() {
     if (!REMIND_ON || DEMO || game !== "daily" || playMode !== "daily" || !over()) return "";
     if (!pushOffer() || store.get(PUSH_ASK_KEY) === "no") return "";
@@ -6001,7 +6001,7 @@ ${statsTabs(stats, diff)}
       if (!(await pushEnable(say))) return;
       if (box?.id === "dpRemindSet") return remindSettings();
       const card = $("dpRemind");
-      if (card) card.outerHTML = `<div class="dp-remind is-done"><b>Done!</b> You'll get a notification each morning when the new puzzle is ready (not on days you've played).</div>`;
+      if (card) card.outerHTML = `<div class="dp-remind is-done"><b>Done!</b> You'll get a notification each morning when the new puzzle is ready.</div>`;
     };
     $("dailyPickRoot")?.addEventListener("click", pushClick);
     $("dpSettings")?.addEventListener("click", pushClick);
