@@ -1639,7 +1639,7 @@
     badgeDefs();
     tour = { i: 0, reward: badgeStore().open.includes(1) && Object.keys(loadHistory()).length === 1 && !store.get(REWARD_KEY), steps: [
       ...(REMIND_ON ? [] : [{ target: ".dp-score", text: "Here you can see your scores." }]),
-      ...($("dpRemind") ? [{ target: "#dpRemind", text: "<b>Want a nudge each morning?</b> Enter your email here for a short daily reminder. We only use it to send that reminder, nothing else." }] : []),
+      ...($("dpRemind") ? [{ target: "#dpRemind", text: "<b>Want a nudge each morning?</b> You can sign up here." }] : []),
       ...($("dpPast") ? [{ target: "#dpPast", text: `<b>Practice:</b> play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : []),
       ...homeTourStep()
     ] };
