@@ -25,7 +25,8 @@
   // Routing to the REPORT_EMAIL variable (set in the dashboard, not here),
   // every Monday at 13:07 UTC (8:07 AM New York time in winter).
   "send_email": [{ "name": "SEND_EMAIL" }],
-  "triggers": { "crons": ["7 13 * * 1"] },
+  // and every hour, the daily reminder emails (worker/reminders.js).
+  "triggers": { "crons": ["7 13 * * 1", "5 * * * *"] },
   // A test copy of the site: `npx wrangler deploy --env staging` publishes it as
   // the Worker "play-staging" (play-staging.unstruck.workers.dev), built from the
   // `staging` branch. It has its own leaderboard and stats (its own Durable

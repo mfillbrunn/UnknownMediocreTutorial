@@ -2106,7 +2106,7 @@
   // ---- Daily email reminder (test site): sign up on the results ------------------
   // A confirmation email first (worker/reminders.js), then one short email a
   // morning, only on days the player hasn't played yet.
-  const REMIND_ON = TEST_SITE;
+  const REMIND_ON = true;
   const REMIND_KEY = "umt.unstruck.remind";
   function remindCard() {
     if (!REMIND_ON || DEMO || game !== "daily" || playMode !== "daily" || !over()) return "";
