@@ -1608,7 +1608,7 @@
     badgeDefs();
     tour = { i: 0, reward: badgeStore().open.includes(1) && Object.keys(loadHistory()).length === 1 && !store.get(REWARD_KEY), steps: [
       ...(REMIND_ON ? [] : [{ target: ".dp-score", text: "Here you can see your scores." }]),
-      ...($("dpRemind") ? [{ target: "#dpRemind", text: "<b>Want a nudge each morning?</b> You can sign up here." }] : []),
+      ...($("dpRemind") ? [{ target: "#dpRemind", text: "<b>Want a nudge each morning?</b> Turn on a daily notification here." }] : []),
       ...($("dpPast") ? [{ target: "#dpPast", text: `<b>Practice:</b> play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : []),
       ...homeTourStep()
     ] };
@@ -1617,18 +1617,25 @@
 
   function homeTourStep() {
     if (DEMO || !standalonePage() || !(isIOS() || isAndroid()) || IN_HOME_APP) return [];
-    // Where the browser keeps its Share (or ⋮) button, as best we can tell:
-    // iPhone Safari at the bottom; Chrome on iPhone, iPad Safari and Android
-    // at the top right. (A page can't see the browser's own buttons.)
-    const ua = navigator.userAgent;
-    const ipad = /iPad/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    const arrow = inAppBrowser() ? "" : isIOS() && !ipad && !/CriOS|EdgiOS/.test(ua) ? "bottom" : isIOS() && /CriOS|EdgiOS/.test(ua) ? "top-bar" : "top-right";
-    const where = arrow === "bottom" ? " (at the bottom)" : arrow === "top-bar" ? " (in the address bar)" : arrow ? " (at the top right)" : "";
+    // (iPhone in Safari: the reminder card on the results already has these steps.)
+    if (pushIosSteps() && $("dpRemind")) return [];
+    const { arrow, where } = shareSpot();
     const text = inAppBrowser() ? `Next time, open <b>playunstruck.com</b> in your phone's browser to keep your streak going.`
       : isIOS() ? `If you'd like an easy way back (and a little reminder), you can add Unstruck to your Home Screen: tap <b>Share</b> ${SHARE_GLYPH}${where}, then <b>Add to Home Screen</b>.`
       : `If you'd like an easy way back (and a little reminder), you can add Unstruck to your Home screen: tap <b>⋮</b>${where}, then <b>Add to Home screen</b>.`;
     return [{ text, arrow }];
   }
+  // Where the browser keeps its Share (or ⋮) button, as best we can tell:
+  // iPhone Safari at the bottom; Chrome on iPhone, iPad Safari and Android
+  // at the top right. (A page can't see the browser's own buttons.)
+  function shareSpot() {
+    const ua = navigator.userAgent;
+    const ipad = /iPad/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const arrow = inAppBrowser() ? "" : isIOS() && !ipad && !/CriOS|EdgiOS/.test(ua) ? "bottom" : isIOS() && /CriOS|EdgiOS/.test(ua) ? "top-bar" : "top-right";
+    const where = arrow === "bottom" ? " (at the bottom)" : arrow === "top-bar" ? " (in the address bar)" : arrow ? " (at the top right)" : "";
+    return { arrow, where };
+  }
+
   function tourEl(id, cls) {
     let el = $(id);
     if (!el) { el = document.createElement("div"); el.id = id; el.className = cls; $("dailyPickScreen").appendChild(el); }
@@ -1710,7 +1717,9 @@
   // an offer to share. Then the survey, if it's due.
   const UNDER_PAR_KEY = "umt.unstruck.underParShown";
   function afterResults() {
-    if (DEMO || game !== "daily" || playMode !== "daily" || !over() || $("dpSurvey") || $("dpReward") || $("dpUnderPar") || tour) return;
+    if (DEMO || game !== "daily" || playMode !== "daily" || !over() || $("dpSurvey") || $("dpReward") || $("dpUnderPar") || $("dpPushPop") || tour) return;
+    // From a player's second day: the daily notification, offered once.
+    if (Object.keys(loadHistory()).length >= 2 && pushPop()) return;
     // Not on a player's first day: from their second day on.
     if (!store.get(UNDER_PAR_KEY) && Object.keys(loadHistory()).length >= 2 && totalGuesses() < G().par && !state.rounds.some(r => r.lost)) {
       store.set(UNDER_PAR_KEY, state.date);
@@ -2005,53 +2014,131 @@
     return `<div class="dp-score-verdict ${diff <= 0 ? "is-good" : "is-over"}">${golfTerm(diff)} ${detail}</div>`;
   }
 
-  // ---- Daily email reminder: sign up on the results ------------------
-  // A confirmation email first (worker/reminders.js), then one short email a
-  // morning, only on days the player hasn't played yet.
+  // ---- Daily reminder: a phone notification each morning ------------------------
+  // Web Push (worker/push.js): Android browsers, and iPhones from a Home
+  // Screen icon (iOS 16.4+). Never on days the player has already played.
+  // (Email reminders are no longer offered; those already signed up still get them.)
   const REMIND_ON = true;
-  const REMIND_KEY = "umt.unstruck.remind";
+  const PUSH_ON = true;
+  const PUSH_KEY = "umt.unstruck.push";
+  // The offer: "no" (hid it; Settings still has it), "asked" (the pop-up was
+  // answered), "steps" (saw the iPhone steps: asked again from the icon).
+  const PUSH_ASK_KEY = "umt.unstruck.pushAsk";
+  // Came from a reminder (its link carries ref=push, or ref=reminder from an email)?
+  const REF_VIA = (() => { try { const r = new URLSearchParams(location.search).get("ref"); return r === "reminder" ? "email" : r === "push" ? "push" : ""; } catch (e) { return ""; } })();
+  const pushCan = () => { try { return PUSH_ON && !DEMO && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && (!isIOS() || IN_HOME_APP); } catch (e) { return false; } };
+  const pushIsOn = () => store.get(PUSH_KEY) === "on";
+  // An iPhone in Safari: notifications come from the Home Screen icon, so the steps to get it.
+  const pushIosSteps = () => PUSH_ON && !DEMO && isIOS() && !IN_HOME_APP && standalonePage() && !inAppBrowser();
+  const pushOffer = () => !pushIsOn() && (pushCan() || pushIosSteps());
+  const iosSteps = () => `<ol class="dp-push-steps"><li>Tap <b>Share</b> ${SHARE_GLYPH}${shareSpot().where}</li><li>Tap <b>Add to Home Screen</b></li><li>Open Unstruck from the new icon (your streak comes with it)</li><li>Tap <b>Turn on notifications</b> there</li></ol>`;
+  const PUSH_BLURB = "A notification on this phone each morning when the new puzzle is ready, never on days you've already played.";
   function remindCard() {
     if (!REMIND_ON || DEMO || game !== "daily" || playMode !== "daily" || !over()) return "";
-    const st = store.get(REMIND_KEY);
-    if (st === "sent") return `<div class="dp-remind is-done"><b>Check your inbox</b> to turn on your daily reminder.</div>`;
-    if (st) return "";
+    if (!pushOffer() || store.get(PUSH_ASK_KEY) === "no") return "";
+    track("remind-shown");
     return `<div class="dp-remind" id="dpRemind">
       <div class="dp-remind-top"><div class="dp-remind-h">Want a daily reminder?</div><button type="button" class="dp-link dp-remind-no" data-remind-no>Not interested</button></div>
-      <p>A short email each morning when the new puzzle is ready, never on days you've already played. We only use your email for this reminder, nothing else.</p>
-      <form class="dp-xfer-row dp-remind-form" id="dpRemindForm"><input id="dpRemindEmail" class="dp-acct-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Email"><button type="submit" class="dp-next dp-xfer-btn">Remind me</button></form>
+      <p>${PUSH_BLURB}</p>
+      ${pushCan() ? `<div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-push-on>Turn on notifications</button></div>`
+        : `<p>On iPhone, they come from the Home Screen icon:</p>${iosSteps()}`}
       <p class="dp-remind-msg" id="dpRemindMsg" aria-live="polite"></p>
     </div>`;
   }
-  // The same sign-up in Settings (Daily reminder).
+  async function pushEnable(say) {
+    say("One moment…");
+    try {
+      if (await Notification.requestPermission() !== "granted") { track("push-denied"); return say("Notifications are blocked for this site. You can allow them in your browser's site settings."); }
+      const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+      await navigator.serviceWorker.ready;
+      const { key } = await (await fetch(`${API()}/api/push/key`)).json();
+      const raw = Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+      const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
+      let tz = "";
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { /* New York */ }
+      const res = await boardPost("push", { device: boardDevice(), endpoint: sub.endpoint, tz });
+      if (res.error) return say(res.error);
+      store.set(PUSH_KEY, "on");
+      store.set(PUSH_ASK_KEY, "asked");
+      track("push-on");
+      return true;
+    } catch (e) { say("Couldn't turn on notifications here. Try again in a bit."); }
+    return false;
+  }
+  async function pushDisable() {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration("/");
+      const sub = await reg?.pushManager.getSubscription();
+      if (sub) { boardPost("push/stop", { device: boardDevice(), endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); }
+    } catch (e) { /* gone already */ }
+    try { localStorage.removeItem(PUSH_KEY); } catch (e) { /* storage blocked */ }
+    track("push-off");
+  }
+
+  // The same in Settings (Daily reminder).
   function remindSettings() {
     const box = $("dpRemindSet");
     if (!box) return;
-    const st = store.get(REMIND_KEY);
-    box.innerHTML = st === "on" || st === "sent"
-      ? `<p class="dp-setting-note">${st === "sent" ? "Check your inbox for the link that turns it on." : "You're signed up. Each email has a link to stop them."}</p>`
-      : `<p class="dp-setting-note">A short email each morning when the new puzzle is ready, never on days you've already played. We only use your email for this reminder, nothing else.</p>
-        <form class="dp-xfer-row dp-remind-form"><input class="dp-acct-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Email"><button type="submit" class="dp-next dp-xfer-btn">Remind me</button></form>
-        <p class="dp-setting-note dp-remind-msg" aria-live="polite"></p>`;
+    const intro = `<p class="dp-setting-note">${PUSH_BLURB}</p>`;
+    if (pushIsOn()) box.innerHTML = `${intro}<p class="dp-setting-note dp-push-row">Notifications are on. <button type="button" class="dp-link" data-push-off>Turn off</button>${TEST_SITE ? ` · <button type="button" class="dp-link" data-push-test>Send a test notification</button>` : ""}</p><p class="dp-setting-note dp-remind-msg" aria-live="polite"></p>`;
+    else if (pushCan()) box.innerHTML = `${intro}<div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-push-on>Turn on notifications</button></div><p class="dp-setting-note dp-remind-msg" aria-live="polite"></p>`;
+    else if (pushIosSteps()) box.innerHTML = `${intro}<p class="dp-setting-note">On iPhone, they come from the Home Screen icon:</p>${iosSteps()}`;
+    else box.innerHTML = `${intro}<p class="dp-setting-note">${pushWhyNot()}</p>`;
   }
-  async function remindSubmit(event) {
-    event.preventDefault();
-    const form = event.target;
-    const box = form.closest(".dp-remind, #dpRemindSet");
-    const email = (form.querySelector('input[type="email"]')?.value || "").trim();
-    const msg = t => { const m = box?.querySelector(".dp-remind-msg"); if (m) m.textContent = t; };
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg("That doesn't look like an email address.");
-    msg("Sending…");
-    let tz = "";
-    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { /* the server picks New York */ }
-    try {
-      const res = await boardPost("remind", { device: boardDevice(), email, tz });
-      if (res.error) return msg(res.error);
-      store.set(REMIND_KEY, res.already ? "on" : "sent");
-      track("remind-signup");
-      if (box?.id === "dpRemindSet") { remindSettings(); msg(""); return; }
-      const card = $("dpRemind");
-      if (card) card.outerHTML = res.already ? `<div class="dp-remind is-done">You're already getting reminders. See you tomorrow!</div>` : `<div class="dp-remind is-done"><b>Almost there!</b> We sent you an email: tap the link in it to turn on your reminder.</div>`;
-    } catch (e) { msg("Couldn't reach the server. Try again in a bit."); }
+  // Why this browser can't get the notification.
+  function pushWhyNot() {
+    if (isIOS() && !IN_HOME_APP) return "On iPhone, open playunstruck.com in Safari and add it to your Home Screen (Share, then Add to Home Screen). Then turn them on from that icon.";
+    if (isIOS()) return "Notifications need iOS 16.4 or newer.";
+    return "This browser can't show notifications.";
+  }
+
+  // Returning players (day 2 on), once: a pop-up that offers the notification.
+  // Android (and an iPhone's Home Screen icon): one button, then the phone's
+  // own Allow prompt. iPhone in Safari: the steps, with an arrow at Share.
+  function pushPop() {
+    const ask = store.get(PUSH_ASK_KEY);
+    if (!pushOffer() || ask === "no" || ask === "asked" || (ask === "steps" && !pushCan())) return false;
+    const can = pushCan();
+    store.set(PUSH_ASK_KEY, can ? "asked" : "steps");
+    track(`pushpop-shown-${can ? "button" : "steps"}`);
+    const el = document.createElement("div");
+    el.id = "dpPushPop";
+    el.className = "dp-survey";
+    const bell = `<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    el.innerHTML = `<div class="dp-sv-card dp-sv-ask dp-push-pop" role="dialog" aria-label="Daily reminder">
+      <div class="dp-push-bell">${bell}</div>
+      <div class="dp-sv-h">Never miss a day</div>
+      <p class="dp-sv-thanks">${PUSH_BLURB}</p>
+      ${can ? "" : `<p class="dp-sv-thanks">On iPhone, they come from the Home Screen icon:</p>${iosSteps()}`}
+      <p class="dp-sv-thanks dp-remind-msg" aria-live="polite"></p>
+      <div class="dp-sv-pick">${can ? `<button type="button" data-pp="no">Hide</button><button type="button" class="is-on" data-pp="on">Turn on</button>`
+        : `<button type="button" data-pp="no">Hide</button><button type="button" class="is-on" data-pp="ok">Got it</button>`}</div></div>`;
+    const spot = can ? null : shareSpot();
+    const close = () => { el.remove(); $("dpPushArrow")?.remove(); };
+    el.addEventListener("click", async event => {
+      const b = event.target.closest("[data-pp]");
+      if (!b) return;
+      const how = b.dataset.pp;
+      if (how === "no") { store.set(PUSH_ASK_KEY, "no"); track("pushpop-hide"); $("dpRemind")?.remove(); return close(); }
+      if (how === "ok") { track("pushpop-gotit"); return close(); }
+      const say = t => { const m = el.querySelector(".dp-remind-msg"); if (m) m.textContent = t; };
+      b.disabled = true;
+      if (await pushEnable(say)) {
+        track("pushpop-on");
+        $("dpRemind")?.remove();
+        el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-push-bell">${bell}</div><div class="dp-sv-h">You're all set!</div><p class="dp-sv-thanks">See you tomorrow morning.</p>`;
+        setTimeout(close, 2200);
+      } else b.disabled = false;
+    });
+    ($("dailyPickScreen") || document.body).appendChild(el);
+    if (spot?.arrow) {
+      const a = document.createElement("div");
+      a.id = "dpPushArrow";
+      a.className = `dp-tour-arrow is-${spot.arrow} is-over-pop`;
+      a.innerHTML = `<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M12 4v15M5.5 12.5 12 19l6.5-6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      $("dailyPickScreen").appendChild(a);
+    }
+    return true;
   }
 
   // ---- The end screen: right after grid 3, the day at a glance --------
@@ -2785,7 +2872,7 @@ ${statsTabs(stats, diff)}
     if (!coachCanGuess()) return;
     coachBeforeGuess();
     const coachGuess = !!coach;
-    if (playMode === "daily" && totalGuesses() === 0) track("started");
+    if (playMode === "daily" && totalGuesses() === 0) { track("started"); if (REF_VIA) track(`via-${REF_VIA}-play`); }
     if (state.adPuzzle) track("adpuzzle-guessed");
     r.guesses.push(selected);
     if (selected === puzzles[current].answer) {
@@ -3687,6 +3774,7 @@ ${statsTabs(stats, diff)}
       loadTracked = true;
       const kind = !introSeen() && !Object.keys(loadHistory()).length ? "new" : over() ? "finished" : totalGuesses() > 0 || (state.elapsed || 0) > 0 ? "inprogress" : "unplayed";
       track(`load-${kind}`);
+      if (REF_VIA) track(`via-${REF_VIA}-open`);
       if (FRIEND) track("arrive-friend", `friend scored ${FRIEND.score}`);
       if (FROM_HOME) {
         track("arrive-homescreen");
@@ -3934,7 +4022,7 @@ ${statsTabs(stats, diff)}
       ${isNew ? "" : `<div class="dp-start-date">#${n} · ${day}</div>`}
       ${fridaySpecial(state.date) && game === "daily" ? `<div class="dp-start-theme"><div class="dp-theme-pill is-sunday"><b>Friday special</b> · bonus grid 4: ${fridaySpecial(state.date).label}</div></div>` : ""}
 
-      ${started ? "" : `<div class="dp-start-pitch">16 words. One is the answer.<br>Three grids, about 3 minutes.</div>`}
+      ${started ? "" : `<div class="dp-start-pitch">16 words. One is the answer.<br>Three grids.</div>`}
       ${friend}
       <button type="button" class="dp-next dp-start-play" id="dpStartPlay">${label}</button>
       ${sub ? `<div class="dp-start-sub">${sub}</div>` : ""}
@@ -5121,7 +5209,7 @@ ${statsTabs(stats, diff)}
           </div>
         </div>
         </details>
-        ${REMIND_ON ? `<details class="dp-sec"><summary class="dp-sec-title">Daily reminder <small>by email</small></summary><div class="dp-setting-group" id="dpRemindSet"></div></details>` : ""}
+        ${REMIND_ON ? `<details class="dp-sec"><summary class="dp-sec-title">Daily reminder <small>phone notification</small></summary><div class="dp-setting-group" id="dpRemindSet"></div></details>` : ""}
         <details class="dp-sec"><summary class="dp-sec-title">Other devices <small>move your streak</small></summary>
         <div class="dp-setting-group dp-xfer" id="dpXfer">
           <p class="dp-setting-note">Streak, stats and leaderboard name, to another browser, phone or Home Screen icon.</p>
@@ -5313,12 +5401,41 @@ ${statsTabs(stats, diff)}
     document.addEventListener("keydown", event => {
       if (event.key === "Escape") { closeRule(); closeIntro(); closeHelp(); closeSettings(); closeChooser(); }
     });
-    $("dailyPickRoot")?.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) return remindSubmit(event); });
-    $("dpSettings")?.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) remindSubmit(event); });
+    // Phone notifications on / off (the card and Settings).
+    const pushClick = async event => {
+      if (event.target.closest?.("[data-push-test]")) {
+        const box = event.target.closest(".dp-remind, #dpRemindSet");
+        const say = t => {
+          let m = box?.querySelector(".dp-remind-msg");
+          if (!m && box) { m = document.createElement("p"); m.className = "dp-setting-note dp-remind-msg"; box.appendChild(m); }
+          if (m) m.textContent = t;
+        };
+        say("Sending…");
+        try {
+          const reg = await navigator.serviceWorker.getRegistration("/");
+          const sub = await reg?.pushManager.getSubscription();
+          if (!sub) return say("Turn on notifications first.");
+          const res = await boardPost("push/test", { device: boardDevice(), endpoint: sub.endpoint });
+          say(res.error || "Sent! It should show up in a few seconds (lock the phone or leave the app to see it).");
+        } catch (e) { say("Couldn't send it. Try again in a bit."); }
+        return;
+      }
+      const on = event.target.closest?.("[data-push-on]"), off = event.target.closest?.("[data-push-off]");
+      if (!on && !off) return;
+      const box = event.target.closest(".dp-remind, #dpRemindSet");
+      const say = t => { const m = box?.querySelector(".dp-remind-msg"); if (m) m.textContent = t; };
+      if (off) { await pushDisable(); remindSettings(); return; }
+      if (!(await pushEnable(say))) return;
+      if (box?.id === "dpRemindSet") return remindSettings();
+      const card = $("dpRemind");
+      if (card) card.outerHTML = `<div class="dp-remind is-done"><b>Done!</b> You'll get a notification each morning when the new puzzle is ready (not on days you've played).</div>`;
+    };
+    $("dailyPickRoot")?.addEventListener("click", pushClick);
+    $("dpSettings")?.addEventListener("click", pushClick);
     // "Not interested": the card goes, with a note that it's in Settings.
     $("dailyPickRoot")?.addEventListener("click", event => {
       if (!event.target.closest?.("[data-remind-no]")) return;
-      store.set(REMIND_KEY, "no");
+      store.set(PUSH_ASK_KEY, "no");
       track("remind-no");
       const card = $("dpRemind");
       if (card) card.outerHTML = `<div class="dp-remind is-done is-quiet" id="dpRemindNote">Okay! You can turn on reminders any time in Settings.</div>`;

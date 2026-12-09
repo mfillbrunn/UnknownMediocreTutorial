@@ -107,11 +107,11 @@ async function adminLoggedIn(request, password) {
   return !!got && sameText(got.slice(ADMIN_COOKIE.length + 1), await adminToken(password));
 }
 // The admin tabs: "" (scores), "key" and "stats"; anything else is the scores.
-const adminView = v => (v === "key" || v === "stats" || v === "survey" ? v : "");
+const adminView = v => (v === "key" || v === "stats" || v === "survey" || v === "notify" ? v : "");
 const adminHref = v => (adminView(v) ? `/admin?view=${adminView(v)}` : "/admin");
 function adminTabs(on, loggedIn) {
   const tab = (v, label) => `<a href="${adminHref(v)}" style="text-decoration:none;padding:6px 12px;border-radius:999px;${v === on ? "background:#f1ece2;color:#1b1a18" : "color:#f1ece2;border:1px solid #34312d"}">${label}</a>`;
-  return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px">${tab("key", "Key stats")}${tab("", "Scores")}${tab("stats", "All stats")}${tab("survey", "Survey")}${adminLoginBar(loggedIn, on)}</div>`;
+  return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px">${tab("key", "Key stats")}${tab("", "Scores")}${tab("stats", "All stats")}${tab("survey", "Survey")}${tab("notify", "Notifications")}${adminLoginBar(loggedIn, on)}</div>`;
 }
 function adminLogin(status, message, back = "") {
   return page(status, "Admin log in", `${message ? `<p>${message}</p>` : ""}
@@ -156,6 +156,7 @@ async function admin(request, env) {
   if (url.searchParams.get("view") === "stats") return adminStats(url, stub, env, loggedIn);
   if (url.searchParams.get("view") === "key") return adminKey(url, stub, env, loggedIn);
   if (url.searchParams.get("view") === "survey") return adminSurvey(stub, loggedIn);
+  if (url.searchParams.get("view") === "notify") return adminNotify(stub, loggedIn);
   const days = [easternDate(), easternDate(-1), easternDate(-2)];
   const data = await stub.adminList(days);
   const weeks = [easternWeek(), easternWeek(-1)];
@@ -209,6 +210,45 @@ tr.fast td{background:rgba(229,72,77,.18)}tr.off td{opacity:.55}.tag{font-size:1
 // ---- /admin?view=survey: the in-game survey (players' own words: log in first) ----
 const SURVEY_RATINGS = [["fun", "Enjoyed it"], ["hard", "How hard (1 too easy, 5 too hard)"], ["again", "Will come back"], ["clear", "Easy to understand"], ["g1", "Grid 1"], ["g2", "Grid 2"], ["g3", "Grid 3"]];
 const SURVEY_TEXTS = [["whyno", "Main reason not coming back"], ["reasons", "Why come back, or not"], ["wish", "Wishes"], ["whynot", "Why not fun"], ["back", "What would bring them back"], ["liked", "Liked"], ["disliked", "Didn't like"], ["missing", "Missing"], ["keeps", "What keeps them coming"]];
+// The daily notification: how many have it on, and what the offer does.
+async function adminNotify(stub, loggedIn) {
+  const [ev, rem] = await Promise.all([stub.adminAbCounts(), stub.remindStats().catch(() => ({}))]);
+  const p = k => ev[k]?.people || 0, d = k => ev[k]?.days || 0;
+  const pct = (a, b) => (b ? ` (${Math.round((100 * a) / b)}%)` : "");
+  const row = (label, v, note = "") => `<tr><td>${label}${note ? `<div class="muted" style="font-size:12px">${note}</div>` : ""}</td><td><b>${v}</b></td></tr>`;
+  const popB = p("pushpop-shown-button"), popS = p("pushpop-shown-steps");
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unstruck notifications</title>
+<style>body{margin:0;padding:16px;background:#1b1a18;color:#f1ece2;font:14px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif}h1{font-size:20px}h2{font-size:16px;margin:22px 0 8px}.muted{opacity:.6}
+table{border-collapse:collapse;width:100%;max-width:640px;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid #34312d;text-align:left;vertical-align:top}th{opacity:.6;font-weight:600}</style></head><body>${adminTabs("notify", loggedIn)}
+<h1>Daily notification</h1>
+<p class="muted" style="max-width:640px">Counts are people (browsers) unless they say days.</p>
+<table>
+${row("Notifications on now", rem.push || 0, "phones that get the daily notification")}
+${row("Notifications sent", rem.pushSent || 0)}
+${row("Turned them on", p("push-on"), "anywhere: the pop-up, the card on the results or Settings")}
+${row("Phone said no", p("push-denied"), "tapped Turn on, then didn't allow them")}
+${row("Turned them off", p("push-off"))}
+${row("Opened the game from one", `${d("via-push-open")} days`)}
+${row("Played after opening", `${d("via-push-play")} days`)}
+</table>
+<h2>The pop-up (returning players)</h2>
+<table>
+${row("Shown with a Turn on button", popB, "Android, and iPhones from the Home Screen icon")}
+${row("Turned on from it", `${p("pushpop-on")}${pct(p("pushpop-on"), popB)}`)}
+${row("Shown with the iPhone steps", popS, "iPhone in Safari")}
+${row("Tapped Got it", `${p("pushpop-gotit")}${pct(p("pushpop-gotit"), popS)}`)}
+${row("Tapped Hide", `${p("pushpop-hide")}${pct(p("pushpop-hide"), popB + popS)}`)}
+</table>
+<h2>The card on the results</h2>
+<table>
+${row("Shown", p("remind-shown"))}
+${row("Not interested", p("remind-no"))}
+</table>
+<p class="muted" style="max-width:640px">Email reminders are no longer offered. Still getting them: <b>${rem.active || 0}</b> (sent ${rem.sent || 0} in all).</p>
+</body></html>`;
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+}
+
 async function adminSurvey(stub, loggedIn) {
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const head = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unstruck survey</title>
@@ -566,6 +606,7 @@ ${adminTabs("key", loggedIn)}
     <span>Stopped: <b>${rem.unsub || 0}</b></span>
     <span>Paused (7 days unplayed): <b>${rem.paused || 0}</b></span>
     <span>Reminders sent: <b>${rem.sent || 0}</b></span>
+    <span>Phone notifications on: <b>${rem.push || 0}</b> (sent ${rem.pushSent || 0})</span>
     <span class="muted">New sign-ups: ${rem.today || 0} in the last day, ${rem.week || 0} in the last 7 days</span>
   </div>
 </div>

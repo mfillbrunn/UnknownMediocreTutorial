@@ -22,6 +22,7 @@ const site = (process.env.SITE_URL || SITE_URL).replace(/\/+$/, "");
 // Files copied as they are: [from (in public/), to (in the site)].
 const files = [
   ["client/daily-pick.js", "game.js"],
+  ["unstruck/sw.js", "sw.js"], // shows the daily reminder notification (only once a player turns it on)
   ["css/daily-pick.css", "game.css"],
   ["unstruck/unstruck.css", "unstruck.css"],
   ["wordlists/daily-pick-words.txt", "words.txt"],
@@ -99,6 +100,9 @@ fs.writeFileSync(path.join(out, "_headers"), [
   "  Cache-Control: no-store",
   "/*.js",
   "  Cache-Control: public, max-age=31536000",
+  "/sw.js",
+  "  ! Cache-Control",
+  "  Cache-Control: no-cache",
   "/*.css",
   "  Cache-Control: public, max-age=31536000",
   ""

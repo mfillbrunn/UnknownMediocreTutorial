@@ -12,6 +12,7 @@
 // and only so many new scores per network address per day.
 
 import { DurableObject } from "cloudflare:workers";
+import { makeVapid, endpointOk, sendPush } from "./push.js";
 import { REMIND_HOUR, REMIND_PAUSE_AFTER, emailOk, tzOk, localNow, sendEmail, confirmEmail, reminderEmail, remindPage } from "./reminders.js";
 
 const MAX_PER_IP_PER_DAY = 8;
@@ -255,6 +256,46 @@ export class Leaderboard extends DurableObject {
     else this.sql.exec(`UPDATE reminders SET status = ? WHERE token = ?`, status, token);
     return { site: row.site };
   }
+  // ---- Phone notifications (Web Push, see push.js) ----
+  async pushVapid() {
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`);
+    let row = this.sql.exec(`SELECT v FROM meta WHERE k = 'vapid'`).toArray()[0];
+    if (!row) {
+      this.sql.exec(`INSERT OR IGNORE INTO meta (k, v) VALUES ('vapid', ?)`, JSON.stringify(await makeVapid()));
+      row = this.sql.exec(`SELECT v FROM meta WHERE k = 'vapid'`).one();
+    }
+    return JSON.parse(row.v);
+  }
+  async pushKey() { return { key: (await this.pushVapid()).pub }; }
+  pushTable() {
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS pushes (endpoint TEXT PRIMARY KEY, device TEXT NOT NULL, tz TEXT NOT NULL, status TEXT NOT NULL,
+      ip TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, last_sent TEXT NOT NULL DEFAULT '', last_sent_at INTEGER NOT NULL DEFAULT 0,
+      misses INTEGER NOT NULL DEFAULT 0, sent INTEGER NOT NULL DEFAULT 0)`);
+  }
+  pushSubscribe({ device, endpoint, tz }, ip) {
+    this.pushTable();
+    if (!endpointOk(endpoint)) return { error: "This browser's notifications aren't supported." };
+    if (!tzOk(tz)) tz = "America/New_York";
+    if (this.sql.exec(`SELECT COUNT(*) AS n FROM pushes WHERE ip = ? AND created_at > ?`, ip, Date.now() - 3600000).one().n >= 10) return { error: "Too many tries. Try again later." };
+    this.sql.exec(`INSERT INTO pushes (endpoint, device, tz, status, ip, created_at) VALUES (?, ?, ?, 'active', ?, ?)
+      ON CONFLICT(endpoint) DO UPDATE SET device = excluded.device, tz = excluded.tz, status = 'active', misses = 0`, endpoint, device, tz, ip, Date.now());
+    return { ok: true };
+  }
+  // Test site: one push right now, to a phone that has notifications on.
+  async pushTest({ device, endpoint }) {
+    this.pushTable();
+    const row = this.sql.exec(`SELECT endpoint FROM pushes WHERE endpoint = ? AND device = ?`, String(endpoint || ""), device).toArray()[0];
+    if (!row) return { error: "Turn on notifications first." };
+    const res = await sendPush(row.endpoint, await this.pushVapid()).catch(e => ({ error: e.message }));
+    if (res.gone) { this.sql.exec(`DELETE FROM pushes WHERE endpoint = ?`, row.endpoint); return { error: "This phone turned notifications off. Turn them on again." }; }
+    return res.error ? { error: "Couldn't send it. Try again in a bit." } : { ok: true };
+  }
+  pushStop({ endpoint }) {
+    this.pushTable();
+    this.sql.exec(`DELETE FROM pushes WHERE endpoint = ?`, String(endpoint || ""));
+    return { ok: true };
+  }
+
   // Every hour: whoever it's REMIND_HOUR for, and hasn't played today's puzzle yet.
   async remindTick() {
     this.remindTable();
@@ -281,7 +322,28 @@ export class Leaderboard extends DurableObject {
       this.sql.exec(`UPDATE reminders SET last_sent = ?, last_sent_at = ?, misses = ?, sent = sent + 1 WHERE email = ?`, date, Date.now(), misses, r.email);
       sent++;
     }
-    return { sent };
+    // The same for phone notifications.
+    this.pushTable();
+    const subs = this.sql.exec(`SELECT * FROM pushes WHERE status = 'active'`).toArray();
+    let pushed = 0, vapid = null;
+    for (const r of subs) {
+      const { hour, date } = localNow(r.tz);
+      if (hour !== REMIND_HOUR || r.last_sent === date) continue;
+      if (this.sql.exec(`SELECT 1 FROM scores WHERE device = ? AND day = ?`, r.device, day).toArray().length) {
+        this.sql.exec(`UPDATE pushes SET last_sent = ?, misses = 0 WHERE endpoint = ?`, date, r.endpoint);
+        continue;
+      }
+      const played = !r.last_sent_at || this.sql.exec(`SELECT 1 FROM scores WHERE device = ? AND at > ?`, r.device, r.last_sent_at).toArray().length > 0;
+      const misses = played ? 0 : r.misses + 1;
+      if (misses >= REMIND_PAUSE_AFTER) { this.sql.exec(`UPDATE pushes SET status = 'paused', misses = ? WHERE endpoint = ?`, misses, r.endpoint); continue; }
+      vapid = vapid || await this.pushVapid();
+      const res = await sendPush(r.endpoint, vapid).catch(e => ({ error: e.message }));
+      if (res.gone) { this.sql.exec(`DELETE FROM pushes WHERE endpoint = ?`, r.endpoint); continue; }
+      if (res.error) { console.log("push failed:", res.error); continue; }
+      this.sql.exec(`UPDATE pushes SET last_sent = ?, last_sent_at = ?, misses = ?, sent = sent + 1 WHERE endpoint = ?`, date, Date.now(), misses, r.endpoint);
+      pushed++;
+    }
+    return { sent, pushed };
   }
   remindStats() {
     this.remindTable();
@@ -289,7 +351,10 @@ export class Leaderboard extends DurableObject {
     const sent = this.sql.exec(`SELECT COALESCE(SUM(sent), 0) AS n FROM reminders`).one().n;
     const week = this.sql.exec(`SELECT COUNT(*) AS n FROM reminders WHERE created_at > ?`, Date.now() - 7 * 86400000).one().n;
     const today = this.sql.exec(`SELECT COUNT(*) AS n FROM reminders WHERE created_at > ?`, Date.now() - 86400000).one().n;
-    return { ...by, sent, week, today };
+    this.pushTable();
+    const push = this.sql.exec(`SELECT COUNT(*) AS n FROM pushes WHERE status = 'active'`).one().n;
+    const pushSent = this.sql.exec(`SELECT COALESCE(SUM(sent), 0) AS n FROM pushes`).one().n;
+    return { ...by, sent, week, today, push, pushSent };
   }
 
   transferMake(data, ip) {
@@ -344,6 +409,12 @@ export class Leaderboard extends DurableObject {
   }
 
   // For the admin page: how many browsers saw, accepted, skipped or sent each survey.
+  // The daily notification (admin Notifications tab): people and device-days per event.
+  adminAbCounts() {
+    const rows = this.sql.exec(`SELECT name, COUNT(DISTINCT device) AS people, COUNT(*) AS days FROM events
+      WHERE name LIKE 'push-%' OR name LIKE 'pushpop-%' OR name LIKE 'via-%' OR name LIKE 'remind-%' GROUP BY name`).toArray();
+    return Object.fromEntries(rows.map(r => [r.name, { people: r.people, days: r.days }]));
+  }
   adminSurveyCounts() {
     const rows = this.sql.exec(`SELECT name, COUNT(DISTINCT device) AS n FROM events WHERE name LIKE '%survey-%' GROUP BY name`).toArray();
     const out = {};
@@ -633,11 +704,18 @@ export async function handleApi(request, env) {
       return on ? remindPage("You're all set!", "You'll get a short email each morning when a new puzzle is ready (not on days you've already played).", r.site)
         : remindPage("Reminders stopped", "You won't get any more reminder emails. You can turn them back on any time after a game.", r.site);
     }
+    if (url.pathname === "/api/push/key") return json(await stub.pushKey());
     if (request.method !== "POST") return json({ error: "Not found." }, 404);
     const limit = url.pathname === "/api/transfer" ? 150000 : url.pathname === "/api/survey" ? 8000 : 2000;
     if ((request.headers.get("Content-Length") || 0) > limit) return json({ error: "Too big." }, 413);
     const body = await request.json().catch(() => null);
     if (!body || !deviceOk(body.device)) return json({ error: "Bad request." }, 400);
+    if (url.pathname === "/api/push") {
+      const res = await stub.pushSubscribe(body, ip);
+      return json(res, res.error ? 400 : 200);
+    }
+    if (url.pathname === "/api/push/stop") return json(await stub.pushStop(body));
+    if (url.pathname === "/api/push/test" && /staging/.test(url.hostname)) return json(await stub.pushTest(body));
     if (url.pathname === "/api/remind") {
       const res = await stub.remindSignup(body, url.origin, ip);
       return json(res, res.error ? 400 : 200);
