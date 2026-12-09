@@ -14,7 +14,7 @@ self.addEventListener("activate", event => event.waitUntil(self.clients.claim())
 
 self.addEventListener("push", event => {
   event.waitUntil(self.registration.showNotification(`Unstruck #${puzzleNumber()} is ready`, {
-    body: "Three new grids are waiting. About three minutes.",
+    body: "Three new grids are waiting.",
     icon: "/icon-192.png",
     badge: "/icon-192.png",
     tag: "unstruck-daily",
