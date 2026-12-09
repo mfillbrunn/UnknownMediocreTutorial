@@ -540,7 +540,7 @@ async function adminKey(url, stub, env = {}, loggedIn = false) {
   const to = iso.test(url.searchParams.get("to") || "") ? url.searchParams.get("to") : easternDate();
   let from = iso.test(url.searchParams.get("from") || "") ? url.searchParams.get("from") : easternDate(-6);
   if (from > to) from = to;
-  const [data, goat] = await Promise.all([stub.adminStats(from, to), goatStats(env, from, to)]);
+  const [data, goat, rem] = await Promise.all([stub.adminStats(from, to), goatStats(env, from, to), stub.remindStats().catch(() => ({}))]);
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const K = {
     days: data.days.map(d => ({ day: d.day, visitors: d.visitors, newPeople: d.newPeople, played: d.played, finished: d.finished })),
@@ -558,6 +558,17 @@ tr.sum td{font-weight:700;border-top:2px solid var(--line)}tr.dim td{color:var(-
 </style></head><body>
 ${adminTabs("key", loggedIn)}
 <h1>Key stats</h1>
+<div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px">
+  <b>Daily reminders</b> <span class="muted">(all time, emails never shown here)</span>
+  <div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:6px;font-size:14px">
+    <span>Signed up and confirmed: <b>${rem.active || 0}</b></span>
+    <span>Waiting to confirm: <b>${rem.pending || 0}</b></span>
+    <span>Stopped: <b>${rem.unsub || 0}</b></span>
+    <span>Paused (7 days unplayed): <b>${rem.paused || 0}</b></span>
+    <span>Reminders sent: <b>${rem.sent || 0}</b></span>
+    <span class="muted">New sign-ups: ${rem.today || 0} in the last day, ${rem.week || 0} in the last 7 days</span>
+  </div>
+</div>
 <form method="get" action="/admin"><input type="hidden" name="view" value="key">
   <label class="muted">From <input type="date" name="from" value="${esc(from)}"></label>
   <label class="muted">To <input type="date" name="to" value="${esc(to)}"></label><button>Show</button>
