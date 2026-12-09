@@ -2693,3 +2693,5 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 @media (prefers-reduced-motion: reduce) { .dp-tour-arrow { animation: none; } }
 /* Chrome / Edge on iPhone: Share sits at the right end of the address bar, left of the ⋯ menu. */
 .dp-tour-arrow.is-top-bar { right: 18.5%; top: max(6px, env(safe-area-inset-top)); margin-right: -17px; transform: rotate(180deg); animation: dp-arrow-up 1.1s ease-in-out infinite; }
+/* The weekly event's row no longer glows yellow before it's opened. */
+.dp-evt-row.is-fresh, #dailyPickScreen.dp-light .dp-evt-row.is-fresh { box-shadow: none; animation: none; }
