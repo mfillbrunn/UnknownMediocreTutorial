@@ -1193,7 +1193,49 @@
   // domain's email routing; players only ever see this address). It's put
   // together here rather than written out, so it's not in the page's text.
   const CONTACT_MAIL = ["hello", "playunstruck.com"].join("@");
-  const CONTACT_HTML = `Questions or ideas? <a href="mailto:${CONTACT_MAIL}?subject=Unstruck" data-contact>${CONTACT_MAIL}</a>`;
+  const CONTACT_HTML = `Questions or ideas? <a href="mailto:${CONTACT_MAIL}?subject=Unstruck" data-contact>${CONTACT_MAIL}</a>${TEST_SITE ? `<br><button type="button" class="dp-link dp-bug-link" data-bug>Report a bug</button>` : ""}`;
+  // ---- "Report a bug" (at the bottom): a short form; reports go to the admin Bugs tab ----
+  const BUG_KINDS = [["broken", "Something didn't work"], ["wrong", "Wrong answer or clue"], ["looks", "Looks off"], ["other", "Other"]];
+  function bugOpen() {
+    if ($("dpBug")) return;
+    track("bug-open");
+    const el = document.createElement("div");
+    el.id = "dpBug";
+    el.className = "dp-survey";
+    el.innerHTML = `<form class="dp-sv-card dp-bug" role="dialog" aria-label="Report a bug">
+      <div class="dp-sv-h">Report a bug</div>
+      <p class="dp-sv-thanks">What went wrong? Thanks for helping fix it.</p>
+      <div class="dp-sv-chips dp-bug-kinds">${BUG_KINDS.map(([k, l], i) => `<button type="button" data-bug-kind="${k}"${i === 0 ? ' class="is-on"' : ""}>${l}</button>`).join("")}</div>
+      <label class="dp-sv-q"><textarea rows="4" maxlength="2000" placeholder="What happened? What did you tap?" aria-label="What happened"></textarea></label>
+      <label class="dp-sv-q"><input type="email" class="dp-bug-contact" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Your email (optional, for a reply)" aria-label="Your email (optional)"></label>
+      <p class="dp-sv-thanks dp-remind-msg" aria-live="polite"></p>
+      <div class="dp-sv-pick"><button type="button" data-bug-x>Cancel</button><button type="submit" class="is-on">Send</button></div></form>`;
+    const close = () => el.remove();
+    el.addEventListener("click", event => {
+      if (event.target === el || event.target.closest("[data-bug-x]")) return close();
+      const k = event.target.closest("[data-bug-kind]");
+      if (k) el.querySelectorAll("[data-bug-kind]").forEach(b => b.classList.toggle("is-on", b === k));
+    });
+    el.addEventListener("submit", async event => {
+      event.preventDefault();
+      const say = t => { el.querySelector(".dp-remind-msg").textContent = t; };
+      const text = el.querySelector("textarea").value.trim();
+      if (!text) return say("Say what happened first.");
+      say("Sending…");
+      const ver = (document.querySelector('script[src*="daily-pick.js"], script[src*="game.js"]')?.src.match(/v=(\d+)/) || [])[1] || "";
+      const info = [`v${ver}`, `${game}/${playMode}`, state?.date || "", `grid ${current + 1}`, `${innerWidth}x${innerHeight}`, IN_HOME_APP ? "home app" : "", navigator.userAgent].filter(Boolean).join(" · ");
+      try {
+        const res = await boardPost("bug", { device: boardDevice(), kind: el.querySelector("[data-bug-kind].is-on")?.dataset.bugKind || "other", text, contact: el.querySelector(".dp-bug-contact").value.trim(), info });
+        if (res.error) return say(res.error);
+        track("bug-sent");
+        el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-sv-h">Thank you!</div><p class="dp-sv-thanks">We'll look into it.</p>`;
+        setTimeout(close, 1800);
+      } catch (e) { say("Couldn't send it. Try again in a bit."); }
+    });
+    ($("dailyPickScreen") || document.body).appendChild(el);
+    el.querySelector("textarea").focus({ preventScroll: true });
+  }
+  document.addEventListener("click", event => { if (event.target.closest?.("[data-bug]")) bugOpen(); });
   let boardData = null;
   const boardCache = {}; // daily | speed -> the last board loaded, so switching shows it at once
   function boardDevice() {

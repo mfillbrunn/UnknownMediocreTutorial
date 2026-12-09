@@ -432,6 +432,28 @@ export class Leaderboard extends DurableObject {
   }
 
   // For the admin page: every survey answer, newest first.
+  // ---- Bug reports (the "Report a bug" link at the bottom of the game) ----
+  bugTable() {
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS bugs (id INTEGER PRIMARY KEY AUTOINCREMENT, device TEXT NOT NULL, at INTEGER NOT NULL, kind TEXT NOT NULL,
+      text TEXT NOT NULL, contact TEXT NOT NULL DEFAULT '', info TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0)`);
+  }
+  bug({ device, kind, text, contact, info }, ip) {
+    this.bugTable();
+    if (this.sql.exec(`SELECT COUNT(*) AS n FROM bugs WHERE ip = ? AND at > ?`, ip, Date.now() - 3600000).one().n >= 10) return { error: "Thanks! That's a lot of reports for now. Try again later." };
+    this.sql.exec(`INSERT INTO bugs (device, at, kind, text, contact, info, ip) VALUES (?, ?, ?, ?, ?, ?, ?)`, device, Date.now(), kind, text, contact, info, ip);
+    this.sql.exec(`DELETE FROM bugs WHERE at < ?`, Date.now() - 365 * 86400000);
+    return { ok: true };
+  }
+  adminBugs() {
+    this.bugTable();
+    const played = Object.fromEntries(this.sql.exec(`SELECT device, COUNT(*) AS n FROM scores GROUP BY device`).toArray().map(r => [r.device, r.n]));
+    return this.sql.exec(`SELECT id, device, at, kind, text, contact, info, done FROM bugs ORDER BY at DESC LIMIT 300`).toArray().map(r => ({ ...r, played: played[r.device] || 0, device: r.device.slice(0, 6) }));
+  }
+  bugDone(id, done) {
+    this.bugTable();
+    this.sql.exec(`UPDATE bugs SET done = ? WHERE id = ?`, done ? 1 : 0, id);
+    return { ok: true };
+  }
   adminSurveys() {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS surveys (device TEXT NOT NULL, kind TEXT NOT NULL, day TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (device, kind))`);
     // With how many Dailies each has finished by now (they may have kept playing).
@@ -718,7 +740,7 @@ export async function handleApi(request, env) {
     }
     if (url.pathname === "/api/push/key") return json(await stub.pushKey());
     if (request.method !== "POST") return json({ error: "Not found." }, 404);
-    const limit = url.pathname === "/api/transfer" ? 150000 : url.pathname === "/api/survey" ? 8000 : 2000;
+    const limit = url.pathname === "/api/transfer" ? 150000 : url.pathname === "/api/survey" || url.pathname === "/api/bug" ? 8000 : 2000;
     if ((request.headers.get("Content-Length") || 0) > limit) return json({ error: "Too big." }, 413);
     const body = await request.json().catch(() => null);
     if (!body || !deviceOk(body.device)) return json({ error: "Bad request." }, 400);
@@ -752,6 +774,14 @@ export async function handleApi(request, env) {
       if (!["visit", "play"].includes(body.step)) return json({ error: "Bad request." }, 400);
       const ad = typeof body.ad === "string" ? body.ad.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 32) : "";
       return json(await stub.seen(body.device, body.step, ad));
+    }
+    if (url.pathname === "/api/bug") {
+      const s = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+      const kind = ["broken", "wrong", "looks", "other"].includes(body.kind) ? body.kind : "other";
+      const text = s(body.text, 2000);
+      if (!text) return json({ error: "Say what happened first." }, 400);
+      const res = await stub.bug({ device: body.device, kind, text, contact: s(body.contact, 200), info: s(body.info, 1500) }, ip);
+      return json(res, res.error ? 429 : 200);
     }
     if (url.pathname === "/api/survey") {
       const kind = ["new", "regular", "survival"].includes(body.kind) ? body.kind : "";

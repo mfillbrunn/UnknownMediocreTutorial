@@ -107,11 +107,11 @@ async function adminLoggedIn(request, password) {
   return !!got && sameText(got.slice(ADMIN_COOKIE.length + 1), await adminToken(password));
 }
 // The admin tabs: "" (scores), "key" and "stats"; anything else is the scores.
-const adminView = v => (v === "key" || v === "stats" || v === "survey" || v === "notify" ? v : "");
+const adminView = v => (v === "key" || v === "stats" || v === "survey" || v === "notify" || v === "bugs" ? v : "");
 const adminHref = v => (adminView(v) ? `/admin?view=${adminView(v)}` : "/admin");
 function adminTabs(on, loggedIn) {
   const tab = (v, label) => `<a href="${adminHref(v)}" style="text-decoration:none;padding:6px 12px;border-radius:999px;${v === on ? "background:#f1ece2;color:#1b1a18" : "color:#f1ece2;border:1px solid #34312d"}">${label}</a>`;
-  return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px">${tab("key", "Key stats")}${tab("", "Scores")}${tab("stats", "All stats")}${tab("survey", "Survey")}${tab("notify", "Notifications")}${adminLoginBar(loggedIn, on)}</div>`;
+  return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px">${tab("key", "Key stats")}${tab("", "Scores")}${tab("stats", "All stats")}${tab("survey", "Survey")}${tab("notify", "Notifications")}${tab("bugs", "Bugs")}${adminLoginBar(loggedIn, on)}</div>`;
 }
 function adminLogin(status, message, back = "") {
   return page(status, "Admin log in", `${message ? `<p>${message}</p>` : ""}
@@ -143,6 +143,12 @@ async function admin(request, env) {
         "Set-Cookie": `${ADMIN_COOKIE}=; Path=/admin; Max-Age=0; HttpOnly; Secure; SameSite=Strict` } });
     }
     if (!loggedIn) return adminLogin(401, "Log in first to remove scores or send the report.", back);
+    // Bugs tab: mark a report fixed (or not).
+    if (form.get("action") === "bug") {
+      const id = Number(form.get("id"));
+      if (Number.isInteger(id)) await stub.bugDone(id, form.get("done") === "1");
+      return Response.redirect(`${url.origin}/admin?view=bugs`, 303);
+    }
     if (form.get("action") === "report") {
       let res;
       try { res = await weeklyReport(env); } catch (e) { res = { error: e && e.message || "Sending failed." }; }
@@ -157,6 +163,7 @@ async function admin(request, env) {
   if (url.searchParams.get("view") === "key") return adminKey(url, stub, env, loggedIn);
   if (url.searchParams.get("view") === "survey") return adminSurvey(stub, loggedIn);
   if (url.searchParams.get("view") === "notify") return adminNotify(stub, loggedIn);
+  if (url.searchParams.get("view") === "bugs") return adminBugs(stub, loggedIn);
   const days = [easternDate(), easternDate(-1), easternDate(-2)];
   const data = await stub.adminList(days);
   const weeks = [easternWeek(), easternWeek(-1)];
@@ -251,6 +258,28 @@ ${row("Not interested", p("remind-no"))}
 <p class="muted" style="max-width:640px">Email reminders are no longer offered. Still getting them: <b>${rem.active || 0}</b> (sent ${rem.sent || 0} in all).</p>
 </body></html>`;
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+}
+
+// ---- /admin?view=bugs: players' bug reports (their own words: log in first) ----
+const BUG_KINDS = { broken: "Something didn't work", wrong: "Wrong answer or clue", looks: "Looks off", other: "Other" };
+async function adminBugs(stub, loggedIn) {
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const head = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unstruck bugs</title>
+<style>body{margin:0;padding:16px;background:#1b1a18;color:#f1ece2;font:14px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif}h1{font-size:20px}.muted{opacity:.6}
+.q{background:#24221f;border:1px solid #34312d;border-radius:10px;padding:10px 12px;margin:8px 0;max-width:720px}.q.done{opacity:.5}.tag{font-size:11px;background:#3a3631;border-radius:4px;padding:1px 6px;margin-left:6px}
+.txt{white-space:pre-wrap;margin:6px 0;font-size:15px}.info{font-size:12px;opacity:.6;word-break:break-word}button{font:inherit;font-size:12px;color:inherit;background:#34312d;border:0;border-radius:6px;padding:3px 10px;cursor:pointer}</style></head><body>${adminTabs("bugs", loggedIn)}<h1>Bug reports</h1>`;
+  const html = body => new Response(head + body + `</body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+  if (!loggedIn) return html(`<p>Players' reports are only shown when you're logged in.</p>`);
+  const rows = await stub.adminBugs();
+  const open = rows.filter(r => !r.done).length;
+  const when = at => new Date(at).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return html(`<p class="muted">${rows.length} reports, ${open} not marked fixed. Newest first. Times are New York.</p>` + (rows.map(r => `<div class="q${r.done ? " done" : ""}">
+    <div class="muted">${when(r.at)} · ${esc(BUG_KINDS[r.kind] || r.kind)} · ${r.played} days played<span class="tag">${esc(r.device)}</span>${r.done ? `<span class="tag">fixed</span>` : ""}</div>
+    <div class="txt">${esc(r.text)}</div>
+    ${r.contact ? `<div>Contact: <b>${esc(r.contact)}</b></div>` : ""}
+    <div class="info">${esc(r.info)}</div>
+    <form method="post" action="/admin" style="margin-top:6px"><input type="hidden" name="action" value="bug"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="done" value="${r.done ? "0" : "1"}"><button>${r.done ? "Mark not fixed" : "Mark fixed"}</button></form>
+  </div>`).join("") || `<p>No reports yet.</p>`));
 }
 
 async function adminSurvey(stub, loggedIn) {
