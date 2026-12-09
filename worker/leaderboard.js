@@ -195,11 +195,15 @@ export class Leaderboard extends DurableObject {
     return { week, total, top, me, name: nameRow?.name || "" };
   }
 
-  submit({ day, device, grids, timeMs }, ip) {
+  submit({ day, device, grids, timeMs, untimed }, ip) {
+    // Timer turned off in Settings: no time kept, and never on the board
+    // (the player still sees where they'd be, by guesses).
+    untimed = untimed === true;
+    if (untimed) timeMs = 0;
     // A grid over its guess limit was lost: kept for the stats, never ranked.
     if (day !== easternDate() && day !== easternDate(-1)) return { error: "That day isn't open." };
     if (!Array.isArray(grids) || grids.length !== 3 || !grids.every(n => Number.isInteger(n) && n >= 1 && n <= 16)) return { error: "Bad score." };
-    if (!Number.isInteger(timeMs) || timeMs < MIN_MS_PER_GRID * 3 || timeMs > MAX_MS) return { error: "Bad time." };
+    if (!untimed && (!Number.isInteger(timeMs) || timeMs < MIN_MS_PER_GRID * 3 || timeMs > MAX_MS)) return { error: "Bad time." };
     const have = this.sql.exec(`SELECT 1 FROM scores WHERE day = ? AND device = ?`, day, device).toArray();
     if (have.length) return { ok: true, already: true };
     const fromIp = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ip = ?`, day, ip).one().n;
@@ -215,7 +219,7 @@ export class Leaderboard extends DurableObject {
     // (now a player's first 3 days played)
     const newToday = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE device = ? AND day < ?`, device, day).one().n < 3;
     this.sql.exec(`INSERT INTO scores (day, device, guesses, time_ms, grids, ip, at, ranked) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      day, device, guesses, timeMs, grids.join(","), ip, Date.now(), soon || (lostGrid(day, grids) && !newToday) ? 0 : 1);
+      day, device, guesses, timeMs, grids.join(","), ip, Date.now(), untimed || soon || (lostGrid(day, grids) && !newToday) ? 0 : 1);
     // Old days go after a while; the board is about today.
     this.sql.exec(`DELETE FROM scores WHERE day < ?`, easternDate(-400)); // kept for the admin stats
     this.sql.exec(`INSERT OR IGNORE INTO people (device, first_day, first_at) VALUES (?, ?, ?)`, device, day, Date.now());
@@ -612,10 +616,13 @@ export class Leaderboard extends DurableObject {
       const mine = this.sql.exec(`SELECT s.device, s.guesses, s.time_ms AS timeMs, s.grids, s.at, s.ranked, n.name, n.badge FROM scores s
         LEFT JOIN names n ON n.device = s.device WHERE s.day = ? AND s.device = ?`, day, device).toArray()[0];
       if (mine) {
-        const ahead = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ranked = 1 AND (guesses < ? OR (guesses = ? AND (time_ms < ? OR (time_ms = ? AND at < ?))))`,
+        // No time (timer off): the place by guesses alone.
+        const untimed = mine.timeMs === 0;
+        const ahead = untimed ? this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ranked = 1 AND guesses < ?`, day, mine.guesses).one().n
+          : this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ranked = 1 AND (guesses < ? OR (guesses = ? AND (time_ms < ? OR (time_ms = ? AND at < ?))))`,
           day, mine.guesses, mine.guesses, mine.timeMs, mine.timeMs, mine.at).one().n;
         // An unranked score still shows its place, to its own player only.
-        me = strip(mine, ahead + 1);
+        me = { ...strip(mine, ahead + 1), ...(untimed ? { untimed: true } : {}) };
       }
     }
     const nameRow = device ? this.sql.exec(`SELECT name FROM names WHERE device = ?`, device).toArray()[0] : null;

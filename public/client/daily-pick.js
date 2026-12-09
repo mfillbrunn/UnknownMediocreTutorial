@@ -183,7 +183,7 @@
   // the Guess button in that spot).
   // firstPick (Tap mode): a grid's first guess picked with "double" taps like
   // every other pick (once crosses out, twice picks), or a "single" tap.
-  let settings = { colorblind: false, light: false, layout: "bottom", input: "tap", firstPick: "double", boardGrids: false, boardAvg: false, autoX: false };
+  let settings = { colorblind: false, light: false, layout: "bottom", input: "tap", firstPick: "double", boardGrids: false, boardAvg: false, autoX: false, timer: "on" };
   try { settings = { ...settings, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)) }; } catch (e) { /* defaults */ }
   const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* private mode */ } };
   // Color-blind mode swaps green/yellow for orange/blue (as Wordle's high
@@ -964,8 +964,8 @@
     const history = loadHistory();
     if (history[state.date]) return;
     history[state.date] = {
-      score: totalGuesses(), time: Math.round(elapsed()), grids: state.rounds.map(gridScore),
-      gridTimes: gridTimes()
+      score: totalGuesses(), time: timerOff() ? null : Math.round(elapsed()), grids: state.rounds.map(gridScore),
+      gridTimes: timerOff() ? state.rounds.map(() => null) : gridTimes(), ...(timerOff() ? { untimed: true } : {})
     };
     track("finished", golfTerm(totalGuesses() - G().par));
     setTimeout(badgeButtonUpdate, 0);
@@ -1224,7 +1224,7 @@
     try { if (localStorage.getItem(key)) return; } catch (e) { return; }
     const day = state.date;
     try {
-      const res = await boardPost("score", { day, device: boardDevice(), grids: state.rounds.map(gridScore), timeMs: Math.round(elapsed()) });
+      const res = await boardPost("score", { day, device: boardDevice(), grids: state.rounds.map(gridScore), ...(timerOff() ? { untimed: true, timeMs: 0 } : { timeMs: Math.round(elapsed()) }) });
       if (res.ok || res.error) localStorage.setItem(key, "1"); // sent, or refused for good
       if (res.ok && badgeStore().pick) boardPost("badge", { device: boardDevice(), badge: badgeStore().pick }).catch(() => {});
     } catch (e) { /* offline: tried again when the board opens */ }
@@ -1283,6 +1283,7 @@
       <div class="dp-lb-avg-cells">${boardData.avg.grids.map((g, i) => `<span><small>${GRID_ICON(i)}</small><b>${g.toFixed(1)}</b></span>`).join("")}<span class="is-total"><small>Total</small><b>${boardData.avg.total.toFixed(1)}</b></span></div></div>` : "";
     const top = boardData.top.slice(0, BOARD_SHOWN);
     const me = boardData.me?.lost ? `<div class="dp-board-note">Only players who solve all 3 grids make the board.</div>`
+      : boardData.me?.untimed ? `<div class="dp-board-note">Your timer is off, so you're not on the board. By guesses you'd be <b>#${boardData.me.rank}</b>.</div>`
       : boardData.me && !top.some(r => r.me) ? `<div class="dp-lb-gap">⋯</div>${row(boardData.me)}` : "";
     // One column: a ranking reads straight down, and names fit.
     // The title sits in the column-header row, over the rank and name columns.
@@ -1435,11 +1436,16 @@
     return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m ${sec}s`;
   };
 
+  // The Timer setting (Daily, archive, practice; the weekly events keep theirs):
+  // "hidden" keeps counting but never shows the clock; "off" keeps no time at
+  // all, so the day is off the leaderboard and its time isn't shown or shared.
+  const timerShown = () => settings.timer === "on" || game === "speed";
+  const timerOff = () => settings.timer === "off" && game !== "speed";
   function showClock() {
     const clock = $("dpClock");
     if (!clock) return;
     $("dailyPickScreen")?.classList.toggle("is-first-game", firstGame());
-    clock.hidden = (over() && !advanceTimer) || statsPreview;
+    clock.hidden = (over() && !advanceTimer) || statsPreview || !timerShown();
     // Survival has no clock: its lives show there instead, as hearts.
     if (survival()) {
       const left = Math.max(0, livesLeft());
@@ -1639,6 +1645,7 @@
     badgeDefs();
     tour = { i: 0, reward: badgeStore().open.includes(1) && Object.keys(loadHistory()).length === 1 && !store.get(REWARD_KEY), steps: [
       ...(REMIND_ON ? [] : [{ target: ".dp-score", text: "Here you can see your scores." }]),
+      { target: "#dpSettingsBtn", text: "<b>Settings:</b> change things any time, including hiding or turning off the timer for a more relaxed game." },
       ...($("dpRemind") ? [{ target: "#dpRemind", text: "<b>Want a nudge each morning?</b> You can sign up here." }] : []),
       ...($("dpPast") ? [{ target: "#dpPast", text: `<b>Practice:</b> play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : []),
       ...homeTourStep()
@@ -2217,7 +2224,7 @@
     const cards = state.rounds.map((r, i) => `<div class="dp-end-card es-rise${r.lost ? " is-lost" : ""}" style="animation-delay:${t0 + 800 + 120 * i}ms">
         <span class="dp-end-cname">${gridLabel(i).toUpperCase()}</span><b>${gridScore(r)}</b>
         <span class="dp-end-cnote">${r.lost ? "Out of guesses (+2)" : rules[puzzles[i].mode] || ""}</span>
-        <span class="dp-end-ctime">${CLOCK_ICON}${times[i] != null ? formatTime(times[i]) : "–"}</span></div>`).join("");
+        ${timerOff() ? "" : `<span class="dp-end-ctime">${CLOCK_ICON}${times[i] != null ? formatTime(times[i]) : "–"}</span>`}</div>`).join("");
     const el = document.createElement("div");
     el.id = "dpEnd";
     el.className = "dp-end";
@@ -2231,7 +2238,7 @@
         <circle cx="75" cy="75" r="66" class="es-ring" style="stroke:${tone};stroke-dasharray:${drawn} ${Math.round(C)};--len:${drawn}px;animation-delay:${t0 + 100}ms" transform="rotate(-90 75 75)"></circle></svg>
         <div><b class="es-pop" style="animation-delay:${t0 + 500}ms">${total}</b><span>guesses</span></div></div>
       <div class="dp-end-cards">${cards}</div>
-      <div class="dp-end-foot es-rise" style="animation-delay:${t0 + 1250}ms"><span>Total time <b>${formatTime(elapsed())}</b></span><span>Streak <b>${computeStats().current}</b></span></div>
+      <div class="dp-end-foot es-rise" style="animation-delay:${t0 + 1250}ms">${timerOff() ? "<span></span>" : `<span>Total time <b>${formatTime(elapsed())}</b></span>`}<span>Streak <b>${computeStats().current}</b></span></div>
       <div class="dp-end-btns es-rise" style="animation-delay:${t0 + 1400}ms"><button type="button" class="dp-next dp-brag" data-end="share">${SHARE_LABEL}</button><button type="button" class="dp-next dp-end-close" data-end="close">See stats &amp; leaderboard</button></div>
     </div>`;
     el.addEventListener("click", event => {
@@ -2295,7 +2302,7 @@
       <div class="dp-score">
         <div class="dp-score-main">
           <div><div class="dp-score-num">${totalGuesses()}</div><div class="dp-score-label">${G().scoreLabel}</div></div>
-          <div><div class="dp-score-num dp-score-time">${formatTime(elapsed())}</div><div class="dp-score-label">time</div></div>
+          ${timerOff() ? "" : `<div><div class="dp-score-num dp-score-time">${formatTime(elapsed())}</div><div class="dp-score-label">time</div></div>`}
         </div>
         ${verdictHtml(diff)}
       </div>
@@ -3059,7 +3066,7 @@ ${statsTabs(stats, diff)}
       `${G().title} #${G().number(state.date)}${dayThemes_() ? ` · Sunday special: ${themesLine(dayThemes_())}` : ""}${game === "archive" ? " (from the archive)" : ""}`,
       ...rows,
       `Total: ${verdict}`,
-      `Time: ${formatTime(elapsed())}`,
+      ...(timerOff() ? [] : [`Time: ${formatTime(elapsed())}`]),
       // The streak only once it's worth bragging about.
       ...(streak >= 5 && game !== "archive" ? [`🔥 ${streak}-${unit} streak`] : []),
       // The Daily's link carries the score, so a friend's start screen can say
@@ -5308,7 +5315,15 @@ ${statsTabs(stats, diff)}
     document.querySelectorAll("#dailyPickScreen [data-c]").forEach(el => { el.textContent = colorName(el.dataset.c); });
   }
 
+  const TIMER_NOTES = {
+    on: "The clock runs while you play.",
+    hidden: "The clock still counts (for the leaderboard), you just don't see it while you play.",
+    off: "No clock at all: your time isn't kept or shared, and you're not on the leaderboard. You'll still see where you'd rank, and the averages."
+  };
+  function timerNote() { if ($("dpTimerNote")) $("dpTimerNote").textContent = TIMER_NOTES[settings.timer] || TIMER_NOTES.on; }
   function syncSettingsUi() {
+    document.querySelectorAll('#dailyPickScreen input[name="dpTimer"]').forEach(el => { el.checked = el.value === (settings.timer || "on"); });
+    timerNote();
     if (REMIND_ON) remindSettings();
     document.querySelectorAll('#dailyPickScreen input[name="dpTheme"]').forEach(el => { el.checked = el.value === (settings.light ? "light" : "dark"); });
     document.querySelectorAll('#dailyPickScreen input[name="dpColors"]').forEach(el => { el.checked = el.value === (settings.colorblind ? "colorblind" : "standard"); });
@@ -5337,6 +5352,14 @@ ${statsTabs(stats, diff)}
       track(`setting-${event.target.name === "dpBoardGrids" ? "board-grids" : "board-avg"}-${event.target.value}`);
       saveSettings();
       boardRender();
+      return;
+    }
+    if (event.target.name === "dpTimer") {
+      settings.timer = event.target.value;
+      saveSettings();
+      timerNote();
+      track(`timer-${settings.timer}`);
+      showClock();
       return;
     }
     if (event.target.name === "dpAutoX") {
@@ -5622,6 +5645,17 @@ ${statsTabs(stats, diff)}
             <label><input type="radio" name="dpLayout" value="bottom"><span>Bottom</span></label>
           </div>
         </div>
+        </details>
+        <details class="dp-sec"><summary class="dp-sec-title">Timer <small>on, hidden or off</small></summary>
+        <div class="dp-setting-group is-row">
+          <div class="dp-setting-label">Timer</div>
+          <div class="dp-seg" role="radiogroup" aria-label="Timer">
+            <label><input type="radio" name="dpTimer" value="on"><span>On</span></label>
+            <label><input type="radio" name="dpTimer" value="hidden"><span>Hidden</span></label>
+            <label><input type="radio" name="dpTimer" value="off"><span>Off</span></label>
+          </div>
+        </div>
+        <p class="dp-setting-note" id="dpTimerNote"></p>
         </details>
         <details class="dp-sec"><summary class="dp-sec-title">How to guess <small>tap, drag, hold…</small></summary>
         <div class="dp-setting-group">
