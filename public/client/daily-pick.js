@@ -5622,7 +5622,17 @@ ${statsTabs(stats, diff)}
       </div>
       <div id="dpSettings" class="dp-help dp-settings-panel" role="dialog" aria-modal="true" aria-labelledby="dpSettingsTitle" hidden>
         <h3 id="dpSettingsTitle">Settings</h3>
-        ${REMIND_ON ? `<section class="dp-sec is-open-always"><div class="dp-sec-title">Daily reminder</div><div class="dp-setting-group" id="dpRemindSet"></div></section>` : ""}
+        <details class="dp-sec"><summary class="dp-sec-title">Gameplay <small>timer on, hidden or off</small></summary>
+        <div class="dp-setting-group is-row">
+          <div class="dp-setting-label">Timer</div>
+          <div class="dp-seg" role="radiogroup" aria-label="Timer">
+            <label><input type="radio" name="dpTimer" value="on"><span>On</span></label>
+            <label><input type="radio" name="dpTimer" value="hidden"><span>Hidden</span></label>
+            <label><input type="radio" name="dpTimer" value="off"><span>Off</span></label>
+          </div>
+        </div>
+        <p class="dp-setting-note" id="dpTimerNote"></p>
+        </details>
         <details class="dp-sec"><summary class="dp-sec-title">Look <small>theme, colors, guess box</small></summary>
         <div class="dp-setting-group is-row">
           <div class="dp-setting-label">Theme</div>
@@ -5645,17 +5655,6 @@ ${statsTabs(stats, diff)}
             <label><input type="radio" name="dpLayout" value="bottom"><span>Bottom</span></label>
           </div>
         </div>
-        </details>
-        <details class="dp-sec"><summary class="dp-sec-title">Timer <small>on, hidden or off</small></summary>
-        <div class="dp-setting-group is-row">
-          <div class="dp-setting-label">Timer</div>
-          <div class="dp-seg" role="radiogroup" aria-label="Timer">
-            <label><input type="radio" name="dpTimer" value="on"><span>On</span></label>
-            <label><input type="radio" name="dpTimer" value="hidden"><span>Hidden</span></label>
-            <label><input type="radio" name="dpTimer" value="off"><span>Off</span></label>
-          </div>
-        </div>
-        <p class="dp-setting-note" id="dpTimerNote"></p>
         </details>
         <details class="dp-sec"><summary class="dp-sec-title">How to guess <small>tap, drag, hold…</small></summary>
         <div class="dp-setting-group">
@@ -5703,6 +5702,7 @@ ${statsTabs(stats, diff)}
           <div id="dpAcctBody"></div>
         </div>
         </details>
+        ${REMIND_ON ? `<details class="dp-sec"><summary class="dp-sec-title">Daily reminder <small>email or notification</small></summary><div class="dp-setting-group" id="dpRemindSet"></div></details>` : ""}
         <details class="dp-sec"><summary class="dp-sec-title">Other devices <small>move your streak</small></summary>
         <div class="dp-setting-group dp-xfer" id="dpXfer">
           <p class="dp-setting-note">Streak, stats and leaderboard name, to another browser, phone or Home Screen icon.</p>
