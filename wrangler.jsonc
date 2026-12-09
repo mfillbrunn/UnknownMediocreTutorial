@@ -36,7 +36,8 @@
       "durable_objects": {
         "bindings": [{ "name": "LEADERBOARD", "class_name": "Leaderboard" }]
       },
-      "triggers": { "crons": [] }
+      // Hourly: the daily reminder emails (no weekly report here).
+      "triggers": { "crons": ["5 * * * *"] }
     }
   }
 }

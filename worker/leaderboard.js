@@ -12,6 +12,7 @@
 // and only so many new scores per network address per day.
 
 import { DurableObject } from "cloudflare:workers";
+import { REMIND_HOUR, REMIND_PAUSE_AFTER, emailOk, tzOk, localNow, sendEmail, confirmEmail, reminderEmail, remindPage } from "./reminders.js";
 
 const MAX_PER_IP_PER_DAY = 8;
 const SAME_NETWORK_GAP_MS = 30 * 60 * 1000;
@@ -218,6 +219,75 @@ export class Leaderboard extends DurableObject {
     this.sql.exec(`DELETE FROM scores WHERE day < ?`, easternDate(-400)); // kept for the admin stats
     this.sql.exec(`INSERT OR IGNORE INTO people (device, first_day, first_at) VALUES (?, ?, ?)`, device, day, Date.now());
     return { ok: true };
+  }
+
+  // ---- Daily email reminders (see reminders.js) ----
+  remindTable() {
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS reminders (email TEXT PRIMARY KEY, device TEXT NOT NULL, tz TEXT NOT NULL, site TEXT NOT NULL,
+      status TEXT NOT NULL, token TEXT NOT NULL, ip TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, confirmed_at INTEGER,
+      last_sent TEXT NOT NULL DEFAULT '', last_sent_at INTEGER NOT NULL DEFAULT 0, misses INTEGER NOT NULL DEFAULT 0, sent INTEGER NOT NULL DEFAULT 0)`);
+  }
+  async remindSignup({ device, email, tz }, site, ip) {
+    this.remindTable();
+    email = String(email || "").trim().toLowerCase();
+    if (!emailOk(email)) return { error: "That doesn't look like an email address." };
+    if (!tzOk(tz)) tz = "America/New_York";
+    if (this.sql.exec(`SELECT COUNT(*) AS n FROM reminders WHERE ip = ? AND created_at > ?`, ip, Date.now() - 3600000).one().n >= 5) return { error: "Too many tries. Try again later." };
+    const have = this.sql.exec(`SELECT status FROM reminders WHERE email = ?`, email).toArray()[0];
+    if (have?.status === "active") {
+      this.sql.exec(`UPDATE reminders SET device = ?, tz = ?, misses = 0 WHERE email = ?`, device, tz, email);
+      return { ok: true, already: true };
+    }
+    const token = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
+    this.sql.exec(`INSERT INTO reminders (email, device, tz, site, status, token, ip, created_at) VALUES (?, ?, ?, ?, 'pending', ?, ?, ?)
+      ON CONFLICT(email) DO UPDATE SET device = excluded.device, tz = excluded.tz, site = excluded.site, status = 'pending', token = excluded.token, ip = excluded.ip, created_at = excluded.created_at, misses = 0`,
+      email, device, tz, site, token, ip, Date.now());
+    const res = await sendEmail(this.env, { to: email, ...confirmEmail(site, token) });
+    if (res.error) { console.log("confirm email failed:", res.error); return { error: "Couldn't send the email right now. Try again later." }; }
+    return { ok: true };
+  }
+  remindSet(token, status) {
+    this.remindTable();
+    if (!/^[a-z0-9]{24}$/.test(token || "")) return null;
+    const row = this.sql.exec(`SELECT email, site, status FROM reminders WHERE token = ?`, token).toArray()[0];
+    if (!row) return null;
+    if (status === "active") this.sql.exec(`UPDATE reminders SET status = 'active', confirmed_at = ?, misses = 0 WHERE token = ?`, Date.now(), token);
+    else this.sql.exec(`UPDATE reminders SET status = ? WHERE token = ?`, status, token);
+    return { site: row.site };
+  }
+  // Every hour: whoever it's REMIND_HOUR for, and hasn't played today's puzzle yet.
+  async remindTick() {
+    this.remindTable();
+    const day = easternDate();
+    const number = Math.round((Date.parse(day) - Date.parse("2026-11-07")) / 86400000) + 1;
+    const rows = this.sql.exec(`SELECT * FROM reminders WHERE status = 'active'`).toArray();
+    let sent = 0;
+    for (const r of rows) {
+      const { hour, date } = localNow(r.tz);
+      if (hour !== REMIND_HOUR || r.last_sent === date) continue;
+      if (this.sql.exec(`SELECT 1 FROM scores WHERE device = ? AND day = ?`, r.device, day).toArray().length) {
+        this.sql.exec(`UPDATE reminders SET last_sent = ?, misses = 0 WHERE email = ?`, date, r.email); // played already: no email today
+        continue;
+      }
+      // Played since the last reminder? Otherwise it's one more in a row without a game.
+      const played = !r.last_sent_at || this.sql.exec(`SELECT 1 FROM scores WHERE device = ? AND at > ?`, r.device, r.last_sent_at).toArray().length > 0;
+      const misses = played ? 0 : r.misses + 1;
+      if (misses >= REMIND_PAUSE_AFTER) { this.sql.exec(`UPDATE reminders SET status = 'paused', misses = ? WHERE email = ?`, misses, r.email); continue; }
+      const days = this.sql.exec(`SELECT day FROM scores WHERE device = ? ORDER BY day DESC LIMIT 60`, r.device).toArray().map(x => x.day);
+      let streak = 0;
+      for (let d = easternDate(-1); days.includes(d); d = new Date(Date.parse(d) - 86400000).toISOString().slice(0, 10)) streak++;
+      const res = await sendEmail(this.env, { to: r.email, ...reminderEmail(r.site, r.token, { number, streak }) });
+      if (res.error) { console.log("reminder failed:", res.error); continue; }
+      this.sql.exec(`UPDATE reminders SET last_sent = ?, last_sent_at = ?, misses = ?, sent = sent + 1 WHERE email = ?`, date, Date.now(), misses, r.email);
+      sent++;
+    }
+    return { sent };
+  }
+  remindStats() {
+    this.remindTable();
+    const by = Object.fromEntries(this.sql.exec(`SELECT status, COUNT(*) AS n FROM reminders GROUP BY status`).toArray().map(r => [r.status, r.n]));
+    const sent = this.sql.exec(`SELECT COALESCE(SUM(sent), 0) AS n FROM reminders`).one().n;
+    return { ...by, sent };
   }
 
   transferMake(data, ip) {
@@ -546,11 +616,30 @@ export async function handleApi(request, env) {
       const who = deviceOk(device) ? device : "";
       return json(await (speed ? stub.speedBoard(day, who, /staging/.test(url.hostname)) : stub.board(day, who)));
     }
+    // Reminder emails' links: confirm, and stop (also one-click POST from mail apps).
+    if (url.pathname === "/api/remind/confirm" || url.pathname === "/api/remind/stop") {
+      const on = url.pathname.endsWith("confirm");
+      const token = url.searchParams.get("t") || "";
+      // Opening the stop link only asks (mail scanners open links on their own);
+      // the button, or a mail app's one-click unsubscribe (a POST), stops them.
+      if (!on && request.method === "GET") {
+        return remindPage("Stop the reminders?", `You'll no longer get the daily email.</p><form method="post" action="/api/remind/stop?t=${encodeURIComponent(token).replace(/[^a-z0-9]/gi, "")}"><input type="hidden" name="confirm" value="1"><button style="font:inherit;font-weight:800;padding:12px 22px;border-radius:12px;border:0;background:#e5484d;color:#fff;margin-bottom:14px">Stop reminders</button></form><p style="margin:0 0 14px">Changed your mind? Just close this page.`, url.origin);
+      }
+      const r = await stub.remindSet(token, on ? "active" : "unsub");
+      if (request.method === "POST" && !/confirm=1/.test(await request.text().catch(() => ""))) return json({ ok: !!r });
+      if (!r) return remindPage("Link not found", "This link doesn't work anymore. You can sign up again from the results after a game.", url.origin);
+      return on ? remindPage("You're all set!", "You'll get a short email each morning when a new puzzle is ready (not on days you've already played).", r.site)
+        : remindPage("Reminders stopped", "You won't get any more reminder emails. You can turn them back on any time after a game.", r.site);
+    }
     if (request.method !== "POST") return json({ error: "Not found." }, 404);
     const limit = url.pathname === "/api/transfer" ? 150000 : url.pathname === "/api/survey" ? 8000 : 2000;
     if ((request.headers.get("Content-Length") || 0) > limit) return json({ error: "Too big." }, 413);
     const body = await request.json().catch(() => null);
     if (!body || !deviceOk(body.device)) return json({ error: "Bad request." }, 400);
+    if (url.pathname === "/api/remind") {
+      const res = await stub.remindSignup(body, url.origin, ip);
+      return json(res, res.error ? 400 : 200);
+    }
     if (url.pathname === "/api/score") {
       const res = await (body.game === "speed" ? stub.submitSpeed(body, ip, /staging/.test(url.hostname)) : stub.submit(body, ip));
       return json(res, res.error ? 400 : 200);

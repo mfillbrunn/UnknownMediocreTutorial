@@ -2871,3 +2871,12 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 #dailyPickScreen .dp-theme-more { margin-top: 8px; width: 100%; }
 .dp-theme-more small { font-weight: 600; opacity: .7; }
 .dp-theme-none { margin-top: 8px; font-weight: 700; opacity: .75; text-align: center; }
+
+/* Daily email reminder sign-up on the results (test site). */
+.dp-remind { width: 100%; box-sizing: border-box; margin: 10px 0 4px; padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid rgba(236,228,214,.12); text-align: left; }
+#dailyPickScreen.dp-light .dp-remind { background: #fffdf8; border-color: #e6dfd2; }
+.dp-remind-h { font-weight: 800; font-size: 16px; }
+.dp-remind p { margin: 4px 0 0; font-size: 14px; opacity: .75; }
+.dp-remind .dp-xfer-row { margin-top: 10px; }
+.dp-remind-msg:empty { display: none; }
+.dp-remind.is-done { text-align: center; font-size: 15px; }

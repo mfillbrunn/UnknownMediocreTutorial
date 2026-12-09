@@ -2102,6 +2102,41 @@
     return `<div class="dp-score-verdict ${diff <= 0 ? "is-good" : "is-over"}">${golfTerm(diff)} ${detail}</div>`;
   }
 
+  // ---- Daily email reminder (test site): sign up on the results ------------------
+  // A confirmation email first (worker/reminders.js), then one short email a
+  // morning, only on days the player hasn't played yet.
+  const REMIND_ON = TEST_SITE;
+  const REMIND_KEY = "umt.unstruck.remind";
+  function remindCard() {
+    if (!REMIND_ON || DEMO || game !== "daily" || playMode !== "daily" || !over()) return "";
+    const st = store.get(REMIND_KEY);
+    if (st === "sent") return `<div class="dp-remind is-done"><b>Check your inbox</b> to turn on your daily reminder.</div>`;
+    if (st) return "";
+    return `<div class="dp-remind" id="dpRemind">
+      <div class="dp-remind-h">Want a daily reminder?</div>
+      <p>A short email each morning when the new puzzle is ready. Never on days you've already played.</p>
+      <form class="dp-xfer-row" id="dpRemindForm"><input id="dpRemindEmail" class="dp-acct-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Email"><button type="submit" class="dp-next dp-xfer-btn">Remind me</button></form>
+      <p class="dp-remind-msg" id="dpRemindMsg" aria-live="polite"></p>
+    </div>`;
+  }
+  async function remindSubmit(event) {
+    event.preventDefault();
+    const email = ($("dpRemindEmail")?.value || "").trim();
+    const msg = t => { if ($("dpRemindMsg")) $("dpRemindMsg").textContent = t; };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg("That doesn't look like an email address.");
+    msg("Sending…");
+    let tz = "";
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { /* the server picks New York */ }
+    try {
+      const res = await boardPost("remind", { device: boardDevice(), email, tz });
+      if (res.error) return msg(res.error);
+      store.set(REMIND_KEY, res.already ? "on" : "sent");
+      track("remind-signup");
+      const card = $("dpRemind");
+      if (card) card.outerHTML = res.already ? `<div class="dp-remind is-done">You're already getting reminders. See you tomorrow!</div>` : `<div class="dp-remind is-done"><b>Almost there!</b> We sent you an email: tap the link in it to turn on your reminder.</div>`;
+    } catch (e) { msg("Couldn't reach the server. Try again in a bit."); }
+  }
+
   // ---- The end screen (test site): right after grid 3, the day at a glance --------
   // The golf term spelled in tiles (green under par, yellow at par, gray over),
   // the total in a ring, each grid's guesses and time; it animates in.
@@ -2213,6 +2248,7 @@
 ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
 ${statsTabs(stats, diff)}
       <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
+      ${remindCard()}
       ${accountsOn() && game === "daily" && !acct.user ? `<div class="dp-acct-nudge">Keep your streak on any device: <button type="button" class="dp-link" data-acct-open>make a free account</button></div>` : ""}
       ${homeHint()}
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}
@@ -5768,6 +5804,7 @@ ${statsTabs(stats, diff)}
     document.addEventListener("keydown", event => {
       if (event.key === "Escape") { closeRule(); closeIntro(); closeHelp(); closeSettings(); closeChooser(); }
     });
+    $("dailyPickRoot")?.addEventListener("submit", event => { if (event.target.id === "dpRemindForm") return remindSubmit(event); });
     $("dailyPickRoot")?.addEventListener("submit", event => { if (event.target.id === "dpLbForm") boardSaveName(event); if (event.target.id === "dpTypeForm") typedSubmit(event); });
     // Typing with the phone keyboard up: shrink the cards so the whole grid
     // and the box fit above the keyboard, and keep the grid's top in view.
