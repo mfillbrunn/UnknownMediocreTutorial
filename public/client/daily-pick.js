@@ -2197,7 +2197,7 @@
     track("push-off");
   }
   const pushRow = () => !pushCan() ? "" : pushIsOn()
-    ? `<p class="dp-setting-note dp-push-row">Phone notifications are on. <button type="button" class="dp-link" data-push-off>Turn off</button></p>`
+    ? `<p class="dp-setting-note dp-push-row">Phone notifications are on. <button type="button" class="dp-link" data-push-off>Turn off</button>${TEST_SITE ? ` · <button type="button" class="dp-link" data-push-test>Send a test notification</button>` : ""}</p>`
     : `<p class="dp-setting-note dp-push-row">Or <button type="button" class="dp-link" data-push-on>get a phone notification instead</button></p>`;
 
   // The same sign-up in Settings (Daily reminder).
@@ -5960,6 +5960,23 @@ ${statsTabs(stats, diff)}
     $("dpSettings")?.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) remindSubmit(event); });
     // Phone notifications on / off (the card and Settings).
     const pushClick = async event => {
+      if (event.target.closest?.("[data-push-test]")) {
+        const box = event.target.closest(".dp-remind, #dpRemindSet");
+        const say = t => {
+          let m = box?.querySelector(".dp-remind-msg");
+          if (!m && box) { m = document.createElement("p"); m.className = "dp-setting-note dp-remind-msg"; box.appendChild(m); }
+          if (m) m.textContent = t;
+        };
+        say("Sending…");
+        try {
+          const reg = await navigator.serviceWorker.getRegistration("/");
+          const sub = await reg?.pushManager.getSubscription();
+          if (!sub) return say("Turn on notifications first.");
+          const res = await boardPost("push/test", { device: boardDevice(), endpoint: sub.endpoint });
+          say(res.error || "Sent! It should show up in a few seconds (lock the phone or leave the app to see it).");
+        } catch (e) { say("Couldn't send it. Try again in a bit."); }
+        return;
+      }
       const on = event.target.closest?.("[data-push-on]"), off = event.target.closest?.("[data-push-off]");
       if (!on && !off) return;
       const box = event.target.closest(".dp-remind, #dpRemindSet");

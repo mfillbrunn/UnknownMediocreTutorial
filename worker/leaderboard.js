@@ -285,6 +285,15 @@ export class Leaderboard extends DurableObject {
       ON CONFLICT(endpoint) DO UPDATE SET device = excluded.device, tz = excluded.tz, status = 'active', misses = 0`, endpoint, device, tz, ip, Date.now());
     return { ok: true };
   }
+  // Test site: one push right now, to a phone that has notifications on.
+  async pushTest({ device, endpoint }) {
+    this.pushTable();
+    const row = this.sql.exec(`SELECT endpoint FROM pushes WHERE endpoint = ? AND device = ?`, String(endpoint || ""), device).toArray()[0];
+    if (!row) return { error: "Turn on notifications first." };
+    const res = await sendPush(row.endpoint, await this.pushVapid()).catch(e => ({ error: e.message }));
+    if (res.gone) { this.sql.exec(`DELETE FROM pushes WHERE endpoint = ?`, row.endpoint); return { error: "This phone turned notifications off. Turn them on again." }; }
+    return res.error ? { error: "Couldn't send it. Try again in a bit." } : { ok: true };
+  }
   pushStop({ endpoint }) {
     this.pushTable();
     this.sql.exec(`DELETE FROM pushes WHERE endpoint = ?`, String(endpoint || ""));
@@ -712,6 +721,7 @@ export async function handleApi(request, env) {
       return json(res, res.error ? 400 : 200);
     }
     if (url.pathname === "/api/push/stop") return json(await stub.pushStop(body));
+    if (url.pathname === "/api/push/test" && /staging/.test(url.hostname)) return json(await stub.pushTest(body));
     if (url.pathname === "/api/remind") {
       const res = await stub.remindSignup(body, url.origin, ip);
       return json(res, res.error ? 400 : 200);
