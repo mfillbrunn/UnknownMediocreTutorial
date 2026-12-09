@@ -1645,9 +1645,9 @@
     badgeDefs();
     tour = { i: 0, reward: badgeStore().open.includes(1) && Object.keys(loadHistory()).length === 1 && !store.get(REWARD_KEY), steps: [
       ...(REMIND_ON ? [] : [{ target: ".dp-score", text: "Here you can see your scores." }]),
-      { target: "#dpSettingsBtn", near: true, big: true, text: "<b>Settings:</b> change things any time, including hiding or turning off the timer for a more relaxed game." },
+      { target: "#dpSettingsBtn", near: "below", big: true, text: "<b>Settings:</b> change things any time, including hiding or turning off the timer for a more relaxed game." },
       ...($("dpRemind") ? [{ target: "#dpRemind", text: "<b>Want a nudge each morning?</b> You can sign up here." }] : []),
-      ...($("dpPast") ? [{ target: "#dpPast", text: `<b>Practice:</b> play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : []),
+      ...($("dpPast") ? [{ target: "#dpPast", near: "above", text: `<b>Practice:</b> play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : []),
       ...homeTourStep()
     ] };
     setTimeout(tourShow, 500);
@@ -1706,12 +1706,25 @@
       say.classList.toggle("is-low", b.top + b.height / 2 < innerHeight * 0.45);
       // A small button up top: the bubble sits just under it, and the ring is bigger.
       target.classList.toggle("is-big-spot", !!st.big);
-      if (st.near) { say.classList.remove("is-low"); say.classList.add("is-near"); say.style.top = `${Math.round(b.bottom + 22)}px`; say.style.bottom = "auto"; }
-      else { say.classList.remove("is-near"); say.style.top = ""; say.style.bottom = ""; }
+      $("dpTourPointer")?.remove();
+      if (st.near) {
+        // Right next to it (below, or above when asked and there's room), with an arrow between.
+        say.classList.remove("is-low"); say.classList.add("is-near"); say.style.bottom = "auto";
+        const above = st.near === "above" && b.top - say.offsetHeight - 48 > 8;
+        say.style.top = `${Math.round(above ? b.top - say.offsetHeight - 46 : b.bottom + 46)}px`;
+        const ptr = document.createElement("div");
+        ptr.id = "dpTourPointer";
+        ptr.className = `dp-tour-pointer${above ? " is-down" : ""}`;
+        ptr.innerHTML = `<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        ptr.style.left = `${Math.round(b.left + b.width / 2 - 15)}px`;
+        ptr.style.top = `${Math.round(above ? b.top - 40 : b.bottom + 10)}px`;
+        $("dailyPickScreen").appendChild(ptr);
+      } else { say.classList.remove("is-near"); say.style.top = ""; say.style.bottom = ""; }
       hand.hidden = !st.tap;
       if (st.tap) { hand.style.left = `${b.left + b.width / 2}px`; hand.style.top = `${b.top + b.height * 0.65}px`; }
     } else {
       hand.hidden = true;
+      $("dpTourPointer")?.remove();
       say.classList.remove("is-near"); say.style.top = ""; say.style.bottom = "";
       say.classList.toggle("is-low", !/^top/.test(st.arrow || ""));
       say.classList.toggle("has-arrow", !!st.arrow);
@@ -1742,7 +1755,7 @@
   function tourEnd() {
     const reward = tour?.reward;
     tour = null;
-    ["dpTourDim", "dpTourSay", "dpTourHand", "dpTourArrow"].forEach(id => $(id)?.remove());
+    ["dpTourDim", "dpTourSay", "dpTourHand", "dpTourArrow", "dpTourPointer"].forEach(id => $(id)?.remove());
     document.querySelectorAll(".dp-coach-focus, .dp-tour-spot").forEach(el => el.classList.remove("dp-coach-focus", "dp-tour-spot", "is-big-spot"));
     if (settingsOpen()) closeSettings();
     const card = document.querySelector("#dailyPickScreen .dp-card.menu-center");
@@ -2202,6 +2215,14 @@
       : `<p class="dp-setting-note">A short email each morning when the new puzzle is ready, never on days you've already played. We only use your email for this reminder, nothing else.</p>
         <form class="dp-xfer-row dp-remind-form"><input class="dp-acct-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Email"><button type="submit" class="dp-next dp-xfer-btn">Remind me</button></form>
         <p class="dp-setting-note dp-remind-msg" aria-live="polite"></p>`;
+    // The test site always offers notifications here too (to try them), or says why it can't.
+    if (TEST_SITE) box.insertAdjacentHTML("beforeend", pushCan() ? pushRow() : `<p class="dp-setting-note dp-push-row">${pushWhyNot()}</p>`);
+  }
+  // Why this browser can't get the notification.
+  function pushWhyNot() {
+    if (isIOS() && !IN_HOME_APP) return "Phone notifications on iPhone: add Unstruck to your Home Screen (Share, then Add to Home Screen), open it from that icon, then turn them on here.";
+    if (isIOS()) return "Phone notifications need iOS 16.4 or newer.";
+    return "This browser can't show notifications.";
   }
   async function remindSubmit(event) {
     event.preventDefault();

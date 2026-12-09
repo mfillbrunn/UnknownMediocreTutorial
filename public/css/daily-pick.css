@@ -2933,3 +2933,11 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 @media (prefers-reduced-motion: reduce) { #dailyPickScreen .dp-tour-spot.is-big-spot { animation: none; } }
 /* The bubble right under its target (top set inline). */
 #dpTourSay.dp-coach-say.is-near { bottom: auto; }
+
+/* Tour: a gold arrow from the bubble to what it's about. */
+.dp-tour-pointer { position: fixed; z-index: 64; color: #f4c64a; pointer-events: none; filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); animation: dp-ptr-up 1s ease-in-out infinite; }
+.dp-tour-pointer.is-down { transform: rotate(180deg); animation-name: dp-ptr-down; }
+@keyframes dp-ptr-up { 0%, 100% { transform: translateY(3px); } 50% { transform: translateY(-3px); } }
+@keyframes dp-ptr-down { 0%, 100% { transform: rotate(180deg) translateY(3px); } 50% { transform: rotate(180deg) translateY(-3px); } }
+#dailyPickScreen.dp-light .dp-tour-pointer { color: #c9992a; }
+@media (prefers-reduced-motion: reduce) { .dp-tour-pointer { animation: none; } }
