@@ -2417,6 +2417,8 @@
     $("dailyPickScreen")?.classList.add("has-end");
     ($("dailyPickScreen") || document.body).appendChild(el);
     track("end-shown");
+    // From a player's second day: the daily reminder pop-up, right here once it has played in.
+    if (Object.keys(loadHistory()).length >= 2) setTimeout(() => { if ($("dpEnd") && !tour && !$("dpPushPop")) pushPop(); }, t0 + 1900);
     // A player's first day: two quick bubbles here once it has played in.
     if (Object.keys(loadHistory()).length === 1 && !store.get(END_TOUR_KEY)) {
       store.set(END_TOUR_KEY, "1");
