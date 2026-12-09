@@ -287,7 +287,9 @@ export class Leaderboard extends DurableObject {
     this.remindTable();
     const by = Object.fromEntries(this.sql.exec(`SELECT status, COUNT(*) AS n FROM reminders GROUP BY status`).toArray().map(r => [r.status, r.n]));
     const sent = this.sql.exec(`SELECT COALESCE(SUM(sent), 0) AS n FROM reminders`).one().n;
-    return { ...by, sent };
+    const week = this.sql.exec(`SELECT COUNT(*) AS n FROM reminders WHERE created_at > ?`, Date.now() - 7 * 86400000).one().n;
+    const today = this.sql.exec(`SELECT COUNT(*) AS n FROM reminders WHERE created_at > ?`, Date.now() - 86400000).one().n;
+    return { ...by, sent, week, today };
   }
 
   transferMake(data, ip) {
