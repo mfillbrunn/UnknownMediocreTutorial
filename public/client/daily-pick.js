@@ -1788,7 +1788,8 @@
         if (!f) return;
         el.removeEventListener("click", pickFace);
         track(`survey-enjoy${f.dataset.face}-${kind}`);
-        surveyAsk(el, kind, f.dataset.face);
+        if (f.dataset.face === "no") surveyWhy(el, kind);
+        else surveyAsk(el, kind, f.dataset.face);
       });
       ($("dailyPickScreen") || document.body).appendChild(el);
       return;
@@ -1796,32 +1797,73 @@
     ($("dailyPickScreen") || document.body).appendChild(el);
     surveyAsk(el, kind, "");
   }
+  // One tap (most players skip a longer survey): will they be back? Sent at
+  // once; "Tell us more" then opens the full questions, for those who want.
+  const SURVEY_TAP = {
+    new: ["Will you play again tomorrow?", [["yes", "Yes"], ["maybe", "Maybe"], ["no", "No"]]],
+    regular: ["Will you keep playing?", [["yes", "Every day"], ["maybe", "Sometimes"], ["no", "Probably not"]]],
+    survival: ["Did you enjoy Survival?", [["yes", "Yes"], ["maybe", "It was OK"], ["no", "Not really"]]]
+  };
   function surveyAsk(el, kind, enjoyed) {
-    el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="Quick survey">
-      <div class="dp-sv-h">Got a minute?</div>
-      <p class="dp-sv-thanks">OK to answer a few quick questions? (1 minute)</p>
-      <div class="dp-sv-pick"><button type="button" data-ask="no">No thanks</button><button type="button" class="is-on" data-ask="yes">Sure</button></div></div>`;
-    el.addEventListener("click", event => {
-      const b = event.target.closest("[data-ask]");
+    const [q, opts] = SURVEY_TAP[kind] || SURVEY_TAP.regular;
+    el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="Quick question">
+      <div class="dp-sv-h">${q}</div>
+      <div class="dp-sv-pick dp-sv-tap">${opts.map(([v, l]) => `<button type="button" data-tap="${v}">${l}</button>`).join("")}</div>
+      <button type="button" class="dp-link dp-sv-later" data-tap-skip>Not now</button></div>`;
+    el.addEventListener("click", function onTap(event) {
+      if (event.target.closest("[data-tap-skip]")) { track(`survey-decline-${kind}`); return el.remove(); }
+      const b = event.target.closest("[data-tap]");
       if (!b) return;
-      if (b.dataset.ask === "yes") { track(`survey-accept-${kind}`); el.remove(); return surveyForm(kind, enjoyed); }
-      track(`survey-decline-${kind}`);
-      el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-sv-h">No worries!</div><p class="dp-sv-thanks">Thank you for playing!</p>`;
-      setTimeout(() => el.remove(), 1600);
+      el.removeEventListener("click", onTap);
+      const next = b.dataset.tap;
+      track(`survey-tap${next}-${kind}`);
+      boardPost("survey", { device: boardDevice(), kind, answers: { ...(enjoyed ? { enjoyed } : {}), next } }).catch(() => {});
+      el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-sv-h">Thank you!</div><p class="dp-sv-thanks">That really helps.</p>
+        <div class="dp-sv-pick"><button type="button" data-more="no">Done</button><button type="button" class="is-on" data-more="yes">Tell us more (1 min)</button></div>`;
+      el.addEventListener("click", event2 => {
+        const m = event2.target.closest("[data-more]");
+        if (!m) return;
+        el.remove();
+        if (m.dataset.more === "yes") { track(`survey-accept-${kind}`); surveyForm(kind, enjoyed, next); }
+      });
     });
   }
-  function surveyForm(kind, enjoyed) {
-    const a = { want: [], ...(enjoyed ? { enjoyed } : {}) };
+  // "Not really": first a gentle why (free text), then the offer of the full
+  // questions (without "will you come back?").
+  function surveyWhy(el, kind) {
+    el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="Quick question">
+      <div class="dp-sv-h">Sorry to hear that</div>
+      <label class="dp-sv-q"><span class="dp-sv-label" style="text-align:center">Would you mind telling me why you didn't enjoy the game?</span><textarea data-why rows="3" maxlength="500" placeholder="Optional"></textarea></label>
+      <div class="dp-sv-pick"><button type="button" data-why-go="skip">Skip</button><button type="button" class="is-on" data-why-go="send">Send</button></div></div>`;
+    el.addEventListener("click", function onWhy(event) {
+      const b = event.target.closest("[data-why-go]");
+      if (!b) return;
+      el.removeEventListener("click", onWhy);
+      const why = b.dataset.whyGo === "send" ? (el.querySelector("[data-why]")?.value || "").trim() : "";
+      boardPost("survey", { device: boardDevice(), kind, answers: { enjoyed: "no", ...(why ? { whynot: why } : {}) } }).catch(() => {});
+      track(`survey-${why ? "why" : "whyskip"}-${kind}`);
+      el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-sv-h">Thank you!</div><p class="dp-sv-thanks">That really helps make it better.</p>
+        <div class="dp-sv-pick"><button type="button" data-more="no">Done</button><button type="button" class="is-on" data-more="yes">A few more questions (1 min)</button></div>`;
+      el.addEventListener("click", event2 => {
+        const m = event2.target.closest("[data-more]");
+        if (!m) return;
+        el.remove();
+        if (m.dataset.more === "yes") { track(`survey-accept-${kind}`); surveyForm(kind, "no", "", why); }
+      });
+    });
+  }
+  function surveyForm(kind, enjoyed, next, whynot) {
+    const a = { want: [], ...(enjoyed ? { enjoyed } : {}), ...(next ? { next } : {}), ...(whynot ? { whynot } : {}) };
     const scale = (key, q, lo, hi) => `<div class="dp-sv-q"><div class="dp-sv-label">${q}</div><div class="dp-sv-scale" data-key="${key}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-v="${n}">${n}</button>`).join("")}</div>${lo ? `<div class="dp-sv-ends"><span>${lo}</span><span>${hi}</span></div>` : ""}</div>`;
     const text = (key, q, cls = "") => `<label class="dp-sv-q ${cls}"><span class="dp-sv-label">${q}</span><textarea data-key="${key}" rows="2" maxlength="500" placeholder="Optional"></textarea></label>`;
     const pick = (key, q, opts) => `<div class="dp-sv-q"><div class="dp-sv-label">${q}</div><div class="dp-sv-pick" data-key="${key}">${opts.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join("")}</div></div>`;
     const chips = `<div class="dp-sv-q"><div class="dp-sv-label"><span class="dp-sv-wantq">${kind === "new" ? "What would bring you back more?" : "What would make it better?"}</span> <span class="dp-sv-any">pick any</span></div><div class="dp-sv-chips">${SURVEY_WANTS.map(w => `<button type="button" data-want="${w}">${w}</button>`).join("")}</div></div>`;
     // Taps first (1 to 5), then reasons to pick and one optional box.
     const steps = kind === "new" ? [
-      `${scale("fun", "Did you enjoy the game?", "Not really", "Loved it")}${scale("clear", "Was it easy to understand?", "Confusing", "Very clear")}${scale("hard", "How hard was it?", "Too easy", "Too hard")}${scale("again", "Will you come back?", "Unlikely", "Definitely")}${text("whyno", "Main reason?", "is-if-noback")}`,
+      `${scale("fun", "Did you enjoy the game?", "Not really", "Loved it")}${scale("clear", "Was it easy to understand?", "Confusing", "Very clear")}${scale("hard", "How hard was it?", "Too easy", "Too hard")}${enjoyed === "no" ? "" : `${scale("again", "Will you come back?", "Unlikely", "Definitely")}${text("whyno", "Main reason?", "is-if-noback")}`}`,
       `${chips}${text("wish", "What do you wish it did?")}`
     ] : [
-      `${scale("fun", "How much are you enjoying it?", "Not much", "A lot")}${scale("hard", "How hard is it?", "Too easy", "Too hard")}${scale("again", "Will you keep playing?", "Unlikely", "Every day")}${text("whyno", "Main reason?", "is-if-noback")}`,
+      `${pick("times", "How often have you played Unstruck?", [["1-3", "1 to 3 times"], ["4-10", "4 to 10 times"], ["10+", "More than 10"]])}${scale("fun", "How much are you enjoying it?", "Not much", "A lot")}${scale("hard", "How hard is it?", "Too easy", "Too hard")}${enjoyed === "no" ? "" : `${scale("again", "Will you keep playing?", "Unlikely", "Every day")}${text("whyno", "Main reason?", "is-if-noback")}`}`,
       `<div class="dp-sv-sub">Rate each grid, 1 to 5</div>${scale("g1", "Grid 1 · Wordle colors")}${scale("g2", "Grid 2 · split colors")}${scale("g3", "Grid 3 · counts only")}`,
       `${chips}${text("wish", "Explain more")}`
     ];

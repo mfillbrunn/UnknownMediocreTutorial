@@ -2737,3 +2737,8 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-remind.is-fading { opacity: 0; transform: translateY(-4px); transition: opacity .5s ease, transform .5s ease; }
 #dailyPickScreen .dp-settings-panel #dpSettingsClose { margin-top: 24px; }
 #dailyPickScreen .dp-xfer-row input.dp-acct-in { text-transform: none; letter-spacing: normal; }
+
+/* Survey: the one-tap question, and "why not" after a frown. */
+.dp-sv-ask .dp-sv-pick.dp-sv-tap { grid-template-columns: repeat(3, 1fr); }
+.dp-sv-ask .dp-sv-later { margin: 12px auto 0; display: block; }
+.dp-sv-ask textarea[data-why] { width: 100%; box-sizing: border-box; margin-top: 8px; }
