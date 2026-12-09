@@ -2905,3 +2905,18 @@ details.dp-more[open] > summary::after { transform: rotate(90deg); }
 details.dp-more[open] > summary { margin-bottom: 4px; }
 #dailyPickScreen .dp-settings-panel #dpSettingsClose { margin-top: 24px; }
 #dailyPickScreen details.dp-more > summary.dp-setting-label { text-transform: none; letter-spacing: 0; font-size: 16px; font-weight: 700; opacity: 1; }
+
+/* Settings as a short list: the reminder on top, the rest folded into sections. */
+#dailyPickScreen .dp-sec { border-top: 1px solid rgba(236,228,214,.1); padding: 4px 0; }
+#dailyPickScreen.dp-light .dp-sec { border-top-color: #e6dfd2; }
+#dailyPickScreen .dp-sec.is-open-always { border-top: 0; padding-bottom: 12px; }
+#dailyPickScreen .dp-sec-title { display: flex; align-items: baseline; gap: 8px; padding: 14px 0; font-size: 17px; font-weight: 800; list-style: none; cursor: pointer; }
+#dailyPickScreen .dp-sec.is-open-always .dp-sec-title { cursor: default; padding-bottom: 4px; }
+#dailyPickScreen .dp-sec-title small { font-size: 13px; font-weight: 600; opacity: .55; }
+#dailyPickScreen summary.dp-sec-title::-webkit-details-marker { display: none; }
+#dailyPickScreen summary.dp-sec-title::after { content: "›"; margin-left: auto; font-size: 24px; line-height: 1; opacity: .5; transition: transform .2s; align-self: center; }
+#dailyPickScreen details.dp-sec[open] > summary.dp-sec-title::after { transform: rotate(90deg); }
+#dailyPickScreen details.dp-sec[open] { padding-bottom: 12px; }
+#dailyPickScreen .dp-sec .dp-setting-group:first-of-type { margin-top: 2px; }
+#dailyPickScreen .dp-sec-title { white-space: nowrap; }
+#dailyPickScreen .dp-sec-title small { overflow: hidden; text-overflow: ellipsis; min-width: 0; }

@@ -5558,7 +5558,8 @@ ${statsTabs(stats, diff)}
       </div>
       <div id="dpSettings" class="dp-help dp-settings-panel" role="dialog" aria-modal="true" aria-labelledby="dpSettingsTitle" hidden>
         <h3 id="dpSettingsTitle">Settings</h3>
-        <div class="dp-setting-head is-first">Look</div>
+        ${REMIND_ON ? `<section class="dp-sec is-open-always"><div class="dp-sec-title">Daily reminder</div><div class="dp-setting-group" id="dpRemindSet"></div></section>` : ""}
+        <details class="dp-sec"><summary class="dp-sec-title">Look <small>theme, colors, guess box</small></summary>
         <div class="dp-setting-group is-row">
           <div class="dp-setting-label">Theme</div>
           <div class="dp-seg" role="radiogroup" aria-label="Theme">
@@ -5580,7 +5581,8 @@ ${statsTabs(stats, diff)}
             <label><input type="radio" name="dpLayout" value="bottom"><span>Bottom</span></label>
           </div>
         </div>
-        <div class="dp-setting-head">How to guess</div>
+        </details>
+        <details class="dp-sec"><summary class="dp-sec-title">How to guess <small>tap, drag, hold…</small></summary>
         <div class="dp-setting-group">
           <div class="dp-seg" role="radiogroup" aria-label="How to guess">
             <label><input type="radio" name="dpInput" value="drag"><span>Drag</span></label>
@@ -5605,7 +5607,8 @@ ${statsTabs(stats, diff)}
             <label><input type="radio" name="dpFirstPick" value="single"><span>1 tap</span></label>
           </div>
         </div>
-        <div class="dp-setting-head">Leaderboard</div>
+        </details>
+        <details class="dp-sec"><summary class="dp-sec-title">Leaderboard <small>what it shows</small></summary>
         <div class="dp-setting-group is-row is-sub">
           <div class="dp-setting-label">Guesses per grid</div>
           <div class="dp-seg" role="radiogroup" aria-label="Leaderboard: guesses per grid">
@@ -5624,14 +5627,14 @@ ${statsTabs(stats, diff)}
           <div class="dp-setting-label">Account <span class="dp-acct-opt">optional</span></div>
           <div id="dpAcctBody"></div>
         </div>
-        ${REMIND_ON ? `<div class="dp-setting-head">Daily reminder</div><div class="dp-setting-group" id="dpRemindSet"></div>` : ""}
-        <div class="dp-setting-head">Your progress</div>
-        <details class="dp-setting-group dp-xfer dp-more" id="dpXfer">
-          <summary class="dp-setting-label">Move it to another device</summary>
+        </details>
+        <details class="dp-sec"><summary class="dp-sec-title">Other devices <small>move your streak</small></summary>
+        <div class="dp-setting-group dp-xfer" id="dpXfer">
           <p class="dp-setting-note">Streak, stats and leaderboard name, to another browser, phone or Home Screen icon.</p>
           <div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn" id="dpXferGet">Get a code</button><span class="dp-xfer-code" id="dpXferCode"></span></div>
           <form class="dp-xfer-row" id="dpXferForm"><input id="dpXferInput" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter a code" aria-label="Code from your other browser"><button type="submit" class="dp-next dp-xfer-btn">Bring it here</button></form>
           <p class="dp-setting-note" id="dpXferMsg" aria-live="polite"></p>
+        </div>
         </details>
         <button id="dpSettingsClose" class="dp-next" type="button">Done</button>
       </div>
