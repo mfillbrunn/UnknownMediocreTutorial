@@ -1638,7 +1638,8 @@
     try { if (localStorage.getItem(TOUR_KEY)) return; localStorage.setItem(TOUR_KEY, "1"); } catch (e) { return; }
     badgeDefs();
     tour = { i: 0, reward: badgeStore().open.includes(1) && Object.keys(loadHistory()).length === 1 && !store.get(REWARD_KEY), steps: [
-      { target: ".dp-score", text: "Here you can see your scores." },
+      ...(REMIND_ON ? [] : [{ target: ".dp-score", text: "Here you can see your scores." }]),
+      ...($("dpRemind") ? [{ target: "#dpRemind", text: "<b>Want a nudge each morning?</b> Enter your email here for a short daily reminder. We only use it to send that reminder, nothing else." }] : []),
       ...($("dpPast") ? [{ target: "#dpPast", text: `<b>Practice:</b> play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : []),
       ...homeTourStep()
     ] };
@@ -2114,7 +2115,7 @@
     if (st) return "";
     return `<div class="dp-remind" id="dpRemind">
       <div class="dp-remind-h">Want a daily reminder?</div>
-      <p>A short email each morning when the new puzzle is ready. Never on days you've already played.</p>
+      <p>A short email each morning when the new puzzle is ready, never on days you've already played. We only use your email for this reminder, nothing else.</p>
       <form class="dp-xfer-row" id="dpRemindForm"><input id="dpRemindEmail" class="dp-acct-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Email"><button type="submit" class="dp-next dp-xfer-btn">Remind me</button></form>
       <p class="dp-remind-msg" id="dpRemindMsg" aria-live="polite"></p>
     </div>`;
@@ -2216,7 +2217,8 @@
     recordDay();
     setTitle(0);
     // A player's first day: practice on past days is a real button under Share.
-    const practiceUp = game === "daily" && !DEMO && pastDays().length > 0 && boardDay1();
+    // (Test site: new players get the same "Play past games" link as everyone; the reminder sign-up takes this spot.)
+    const practiceUp = !REMIND_ON && game === "daily" && !DEMO && pastDays().length > 0 && boardDay1();
     const stats = computeStats();
     const stat = (value, label) => `<div class="dp-stat"><b>${value}</b><span>${label}</span></div>`;
     const diff = totalGuesses() - G().par;
@@ -2244,11 +2246,11 @@
       </div>
       ${END_SCREEN_ON && game === "daily" ? "" : `<div class="dp-grid-scores">${grids}</div>`}
       <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>
+      ${remindCard()}
       ${practiceUp ? `<button type="button" class="dp-practice-btn" id="dpPast" data-past><b>Practice</b><span>Play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"}, no guess limits</span></button>` : ""}
 ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
 ${statsTabs(stats, diff)}
       <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
-      ${remindCard()}
       ${accountsOn() && game === "daily" && !acct.user ? `<div class="dp-acct-nudge">Keep your streak on any device: <button type="button" class="dp-link" data-acct-open>make a free account</button></div>` : ""}
       ${homeHint()}
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}

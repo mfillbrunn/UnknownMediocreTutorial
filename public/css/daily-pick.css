@@ -2880,3 +2880,5 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-remind .dp-xfer-row { margin-top: 10px; }
 .dp-remind-msg:empty { display: none; }
 .dp-remind.is-done { text-align: center; font-size: 15px; }
+/* The weekly event's row no longer glows yellow before it's opened. */
+.dp-evt-row.is-fresh, #dailyPickScreen.dp-light .dp-evt-row.is-fresh { box-shadow: none; animation: none; }
