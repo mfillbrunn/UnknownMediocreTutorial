@@ -210,38 +210,41 @@ tr.fast td{background:rgba(229,72,77,.18)}tr.off td{opacity:.55}.tag{font-size:1
 // ---- /admin?view=survey: the in-game survey (players' own words: log in first) ----
 const SURVEY_RATINGS = [["fun", "Enjoyed it"], ["hard", "How hard (1 too easy, 5 too hard)"], ["again", "Will come back"], ["clear", "Easy to understand"], ["g1", "Grid 1"], ["g2", "Grid 2"], ["g3", "Grid 3"]];
 const SURVEY_TEXTS = [["whyno", "Main reason not coming back"], ["reasons", "Why come back, or not"], ["wish", "Wishes"], ["whynot", "Why not fun"], ["back", "What would bring them back"], ["liked", "Liked"], ["disliked", "Didn't like"], ["missing", "Missing"], ["keeps", "What keeps them coming"]];
-// The reminder A/B test: email or phone notification, which works better?
+// The daily notification: how many have it on, and what the offer does.
 async function adminNotify(stub, loggedIn) {
-  const [ab, rem] = await Promise.all([stub.adminAbCounts(), stub.remindStats().catch(() => ({}))]);
-  const p = (k) => ab[k]?.people || 0, d = (k) => ab[k]?.days || 0;
-  const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : "–");
-  const col = (g, active, sent) => {
-    const shown = p(`ab-shown-${g}`), signed = p(`ab-signup-${g}`), no = p(`ab-no-${g}`);
-    const via = g === "push" ? "push" : "email", opens = d(`ab-open-${via}`), plays = d(`ab-play-${via}`);
-    return { shown, signed, no, active, sent, opens, plays, signRate: pct(signed, shown), noRate: pct(no, shown), openRate: pct(opens, sent), playRate: pct(plays, sent) };
-  };
-  const E = col("email", rem.active || 0, rem.sent || 0), N = col("push", rem.push || 0, rem.pushSent || 0);
-  const only = { shown: p("ab-shown-emailonly"), signed: p("ab-signup-emailonly"), no: p("ab-no-emailonly") };
-  const row = (label, a, b, note = "") => `<tr><td>${label}${note ? `<div class="muted" style="font-size:12px">${note}</div>` : ""}</td><td><b>${a}</b></td><td><b>${b}</b></td></tr>`;
-  const better = (x, y) => (x === y ? "" : x > y ? " ✓" : "");
-  const sr = s => parseInt(s, 10) || 0;
+  const [ev, rem] = await Promise.all([stub.adminAbCounts(), stub.remindStats().catch(() => ({}))]);
+  const p = k => ev[k]?.people || 0, d = k => ev[k]?.days || 0;
+  const pct = (a, b) => (b ? ` (${Math.round((100 * a) / b)}%)` : "");
+  const row = (label, v, note = "") => `<tr><td>${label}${note ? `<div class="muted" style="font-size:12px">${note}</div>` : ""}</td><td><b>${v}</b></td></tr>`;
+  const popB = p("pushpop-shown-button"), popS = p("pushpop-shown-steps");
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unstruck notifications</title>
 <style>body{margin:0;padding:16px;background:#1b1a18;color:#f1ece2;font:14px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif}h1{font-size:20px}h2{font-size:16px;margin:22px 0 8px}.muted{opacity:.6}
 table{border-collapse:collapse;width:100%;max-width:640px;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid #34312d;text-align:left;vertical-align:top}th{opacity:.6;font-weight:600}</style></head><body>${adminTabs("notify", loggedIn)}
-<h1>Reminders: email or notification?</h1>
-<p class="muted" style="max-width:640px">A/B test. Phones that can show notifications are split in half: one half is offered the email reminder, the other the phone notification (each keeps its half). Counts are people (browsers) unless they say otherwise.</p>
-<table><tr><th></th><th>Email</th><th>Notification</th></tr>
-${row("Offered the reminder", E.shown, N.shown)}
-${row("Signed up", `${E.signed} (${E.signRate})${better(sr(E.signRate), sr(N.signRate))}`, `${N.signed} (${N.signRate})${better(sr(N.signRate), sr(E.signRate))}`, "of those offered: the main number")}
-${row("Not interested", `${E.no} (${E.noRate})`, `${N.no} (${N.noRate})`)}
-${row("Getting reminders now", E.active, N.active, "email: confirmed; all players, including iPhones (email only)")}
-${row("Reminders sent", E.sent, N.sent)}
-${row("Opened the game from one", `${E.opens} (${E.openRate})`, `${N.opens} (${N.openRate})`, "days, as a share of reminders sent")}
-${row("Played after opening", `${E.plays} (${E.playRate})`, `${N.plays} (${N.playRate})`, "days, as a share of reminders sent")}
+<h1>Daily notification</h1>
+<p class="muted" style="max-width:640px">Counts are people (browsers) unless they say days.</p>
+<table>
+${row("Notifications on now", rem.push || 0, "phones that get the daily notification")}
+${row("Notifications sent", rem.pushSent || 0)}
+${row("Turned them on", p("push-on"), "anywhere: the pop-up, the card on the results or Settings")}
+${row("Phone said no", p("push-denied"), "tapped Turn on, then didn't allow them")}
+${row("Turned them off", p("push-off"))}
+${row("Opened the game from one", `${d("via-push-open")} days`)}
+${row("Played after opening", `${d("via-push-play")} days`)}
 </table>
-<h2>Outside the test</h2>
-<p class="muted" style="max-width:640px">Players whose browser can't show notifications (iPhones in Safari, most computers) are only offered email: offered <b>${only.shown}</b>, signed up <b>${only.signed}</b>, not interested <b>${only.no}</b>.</p>
-<p class="muted" style="max-width:640px">Give it a week or two before reading much into it: early numbers swing a lot.</p>
+<h2>The pop-up (returning players)</h2>
+<table>
+${row("Shown with a Turn on button", popB, "Android, and iPhones from the Home Screen icon")}
+${row("Turned on from it", `${p("pushpop-on")}${pct(p("pushpop-on"), popB)}`)}
+${row("Shown with the iPhone steps", popS, "iPhone in Safari")}
+${row("Tapped Got it", `${p("pushpop-gotit")}${pct(p("pushpop-gotit"), popS)}`)}
+${row("Tapped Hide", `${p("pushpop-hide")}${pct(p("pushpop-hide"), popB + popS)}`)}
+</table>
+<h2>The card on the results</h2>
+<table>
+${row("Shown", p("remind-shown"))}
+${row("Not interested", p("remind-no"))}
+</table>
+<p class="muted" style="max-width:640px">Email reminders are no longer offered. Still getting them: <b>${rem.active || 0}</b> (sent ${rem.sent || 0} in all).</p>
 </body></html>`;
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
 }
