@@ -2163,7 +2163,7 @@
     return `<div class="dp-remind" id="dpRemind">
       <div class="dp-remind-top"><div class="dp-remind-h">Want a daily reminder?</div><button type="button" class="dp-link dp-remind-no" data-remind-no>Not interested</button></div>
       <p>${PUSH_BLURB}</p>
-      ${pushCan() ? `<div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-push-on>Turn on notifications</button></div>`
+      ${pushCan() && pushDenied() ? `<p>${pushBlocked()}</p>` : pushCan() ? `<div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-push-on>Turn on notifications</button></div>`
         : `<p>On iPhone, they come from the Home Screen icon:</p>${iosSteps()}`}
       <p class="dp-remind-msg" id="dpRemindMsg" aria-live="polite"></p>
     </div>`;
@@ -2171,7 +2171,7 @@
   async function pushEnable(say) {
     say("One moment…");
     try {
-      if (await Notification.requestPermission() !== "granted") { track("push-denied"); return say("Notifications are blocked for this site. You can allow them in your browser's site settings."); }
+      if (await Notification.requestPermission() !== "granted") { track("push-denied"); return say(pushBlocked()); }
       const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
       await navigator.serviceWorker.ready;
       const { key } = await (await fetch(`${API()}/api/push/key`)).json();
@@ -2204,10 +2204,15 @@
     if (!box) return;
     const intro = `<p class="dp-setting-note">${PUSH_BLURB}</p>`;
     if (pushIsOn()) box.innerHTML = `${intro}<p class="dp-setting-note dp-push-row">Notifications are on. <button type="button" class="dp-link" data-push-off>Turn off</button>${TEST_SITE ? ` · <button type="button" class="dp-link" data-push-test>Send a test notification</button>` : ""}</p><p class="dp-setting-note dp-remind-msg" aria-live="polite"></p>`;
+    else if (pushCan() && pushDenied()) box.innerHTML = `${intro}<p class="dp-setting-note">Notifications are off for Unstruck. ${isIOS() ? "To allow them: iPhone Settings, then Notifications, then Unstruck." : "To allow them, use your browser's site settings."}</p>`;
     else if (pushCan()) box.innerHTML = `${intro}<div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-push-on>Turn on notifications</button></div><p class="dp-setting-note dp-remind-msg" aria-live="polite"></p>`;
     else if (pushIosSteps()) box.innerHTML = `${intro}<p class="dp-setting-note">On iPhone, they come from the Home Screen icon:</p>${iosSteps()}`;
     else box.innerHTML = `${intro}<p class="dp-setting-note">${pushWhyNot()}</p>`;
   }
+  // Said no to the phone's prompt (it won't ask again): where to undo it.
+  const pushBlocked = () => isIOS() ? "No problem! If you change your mind: iPhone Settings, then Notifications, then Unstruck, then Allow Notifications."
+    : "No problem! If you change your mind, allow notifications for this site in your browser's settings.";
+  const pushDenied = () => { try { return Notification.permission === "denied"; } catch (e) { return false; } };
   // Why this browser can't get the notification.
   function pushWhyNot() {
     if (isIOS() && !IN_HOME_APP) return "On iPhone, open playunstruck.com in Safari and add it to your Home Screen (Share, then Add to Home Screen). Then turn them on from that icon.";
@@ -2220,7 +2225,7 @@
   // own Allow prompt. iPhone in Safari: the steps, with an arrow at Share.
   function pushPop() {
     const ask = store.get(PUSH_ASK_KEY);
-    if (!pushOffer() || ask === "no" || ask === "asked" || (ask === "steps" && !pushCan())) return false;
+    if (!pushOffer() || pushDenied() || ask === "no" || ask === "asked" || (ask === "steps" && !pushCan())) return false;
     const can = pushCan();
     store.set(PUSH_ASK_KEY, can ? "asked" : "steps");
     track(`pushpop-shown-${can ? "button" : "steps"}`);
@@ -2251,7 +2256,7 @@
         $("dpRemind")?.remove();
         el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-push-bell">${bell}</div><div class="dp-sv-h">You're all set!</div><p class="dp-sv-thanks">See you tomorrow morning.</p>`;
         setTimeout(close, 2200);
-      } else b.disabled = false;
+      } else el.querySelector(".dp-sv-pick").innerHTML = `<button type="button" class="is-on" data-pp="ok">OK</button>`;
     });
     ($("dailyPickScreen") || document.body).appendChild(el);
     if (spot?.arrow) {
