@@ -1645,7 +1645,7 @@
     badgeDefs();
     tour = { i: 0, reward: badgeStore().open.includes(1) && Object.keys(loadHistory()).length === 1 && !store.get(REWARD_KEY), steps: [
       ...(REMIND_ON ? [] : [{ target: ".dp-score", text: "Here you can see your scores." }]),
-      { target: "#dpSettingsBtn", text: "<b>Settings:</b> change things any time, including hiding or turning off the timer for a more relaxed game." },
+      { target: "#dpSettingsBtn", near: true, big: true, text: "<b>Settings:</b> change things any time, including hiding or turning off the timer for a more relaxed game." },
       ...($("dpRemind") ? [{ target: "#dpRemind", text: "<b>Want a nudge each morning?</b> You can sign up here." }] : []),
       ...($("dpPast") ? [{ target: "#dpPast", text: `<b>Practice:</b> play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : []),
       ...homeTourStep()
@@ -1679,7 +1679,7 @@
     if (!tour) return;
     const st = tour.steps[tour.i];
     document.querySelectorAll(".dp-coach-focus").forEach(el => el.classList.remove("dp-coach-focus"));
-    document.querySelectorAll(".dp-tour-spot").forEach(el => el.classList.remove("dp-tour-spot"));
+    document.querySelectorAll(".dp-tour-spot").forEach(el => el.classList.remove("dp-tour-spot", "is-big-spot"));
     const dim = tourEl("dpTourDim", "dp-coach-dim");
     const say = tourEl("dpTourSay", "dp-coach-say");
     const hand = tourEl("dpTourHand", "dp-coach-hand");
@@ -1704,10 +1704,15 @@
       target.classList.add("dp-coach-focus", "dp-tour-spot");
       const b = target.getBoundingClientRect();
       say.classList.toggle("is-low", b.top + b.height / 2 < innerHeight * 0.45);
+      // A small button up top: the bubble sits just under it, and the ring is bigger.
+      target.classList.toggle("is-big-spot", !!st.big);
+      if (st.near) { say.classList.remove("is-low"); say.classList.add("is-near"); say.style.top = `${Math.round(b.bottom + 22)}px`; say.style.bottom = "auto"; }
+      else { say.classList.remove("is-near"); say.style.top = ""; say.style.bottom = ""; }
       hand.hidden = !st.tap;
       if (st.tap) { hand.style.left = `${b.left + b.width / 2}px`; hand.style.top = `${b.top + b.height * 0.65}px`; }
     } else {
       hand.hidden = true;
+      say.classList.remove("is-near"); say.style.top = ""; say.style.bottom = "";
       say.classList.toggle("is-low", !/^top/.test(st.arrow || ""));
       say.classList.toggle("has-arrow", !!st.arrow);
     }
@@ -1738,7 +1743,7 @@
     const reward = tour?.reward;
     tour = null;
     ["dpTourDim", "dpTourSay", "dpTourHand", "dpTourArrow"].forEach(id => $(id)?.remove());
-    document.querySelectorAll(".dp-coach-focus, .dp-tour-spot").forEach(el => el.classList.remove("dp-coach-focus", "dp-tour-spot"));
+    document.querySelectorAll(".dp-coach-focus, .dp-tour-spot").forEach(el => el.classList.remove("dp-coach-focus", "dp-tour-spot", "is-big-spot"));
     if (settingsOpen()) closeSettings();
     const card = document.querySelector("#dailyPickScreen .dp-card.menu-center");
     if (card) card.scrollTop = 0;

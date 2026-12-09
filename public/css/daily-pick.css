@@ -2925,3 +2925,11 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-push-row .dp-link { display: inline; margin: 0; padding: 0; font-size: inherit; }
 #dailyPickScreen .dp-push-big { flex: 1; }
 .dp-end-cheer { text-align: center; font-size: 17px; font-weight: 800; letter-spacing: .02em; opacity: .85; margin: 6px 0 -12px; }
+
+/* Tour: a small button (Settings) gets a bigger, glowing ring that gently pulses. */
+#dailyPickScreen .dp-tour-spot.is-big-spot { border-radius: 50%; box-shadow: 0 0 0 5px #1b1a18, 0 0 0 10px #f4c64a, 0 0 26px 14px rgba(244,198,74,.45), 0 0 0 100vmax rgba(10,9,8,.62) !important; animation: dp-spot-pulse 1.4s ease-in-out infinite; }
+#dailyPickScreen.dp-light .dp-tour-spot.is-big-spot { box-shadow: 0 0 0 5px #f4efe6, 0 0 0 10px #c9992a, 0 0 26px 14px rgba(201,153,42,.4), 0 0 0 100vmax rgba(40,32,20,.5) !important; }
+@keyframes dp-spot-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { #dailyPickScreen .dp-tour-spot.is-big-spot { animation: none; } }
+/* The bubble right under its target (top set inline). */
+#dpTourSay.dp-coach-say.is-near { bottom: auto; }
