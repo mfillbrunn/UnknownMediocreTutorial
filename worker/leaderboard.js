@@ -404,6 +404,11 @@ export class Leaderboard extends DurableObject {
   }
 
   // For the admin page: how many browsers saw, accepted, skipped or sent each survey.
+  // The reminder A/B test (admin Notifications tab): people and device-days per step.
+  adminAbCounts() {
+    const rows = this.sql.exec(`SELECT name, COUNT(DISTINCT device) AS people, COUNT(*) AS days FROM events WHERE name LIKE 'ab-%' GROUP BY name`).toArray();
+    return Object.fromEntries(rows.map(r => [r.name, { people: r.people, days: r.days }]));
+  }
   adminSurveyCounts() {
     const rows = this.sql.exec(`SELECT name, COUNT(DISTINCT device) AS n FROM events WHERE name LIKE '%survey-%' GROUP BY name`).toArray();
     const out = {};

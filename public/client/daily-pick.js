@@ -2120,14 +2120,28 @@
     const st = store.get(REMIND_KEY);
     if (st === "sent") return `<div class="dp-remind is-done"><b>Check your inbox</b> to turn on your daily reminder.</div>`;
     if (st) return "";
+    const g = abGroup();
+    track(`ab-shown-${g}`);
+    if (g === "push") return `<div class="dp-remind" id="dpRemind">
+      <div class="dp-remind-top"><div class="dp-remind-h">Want a daily reminder?</div><button type="button" class="dp-link dp-remind-no" data-remind-no>Not interested</button></div>
+      <p>A notification on this phone each morning when the new puzzle is ready, never on days you've already played.</p>
+      <div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-push-on>Turn on notifications</button></div>
+      <p class="dp-remind-msg" id="dpRemindMsg" aria-live="polite"></p>
+    </div>`;
     return `<div class="dp-remind" id="dpRemind">
       <div class="dp-remind-top"><div class="dp-remind-h">Want a daily reminder?</div><button type="button" class="dp-link dp-remind-no" data-remind-no>Not interested</button></div>
       <p>A short email each morning when the new puzzle is ready, never on days you've already played. We only use your email for this reminder, nothing else.</p>
       <form class="dp-xfer-row dp-remind-form" id="dpRemindForm"><input id="dpRemindEmail" class="dp-acct-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Email"><button type="submit" class="dp-next dp-xfer-btn">Remind me</button></form>
       <p class="dp-remind-msg" id="dpRemindMsg" aria-live="polite"></p>
-      ${pushRow()}
     </div>`;
   }
+  // A/B test: phones that can show notifications are split in half (by their
+  // browser id, so each keeps its half): one half is offered the email
+  // reminder, the other the notification. The rest (iPhones, computers) only
+  // ever get the email: counted apart, outside the comparison.
+  const abGroup = () => (!pushCan() ? "emailonly" : hash(`ab1:${boardDevice()}`) % 2 ? "push" : "email");
+  // Came from a reminder (the links carry ref=reminder or ref=push)?
+  const REF_VIA = (() => { try { const r = new URLSearchParams(location.search).get("ref"); return r === "reminder" ? "email" : r === "push" ? "push" : ""; } catch (e) { return ""; } })();
   // ---- The reminder as a phone notification (test site) --------------------------
   // Web Push: Android browsers, and iPhones only for a Home Screen web app.
   const PUSH_ON = TEST_SITE;
@@ -2150,6 +2164,7 @@
       store.set(PUSH_KEY, "on");
       if (!store.get(REMIND_KEY)) store.set(REMIND_KEY, "push");
       track("push-on");
+      track("ab-signup-push");
       return true;
     } catch (e) { say("Couldn't turn on notifications here. Try the email reminder instead."); }
     return false;
@@ -2172,12 +2187,16 @@
     const box = $("dpRemindSet");
     if (!box) return;
     const st = store.get(REMIND_KEY);
+    if (abGroup() === "push") {
+      box.innerHTML = `<p class="dp-setting-note">A notification on this phone each morning when the new puzzle is ready, never on days you've already played.</p><p class="dp-setting-note dp-remind-msg" aria-live="polite"></p>`;
+      box.insertAdjacentHTML("beforeend", pushIsOn() ? pushRow() : `<div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-push-on>Turn on notifications</button></div>`);
+      return;
+    }
     box.innerHTML = st === "on" || st === "sent"
       ? `<p class="dp-setting-note">${st === "sent" ? "Check your inbox for the link that turns it on." : "You're signed up. Each email has a link to stop them."}</p>`
       : `<p class="dp-setting-note">A short email each morning when the new puzzle is ready, never on days you've already played. We only use your email for this reminder, nothing else.</p>
         <form class="dp-xfer-row dp-remind-form"><input class="dp-acct-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Email"><button type="submit" class="dp-next dp-xfer-btn">Remind me</button></form>
         <p class="dp-setting-note dp-remind-msg" aria-live="polite"></p>`;
-    box.insertAdjacentHTML("beforeend", pushRow());
   }
   async function remindSubmit(event) {
     event.preventDefault();
@@ -2193,6 +2212,7 @@
       const res = await boardPost("remind", { device: boardDevice(), email, tz });
       if (res.error) return msg(res.error);
       store.set(REMIND_KEY, res.already ? "on" : "sent");
+      track(`ab-signup-${abGroup()}`);
       track("remind-signup");
       if (box?.id === "dpRemindSet") { remindSettings(); msg(""); return; }
       const card = $("dpRemind");
@@ -2953,7 +2973,7 @@ ${statsTabs(stats, diff)}
     if (!coachCanGuess()) return;
     coachBeforeGuess();
     const coachGuess = !!coach;
-    if (playMode === "daily" && totalGuesses() === 0) track("started");
+    if (playMode === "daily" && totalGuesses() === 0) { track("started"); if (REF_VIA) track(`ab-play-${REF_VIA}`); }
     if (state.adPuzzle) track("adpuzzle-guessed");
     r.guesses.push(selected);
     if (selected === puzzles[current].answer) {
@@ -4076,6 +4096,7 @@ ${statsTabs(stats, diff)}
       loadTracked = true;
       const kind = !introSeen() && !Object.keys(loadHistory()).length ? "new" : over() ? "finished" : totalGuesses() > 0 || (state.elapsed || 0) > 0 ? "inprogress" : "unplayed";
       track(`load-${kind}`);
+      if (REF_VIA) track(`ab-open-${REF_VIA}`);
       if (FRIEND) track("arrive-friend", `friend scored ${FRIEND.score}`);
       if (FROM_HOME) {
         track("arrive-homescreen");
@@ -5922,6 +5943,7 @@ ${statsTabs(stats, diff)}
     $("dailyPickRoot")?.addEventListener("click", event => {
       if (!event.target.closest?.("[data-remind-no]")) return;
       store.set(REMIND_KEY, "no");
+      track(`ab-no-${abGroup()}`);
       track("remind-no");
       const card = $("dpRemind");
       if (card) card.outerHTML = `<div class="dp-remind is-done is-quiet" id="dpRemindNote">Okay! You can turn on reminders any time in Settings.</div>`;
