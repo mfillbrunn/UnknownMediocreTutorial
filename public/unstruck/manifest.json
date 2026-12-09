@@ -3,7 +3,7 @@
   "short_name": "Unstruck",
   "description": "16 words. One is the answer. Three new grids every day.",
   "scope": "/",
-  "display": "browser",
+  "display": "standalone",
   "background_color": "#1b1a18",
   "theme_color": "#1b1a18",
   "icons": [
