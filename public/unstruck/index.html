@@ -8,12 +8,10 @@
   <meta name="theme-color" content="#1b1a18">
   <link rel="icon" href="../assets/unstruck/unstruck-logo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <!-- On the home screen: its name and icon (manifest.json). It opens as its
-       own app (so iPhones can get the daily notification); on iPhone that app
-       keeps its own saved games, which the results page's link (#move=...)
-       carries over when the icon is added from there. -->
+  <!-- On the home screen: its name and icon (manifest.json). It opens in the
+       normal browser on purpose, so it shares the browser's saved games and
+       streak (a full-screen web app on iPhone would keep its own). -->
   <link rel="manifest" href="manifest.json">
-  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Unstruck">
 
   <!-- Link previews (WhatsApp, iMessage, Reddit, X...). Most apps only show
@@ -108,6 +106,6 @@
       document.head.appendChild(gc);
     }
   </script>
-  <script src="../client/daily-pick.js?v=450" data-words="../wordlists/daily-pick-words.txt" data-media="../unstruck-media/"></script>
+  <script src="../client/daily-pick.js?v=452" data-words="../wordlists/daily-pick-words.txt" data-media="../unstruck-media/"></script>
 </body>
 </html>
