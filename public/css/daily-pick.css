@@ -2774,3 +2774,12 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 #dailyPickScreen.has-end #dpTourPointer { z-index: 76; }
 #dailyPickScreen .dp-remind .dp-xfer-row .dp-remind-email { flex: 0 0 auto; background: transparent; color: inherit; border: 1.5px solid rgba(236,228,214,.35); }
 #dailyPickScreen.dp-light .dp-remind .dp-xfer-row .dp-remind-email { border-color: #cfc6b5; }
+
+/* "Report a bug" link (bottom of the page) and its form. */
+#dailyPickScreen .dp-bug-link { display: inline-block; margin: 6px auto 0; padding: 2px 0; font-size: inherit; opacity: .85; }
+.dp-bug .dp-bug-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0 12px; }
+.dp-bug .dp-bug-kinds button { padding: 8px 6px; font-size: 13.5px; line-height: 1.2; }
+.dp-bug .dp-sv-pick { grid-template-columns: 1fr 1fr; margin-top: 4px; }
+.dp-bug input.dp-bug-contact { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; color: inherit; background: rgba(255,255,255,.05); border: 1.5px solid rgba(255,255,255,.18); border-radius: 10px; padding: 8px 10px; text-transform: none; letter-spacing: normal; }
+#dailyPickScreen.dp-light .dp-bug input.dp-bug-contact { background: #f4efe6; border-color: #e2d9c6; }
+.dp-bug .dp-remind-msg:empty { display: none; }
