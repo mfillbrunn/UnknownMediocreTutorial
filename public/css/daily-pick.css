@@ -2924,3 +2924,4 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-push-row { margin-top: 8px; }
 .dp-push-row .dp-link { display: inline; margin: 0; padding: 0; font-size: inherit; }
 #dailyPickScreen .dp-push-big { flex: 1; }
+.dp-end-cheer { text-align: center; font-size: 17px; font-weight: 800; letter-spacing: .02em; opacity: .85; margin: 6px 0 -12px; }

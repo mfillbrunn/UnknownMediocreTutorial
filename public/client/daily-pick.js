@@ -2225,6 +2225,12 @@
   // the total in a ring, each grid's guesses and time; it animates in.
   const END_SCREEN_ON = true;
   const END_TOUR_KEY = "umt.unstruck.endTour";
+  // A short cheer above the golf term, by how the day went.
+  function endCheer(diff, lostGrids) {
+    if (lostGrids) return "Phew, you made it!";
+    return diff <= -3 ? "Incredible!" : diff === -2 ? "Impressive!" : diff === -1 ? "Great job!" : diff === 0 ? "Nicely done!"
+      : diff === 1 ? "Not bad!" : diff === 2 ? "Tough one!" : "Phew!";
+  }
   function endScreen() {
     const par = G().par, total = totalGuesses(), diff = total - par;
     const term = golfTerm(diff).toUpperCase();
@@ -2252,6 +2258,7 @@
     el.setAttribute("aria-label", `${golfTerm(diff)}: ${total} guesses`);
     el.innerHTML = `<div class="dp-end-in">
       <div class="dp-end-head"><span><b>UNSTRUCK</b> #${G().number(state.date)}</span><span>${new Date(`${state.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</span></div>
+      <div class="dp-end-cheer es-rise" style="animation-delay:40ms">${endCheer(diff, lost.length)}</div>
       <div class="dp-end-tiles">${tiles}</div>
       <div class="dp-end-sub es-rise" style="animation-delay:${t0}ms">${sub}</div>
       <div class="dp-end-ring"><svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="66" class="dp-end-track"></circle>
