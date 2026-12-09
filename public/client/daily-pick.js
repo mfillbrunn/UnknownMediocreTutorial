@@ -5075,15 +5075,21 @@ ${statsTabs(stats, diff)}
   // game's), shown one at a time, broadest first. The other 15 words are picked
   // so each new theme rules a few more out; guesses give no feedback at all.
   let wordThemes = null;
+  // Too vague to be a useful clue: never shown (a secret needs 3 of the others).
+  const VAGUE_THEMES = ["Descriptive", "Things & Ideas", "Action", "Object", "Positive", "Negative", "Quirky", "Human", "Personality", "Emotion", "Movement", "Mind & Ideas"];
   async function themeGrid(seed) {
-    if (!wordThemes) { try { wordThemes = await (await fetch(`${MEDIA_URL}word-themes.json`)).json(); } catch (e) { return null; } }
+    if (!wordThemes) {
+      try { wordThemes = await (await fetch(`${MEDIA_URL}word-themes.json`)).json(); } catch (e) { return null; }
+      const keep = new Set(Object.keys(wordThemes.themes).filter(id => !VAGUE_THEMES.includes(wordThemes.themes[id])));
+      for (const w of Object.keys(wordThemes.words)) wordThemes.words[w] = wordThemes.words[w].filter(id => keep.has(id));
+    }
     const rand = mulberry32(hash(seed));
     const all = Object.keys(wordThemes.words);
     const size = id => all.filter(w => wordThemes.words[w].includes(id)).length;
+    const secrets = all.filter(w => wordThemes.words[w].length >= 3);
     for (let tries = 0; tries < 40; tries++) {
-      const answer = all[Math.floor(rand() * all.length)];
+      const answer = secrets[Math.floor(rand() * secrets.length)];
       const ids = wordThemes.words[answer];
-      if (ids.length < 3) continue;
       const order = ids.slice(0, 4).sort((a, b) => size(b) - size(a));
       const K = order.length;
       // level j: has the first j themes but not theme j+1 (ruled out by clue j+1)
