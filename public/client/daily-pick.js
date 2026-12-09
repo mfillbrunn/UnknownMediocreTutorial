@@ -2141,8 +2141,9 @@
   // Web Push (worker/push.js): Android browsers, and iPhones from a Home
   // Screen icon (iOS 16.4+). Never on days the player has already played.
   // (Email reminders are no longer offered; those already signed up still get them.)
-  const REMIND_ON = true;
-  const PUSH_ON = true;
+  // Test site only for now (live has no reminder offer).
+  const REMIND_ON = TEST_SITE;
+  const PUSH_ON = TEST_SITE;
   const PUSH_KEY = "umt.unstruck.push";
   // The offer: "no" (hid it; Settings still has it), "asked" (the pop-up was
   // answered), "steps" (saw the iPhone steps: asked again from the icon).
