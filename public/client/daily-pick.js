@@ -1579,7 +1579,8 @@
       return;
     }
     if (state.lab) {
-      const total = state.rounds.reduce((a, r) => a + r.guesses.length, 0);
+      const extraThemes = state.rounds.reduce((a, r) => a + Math.max(0, (r.themesShown || 1) - 1), 0);
+      const total = state.rounds.reduce((a, r) => a + r.guesses.length, 0) + (puzzles[0]?.kind === "themes" ? extraThemes : 0);
       root.innerHTML = `<div class="dp-summary">
       <div class="dp-verdict">Done: ${state.lab.label}</div>
       <div class="dp-verdict-sub">${total} ${total === 1 ? "guess" : "guesses"} · ${formatTime(elapsed())} · test lab, doesn't count</div>
@@ -2343,6 +2344,7 @@ ${statsTabs(stats, diff)}
     const pics = PIC_KINDS.includes(kind);
     const paints = kind === "colors";
     const arrows = kind === "arrows" || mode === "arrows";
+    const themesKind = kind === "themes";
     const oneLetter = kind === "oneletter" || mode === "oneletter";
     const elim = ELIM_KINDS.includes(kind);
     const typed = kind === "typed";
@@ -2354,7 +2356,7 @@ ${statsTabs(stats, diff)}
     const code = id => (pics ? itemOf(kind, id).cells : id);
     const name = id => labelOf(puzzle, id);
     // What a guess reveals under this grid's rule, letter (or cell) by letter.
-    const compare = (g, a) => (pics ? colorFeedback(g, a) : paints ? paintFeedback(g, a) : arrows ? arrowFeedback(g, a) : feedback(g, a));
+    const compare = (g, a) => (themesKind ? [...g].map(() => (g === a ? "correct" : "hidden")) : pics ? colorFeedback(g, a) : paints ? paintFeedback(g, a) : arrows ? arrowFeedback(g, a) : feedback(g, a));
     // One letter: each guess only shows the letter in turn (1st guess letter
     // 1, 2nd letter 2, ... 6th letter 1 again); the rest stay hidden.
     const arrowMode = arrows ? puzzle.arrowMode || "full" : "";
@@ -2372,6 +2374,7 @@ ${statsTabs(stats, diff)}
     // A guessed word carries its own feedback in miniature, so all the
     // evidence stays on the board.
     const mini = guess => {
+      if (themesKind) return "";
       if (pics) return `<span class="dp-mini dp-mini-grid" style="--cols:${info.cols}">${shownResult(guess).map(f => `<i class="is-${f}"></i>`).join("")}</span>`;
       if (arrows && arrowMode === "counts") return `<span class="dp-mini dp-mini-arrows">${arrowCounts(guess).map((n, i) => `<i class="is-${["left", "right", "same"][i]}">${n}${ARROWS[["left", "right", "same"][i]]}</i>`).join("")}</span>`;
       if (arrows) return `<span class="dp-mini dp-mini-arrows">${shownResult(guess).map(f => `<i class="is-${f}">${ARROWS[f]}</i>`).join("")}</span>`;
@@ -2388,7 +2391,7 @@ ${statsTabs(stats, diff)}
       : paints ? paintRow(id) : `<span class="dp-card-word">${oneLetter && !done ? [...id].map((ch, i) => (i === nextPos ? `<b class="dp-next-letter">${ch}</b>` : ch)).join("") : id}</span>`);
     // A guessed word shows its feedback right on its card: the letters in
     // their colors (or, on grid 3, the word and its two counts).
-    const wordCards = !pics && !paints;
+    const wordCards = !pics && !paints && !themesKind;
     const cardFeedback = guess => {
       if (arrows && arrowMode === "counts") return `<span class="dp-card-word">${guess}</span><span class="dp-card-counts dp-arrow-counts">${arrowCountsHtml(guess, "")}</span>`;
       if (mode === "counts") {
@@ -2438,7 +2441,7 @@ ${statsTabs(stats, diff)}
     const SPLIT_TILE = SPLIT_FILL;
     const swatch = (color, label, round) =>
       `<span><i class="${round ? "is-round" : ""}" style="background:${color}"></i>${label}</span>`;
-    const key = oneLetter
+    let key = oneLetter
       ? swatch("var(--dp-hit)", "Right spot") + swatch("var(--dp-near)", "Wrong spot") + swatch("var(--dp-miss)", "Not in word")
       : paints
       ? swatch("var(--dp-hit)", "Shares a color, this spot") + swatch("var(--dp-near)", "Another spot") + swatch("var(--dp-miss)", "Not in it")
@@ -2525,6 +2528,14 @@ ${statsTabs(stats, diff)}
       : tapping ? (r.guesses.length || settings.firstPick !== "single" ? "<b>Tap</b> once to cross out, <b>twice</b> to pick,<br>then press <b>Guess</b>" : "<b>Tap</b> a word to pick your first guess,<br>then press <b>Guess</b>")
         : settings.input === "hold" ? "<b>Tap</b> to cross out<br><b>Hold</b> a word to guess it"
         : "<b>Tap</b> to cross out<br><b>Drag</b> here to guess";
+    const shownThemes = themesKind ? (puzzle.themeList || []).slice(0, Math.max(1, r.themesShown || 1)) : [];
+    if (themesKind) {
+      key = `<span class="dp-theme-chips">${shownThemes.map(t => `<span class="dp-theme-chip">${t}</span>`).join("")}</span>`;
+      if (!done) {
+        hint = "The secret fits every theme shown. Cross out the words that don't.";
+        action = shownThemes.length < puzzle.themeList.length ? `<button type="button" class="dp-next dp-theme-more" data-next-theme>Next theme <small>(+1)</small></button>` : `<div class="dp-theme-none">No more themes: time to guess!</div>`;
+      }
+    }
     // Tapping: the Guess button always sits beside the legend under the
     // grid (grayed out until a word is picked), so nothing moves.
     const guessButton = "";
@@ -2536,7 +2547,9 @@ ${statsTabs(stats, diff)}
     const sideGuess = tapping && !done
       ? `<button type="button" class="dp-next dp-side-guess${lastOne ? " is-last" : ""}" id="dpGuess"${selected ? "" : " disabled"}>${lastOne ? "Last guess!" : "Guess"}</button>` : "";
     const typeForm = `<form class="dp-type" id="dpTypeForm" autocomplete="off"><input id="dpTypeInput" class="dp-type-input" size="5" maxlength="5" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Type a word" aria-label="Type a five-letter word" value="${typedDraft.toUpperCase()}"><button type="submit" class="dp-next dp-type-go">Guess</button></form>`;
-    const inMiddle = typed ? (done ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : typeForm)
+    const themePanel = themesKind ? (done ? `<span class="dp-theme-now"><small>The secret</small><b>${secret.toUpperCase()}</b></span>`
+      : `<span class="dp-theme-now"><small>Theme ${shownThemes.length} of ${puzzle.themeList.length}</small><b>${shownThemes[shownThemes.length - 1]}</b></span>`) : "";
+    const inMiddle = themesKind ? themePanel : typed ? (done ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : typeForm)
       : guessButton || (lastGuess && wordCards ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : `<span class="dp-drop-text">${clk(dropText)}</span>`);
     // With 16 words the third row is free, so the spot takes all of it.
     const middle = `<div class="dp-drop${lastGuess && wordCards && !guessButton ? " has-guess" : ""}${guessButton ? " has-button" : ""}${full ? "" : " is-wide"}${bottom ? " is-bottom" : ""}" id="dpDrop" style="grid-row:${spotRow + 1};grid-column:${full ? "2 / 4" : `1 / ${cols + 1}`}">${inMiddle}</div>`;
@@ -5013,7 +5026,7 @@ ${statsTabs(stats, diff)}
       ["day", "A whole day (3 grids)", "done"], ["letters", "Letter grid (few letters)", "test"]]],
     ["Special grids", [["big", "Big grid (25 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows (3 grids)", "test"],
       ["typed", "Typing", "test"], ["colors", "Colors", "test"], ["flags", "Flags", "test"], ["oneletter", "One letter", "test"],
-      ["auto", "Autopilot", "test"], ["choice", "Pick two", "test"], ["numbers", "Numbers (5-digit numbers)", "test"]]],
+      ["auto", "Autopilot", "test"], ["choice", "Pick two", "test"], ["numbers", "Numbers (5-digit numbers)", "test"], ["wordthemes", "Themes: no colors, a theme at a time", "test"]]],
     ["Weekly events", [["survival", `Survival (${SURVIVAL_GRIDS} grids, 3 lives)`, "done"], ["speed", "Speed (3 minutes)", "test"]]]
   ];
   const LAB_THEMES = ["spanish", "winter", "christmas", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday", "love"];
@@ -5058,6 +5071,34 @@ ${statsTabs(stats, diff)}
     return false;
   }
   const labLabel = (id, theme) => (id === "theme" ? `${THEMES[theme].short} day` : LAB_ITEMS.flatMap(([, items]) => items).find(([k]) => k === id)?.[1] || id);
+  // Themes (no colors): the secret's themes from the word-theme list (the old
+  // game's), shown one at a time, broadest first. The other 15 words are picked
+  // so each new theme rules a few more out; guesses give no feedback at all.
+  let wordThemes = null;
+  async function themeGrid(seed) {
+    if (!wordThemes) { try { wordThemes = await (await fetch(`${MEDIA_URL}word-themes.json`)).json(); } catch (e) { return null; } }
+    const rand = mulberry32(hash(seed));
+    const all = Object.keys(wordThemes.words);
+    const size = id => all.filter(w => wordThemes.words[w].includes(id)).length;
+    for (let tries = 0; tries < 40; tries++) {
+      const answer = all[Math.floor(rand() * all.length)];
+      const ids = wordThemes.words[answer];
+      if (ids.length < 3) continue;
+      const order = ids.slice(0, 4).sort((a, b) => size(b) - size(a));
+      const K = order.length;
+      // level j: has the first j themes but not theme j+1 (ruled out by clue j+1)
+      const level = w => { let j = 0; while (j < K && wordThemes.words[w].includes(order[j])) j++; return j; };
+      const pools = Array.from({ length: K + 1 }, () => []);
+      for (const w of shuffle(all.filter(w => w !== answer), rand)) pools[level(w)].push(w);
+      const want = K === 3 ? [6, 5, 3, 1] : [5, 4, 3, 2, 1];
+      const words = [answer];
+      for (let j = K; j >= 0; j--) words.push(...pools[j].slice(0, want[j] || 0));
+      for (let j = 0; words.length < WORD_COUNT && j <= K; j++) for (const w of pools[j]) { if (words.length >= WORD_COUNT) break; if (!words.includes(w)) words.push(w); }
+      if (words.length < WORD_COUNT) continue;
+      return { kind: "themes", answer, words: shuffle(words.slice(0, WORD_COUNT), rand), mode: "full", themeList: order.map(id => wordThemes.themes[id]) };
+    }
+    return null;
+  }
   async function labStart(id, theme) {
     closeChooser();
     const nonce = `${Date.now().toString(36)}${labCount++}`;
@@ -5095,6 +5136,10 @@ ${statsTabs(stats, diff)}
     else if (id === "arrows") {
       const taken = new Set();
       grids = ["full", "full", "split"].map((arrowMode, i) => { const p = word(i + 1, WORD_COUNT, taken); p.words.forEach(w => taken.add(w)); return { ...p, kind: "arrows", mode: "full", arrowMode }; });
+    } else if (id === "wordthemes") {
+      const g = await themeGrid(seed(1));
+      if (!g) return;
+      grids = [g];
     } else if (id === "numbers") { const t = themeOf("numbers", `lab-${nonce}`); grids = [{ ...word(1, WORD_COUNT, new Set(), t.list), mode: "full" }]; }
     else if (id === "small") grids = [{ ...word(1, MINI_WORDS), kind: "small", mode: "counts" }];
     else grids = [{ ...word(1), kind: id, mode: "full" }]; // arrows, typed, oneletter, auto, choice
@@ -5125,7 +5170,7 @@ ${statsTabs(stats, diff)}
     else if (custom?.lab) track(`lab-${custom.lab.id}`);
     else if (!custom?.showcase) track(custom ? (introSeen() ? "tutorial-replay" : "tutorial-start") : "practice");
     if (coach && !custom) coachEnd(false);
-    puzzles = custom?.grids ? custom.grids.map(g => ({ answer: g.answer, words: g.words.slice(), mode: g.mode, ...(g.kind ? { kind: g.kind } : {}), ...(g.theme ? { theme: g.theme } : {}), ...(g.arrowMode ? { arrowMode: g.arrowMode } : {}) }))
+    puzzles = custom?.grids ? custom.grids.map(g => ({ answer: g.answer, words: g.words.slice(), mode: g.mode, ...(g.kind ? { kind: g.kind } : {}), ...(g.theme ? { theme: g.theme } : {}), ...(g.arrowMode ? { arrowMode: g.arrowMode } : {}), ...(g.themeList ? { themeList: g.themeList } : {}) }))
       : [{ ...buildPuzzle(wordList, PRACTICE_SEED, new Set(), RECIPES[0], PRACTICE_WORDS), ...LEVELS[0] }];
     state = { date: "practice", coached: !!custom && !custom.showcase && !custom.tryKind && !custom.lab, showcase: !!custom?.showcase, tryKind: custom?.tryKind || "", lab: custom?.lab || null, adPuzzle: custom?.ad || "", rounds: puzzles.map(() => ({ guesses: [], struck: [], solved: false })) };
     current = 0;
@@ -5592,6 +5637,7 @@ ${statsTabs(stats, diff)}
       if (event.target.closest?.("[data-showcase]")) return startPractice(SHOWCASE_GRID);
       if (event.target.closest?.("[data-acct-open]")) return acctOpen();
       if (TEST_SITE && event.target.closest?.("[data-lab-open]")) return openLab();
+      if (event.target.closest?.("[data-next-theme]")) { const r = round(); r.themesShown = Math.max(1, r.themesShown || 1) + 1; track("theme-next"); save(); return render(); }
       const labGo = TEST_SITE && event.target.closest?.("[data-lab-go]");
       if (labGo) return labStart(labGo.dataset.labGo, labGo.dataset.labTheme || labTheme);
       const testSurvey = TEST_SITE && event.target.closest?.("[data-test-survey]");

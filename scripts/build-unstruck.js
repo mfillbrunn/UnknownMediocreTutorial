@@ -52,6 +52,7 @@ const WEEKLY = true;
 if (WEEKLY) {
   fs.mkdirSync(path.join(out, "media"), { recursive: true });
   fs.copyFileSync(path.join(pub, "unstruck-media/weekly.json"), path.join(out, "media/weekly.json"));
+  fs.copyFileSync(path.join(pub, "unstruck-media/word-themes.json"), path.join(out, "media/word-themes.json")); // the test lab's Themes grid
   fs.cpSync(path.join(pub, "unstruck-media/flags"), path.join(out, "media/flags"), { recursive: true });
 }
 

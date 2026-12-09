@@ -2859,3 +2859,15 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 /* Chrome / Edge on iPhone: Share sits at the right end of the address bar, left of the ⋯ menu. */
 .dp-tour-arrow.is-top-bar { right: 18.5%; top: max(6px, env(safe-area-inset-top)); margin-right: -17px; transform: rotate(180deg); animation: dp-arrow-up 1.1s ease-in-out infinite; }
 .dp-sv-ask textarea[data-why] { width: 100%; box-sizing: border-box; margin-top: 8px; }
+
+/* Themes (no colors): the latest theme big in the middle spot, all shown ones as chips. */
+.dp-theme-now { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.dp-theme-now small { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
+.dp-theme-now b { font-size: 24px; font-weight: 900; color: var(--dp-near); animation: dp-say-pop .35s cubic-bezier(.3,1.4,.5,1); }
+@keyframes dp-say-pop { from { transform: scale(.7); opacity: 0; } }
+#dailyPickScreen .dp-key .dp-theme-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#dailyPickScreen .dp-theme-chip { display: inline-block; width: auto; height: auto; font-style: normal; font-weight: 800; font-size: 13px; padding: 4px 10px; border-radius: 999px; background: rgba(207,163,58,.18); color: #f0cf7a; }
+#dailyPickScreen.dp-light .dp-theme-chip { background: #f3e6c4; color: #7a5a10; }
+#dailyPickScreen .dp-theme-more { margin-top: 8px; width: 100%; }
+.dp-theme-more small { font-weight: 600; opacity: .7; }
+.dp-theme-none { margin-top: 8px; font-weight: 700; opacity: .75; text-align: center; }
