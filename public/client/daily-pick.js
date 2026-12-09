@@ -5835,7 +5835,9 @@ ${statsTabs(stats, diff)}
       store.set(REMIND_KEY, "no");
       track("remind-no");
       const card = $("dpRemind");
-      if (card) card.outerHTML = `<div class="dp-remind is-done is-quiet">Okay! You can turn on reminders any time in Settings.</div>`;
+      if (card) card.outerHTML = `<div class="dp-remind is-done is-quiet" id="dpRemindNote">Okay! You can turn on reminders any time in Settings.</div>`;
+      // A few seconds, then it fades away (and it's gone on a reload anyway).
+      setTimeout(() => { const n = $("dpRemindNote"); if (!n) return; n.classList.add("is-fading"); setTimeout(() => n.remove(), 600); }, 5000);
     });
     $("dailyPickRoot")?.addEventListener("submit", event => { if (event.target.id === "dpLbForm") boardSaveName(event); if (event.target.id === "dpTypeForm") typedSubmit(event); });
     // Typing with the phone keyboard up: shrink the cards so the whole grid
