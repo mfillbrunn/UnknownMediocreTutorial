@@ -2882,3 +2882,26 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-remind.is-done { text-align: center; font-size: 15px; }
 /* The weekly event's row no longer glows yellow before it's opened. */
 .dp-evt-row.is-fresh, #dailyPickScreen.dp-light .dp-evt-row.is-fresh { box-shadow: none; animation: none; }
+
+/* Tour highlight: a gold ring with a dark gap, so it shows even around a white button. */
+.dp-tour-spot, #dailyPickScreen .dp-end-btns .dp-end-close.dp-tour-spot { box-shadow: 0 0 0 3px #1b1a18, 0 0 0 6px #f4c64a, 0 0 0 100vmax rgba(10,9,8,.62) !important; }
+#dailyPickScreen.dp-light .dp-tour-spot, #dailyPickScreen.dp-light .dp-end-btns .dp-end-close.dp-tour-spot { box-shadow: 0 0 0 3px #f4efe6, 0 0 0 6px #c9992a, 0 0 0 100vmax rgba(40,32,20,.5) !important; }
+
+/* Reminder card: "Not interested" on the right of its title. */
+.dp-remind-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+#dailyPickScreen .dp-remind-no { margin: 0; padding: 4px 0; font-size: 13.5px; opacity: .7; white-space: nowrap; }
+.dp-remind.is-quiet { opacity: .75; font-size: 14px; }
+
+/* Settings: clear sections with room between them. */
+#dailyPickScreen .dp-setting-head { margin: 22px 0 2px; padding-top: 16px; border-top: 1px solid rgba(236,228,214,.1); }
+#dailyPickScreen.dp-light .dp-setting-head { border-top-color: #e6dfd2; }
+#dailyPickScreen .dp-setting-head.is-first { margin-top: 4px; padding-top: 0; border-top: 0; }
+#dailyPickScreen .dp-settings-panel .dp-setting-group { margin-top: 10px; }
+#dailyPickScreen .dp-settings-panel .dp-setting-note { line-height: 1.45; }
+details.dp-more > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 6px 0; }
+details.dp-more > summary::-webkit-details-marker { display: none; }
+details.dp-more > summary::after { content: "›"; font-size: 22px; line-height: 1; opacity: .5; transition: transform .2s; }
+details.dp-more[open] > summary::after { transform: rotate(90deg); }
+details.dp-more[open] > summary { margin-bottom: 4px; }
+#dailyPickScreen .dp-settings-panel #dpSettingsClose { margin-top: 24px; }
+#dailyPickScreen details.dp-more > summary.dp-setting-label { text-transform: none; letter-spacing: 0; font-size: 16px; font-weight: 700; opacity: 1; }

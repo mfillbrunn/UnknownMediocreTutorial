@@ -2114,16 +2114,29 @@
     if (st === "sent") return `<div class="dp-remind is-done"><b>Check your inbox</b> to turn on your daily reminder.</div>`;
     if (st) return "";
     return `<div class="dp-remind" id="dpRemind">
-      <div class="dp-remind-h">Want a daily reminder?</div>
+      <div class="dp-remind-top"><div class="dp-remind-h">Want a daily reminder?</div><button type="button" class="dp-link dp-remind-no" data-remind-no>Not interested</button></div>
       <p>A short email each morning when the new puzzle is ready, never on days you've already played. We only use your email for this reminder, nothing else.</p>
-      <form class="dp-xfer-row" id="dpRemindForm"><input id="dpRemindEmail" class="dp-acct-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Email"><button type="submit" class="dp-next dp-xfer-btn">Remind me</button></form>
+      <form class="dp-xfer-row dp-remind-form" id="dpRemindForm"><input id="dpRemindEmail" class="dp-acct-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Email"><button type="submit" class="dp-next dp-xfer-btn">Remind me</button></form>
       <p class="dp-remind-msg" id="dpRemindMsg" aria-live="polite"></p>
     </div>`;
   }
+  // The same sign-up in Settings (Daily reminder).
+  function remindSettings() {
+    const box = $("dpRemindSet");
+    if (!box) return;
+    const st = store.get(REMIND_KEY);
+    box.innerHTML = st === "on" || st === "sent"
+      ? `<p class="dp-setting-note">${st === "sent" ? "Check your inbox for the link that turns it on." : "You're signed up. Each email has a link to stop them."}</p>`
+      : `<p class="dp-setting-note">A short email each morning when the new puzzle is ready, never on days you've already played. We only use your email for this reminder, nothing else.</p>
+        <form class="dp-xfer-row dp-remind-form"><input class="dp-acct-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Email"><button type="submit" class="dp-next dp-xfer-btn">Remind me</button></form>
+        <p class="dp-setting-note dp-remind-msg" aria-live="polite"></p>`;
+  }
   async function remindSubmit(event) {
     event.preventDefault();
-    const email = ($("dpRemindEmail")?.value || "").trim();
-    const msg = t => { if ($("dpRemindMsg")) $("dpRemindMsg").textContent = t; };
+    const form = event.target;
+    const box = form.closest(".dp-remind, #dpRemindSet");
+    const email = (form.querySelector('input[type="email"]')?.value || "").trim();
+    const msg = t => { const m = box?.querySelector(".dp-remind-msg"); if (m) m.textContent = t; };
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg("That doesn't look like an email address.");
     msg("Sending…");
     let tz = "";
@@ -2133,6 +2146,7 @@
       if (res.error) return msg(res.error);
       store.set(REMIND_KEY, res.already ? "on" : "sent");
       track("remind-signup");
+      if (box?.id === "dpRemindSet") { remindSettings(); msg(""); return; }
       const card = $("dpRemind");
       if (card) card.outerHTML = res.already ? `<div class="dp-remind is-done">You're already getting reminders. See you tomorrow!</div>` : `<div class="dp-remind is-done"><b>Almost there!</b> We sent you an email: tap the link in it to turn on your reminder.</div>`;
     } catch (e) { msg("Couldn't reach the server. Try again in a bit."); }
@@ -3373,7 +3387,7 @@ ${statsTabs(stats, diff)}
   }
   function acctInit() {
     if (!accountsOn() || !$("dpAcct")) return;
-    $("dpAcct").hidden = false;
+    $("dpAcct").hidden = !sbReady();
     $("dpAcct").addEventListener("submit", acctSubmit);
     $("dpAcct").addEventListener("click", acctClick);
     acctRender();
@@ -5254,6 +5268,7 @@ ${statsTabs(stats, diff)}
   }
 
   function syncSettingsUi() {
+    if (REMIND_ON) remindSettings();
     document.querySelectorAll('#dailyPickScreen input[name="dpTheme"]').forEach(el => { el.checked = el.value === (settings.light ? "light" : "dark"); });
     document.querySelectorAll('#dailyPickScreen input[name="dpColors"]').forEach(el => { el.checked = el.value === (settings.colorblind ? "colorblind" : "standard"); });
     document.querySelectorAll('#dailyPickScreen input[name="dpLayout"]').forEach(el => { el.checked = el.value === settings.layout; });
@@ -5543,6 +5558,7 @@ ${statsTabs(stats, diff)}
       </div>
       <div id="dpSettings" class="dp-help dp-settings-panel" role="dialog" aria-modal="true" aria-labelledby="dpSettingsTitle" hidden>
         <h3 id="dpSettingsTitle">Settings</h3>
+        <div class="dp-setting-head is-first">Look</div>
         <div class="dp-setting-group is-row">
           <div class="dp-setting-label">Theme</div>
           <div class="dp-seg" role="radiogroup" aria-label="Theme">
@@ -5564,8 +5580,8 @@ ${statsTabs(stats, diff)}
             <label><input type="radio" name="dpLayout" value="bottom"><span>Bottom</span></label>
           </div>
         </div>
+        <div class="dp-setting-head">How to guess</div>
         <div class="dp-setting-group">
-          <div class="dp-setting-label">How to guess</div>
           <div class="dp-seg" role="radiogroup" aria-label="How to guess">
             <label><input type="radio" name="dpInput" value="drag"><span>Drag</span></label>
             <label><input type="radio" name="dpInput" value="tap"><span>Tap</span></label>
@@ -5608,13 +5624,15 @@ ${statsTabs(stats, diff)}
           <div class="dp-setting-label">Account <span class="dp-acct-opt">optional</span></div>
           <div id="dpAcctBody"></div>
         </div>
-        <div class="dp-setting-group dp-xfer" id="dpXfer">
-          <div class="dp-setting-label">Move your progress</div>
+        ${REMIND_ON ? `<div class="dp-setting-head">Daily reminder</div><div class="dp-setting-group" id="dpRemindSet"></div>` : ""}
+        <div class="dp-setting-head">Your progress</div>
+        <details class="dp-setting-group dp-xfer dp-more" id="dpXfer">
+          <summary class="dp-setting-label">Move it to another device</summary>
           <p class="dp-setting-note">Streak, stats and leaderboard name, to another browser, phone or Home Screen icon.</p>
           <div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn" id="dpXferGet">Get a code</button><span class="dp-xfer-code" id="dpXferCode"></span></div>
           <form class="dp-xfer-row" id="dpXferForm"><input id="dpXferInput" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter a code" aria-label="Code from your other browser"><button type="submit" class="dp-next dp-xfer-btn">Bring it here</button></form>
           <p class="dp-setting-note" id="dpXferMsg" aria-live="polite"></p>
-        </div>
+        </details>
         <button id="dpSettingsClose" class="dp-next" type="button">Done</button>
       </div>
       <div id="dpHelp" class="dp-help" role="dialog" aria-modal="true" aria-labelledby="dpHelpTitle" hidden>
@@ -5806,7 +5824,16 @@ ${statsTabs(stats, diff)}
     document.addEventListener("keydown", event => {
       if (event.key === "Escape") { closeRule(); closeIntro(); closeHelp(); closeSettings(); closeChooser(); }
     });
-    $("dailyPickRoot")?.addEventListener("submit", event => { if (event.target.id === "dpRemindForm") return remindSubmit(event); });
+    $("dailyPickRoot")?.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) return remindSubmit(event); });
+    $("dpSettings")?.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) remindSubmit(event); });
+    // "Not interested": the card goes, with a note that it's in Settings.
+    $("dailyPickRoot")?.addEventListener("click", event => {
+      if (!event.target.closest?.("[data-remind-no]")) return;
+      store.set(REMIND_KEY, "no");
+      track("remind-no");
+      const card = $("dpRemind");
+      if (card) card.outerHTML = `<div class="dp-remind is-done is-quiet">Okay! You can turn on reminders any time in Settings.</div>`;
+    });
     $("dailyPickRoot")?.addEventListener("submit", event => { if (event.target.id === "dpLbForm") boardSaveName(event); if (event.target.id === "dpTypeForm") typedSubmit(event); });
     // Typing with the phone keyboard up: shrink the cards so the whole grid
     // and the box fit above the keyboard, and keep the grid's top in view.
