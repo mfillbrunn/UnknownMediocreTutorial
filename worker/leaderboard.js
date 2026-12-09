@@ -358,7 +358,12 @@ export class Leaderboard extends DurableObject {
     this.pushTable();
     const push = this.sql.exec(`SELECT COUNT(*) AS n FROM pushes WHERE status = 'active'`).one().n;
     const pushSent = this.sql.exec(`SELECT COALESCE(SUM(sent), 0) AS n FROM pushes`).one().n;
-    return { ...by, sent, week, today, push, pushSent };
+    // Notification sign-ups (a phone that turns them off again leaves the table).
+    const pushWeek = this.sql.exec(`SELECT COUNT(*) AS n FROM pushes WHERE created_at > ?`, Date.now() - 7 * 86400000).one().n;
+    const pushToday = this.sql.exec(`SELECT COUNT(*) AS n FROM pushes WHERE created_at > ?`, Date.now() - 86400000).one().n;
+    const pushDays = this.sql.exec(`SELECT date(created_at / 1000 - 5 * 3600, 'unixepoch') AS day, COUNT(*) AS n FROM pushes
+      WHERE created_at > ? GROUP BY day ORDER BY day DESC`, Date.now() - 15 * 86400000).toArray();
+    return { ...by, sent, week, today, push, pushSent, pushWeek, pushToday, pushDays };
   }
 
   transferMake(data, ip) {
