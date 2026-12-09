@@ -566,6 +566,7 @@ ${adminTabs("key", loggedIn)}
     <span>Stopped: <b>${rem.unsub || 0}</b></span>
     <span>Paused (7 days unplayed): <b>${rem.paused || 0}</b></span>
     <span>Reminders sent: <b>${rem.sent || 0}</b></span>
+    <span>Phone notifications on: <b>${rem.push || 0}</b> (sent ${rem.pushSent || 0})</span>
     <span class="muted">New sign-ups: ${rem.today || 0} in the last day, ${rem.week || 0} in the last 7 days</span>
   </div>
 </div>

@@ -2921,3 +2921,5 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 #dailyPickScreen .dp-sec-title { white-space: nowrap; }
 #dailyPickScreen .dp-sec-title small { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .dp-remind.is-fading { opacity: 0; transform: translateY(-4px); transition: opacity .5s ease, transform .5s ease; }
+.dp-push-row { margin-top: 8px; }
+.dp-push-row .dp-link { display: inline; margin: 0; padding: 0; font-size: inherit; }

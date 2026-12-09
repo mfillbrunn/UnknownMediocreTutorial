@@ -23,6 +23,7 @@ const site = (process.env.SITE_URL || SITE_URL).replace(/\/+$/, "");
 const files = [
   ["client/daily-pick.js", "game.js"],
   ["client/supabase-2.45.4.js", "supabase-2.45.4.js"], // accounts (test site), loaded only when used
+  ["unstruck/sw.js", "sw.js"], // shows the daily reminder notification (only once a player turns it on)
   ["css/daily-pick.css", "game.css"],
   ["unstruck/unstruck.css", "unstruck.css"],
   ["wordlists/daily-pick-words.txt", "words.txt"],
@@ -111,6 +112,9 @@ fs.writeFileSync(path.join(out, "_headers"), [
   "  Cache-Control: no-store",
   "/*.js",
   "  Cache-Control: public, max-age=31536000",
+  "/sw.js",
+  "  ! Cache-Control",
+  "  Cache-Control: no-cache",
   "/*.css",
   "  Cache-Control: public, max-age=31536000",
   ""

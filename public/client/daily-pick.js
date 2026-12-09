@@ -2118,8 +2118,48 @@
       <p>A short email each morning when the new puzzle is ready, never on days you've already played. We only use your email for this reminder, nothing else.</p>
       <form class="dp-xfer-row dp-remind-form" id="dpRemindForm"><input id="dpRemindEmail" class="dp-acct-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Email"><button type="submit" class="dp-next dp-xfer-btn">Remind me</button></form>
       <p class="dp-remind-msg" id="dpRemindMsg" aria-live="polite"></p>
+      ${pushRow()}
     </div>`;
   }
+  // ---- The reminder as a phone notification (test site) --------------------------
+  // Web Push: Android browsers, and iPhones only for a Home Screen web app.
+  const PUSH_ON = TEST_SITE;
+  const PUSH_KEY = "umt.unstruck.push";
+  const pushCan = () => { try { return PUSH_ON && !DEMO && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && (!isIOS() || IN_HOME_APP); } catch (e) { return false; } };
+  const pushIsOn = () => store.get(PUSH_KEY) === "on";
+  async function pushEnable(say) {
+    say("One moment…");
+    try {
+      if (await Notification.requestPermission() !== "granted") return say("Notifications are blocked for this site. You can allow them in your browser's site settings.");
+      const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+      await navigator.serviceWorker.ready;
+      const { key } = await (await fetch(`${API()}/api/push/key`)).json();
+      const raw = Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+      const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
+      let tz = "";
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { /* New York */ }
+      const res = await boardPost("push", { device: boardDevice(), endpoint: sub.endpoint, tz });
+      if (res.error) return say(res.error);
+      store.set(PUSH_KEY, "on");
+      if (!store.get(REMIND_KEY)) store.set(REMIND_KEY, "push");
+      track("push-on");
+      return true;
+    } catch (e) { say("Couldn't turn on notifications here. Try the email reminder instead."); }
+    return false;
+  }
+  async function pushDisable() {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration("/");
+      const sub = await reg?.pushManager.getSubscription();
+      if (sub) { boardPost("push/stop", { device: boardDevice(), endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); }
+    } catch (e) { /* gone already */ }
+    try { localStorage.removeItem(PUSH_KEY); } catch (e) { /* storage blocked */ }
+    track("push-off");
+  }
+  const pushRow = () => !pushCan() ? "" : pushIsOn()
+    ? `<p class="dp-setting-note dp-push-row">Phone notifications are on. <button type="button" class="dp-link" data-push-off>Turn off</button></p>`
+    : `<p class="dp-setting-note dp-push-row">Or <button type="button" class="dp-link" data-push-on>get a phone notification instead</button></p>`;
+
   // The same sign-up in Settings (Daily reminder).
   function remindSettings() {
     const box = $("dpRemindSet");
@@ -2130,6 +2170,7 @@
       : `<p class="dp-setting-note">A short email each morning when the new puzzle is ready, never on days you've already played. We only use your email for this reminder, nothing else.</p>
         <form class="dp-xfer-row dp-remind-form"><input class="dp-acct-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Email"><button type="submit" class="dp-next dp-xfer-btn">Remind me</button></form>
         <p class="dp-setting-note dp-remind-msg" aria-live="polite"></p>`;
+    box.insertAdjacentHTML("beforeend", pushRow());
   }
   async function remindSubmit(event) {
     event.preventDefault();
@@ -5829,6 +5870,20 @@ ${statsTabs(stats, diff)}
     });
     $("dailyPickRoot")?.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) return remindSubmit(event); });
     $("dpSettings")?.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) remindSubmit(event); });
+    // Phone notifications on / off (the card and Settings).
+    const pushClick = async event => {
+      const on = event.target.closest?.("[data-push-on]"), off = event.target.closest?.("[data-push-off]");
+      if (!on && !off) return;
+      const box = event.target.closest(".dp-remind, #dpRemindSet");
+      const say = t => { const m = box?.querySelector(".dp-remind-msg"); if (m) m.textContent = t; };
+      if (off) { await pushDisable(); remindSettings(); return; }
+      if (!(await pushEnable(say))) return;
+      if (box?.id === "dpRemindSet") return remindSettings();
+      const card = $("dpRemind");
+      if (card) card.outerHTML = `<div class="dp-remind is-done"><b>Done!</b> You'll get a notification each morning when the new puzzle is ready (not on days you've played).</div>`;
+    };
+    $("dailyPickRoot")?.addEventListener("click", pushClick);
+    $("dpSettings")?.addEventListener("click", pushClick);
     // "Not interested": the card goes, with a note that it's in Settings.
     $("dailyPickRoot")?.addEventListener("click", event => {
       if (!event.target.closest?.("[data-remind-no]")) return;
