@@ -2952,3 +2952,8 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 @media (prefers-reduced-motion: reduce) { .dp-push-bell { animation: none; } }
 .dp-tour-arrow.is-over-pop { z-index: 80; color: #f2c64d; }
 #dailyPickScreen.dp-light .dp-push-bell { color: #b98a10; background: rgba(185,138,16,.12); }
+
+/* The end-screen tour arrow sits over the end screen too. Email reminder button next to Turn on. */
+#dailyPickScreen.has-end #dpTourPointer { z-index: 76; }
+#dailyPickScreen .dp-remind .dp-xfer-row .dp-remind-email { flex: 0 0 auto; background: transparent; color: inherit; border: 1.5px solid rgba(236,228,214,.35); }
+#dailyPickScreen.dp-light .dp-remind .dp-xfer-row .dp-remind-email { border-color: #cfc6b5; }
