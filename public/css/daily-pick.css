@@ -2742,3 +2742,4 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-sv-ask .dp-sv-pick.dp-sv-tap { grid-template-columns: repeat(3, 1fr); }
 .dp-sv-ask .dp-sv-later { margin: 12px auto 0; display: block; }
 .dp-sv-ask textarea[data-why] { width: 100%; box-sizing: border-box; margin-top: 8px; }
+.dp-end-cheer { text-align: center; font-size: 17px; font-weight: 800; letter-spacing: .02em; opacity: .85; margin: 6px 0 -12px; }
