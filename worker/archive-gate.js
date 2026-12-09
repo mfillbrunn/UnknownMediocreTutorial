@@ -224,6 +224,7 @@ table{border-collapse:collapse;width:100%;max-width:640px;font-size:14px}td,th{p
 <p class="muted" style="max-width:640px">Counts are people (browsers) unless they say days.</p>
 <table>
 ${row("Notifications on now", rem.push || 0, "phones that get the daily notification")}
+${row("New sign-ups", `${rem.pushToday || 0} in the last day, ${rem.pushWeek || 0} in the last 7 days`)}
 ${row("Notifications sent", rem.pushSent || 0)}
 ${row("Turned them on", p("push-on"), "anywhere: the pop-up, the card on the results or Settings")}
 ${row("Phone said no", p("push-denied"), "tapped Turn on, then didn't allow them")}
@@ -231,6 +232,9 @@ ${row("Turned them off", p("push-off"))}
 ${row("Opened the game from one", `${d("via-push-open")} days`)}
 ${row("Played after opening", `${d("via-push-play")} days`)}
 </table>
+<h2>Sign-ups by day</h2>
+<table><tr><th>Day (New York)</th><th>Sign-ups</th></tr>${(rem.pushDays || []).map(r => `<tr><td>${r.day}</td><td><b>${r.n}</b></td></tr>`).join("") || `<tr><td colspan="2" class="muted">None yet</td></tr>`}</table>
+<p class="muted" style="max-width:640px;font-size:12px">Phones that still have them on (one that turns them off drops out).</p>
 <h2>The pop-up (returning players)</h2>
 <table>
 ${row("Shown with a Turn on button", popB, "Android, and iPhones from the Home Screen icon")}
@@ -607,6 +611,7 @@ ${adminTabs("key", loggedIn)}
     <span>Paused (7 days unplayed): <b>${rem.paused || 0}</b></span>
     <span>Reminders sent: <b>${rem.sent || 0}</b></span>
     <span>Phone notifications on: <b>${rem.push || 0}</b> (sent ${rem.pushSent || 0})</span>
+    <span>Notification sign-ups: <b>${rem.pushToday || 0}</b> in the last day, <b>${rem.pushWeek || 0}</b> in the last 7 days</span>
     <span class="muted">New sign-ups: ${rem.today || 0} in the last day, ${rem.week || 0} in the last 7 days</span>
   </div>
 </div>
