@@ -12,10 +12,15 @@ BM = "M12 7 C14 10.5 17 12 17 16.5 C17 20 15 22.5 12 22.5 C9 22.5 7 20 7 16.5 C7
 # icons drawn centered on (32,32), about 34 px tall
 def flame(s):
     return f'<g transform="translate({32-12*s:.2f} {32-12*s:.2f}) scale({s})"><path d="{FL}" fill="#ff7a2f"></path><path d="{FI}" fill="#ffd24d"></path></g>'
+BZ = ("M12 0 C13.2 4.2 16.8 6.6 16.6 11.6 C18.2 10.3 18.9 8.4 18.8 6.4 C21.9 9.6 23.4 13.3 23.4 16.6 "
+      "C23.4 21 19.3 24 12 24 C4.7 24 0.6 21 0.6 16.6 C0.6 13.4 2.1 10.4 4.5 8.3 C4.3 10.3 4.9 11.9 6.3 12.9 C6 7.7 8.4 3.7 12 0 Z")
 def blaze():
-    s = 1.45
-    return (f'<g transform="translate({32-12*s:.2f} {32-12*s:.2f}) scale({s})"><path d="{BL}" fill="#ff4a2a"></path><path d="{BM}" fill="#ff9a35"></path>'
-            '<path d="M12 14.5 C13.5 16.5 14.5 17.5 14.5 19.3 C14.5 21 13.4 22 12 22 C10.6 22 9.5 21 9.5 19.3 C9.5 17.5 10.5 16.5 12 14.5 Z" fill="#ffe27a"></path></g>')
+    s = 1.55
+    return (f'<g transform="translate({32-12*s:.2f} {32-12*s:.2f}) scale({s})">'
+            f'<path d="{BZ}" fill="#a81e10" transform="translate(0 .7)"></path>'
+            f'<path d="{BZ}" fill="url(#ub-bz)"></path>'
+            '<path d="M12 7.5 C14.3 11 17.2 12.6 17.2 16.8 C17.2 20.3 15 22.6 12 22.6 C9 22.6 6.8 20.3 6.8 16.8 C6.8 13.8 8.8 11.4 10.3 9.8 C10.6 11.8 11.2 12.8 12.1 13.3 C11.6 11.3 11.4 9.4 12 7.5 Z" fill="#ffd23a"></path>'
+            '<path d="M12 14.6 C13.6 16.6 14.6 17.7 14.6 19.5 C14.6 21.1 13.5 22.1 12 22.1 C10.5 22.1 9.4 21.1 9.4 19.5 C9.4 17.7 10.4 16.6 12 14.6 Z" fill="#fff7d6"></path></g>')
 def bolt():
     return '<path d="M37 12 L20 35 H30 L26 52 L44 28 H34 L40 12 Z" fill="#ffd84a"></path><path d="M37 12 L28 24 H32 Z" fill="#fff4b8"></path>'
 CLOUD = "M19 36 C14 36 11 32.5 11 28.5 C11 24.5 14 21.5 18 21.5 C19 16 23.5 12 29 12 C34.5 12 38.8 15.5 40 20.5 C41 20.2 42 20 43 20 C48.5 20 53 24 53 29 C53 33 50 36 46 36 Z"
@@ -245,10 +250,10 @@ def crown2():
         '<path d="M32 41.5 L36 45.5 L32 49.5 L28 45.5 Z" fill="#d0303a"></path><path d="M32 41.5 L36 45.5 H28 Z" fill="#ff8a8a"></path><circle cx="21" cy="45.5" r="2" fill="#fff1b0"></circle><circle cx="43" cy="45.5" r="2" fill="#fff1b0"></circle>')
 # n: (icon, ring light, ring dark, disc light, disc dark, glow, breaks out)
 B = {
- 1:   (star_icon(),     "#ffe27a", "#e08a10", "#e8861a", "#8e4004", "#fff0a0", False),
+ 1:   (star_icon(),     "#ffe27a", "#e08a10", "#2c3a8c", "#0c1238", "#fff0a0", False),
  2:   (rocket(),        "#8af4e6", "#0e9494", "#13808c", "#05303a", "#7ef0ff", True),
  5:   (flame(1.25),     "#f0a060", "#8a4416", "#7a3a18", "#381606", "#ff9a3c", False),
- 10:  (blaze(),         "#ffb050", "#c85a10", "#e2731c", "#8e3606", "#ffb040", False),
+ 10:  (blaze(),         "#ffb050", "#c85a10", "#3a1a46", "#10061a", "#ff8a3c", False),
  20:  (flame20(),       "#ff7a5a", "#b81c10", "#8a1e0c", "#2e0603", "#ff7a30", True),
  30:  (bolt2(),         "#7cc4ff", "#1a5ad0", "#1d47a6", "#0b1a4c", "#5aa0ff", True),
  50:  (controller50(),  "#D9E8F5", "#45627C", "#254B69", "#081A2B", "#9ab8ff", True),
@@ -267,6 +272,8 @@ B = {
  1365: (laurel(),       "#ffe9a8", "#b98a1a", "#6a2a9c", "#26083e", "#ffd870", True),
 }
 ICON_DEFS = (
+ '<linearGradient id="ub-bz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a2a"></stop><stop offset="1" stop-color="#ff3d1f"></stop></linearGradient>'
+
  '<linearGradient id="ub-fo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"></stop><stop offset="1" stop-color="#ff4a1c"></stop></linearGradient>'
  '<linearGradient id="ub-fi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd25a"></stop><stop offset="1" stop-color="#fff6c8"></stop></linearGradient>'
  '<linearGradient id="ub-fm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc04a"></stop><stop offset="1" stop-color="#ff7a22"></stop></linearGradient>'
@@ -300,7 +307,7 @@ def svg(n, num):
     cy = (25.5 if out_ else 27) if num else 32
     o.append(f'<circle cx="32" cy="{cy}" r="18" fill="url(#ub-{n}-g)"></circle>')
     if num:
-        k = {1: .78, 2: .74, 5: .8, 50: 1.16, 75: 1.26, 100: 1.5}.get(n, .8 if out_ else .68)
+        k = {1: .78, 2: .74, 5: .8, 10: .86, 50: 1.16, 75: 1.26, 100: 1.5}.get(n, .8 if out_ else .68)
         if n >= 1000: k = 1.12 if out_ else .84
         if n >= 2000:  # special badges: no number, the icon centered and big
             o[-1] = f'<circle cx="32" cy="32" r="18" fill="url(#ub-{n}-g)"></circle>'
