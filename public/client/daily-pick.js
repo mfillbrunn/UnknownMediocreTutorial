@@ -298,7 +298,7 @@
     // The surprise bonus grid 4 (test site): one typed grid a day, no clock,
     // after the Daily's grid 3. The Daily's score and streak stay as they are.
     bonus: {
-      storeKey: "umt.unstruck.bonus.v1", historyKey: "umt.unstruck.bonusHistory", par: 3, step: 1,
+      storeKey: "umt.unstruck.bonus.v2", historyKey: "umt.unstruck.bonusHistory", par: 3, step: 1,
       period: () => today(), number: puzzleNumber, title: "Unstruck bonus grid", unit: "day", scoreLabel: "words typed",
       next: () => msUntilNextDay(), nextLabel: "Next Unstruck in"
     },
@@ -852,7 +852,9 @@
   // one everyday word (not on the board) leaves only the secret: that word is
   // shown the next day.
   const BONUS4_ON = TEST_SITE;
-  const BONUS_SEEN_KEY = "umt.unstruck.bonusSeen"; // the days it came up (JSON list)
+  const BONUS_SEEN_KEY = "umt.unstruck.bonusSeen2"; // the days it came up (JSON list)
+  // The surprise grid takes turns, a day each: Arrows (with the alphabet), then Typing.
+  const bonusKindOf = date => (Math.abs(dayIndex(date) - dayIndex("2026-12-10")) % 2 === 0 ? "arrows" : "typed");
   const BONUS_SOLVERS = ("about above actor acute adult after again agent agree ahead alarm album alert alive allow alone along alter angel anger angle angry apart apple apply arena argue arise array aside asset audio avoid award aware badly baker basic beach began begin being below bench birth black blade blame blank blast blend blind block blood board boost brain brand brave bread break brick brief bring broad brown brush build built bunch burst buyer cabin cable candy cargo carry catch cause chain chair chalk charm chart chase cheap check chest chief child china chose civil claim class clean clear climb clock close cloud coach coast could count court cover craft crane crash crazy cream crime crisp crowd crown crust curve cycle daily dance death delay depth dirty doubt dough dozen draft drain drama drawn dream dress drink drive drove early earth eight empty enjoy enter entry equal error event every exact exist extra faith false fancy fault feast field fifth fifty fight final first flame flash fleet float floor flour fluid focus force forth forty forum found frame frank fraud fresh front frost fruit fully funny ghost giant given glass globe glory grace grade grain grand grant grape grass great green gross group grown guard guess guest guide habit happy heart heavy hello honey horse hotel house human humor ideal image index inner input issue joint judge juice knife knock known label large laser later laugh layer learn least leave legal lemon level light limit local lodge logic loose lucky lunch magic major maker march match maybe mayor medal metal meter might minor minus mixed model money month moral motor mount mouse mouth movie music nerve never night noise north novel nurse ocean offer often olive onion order other ought outer owner paint panel paper party pasta patch pause peace pearl phase phone photo piano piece pilot pitch pizza place plain plane plant plate plaza point pound power press price pride prime print prior prize proof proud prove punch pupil queen quick quiet quite quote radio raise range rapid ratio reach ready realm relax reply rider ridge right river roast robot rough round route royal rural salad sauce scale scare scene scope score sense serve seven shade shake shall shape share sharp sheep sheet shelf shell shift shine shirt shock shore short shout sight silly since sixty skill sleep slice slide small smart smell smile smoke snake solar solid solve sorry sound south space spare speak speed spend spice spine split spoon sport staff stage stair stake stand start state steam steel stick still stock stone stood store storm story stove strip stuck study stuff style sugar suite sunny super sweet swing table taste teach teeth thank theme there thick thing think third those three threw throw thumb tiger tight timer title toast today topic total touch tough tower toxic trace track trade trail train treat trend trial tribe trick truck truly trust truth twice under union unite until upper upset urban usual valid value video visit vital vocal voice waste watch water wheel where which while white whole whose woman world worry worth would write wrong yield young youth").split(" ");
   const bonusCache = {};
   // Feedback as one number (fast to compare).
@@ -864,6 +866,11 @@
   // left (it's kept from then on). Kept per day on this device: it's slowish.
   function buildBonus(list, date) {
     if (bonusCache[date]) return bonusCache[date];
+    if (bonusKindOf(date) === "arrows") {
+      const seed = `unstruck-bonus-arrows-1:${date}`;
+      const { answer, words } = buildPuzzle(list, seed, new Set(), pickRecipe(mulberry32(hash(`${seed}:recipe`))), WORD_COUNT);
+      return (bonusCache[date] = [{ kind: "arrows", bonus: true, abc: true, mode: "full", arrowMode: "full", answer, words, solver: "" }]);
+    }
     const keep = `umt.unstruck.bonusGrid.${date}`;
     try {
       const c = JSON.parse(store.get(keep) || "null");
@@ -937,7 +944,8 @@
     el.innerHTML = `<div class="dp-sv-card dp-bonus-card" role="dialog" aria-label="Surprise bonus grid">
       ${SIREN_SVG}<div class="dp-beep"><span>BEEP</span> <span>BOOP</span></div>
       <div class="dp-sv-h">Surprise bonus grid!</div>
-      <ul class="dp-bonus-rules"><li>Instead of picking, <b>type a word</b>.</li><li>Every card that doesn't fit gets crossed out.</li><li>Keep going until only the secret is left.</li><li>No timer.</li></ul>
+      ${bonusKindOf(state.date) === "arrows" ? `<ul class="dp-bonus-rules"><li>Guess like always, but each letter shows an <b>arrow</b>.</li><li><b>&larr;</b> the secret's letter comes earlier in the alphabet, <b>&rarr;</b> later, <b>&ndash;</b> it's the same.</li><li>The alphabet is right under the cards.</li><li>No timer.</li></ul>`
+        : `<ul class="dp-bonus-rules"><li>Instead of picking, <b>type a word</b>.</li><li>Every card that doesn't fit gets crossed out.</li><li>Keep going until only the secret is left.</li><li>No timer.</li></ul>`}
       ${y ? `<p class="dp-bonus-yday">Yesterday's word that solved it all: <b>${y.toUpperCase()}</b></p>` : ""}
       <div class="dp-sv-pick"><button type="button" data-bonus="skip">Skip</button><button type="button" class="is-on" data-bonus="play">Play it</button></div></div>`;
     el.addEventListener("click", event => {
@@ -978,8 +986,8 @@
     track("bonus-done", `${n} words`);
     root.innerHTML = `<div class="dp-summary dp-bonus-done">
       <div class="dp-bonus-badge">Bonus grid 4</div>
-      <div class="dp-score"><div class="dp-score-main"><div><div class="dp-score-num">${n}</div><div class="dp-score-label">${n === 1 ? "word typed" : "words typed"}</div></div></div>
-        <div class="dp-score-verdict is-good">${n === 1 ? "One word. Wow!" : "Solved!"} The secret was <b>${puzzles[0].answer.toUpperCase()}</b>.</div></div>
+      <div class="dp-score"><div class="dp-score-main"><div><div class="dp-score-num">${n}</div><div class="dp-score-label">${puzzles[0].kind === "typed" ? (n === 1 ? "word typed" : "words typed") : n === 1 ? "guess" : "guesses"}</div></div></div>
+        <div class="dp-score-verdict is-good">${n === 1 ? (puzzles[0].kind === "typed" ? "One word. Wow!" : "Hole in one!") : "Solved!"} The secret was <b>${puzzles[0].answer.toUpperCase()}</b>.</div></div>
       ${bonusSolverHtml(r)}
       <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" data-bonus-back>See today's results</button></div>
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
@@ -3019,7 +3027,9 @@ ${statsTabs(stats, diff)}
     requestAnimationFrame(fitWords);
     requestAnimationFrame(kbdFit);
     if (coach) requestAnimationFrame(coachShow);
-    root.innerHTML = `<div class="dp-board is-diamond${full ? " is-full" : ""}${huge ? " is-huge" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>
+    // Arrows with the alphabet: A to Z under the cards, to read the arrows by.
+    const abcStrip = puzzle.abc ? `<div class="dp-abc" aria-hidden="true">${["abcdefghijklm", "nopqrstuvwxyz"].map(row => `<div class="dp-abc-row">${[...row].map(c => `<span>${c.toUpperCase()}</span>`).join("")}</div>`).join("")}</div>` : "";
+    root.innerHTML = `<div class="dp-board is-diamond${puzzle.abc ? " has-abc" : ""}${full ? " is-full" : ""}${huge ? " is-huge" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>${abcStrip}
       <div class="dp-center">${typed ? `<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div>${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div>` : `<div class="dp-key">${key}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
   }
 
@@ -4447,7 +4457,7 @@ ${statsTabs(stats, diff)}
         slot.state = load(slot.puzzles.length);
         slot.lab = labRun?.seed || "";
       } else if (which === "bonus") {
-        await loadGuessDict();
+        if (bonusKindOf(period) === "typed") await loadGuessDict();
         slot.puzzles = buildBonus(wordList, period);
         slot.state = load(1);
       } else if (which === "sunday") {
@@ -5560,7 +5570,7 @@ ${statsTabs(stats, diff)}
   const LAB_ITEMS = [
     ["Daily grids", [["g1", "Grid 1 · full colors", "done"], ["g2", "Grid 2 · split colors", "done"], ["g3", "Grid 3 · counts only", "done"],
       ["day", "A whole day (3 grids)", "done"], ["letters", "Letter grid (few letters)", "test"]]],
-    ["Special grids", [["big", "Big grid (25 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows (3 grids)", "test"],
+    ["Special grids", [["big", "Big grid (25 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows (3 grids)", "test"], ["arrowsabc", "Arrows + alphabet (1 grid)", "test"],
       ["typed", "Typing", "test"], ["colors", "Colors", "test"], ["flags", "Flags", "test"], ["oneletter", "One letter", "test"],
       ["auto", "Autopilot", "test"], ["choice", "Pick two", "test"], ["numbers", "Numbers (5-digit numbers)", "test"], ["wordthemes", "Themes: no colors, a theme at a time", "test"]]],
     ["Weekly events", [["survival", `Survival (${SURVIVAL_GRIDS} grids, 3 lives)`, "done"], ["speed", "Speed (3 minutes)", "test"]]]
@@ -5678,6 +5688,8 @@ ${statsTabs(stats, diff)}
     else if (id === "arrows") {
       const taken = new Set();
       grids = ["full", "full", "split"].map((arrowMode, i) => { const p = word(i + 1, WORD_COUNT, taken); p.words.forEach(w => taken.add(w)); return { ...p, kind: "arrows", mode: "full", arrowMode }; });
+    } else if (id === "arrowsabc") {
+      grids = [{ ...word(1), kind: "arrows", mode: "full", arrowMode: "full", abc: true }];
     } else if (id === "wordthemes") {
       const g = await themeGrid(seed(1));
       if (!g) return;
@@ -5712,7 +5724,7 @@ ${statsTabs(stats, diff)}
     else if (custom?.lab) track(`lab-${custom.lab.id}`);
     else if (!custom?.showcase) track(custom ? (introSeen() ? "tutorial-replay" : "tutorial-start") : "practice");
     if (coach && !custom) coachEnd(false);
-    puzzles = custom?.grids ? custom.grids.map(g => ({ answer: g.answer, words: g.words.slice(), mode: g.mode, ...(g.kind ? { kind: g.kind } : {}), ...(g.theme ? { theme: g.theme } : {}), ...(g.arrowMode ? { arrowMode: g.arrowMode } : {}), ...(g.themeList ? { themeList: g.themeList } : {}) }))
+    puzzles = custom?.grids ? custom.grids.map(g => ({ answer: g.answer, words: g.words.slice(), mode: g.mode, ...(g.kind ? { kind: g.kind } : {}), ...(g.theme ? { theme: g.theme } : {}), ...(g.arrowMode ? { arrowMode: g.arrowMode } : {}), ...(g.abc ? { abc: true } : {}), ...(g.themeList ? { themeList: g.themeList } : {}) }))
       : [{ ...buildPuzzle(wordList, PRACTICE_SEED, new Set(), RECIPES[0], PRACTICE_WORDS), ...LEVELS[0] }];
     state = { date: "practice", coached: !!custom && !custom.showcase && !custom.tryKind && !custom.lab, showcase: !!custom?.showcase, tryKind: custom?.tryKind || "", lab: custom?.lab || null, adPuzzle: custom?.ad || "", rounds: puzzles.map(() => ({ guesses: [], struck: [], solved: false })) };
     current = 0;

@@ -3128,3 +3128,10 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 #dailyPickScreen .dp-type-slot, #dailyPickScreen .dp-type-slot.is-filled { animation: none; transition: border-color .12s, background-color .12s; transform: none; box-sizing: border-box; }
 #dailyPickScreen .dp-type-draft { contain: layout; }
 #dailyPickScreen .dp-kbd, #dailyPickScreen .dp-kb-key { touch-action: manipulation; }
+
+/* Arrows + alphabet: the cards move up a little, A to Z underneath. */
+#dailyPickScreen .dp-board.is-diamond.has-abc { --card-h: clamp(58px, 8.2vh, 78px); gap: 8px; }
+.dp-abc { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 2px; user-select: none; -webkit-user-select: none; }
+.dp-abc-row { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 3px; }
+.dp-abc-row span { display: grid; place-items: center; height: 26px; border-radius: 6px; font-weight: 800; font-size: 14px; letter-spacing: 0; background: rgba(255,255,255,.06); border: 1px solid rgba(236,228,214,.12); color: rgba(241,236,226,.85); }
+#dailyPickScreen.dp-light .dp-abc-row span { background: #fffdf8; border-color: #e6dfd2; color: #2b2925; }
