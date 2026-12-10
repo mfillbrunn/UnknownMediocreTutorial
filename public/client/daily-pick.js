@@ -2011,12 +2011,12 @@
   // The bonus grid: solved once only the secret is left standing.
   function bonusWinCheck(r) {
     const p = puzzles[current];
-    if (!p?.bonus || round() !== r || r.solved) return;
+    if (p?.kind !== "typed" || round() !== r || r.solved) return;
     const left = p.words.filter(w => !r.struck.includes(w) && !r.guesses.includes(w));
     if (left.length !== 1 || left[0] !== p.answer) return;
     r.solved = true;
     r.solvedAt = Math.round(elapsed());
-    track("bonus-solved", `${r.guesses.length} words`);
+    if (p.bonus) track("bonus-solved", `${r.guesses.length} words`);
     stopClock();
     save();
     render();
@@ -3020,7 +3020,7 @@ ${statsTabs(stats, diff)}
     requestAnimationFrame(kbdFit);
     if (coach) requestAnimationFrame(coachShow);
     root.innerHTML = `<div class="dp-board is-diamond${full ? " is-full" : ""}${huge ? " is-huge" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>
-      <div class="dp-center">${typed ? `<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${puzzle.bonus ? "" : r.guesses.length ? `<div class="dp-type-list">${r.guesses.map(g => tiles(g)).join("")}</div>` : ""}${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div>${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div>` : `<div class="dp-key">${key}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
+      <div class="dp-center">${typed ? `<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div>${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div>` : `<div class="dp-key">${key}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
   }
 
   // ---- Tap to cross out, drag to the middle to guess ------------------------
@@ -3303,13 +3303,13 @@ ${statsTabs(stats, diff)}
     screen?.classList.toggle("has-kbd", !!kbd);
     if (!screen || !kbd) { screen?.style.removeProperty("--kbd-tile"); return; }
     const board = document.querySelector("#dailyPickRoot .dp-board");
-    const rows = Math.ceil((board?.querySelectorAll(".dp-word").length || 16) / 4) + 1.3; // (the typing row is taller)
+    const rows = Math.ceil((board?.querySelectorAll(".dp-word").length || 16) / 4) + 1.45; // (the typing row is taller)
     // Start small, then share out the room left over (or take back any overflow).
     let tile = 40;
     for (let k = 0; k < 4; k++) {
       screen.style.setProperty("--kbd-tile", `${tile}px`);
       const gap = window.innerHeight - (kbd.getBoundingClientRect().bottom + window.scrollY + 8);
-      const next = Math.max(30, Math.min(74, tile + Math.floor(gap / rows)));
+      const next = Math.max(30, Math.min(66, tile + Math.floor(gap / rows)));
       if (next === tile) break;
       tile = next;
     }
@@ -3420,7 +3420,7 @@ ${statsTabs(stats, diff)}
     selected = "";
     elimCheck();
     save();
-    if ((TEST_SITE && settings.autoX || puzzles[current]?.bonus) && !r.solved) setTimeout(() => autoCross(r), 650);
+    if ((TEST_SITE && settings.autoX || puzzles[current]?.kind === "typed") && !r.solved) setTimeout(() => autoCross(r), 650);
     if (game === "speed" && !survival()) {
       // Two seconds off, shown on the clock.
       const clock = $("dpClock");
