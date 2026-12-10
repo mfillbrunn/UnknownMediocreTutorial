@@ -960,6 +960,15 @@
     ($("dailyPickScreen") || document.body).appendChild(el);
     setTimeout(beepBoop, 250);
   }
+  // Today's bonus grid, once solved: { n (guesses or words), kind }, else null.
+  function bonusResult(date) {
+    if (!BONUS4_ON) return null;
+    let b = slots.bonus.state;
+    try { if (!b || b.date !== date) b = JSON.parse(store.get(GAMES.bonus.storeKey) || "null"); } catch (e) { return null; }
+    const r = b && b.date === date ? b.rounds?.[0] : null;
+    return r?.solved ? { n: r.guesses.length, kind: bonusKindOf(date) } : null;
+  }
+  const bonusLabel = kind => (kind === "arrows" ? "Arrows" : "Typing");
   // On the Daily's results: back into today's bonus if it's not finished, and
   // yesterday's word that solved it all.
   function bonusResultsLine() {
@@ -2597,6 +2606,7 @@
         <circle cx="75" cy="75" r="66" class="es-ring" style="stroke:${tone};stroke-dasharray:${drawn} ${Math.round(C)};--len:${drawn}px;animation-delay:${t0 + 100}ms" transform="rotate(-90 75 75)"></circle></svg>
         <div><b class="es-pop" style="animation-delay:${t0 + 500}ms">${total}</b><span>guesses</span></div></div>
       <div class="dp-end-cards">${cards}</div>
+      ${(() => { const bz = bonusResult(state.date); return bz ? `<div class="dp-end-bonus es-rise" style="animation-delay:${t0 + 1150}ms"><span class="dp-end-bonus-tag">BONUS</span>${bonusLabel(bz.kind)} grid <b>${bz.n}</b> ${bz.kind === "typed" ? (bz.n === 1 ? "word" : "words") : bz.n === 1 ? "guess" : "guesses"} <small>(not in your score)</small></div>` : ""; })()}
       <div class="dp-end-foot es-rise" style="animation-delay:${t0 + 1250}ms">${timerOff() ? "<span></span>" : `<span>Total time <b>${formatTime(elapsed())}</b></span>`}<span>Streak <b>${computeStats().current}</b></span></div>
       <div class="dp-end-btns es-rise" style="animation-delay:${t0 + 1400}ms"><button type="button" class="dp-next dp-brag" data-end="share">${SHARE_LABEL}</button><button type="button" class="dp-next dp-end-close" data-end="close">See stats &amp; leaderboard</button></div>
     </div>`;
@@ -3505,6 +3515,7 @@ ${statsTabs(stats, diff)}
     return [
       `${G().title} #${G().number(state.date)}${dayThemes_() ? ` · Sunday special: ${themesLine(dayThemes_())}` : ""}${game === "archive" ? " (from the archive)" : ""}`,
       ...rows,
+      ...(() => { const bz = game === "daily" ? bonusResult(state.date) : null; return bz ? [`Bonus ${bonusLabel(bz.kind).toLowerCase()}: ${"⬜".repeat(Math.max(0, bz.n - 1))}${green} ${bz.n}`] : []; })(),
       `Total: ${verdict}`,
       ...(timerOff() ? [] : [`Time: ${formatTime(elapsed())}`]),
       // The streak only once it's worth bragging about.

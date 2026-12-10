@@ -3144,3 +3144,8 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 #dailyPickScreen .dp-board.has-abc .dp-arrow-tile:not(.is-same) { background: none; border-color: transparent; box-shadow: none; }
 #dailyPickScreen.dp-light .dp-board.has-abc .dp-arrow-tile:not(.is-same) { background: none; border-color: transparent; color: #2b2925; }
 #dailyPickScreen .dp-board.has-abc .dp-arrow-tile small { font-size: .62em; opacity: .85; }
+/* The bonus grid's result on the end screen (not part of the score). */
+.dp-end-bonus { margin: 10px auto 0; padding: 8px 14px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; background: rgba(242,198,77,.08); border: 1px solid rgba(242,198,77,.28); font-size: 15px; }
+.dp-end-bonus b { font-size: 18px; }
+.dp-end-bonus small { opacity: .6; font-size: 12px; }
+.dp-end-bonus-tag { font-size: 11px; font-weight: 900; letter-spacing: .1em; color: #f2c64d; background: rgba(242,198,77,.16); border-radius: 999px; padding: 2px 8px; }
