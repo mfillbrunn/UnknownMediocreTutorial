@@ -927,10 +927,9 @@
     return (bonusCache[date] = [{ kind: "typed", bonus: true, mode: "full", ...made }]);
   }
   const bonusSeen = () => { try { return JSON.parse(store.get(BONUS_SEEN_KEY) || "[]"); } catch (e) { return []; } };
-  // (Not on a player's first day: their first-day tour comes first.)
   // Live: only on the days listed here (a surprise, not every day); the test site every day.
   const BONUS_DAYS = ["2026-12-10"];
-  const bonusDue = () => BONUS4_ON && game === "daily" && playMode === "daily" && !DEMO && !bonusSeen().includes(state.date) && Object.keys(loadHistory()).length >= 2 && (TEST_SITE || BONUS_DAYS.includes(state.date));
+  const bonusDue = () => BONUS4_ON && game === "daily" && playMode === "daily" && !DEMO && !bonusSeen().includes(state.date) && (TEST_SITE || BONUS_DAYS.includes(state.date));
   // Yesterday's word that solved it all, for those who saw yesterday's bonus.
   const bonusYesterday = () => ""; // (the perfect word now shows right after solving)
   let endAfterBonus = false;
