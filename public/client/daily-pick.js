@@ -2150,9 +2150,9 @@
       ${stats.played >= 4 || game !== "daily" ? distributionChart(diff) : ""}</div>
       </div>`;
   }
-  // A player's first finished day: no leaderboard yet (it can feel like a
-  // wall of better scores), just today's average for context.
-  const boardDay1 = () => game === "daily" && playMode === "daily" && !Object.keys(loadHistory()).some(d => d < state.date);
+  // (Was: a player's first finished day had no leaderboard yet. Since Dec 10
+  // everyone sees it from day 1.)
+  const boardDay1 = () => false;
   async function dayAvgLoad() {
     const el = $("dpDayAvg");
     if (!el) return;
@@ -2417,8 +2417,9 @@
     $("dailyPickScreen")?.classList.add("has-end");
     ($("dailyPickScreen") || document.body).appendChild(el);
     track("end-shown");
-    // From a player's second day: the daily reminder pop-up, right here once it has played in.
-    if (Object.keys(loadHistory()).length >= 2) setTimeout(() => { if ($("dpEnd") && !tour && !$("dpPushPop")) pushPop(); }, t0 + 1900);
+    // From a player's second day: the daily reminder pop-up, on the end screen
+    // once it's had a few seconds to be seen (only if they haven't seen it yet).
+    if (Object.keys(loadHistory()).length >= 2) setTimeout(() => { if ($("dpEnd") && !tour && !$("dpPushPop") && !$("dpSurvey")) pushPop(); }, t0 + 4500);
     // A player's first day: two quick bubbles here once it has played in.
     if (Object.keys(loadHistory()).length === 1 && !store.get(END_TOUR_KEY)) {
       store.set(END_TOUR_KEY, "1");
