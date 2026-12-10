@@ -3124,3 +3124,7 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 #dailyPickScreen.has-kbd .dp-type-draft { gap: 7px; }
 #dailyPickScreen.has-kbd .dp-type-slot { height: min(64px, calc(var(--kbd-tile, 52px) * 1.45 - 14px), 16vw); font-size: min(34px, calc(var(--kbd-tile, 52px) * .54), 8.5vw); }
 #dailyPickScreen.has-kbd .dp-type-slot { height: min(56px, calc(var(--kbd-tile, 52px) * 1.45 - 14px), 13.5vw); font-size: min(30px, calc(var(--kbd-tile, 52px) * .5), 7.5vw); } #dailyPickScreen.has-kbd .dp-type-draft { gap: 6px; }
+/* Typing: nothing moves as letters go in (no pop, no size change). */
+#dailyPickScreen .dp-type-slot, #dailyPickScreen .dp-type-slot.is-filled { animation: none; transition: border-color .12s, background-color .12s; transform: none; box-sizing: border-box; }
+#dailyPickScreen .dp-type-draft { contain: layout; }
+#dailyPickScreen .dp-kbd, #dailyPickScreen .dp-kb-key { touch-action: manipulation; }

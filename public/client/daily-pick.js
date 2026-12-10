@@ -3315,7 +3315,10 @@ ${statsTabs(stats, diff)}
     }
     window.scrollTo({ top: 0, behavior: "auto" });
   }
-  window.addEventListener("resize", () => requestAnimationFrame(kbdFit));
+  // Only when the width changes (a phone's browser bars sliding in and out
+  // change the height as you tap, and the grid shouldn't jump with them).
+  let kbdW = window.innerWidth;
+  window.addEventListener("resize", () => { if (Math.abs(window.innerWidth - kbdW) < 2) return; kbdW = window.innerWidth; requestAnimationFrame(kbdFit); });
   const typedDraftTiles = () => [0, 1, 2, 3, 4].map(i => `<span class="dp-type-slot${typedDraft[i] ? " is-filled" : i === typedDraft.length ? " is-next" : ""}">${(typedDraft[i] || "").toUpperCase()}</span>`).join("");
   function typedKey(k) {
     const r = round();
