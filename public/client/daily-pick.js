@@ -1375,7 +1375,11 @@
     ($("dailyPickScreen") || document.body).appendChild(el);
     el.querySelector("textarea").focus({ preventScroll: true });
   }
-  document.addEventListener("click", event => { if (event.target.closest?.("[data-bug]")) bugOpen(); });
+  document.addEventListener("click", event => {
+    if (event.target.closest?.("[data-bug]")) bugOpen();
+    // The bonus grid's X: back to the Daily; "Bonus grid 4" on the results brings it back.
+    if (event.target.closest?.("[data-bonus-x]")) { track("bonus-close"); open("daily"); }
+  });
   let boardData = null;
   const boardCache = {}; // daily | speed -> the last board loaded, so switching shows it at once
   function boardDevice() {
@@ -1696,7 +1700,7 @@
     if (!title) return;
     const number = state ? ` <span class="dp-title-grid">${G().title.replace(/^Unstruck ?/, "")} #${G().number(state.date)}</span>` : "";
     const kind = SET_GAMES.includes(game) && grid ? gridLabel(grid - 1) : game === "speed" ? weekName(state?.date) : game === "mini" ? "12 ·" : game === "archive" && state ? `#${G().number(state.date)} ·` : "Grid";
-    if (game === "bonus") { title.innerHTML = `Unstruck <span class="dp-title-grid">Bonus grid 4</span>`; return; }
+    if (game === "bonus") { title.innerHTML = `<button type="button" class="dp-bonus-x" data-bonus-x aria-label="Close the bonus grid (come back any time)">&#10005;</button>Unstruck <span class="dp-title-grid">Bonus grid</span>`; return; }
     if (game === "sunday" && grid) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 4 · ${gridLabel(0)}</span>`;
     else if (playMode === "practice" && state?.showcase) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 1/3</span>`;
     else if (playMode === "practice" && state?.lab) title.innerHTML = `Unstruck <span class="dp-title-grid">Lab${puzzles.length > 1 && grid ? ` ${grid}/${puzzles.length}` : ""}</span>`;
@@ -1826,11 +1830,13 @@
     if (Object.keys(loadHistory()).length !== 1) return;
     try { if (localStorage.getItem(TOUR_KEY)) return; localStorage.setItem(TOUR_KEY, "1"); } catch (e) { return; }
     badgeDefs();
+    // In order: Practice, Settings, then the First Star (thanks for playing),
+    // then the daily reminder (and the Home Screen tip).
     tour = { i: 0, reward: badgeStore().open.includes(1) && Object.keys(loadHistory()).length === 1 && !store.get(REWARD_KEY), steps: [
-      ...(REMIND_ON ? [] : [{ target: ".dp-score", text: "Here you can see your scores." }]),
-      { target: "#dpSettingsBtn", near: "below", big: true, text: "<b>Settings:</b> change things any time, including hiding or turning off the timer for a more relaxed game." },
+      ...($("dpPast") ? [{ target: "#dpPast", near: "above", text: `<b>Want to practice?</b> Play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : []),
+      { target: "#dpSettingsBtn", near: "below", big: true, text: "<b>Settings:</b> want a more relaxed game? You can hide or turn off the timer here, and change other things any time." }
+    ], later: [
       ...($("dpRemind") ? [{ target: "#dpRemind", text: "<b>Want a nudge each morning?</b> Sign up for a daily reminder here." }] : []),
-      ...($("dpPast") ? [{ target: "#dpPast", near: "above", text: `<b>Practice:</b> play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : []),
       ...homeTourStep()
     ] };
     setTimeout(tourShow, 500);
@@ -1943,15 +1949,25 @@
     requestAnimationFrame(tourShow);
   }
   function tourEnd() {
-    const reward = tour?.reward;
+    const reward = tour?.reward, later = tour?.later || [];
     tour = null;
+    tourLater = later;
     ["dpTourDim", "dpTourSay", "dpTourHand", "dpTourArrow", "dpTourPointer"].forEach(id => $(id)?.remove());
     document.querySelectorAll(".dp-coach-focus, .dp-tour-spot").forEach(el => el.classList.remove("dp-coach-focus", "dp-tour-spot", "is-big-spot"));
     if (settingsOpen()) closeSettings();
     const card = document.querySelector("#dailyPickScreen .dp-card.menu-center");
     if (card) card.scrollTop = 0;
     if (reward) setTimeout(rewardPop, 350);
-    else setTimeout(afterResults, 700);
+    else setTimeout(tourLaterStart, 500);
+  }
+  // The tour's last steps (the reminder, Home Screen), after the First Star.
+  let tourLater = [];
+  function tourLaterStart() {
+    const steps = tourLater.filter(st => !st.target || document.querySelector(st.target));
+    tourLater = [];
+    if (!steps.length || tour) return afterResults();
+    tour = { i: 0, steps };
+    tourShow();
   }
 
   // Auto cross-out (a setting, test site): after a wrong guess, every word the
@@ -2277,7 +2293,7 @@
         setTimeout(() => { el.querySelector(".dp-reward-tap").hidden = true; el.querySelector(".dp-reward-after").hidden = false; }, 1300);
         return;
       }
-      if (event.target.closest("[data-reward-close]") || (event.target === el && el.classList.contains("is-spun"))) { el.remove(); badgeButtonUpdate(); setTimeout(afterResults, 700); }
+      if (event.target.closest("[data-reward-close]") || (event.target === el && el.classList.contains("is-spun"))) { el.remove(); badgeButtonUpdate(); setTimeout(tourLater.length ? tourLaterStart : afterResults, 700); }
     });
     ($("dailyPickScreen") || document.body).appendChild(el);
   }
@@ -2987,7 +3003,7 @@ ${statsTabs(stats, diff)}
     requestAnimationFrame(kbdFit);
     if (coach) requestAnimationFrame(coachShow);
     root.innerHTML = `<div class="dp-board is-diamond${full ? " is-full" : ""}${huge ? " is-huge" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>
-      <div class="dp-center">${typed ? `<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${r.guesses.length ? `<div class="dp-type-list">${r.guesses.map(g => tiles(g)).join("")}</div>` : `<div class="dp-type-help">${puzzle.bonus ? "Type a word with the keys below. Cards that don't fit get crossed out." : "Type any 5-letter word. Tap cards to cross them out."}</div>`}${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div>${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div>` : `<div class="dp-key">${key}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
+      <div class="dp-center">${typed ? `<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${puzzle.bonus ? "" : r.guesses.length ? `<div class="dp-type-list">${r.guesses.map(g => tiles(g)).join("")}</div>` : `<div class="dp-type-help">Type any 5-letter word. Tap cards to cross them out.</div>`}${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div>${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div>` : `<div class="dp-key">${key}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
   }
 
   // ---- Tap to cross out, drag to the middle to guess ------------------------
@@ -6219,7 +6235,7 @@ ${statsTabs(stats, diff)}
     window.addEventListener("resize", () => { if (coach) coachShow(); if (tip && $("dpTipSay")) tipShow(); });
     $("dailyPickScreen").addEventListener("click", event => {
       if (!tour) return;
-      if (event.target.closest?.("#dpTourSkip")) { event.stopPropagation(); tourEnd(); return; }
+      if (event.target.closest?.("#dpTourSkip")) { event.stopPropagation(); if (tour) tour.later = []; tourEnd(); return; }
       const st = tour.steps[tour.i];
       if (st.tap) {
         // Only the gear goes on from here (its own handler opens Settings).

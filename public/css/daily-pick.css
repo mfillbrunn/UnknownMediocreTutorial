@@ -3030,3 +3030,10 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 #dailyPickScreen.has-kbd .dp-type-slot { height: min(34px, calc(var(--kbd-tile, 52px) - 8px)); }
 #dailyPickScreen.has-kbd .dp-center { margin-top: 6px; }
 .dp-bonus-done .dp-score-main { justify-content: center; }
+/* Bonus grid: the X to leave (top left), and a bigger keyboard. */
+.dp-bonus-x { display: inline-grid; place-items: center; width: 34px; height: 34px; margin-right: 8px; padding: 0; vertical-align: middle; border-radius: 50%; border: 1.5px solid rgba(236,228,214,.3); background: transparent; color: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+#dailyPickScreen.dp-light .dp-bonus-x { border-color: rgba(43,41,37,.3); }
+#dailyPickScreen.has-kbd .dp-kbd { max-width: 560px; gap: 8px; margin-top: 10px; }
+#dailyPickScreen.has-kbd .dp-kb-row { gap: 6px; }
+#dailyPickScreen.has-kbd .dp-kb-key { max-width: 52px; height: 58px; font-size: 19px; }
+#dailyPickScreen.has-kbd .dp-kb-key.is-wide { max-width: 78px; font-size: 14px; }
