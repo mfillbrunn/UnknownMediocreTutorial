@@ -902,10 +902,7 @@
   const bonusSeen = () => { try { return JSON.parse(store.get(BONUS_SEEN_KEY) || "[]"); } catch (e) { return []; } };
   const bonusDue = () => BONUS4_ON && game === "daily" && playMode === "daily" && !DEMO && !bonusSeen().includes(state.date);
   // Yesterday's word that solved it all, for those who saw yesterday's bonus.
-  const bonusYesterday = () => {
-    const y = addDays(today(), -1);
-    return BONUS4_ON && wordList && bonusSeen().includes(y) ? buildBonus(wordList, y)[0].solver : "";
-  };
+  const bonusYesterday = () => ""; // (the perfect word now shows right after solving)
   let endAfterBonus = false;
   // "Beep boop": two quick tones (quiet; skipped where sound can't play).
   function beepBoop() {
@@ -965,6 +962,16 @@
     const open_ = bonusSeen().includes(state.date) && !(b && b.date === state.date && b.rounds?.[0]?.solved);
     return `${open_ ? `<button type="button" class="dp-next dp-side-btn dp-bonus-again" data-bonus-open>Bonus grid 4</button>` : ""}${y ? `<div class="dp-next-theme">Yesterday's bonus: <b>${y.toUpperCase()}</b> solved it in one word.</div>` : ""}`;
   }
+  // The one everyday word that leaves only the secret, in its colors.
+  function bonusSolverHtml(r) {
+    const { solver, answer } = puzzles[0];
+    if (!solver) return "";
+    const found = r.guesses.includes(solver);
+    const boxes = feedback(solver, answer).map((f, i) => `<span class="dp-solver-tile is-${f}" style="animation-delay:${200 + i * 110}ms">${solver[i].toUpperCase()}</span>`).join("");
+    return `<div class="dp-bonus-solver"><div class="dp-bonus-solver-h">${found ? "You found the perfect word!" : "The perfect word"}</div>
+      <div class="dp-solver-row">${boxes}</div>
+      <p>Typing <b>${solver.toUpperCase()}</b> first crosses out every card except the secret: solved in one go.</p></div>`;
+  }
   function renderBonusSummary(root) {
     const r = state.rounds[0];
     const n = r.guesses.length;
@@ -973,7 +980,7 @@
       <div class="dp-bonus-badge">Bonus grid 4</div>
       <div class="dp-score"><div class="dp-score-main"><div><div class="dp-score-num">${n}</div><div class="dp-score-label">${n === 1 ? "word typed" : "words typed"}</div></div></div>
         <div class="dp-score-verdict is-good">${n === 1 ? "One word. Wow!" : "Solved!"} The secret was <b>${puzzles[0].answer.toUpperCase()}</b>.</div></div>
-      <p class="dp-bonus-tease">There's one everyday word that solves this grid in one go. <b>Come back tomorrow</b> to see which word it was!</p>
+      ${bonusSolverHtml(r)}
       <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" data-bonus-back>See today's results</button></div>
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
   }
@@ -1379,6 +1386,7 @@
     if (event.target.closest?.("[data-bug]")) bugOpen();
     // The bonus grid's X: back to the Daily; "Bonus grid 4" on the results brings it back.
     if (event.target.closest?.("[data-bonus-x]")) { track("bonus-close"); open("daily"); }
+    if (TEST_SITE && event.target.closest?.("[data-lab-back]")) openLab();
   });
   let boardData = null;
   const boardCache = {}; // daily | speed -> the last board loaded, so switching shows it at once
@@ -1701,12 +1709,14 @@
     const number = state ? ` <span class="dp-title-grid">${G().title.replace(/^Unstruck ?/, "")} #${G().number(state.date)}</span>` : "";
     const kind = SET_GAMES.includes(game) && grid ? gridLabel(grid - 1) : game === "speed" ? weekName(state?.date) : game === "mini" ? "12 ·" : game === "archive" && state ? `#${G().number(state.date)} ·` : "Grid";
     // The bonus grid: a back arrow where the clock goes (it has no clock).
+    // (The test lab too: back to the lab's list.)
     const head = title.closest(".dp-head");
-    head?.classList.toggle("has-back", game === "bonus");
-    if (game === "bonus" && head && !$("dpBonusBack")) head.insertAdjacentHTML("afterbegin", `<button type="button" id="dpBonusBack" class="dp-help-btn dp-back-btn" data-bonus-x aria-label="Leave the bonus grid (come back any time)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M19 12H5M11 5.5 4.5 12 11 18.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`);
-    if (game !== "bonus") $("dpBonusBack")?.remove();
+    const back = game === "bonus" ? "data-bonus-x" : TEST_SITE && playMode === "practice" && state?.lab ? "data-lab-back" : "";
+    head?.classList.toggle("has-back", !!back);
+    if (!back || !$("dpBonusBack")?.hasAttribute(back)) $("dpBonusBack")?.remove();
+    if (back && head && !$("dpBonusBack")) head.insertAdjacentHTML("afterbegin", `<button type="button" id="dpBonusBack" class="dp-help-btn dp-back-btn" ${back} aria-label="${game === "bonus" ? "Leave the bonus grid (come back any time)" : "Back to the test lab"}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M19 12H5M11 5.5 4.5 12 11 18.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`);
     const clockEl = $("dpClock");
-    if (clockEl) { if (game === "bonus") clockEl.style.setProperty("display", "none", "important"); else clockEl.style.removeProperty("display"); }
+    if (clockEl) { if (back) clockEl.style.setProperty("display", "none", "important"); else clockEl.style.removeProperty("display"); }
     if (game === "bonus") { title.innerHTML = `Unstruck <span class="dp-title-grid">Bonus</span>`; return; }
     if (game === "sunday" && grid) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 4 · ${gridLabel(0)}</span>`;
     else if (playMode === "practice" && state?.showcase) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 1/3</span>`;
@@ -3306,7 +3316,7 @@ ${statsTabs(stats, diff)}
     window.scrollTo({ top: 0, behavior: "auto" });
   }
   window.addEventListener("resize", () => requestAnimationFrame(kbdFit));
-  const typedDraftTiles = () => [0, 1, 2, 3, 4].map(i => `<span class="dp-type-slot${typedDraft[i] ? " is-filled" : ""}">${(typedDraft[i] || "").toUpperCase()}</span>`).join("");
+  const typedDraftTiles = () => [0, 1, 2, 3, 4].map(i => `<span class="dp-type-slot${typedDraft[i] ? " is-filled" : i === typedDraft.length ? " is-next" : ""}">${(typedDraft[i] || "").toUpperCase()}</span>`).join("");
   function typedKey(k) {
     const r = round();
     if (!r || r.solved || puzzles[current]?.kind !== "typed") return;
