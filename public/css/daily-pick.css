@@ -3059,3 +3059,19 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 /* Ruled-out letters stay visible as keys (just dimmed). */
 #dailyPickScreen .dp-kb-key.is-absent { background: #161513; color: rgba(241,236,226,.32); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.09); }
 #dailyPickScreen.dp-light .dp-kb-key.is-absent { background: #ece6da; color: rgba(43,41,37,.3); box-shadow: inset 0 0 0 1.5px rgba(43,41,37,.12); }
+/* The bonus grid's back arrow sits in the clock's spot. */
+.dp-head.has-back .dp-clock { display: none !important; }
+#dailyPickScreen .dp-back-btn { justify-self: start; display: grid; place-items: center; }
+/* ✕ button mode: a round ✕ like the gear and ? buttons (no red). */
+#dailyPickScreen .dp-board .dp-xbtn { left: 6px; top: 50%; bottom: auto; width: 32px; height: 32px; margin-top: -16px; border-radius: 50%; background: transparent; color: inherit; border: 1.5px solid rgba(255,255,255,.3); font-size: 15px !important; }
+#dailyPickScreen .dp-board .dp-xbtn svg { display: block; }
+#dailyPickScreen .dp-board .dp-word.has-xbtn .dp-card-face { padding-left: 40px !important; padding-right: 2px !important; }
+#dailyPickScreen .dp-word.has-xbtn.is-struck::after { left: 42px; right: 6%; }
+#dailyPickScreen .dp-word.has-xbtn.is-struck .dp-xbtn { background: transparent; border-color: rgba(255,255,255,.22); opacity: .8; }
+#dailyPickScreen .dp-word.has-xbtn.is-selected .dp-xbtn { background: transparent; color: inherit; border-color: rgba(255,255,255,.55); }
+#dailyPickScreen.dp-light .dp-board .dp-xbtn, #dailyPickScreen.dp-light .dp-word.has-xbtn.is-struck .dp-xbtn { background: transparent; color: inherit; border-color: #c4bdb1; }
+.dp-head.has-back .dp-clock, .dp-head.has-back .dp-clock[hidden] { display: none !important; }
+#dailyPickScreen .dp-board .dp-xbtn { left: 4px; width: 28px; height: 28px; margin-top: -14px; }
+#dailyPickScreen .dp-board .dp-word.has-xbtn .dp-card-face { padding-left: 33px !important; padding-right: 2px !important; }
+#dailyPickScreen .dp-word.has-xbtn.is-struck::after { left: 35px; }
+#dailyPickScreen .dp-head.has-back { grid-template-columns: auto minmax(0, 1fr) auto !important; }
