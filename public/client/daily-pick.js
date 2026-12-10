@@ -2819,7 +2819,7 @@ ${statsTabs(stats, diff)}
       : paints
       ? swatch("var(--dp-hit)", "Shares a color, this spot") + swatch("var(--dp-near)", "Another spot") + swatch("var(--dp-miss)", "Not in it")
       : arrows
-      ? `<span><b>←</b> earlier (A side)</span><span><b>→</b> later (Z side)</span><span><b>–</b> right letter</span>`
+      ? `<span><b>←</b> earlier</span><span><b>→</b> later</span><span><b>–</b> right letter</span>`
       : pics
       ? swatch("var(--dp-hit)", "Same color, same spot") + swatch("var(--dp-near)", "Color is elsewhere") + swatch("var(--dp-miss)", "Color not in it")
       : {
