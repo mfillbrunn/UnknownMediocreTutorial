@@ -2424,6 +2424,10 @@
   const pushIosSteps = () => PUSH_ON && !DEMO && isIOS() && !IN_HOME_APP && standalonePage() && !inAppBrowser();
   const pushOffer = () => !pushIsOn() && (pushCan() || pushIosSteps());
   const iosSteps = () => `<ol class="dp-push-steps"><li>Tap <b>Share</b> ${SHARE_GLYPH}${shareSpot().where}</li><li>Tap <b>Add to Home Screen</b></li><li>Open Unstruck from the new icon (your streak comes with it)</li><li>Tap <b>Turn on notifications</b> there</li></ol>`;
+  // For the admin Notifications table: yes (notifications on), email, or no
+  // (hid it, not interested, or the phone's "Don't Allow"), by phone and by
+  // new (first day) or regular player.
+  const ntTrack = ans => track(`nt-${ans}-${isIOS() ? "iphone" : isAndroid() ? "android" : "other"}-${Object.keys(loadHistory()).length <= 1 ? "new" : "regular"}`);
   const PUSH_BLURB = "A notification on this phone each morning when the new puzzle is ready.";
   // Or an email instead (worker/reminders.js): a confirmation email first,
   // then one short email a morning. "sent" (waiting on that link) or "on".
@@ -2448,7 +2452,7 @@
   async function pushEnable(say) {
     say("One moment…");
     try {
-      if (await Notification.requestPermission() !== "granted") { track("push-denied"); return say(pushBlocked()); }
+      if (await Notification.requestPermission() !== "granted") { track("push-denied"); ntTrack("no"); return say(pushBlocked()); }
       const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
       await navigator.serviceWorker.ready;
       const { key } = await (await fetch(`${API()}/api/push/key`)).json();
@@ -2461,6 +2465,7 @@
       store.set(PUSH_KEY, "on");
       store.set(PUSH_ASK_KEY, "asked");
       track("push-on");
+      ntTrack("yes");
       return true;
     } catch (e) { say("Couldn't turn on notifications here. Try again in a bit."); }
     return false;
@@ -2518,6 +2523,7 @@
       if (res.error) return msg(res.error);
       store.set(REMIND_KEY, res.already ? "on" : "sent");
       track("remind-signup");
+      ntTrack("email");
       if (box?.id === "dpRemindSet") { remindSettings(); return; }
       const card = $("dpRemind");
       if (card) card.outerHTML = res.already ? `<div class="dp-remind is-done">You're already getting reminders. See you tomorrow!</div>` : `<div class="dp-remind is-done"><b>Almost there!</b> We sent you an email: tap the link in it to turn on your reminder.</div>`;
@@ -2561,7 +2567,7 @@
       const b = event.target.closest("[data-pp]");
       if (!b) return;
       const how = b.dataset.pp;
-      if (how === "no") { store.set(PUSH_ASK_KEY, "no"); track("pushpop-hide"); $("dpRemind")?.remove(); return close(); }
+      if (how === "no") { store.set(PUSH_ASK_KEY, "no"); track("pushpop-hide"); ntTrack("no"); $("dpRemind")?.remove(); return close(); }
       if (how === "ok") { track("pushpop-gotit"); return close(); }
       const say = t => { const m = el.querySelector(".dp-remind-msg"); if (m) m.textContent = t; };
       b.disabled = true;
@@ -6427,6 +6433,7 @@ ${statsTabs(stats, diff)}
       if (!event.target.closest?.("[data-remind-no]")) return;
       store.set(PUSH_ASK_KEY, "no");
       track("remind-no");
+      ntTrack("no");
       const card = $("dpRemind");
       if (card) card.outerHTML = `<div class="dp-remind is-done is-quiet" id="dpRemindNote">Okay! You can turn on reminders any time in Settings.</div>`;
       // A few seconds, then it fades away (and it's gone on a reload anyway).

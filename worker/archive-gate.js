@@ -220,42 +220,18 @@ const SURVEY_TEXTS = [["whyno", "Main reason not coming back"], ["reasons", "Why
 // The daily notification: how many have it on, and what the offer does.
 async function adminNotify(stub, loggedIn) {
   const [ev, rem] = await Promise.all([stub.adminAbCounts(), stub.remindStats().catch(() => ({}))]);
-  const p = k => ev[k]?.people || 0, d = k => ev[k]?.days || 0;
-  const pct = (a, b) => (b ? ` (${Math.round((100 * a) / b)}%)` : "");
-  const row = (label, v, note = "") => `<tr><td>${label}${note ? `<div class="muted" style="font-size:12px">${note}</div>` : ""}</td><td><b>${v}</b></td></tr>`;
-  const popB = p("pushpop-shown-button"), popS = p("pushpop-shown-steps");
+  const p = k => ev[k]?.people || 0;
+  const cell = (ans, plat, who) => p(`nt-${ans}-${plat}-${who}`);
+  const rows = [["android", "Android"], ["iphone", "iPhone"], ["other", "Computer / other"]].flatMap(([plat, pl]) => [["new", "new players"], ["regular", "regulars"]].map(([who, wl]) => [`${pl}, ${wl}`, cell("yes", plat, who), cell("email", plat, who), cell("no", plat, who)]));
+  const tot = i => rows.reduce((t, r) => t + r[i], 0);
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unstruck notifications</title>
-<style>body{margin:0;padding:16px;background:#1b1a18;color:#f1ece2;font:14px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif}h1{font-size:20px}h2{font-size:16px;margin:22px 0 8px}.muted{opacity:.6}
-table{border-collapse:collapse;width:100%;max-width:640px;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid #34312d;text-align:left;vertical-align:top}th{opacity:.6;font-weight:600}</style></head><body>${adminTabs("notify", loggedIn)}
-<h1>Daily notification</h1>
-<p class="muted" style="max-width:640px">Counts are people (browsers) unless they say days.</p>
-<table>
-${row("Notifications on now", rem.push || 0, "phones that get the daily notification")}
-${row("New sign-ups", `${rem.pushToday || 0} in the last day, ${rem.pushWeek || 0} in the last 7 days`)}
-${row("Notifications sent", rem.pushSent || 0)}
-${row("Turned them on", p("push-on"), "anywhere: the pop-up, the card on the results or Settings")}
-${row("Phone said no", p("push-denied"), "tapped Turn on, then didn't allow them")}
-${row("Turned them off", p("push-off"))}
-${row("Opened the game from one", `${d("via-push-open")} days`)}
-${row("Played after opening", `${d("via-push-play")} days`)}
-</table>
-<h2>Sign-ups by day</h2>
-<table><tr><th>Day (New York)</th><th>Sign-ups</th></tr>${(rem.pushDays || []).map(r => `<tr><td>${r.day}</td><td><b>${r.n}</b></td></tr>`).join("") || `<tr><td colspan="2" class="muted">None yet</td></tr>`}</table>
-<p class="muted" style="max-width:640px;font-size:12px">Phones that still have them on (one that turns them off drops out).</p>
-<h2>The pop-up (returning players)</h2>
-<table>
-${row("Shown with a Turn on button", popB, "Android, and iPhones from the Home Screen icon")}
-${row("Turned on from it", `${p("pushpop-on")}${pct(p("pushpop-on"), popB)}`)}
-${row("Shown with the iPhone steps", popS, "iPhone in Safari")}
-${row("Tapped Got it", `${p("pushpop-gotit")}${pct(p("pushpop-gotit"), popS)}`)}
-${row("Tapped Hide", `${p("pushpop-hide")}${pct(p("pushpop-hide"), popB + popS)}`)}
-</table>
-<h2>The card on the results</h2>
-<table>
-${row("Shown", p("remind-shown"))}
-${row("Not interested", p("remind-no"))}
-</table>
-<p class="muted" style="max-width:640px">Email reminders are no longer offered. Still getting them: <b>${rem.active || 0}</b> (sent ${rem.sent || 0} in all).</p>
+<style>body{margin:0;padding:16px;background:#1b1a18;color:#f1ece2;font:14px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif}h1{font-size:20px}.muted{opacity:.6}
+table{border-collapse:collapse;width:100%;max-width:560px;font-size:15px}td,th{padding:9px 8px;border-bottom:1px solid #34312d;text-align:left}th{opacity:.6;font-weight:600}td.n,th.n{text-align:right}tr.t td{font-weight:800;border-top:2px solid #4a4640}</style></head><body>${adminTabs("notify", loggedIn)}
+<h1>Daily reminder: yes or no?</h1>
+<table><tr><th></th><th class="n">Yes (notifications)</th><th class="n">Yes (email)</th><th class="n">No</th></tr>
+${rows.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td></tr>`).join("")}
+<tr class="t"><td>All</td><td class="n">${tot(1)}</td><td class="n">${tot(2)}</td><td class="n">${tot(3)}</td></tr></table>
+<p class="muted" style="max-width:560px">People (browsers), counted from Dec 11. No = tapped Hide or Not interested, or the phone's Don't Allow. New = on their first day. Notifications on now: <b>${rem.push || 0}</b> · email reminders on: <b>${rem.active || 0}</b>.</p>
 </body></html>`;
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
 }
