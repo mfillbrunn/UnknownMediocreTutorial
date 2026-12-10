@@ -3303,13 +3303,13 @@ ${statsTabs(stats, diff)}
     screen?.classList.toggle("has-kbd", !!kbd);
     if (!screen || !kbd) { screen?.style.removeProperty("--kbd-tile"); return; }
     const board = document.querySelector("#dailyPickRoot .dp-board");
-    const rows = Math.ceil((board?.querySelectorAll(".dp-word").length || 16) / 4) + 1;
+    const rows = Math.ceil((board?.querySelectorAll(".dp-word").length || 16) / 4) + 1.3; // (the typing row is taller)
     // Start small, then share out the room left over (or take back any overflow).
     let tile = 40;
     for (let k = 0; k < 4; k++) {
       screen.style.setProperty("--kbd-tile", `${tile}px`);
       const gap = window.innerHeight - (kbd.getBoundingClientRect().bottom + window.scrollY + 8);
-      const next = Math.max(30, Math.min(96, tile + Math.floor(gap / rows)));
+      const next = Math.max(30, Math.min(74, tile + Math.floor(gap / rows)));
       if (next === tile) break;
       tile = next;
     }
