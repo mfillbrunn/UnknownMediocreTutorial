@@ -3135,3 +3135,12 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-abc-row { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 3px; }
 .dp-abc-row span { display: grid; place-items: center; height: 26px; border-radius: 6px; font-weight: 800; font-size: 14px; letter-spacing: 0; background: rgba(255,255,255,.06); border: 1px solid rgba(236,228,214,.12); color: rgba(241,236,226,.85); }
 #dailyPickScreen.dp-light .dp-abc-row span { background: #fffdf8; border-color: #e6dfd2; color: #2b2925; }
+/* Arrows + alphabet: plain letters (no boxes), rows close together. */
+.dp-abc { gap: 0; margin: 6px 0 0; }
+.dp-abc-row span { height: 22px; background: none !important; border: 0 !important; font-size: 15px; color: rgba(241,236,226,.78); }
+#dailyPickScreen.dp-light .dp-abc-row span { color: rgba(43,41,37,.75); }
+/* The guessed word in the middle: like the card's feedback (letter, arrow
+   under it, no box); only the right letter keeps its green tile. */
+#dailyPickScreen .dp-board.has-abc .dp-arrow-tile:not(.is-same) { background: none; border-color: transparent; box-shadow: none; }
+#dailyPickScreen.dp-light .dp-board.has-abc .dp-arrow-tile:not(.is-same) { background: none; border-color: transparent; color: #2b2925; }
+#dailyPickScreen .dp-board.has-abc .dp-arrow-tile small { font-size: .62em; opacity: .85; }
