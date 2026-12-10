@@ -418,6 +418,38 @@ export class Leaderboard extends DurableObject {
   }
 
   // For the admin page: how many browsers saw, accepted, skipped or sent each survey.
+  // The admin Notifications table, from every answer on record: yes
+  // (notifications on), email or no, by phone and new or regular player.
+  // Older answers didn't note the phone: it's worked out where it can be
+  // (an Apple or Google push address; the iPhone-only Home Screen steps),
+  // else "unknown". New = it happened on or before the player's first day.
+  adminNotifyTable() {
+    this.pushTable(); this.remindTable();
+    const day0 = d => (d ? new Date(d).toLocaleDateString("en-CA", { timeZone: "America/New_York" }) : "");
+    const first = Object.fromEntries(this.sql.exec(`SELECT device, MIN(day) AS d FROM scores GROUP BY device`).toArray().map(r => [r.device, r.d]));
+    const plat = {};
+    for (const r of this.sql.exec(`SELECT device, endpoint FROM pushes`).toArray()) plat[r.device] = /apple\.com/.test(r.endpoint) ? "iphone" : /googleapis\.com/.test(r.endpoint) ? "android" : "other";
+    for (const r of this.sql.exec(`SELECT device FROM events WHERE name = 'pushpop-shown-steps'`).toArray()) plat[r.device] ||= "iphone";
+    const answers = []; // [device, answer, day, phone (if noted)]
+    const legacy = { "push-on": "yes", "push-denied": "no", "pushpop-hide": "no", "remind-no": "no", "remind-signup": "email" };
+    for (const r of this.sql.exec(`SELECT day, name, device FROM events WHERE name LIKE 'nt-%' OR name IN ('push-on', 'push-denied', 'pushpop-hide', 'remind-no', 'remind-signup')`).toArray()) {
+      const m = r.name.match(/^nt-(yes|email|no)-(android|iphone|other)-(new|regular)$/);
+      if (m) { answers.push([r.device, m[1], r.day, m[2]]); plat[r.device] ||= m[2]; }
+      else if (legacy[r.name]) answers.push([r.device, legacy[r.name], r.day, ""]);
+    }
+    for (const r of this.sql.exec(`SELECT device, created_at FROM reminders`).toArray()) answers.push([r.device, "email", day0(r.created_at), ""]);
+    for (const r of this.sql.exec(`SELECT device, created_at FROM pushes`).toArray()) answers.push([r.device, "yes", day0(r.created_at), ""]);
+    // Each player once per answer (their earliest).
+    const seen = new Map();
+    for (const [dev, ans, day, ph] of answers) { const k = `${dev}|${ans}`; const had = seen.get(k); if (!had || day < had.day) seen.set(k, { dev, ans, day }); }
+    const out = {};
+    for (const { dev, ans, day } of seen.values()) {
+      const who = !first[dev] || day <= first[dev] ? "new" : "regular";
+      const k = `${ans}-${plat[dev] || "unknown"}-${who}`;
+      out[k] = (out[k] || 0) + 1;
+    }
+    return out;
+  }
   // The daily notification (admin Notifications tab): people and device-days per event.
   adminAbCounts() {
     const rows = this.sql.exec(`SELECT name, COUNT(DISTINCT device) AS people, COUNT(*) AS days FROM events
