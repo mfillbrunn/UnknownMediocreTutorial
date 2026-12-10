@@ -3110,3 +3110,7 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 #dailyPickScreen.dp-light .dp-bonus-solver { background: #fbf3dc; border-color: #ecd9a4; }
 #dailyPickScreen.dp-light .dp-bonus-solver-h { color: #a77a0c; }
 #dailyPickScreen .dp-bonus-done .dp-score-main { display: flex; justify-content: center; grid-template-columns: none; }
+/* Typing boxes: square, Wordle-sized, centered (not edge to edge). */
+#dailyPickScreen.has-kbd .dp-type-draft { width: auto; height: 100%; gap: 6px; padding: 0; justify-content: center; align-items: center; }
+#dailyPickScreen.has-kbd .dp-type-slot { flex: none; height: min(58px, calc(var(--kbd-tile, 52px) - 10px)); width: auto; aspect-ratio: 1 / 1; max-width: none; font-size: min(30px, calc(var(--kbd-tile, 52px) * .44)); border-width: 2px; border-radius: 8px; }
+#dailyPickScreen.has-kbd .dp-type-slot { height: min(48px, calc(var(--kbd-tile, 52px) - 12px)); font-size: min(25px, calc(var(--kbd-tile, 52px) * .4)); border-radius: 7px; } #dailyPickScreen.has-kbd .dp-type-draft { gap: 5px; }
