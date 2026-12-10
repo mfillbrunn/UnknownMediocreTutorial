@@ -3037,3 +3037,10 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 #dailyPickScreen.has-kbd .dp-kb-row { gap: 6px; }
 #dailyPickScreen.has-kbd .dp-kb-key { max-width: 52px; height: 58px; font-size: 19px; }
 #dailyPickScreen.has-kbd .dp-kb-key.is-wide { max-width: 78px; font-size: 14px; }
+/* Bigger boxes for the word being typed. */
+.dp-type-draft { gap: 7px; }
+.dp-type-slot { width: 46px; height: 50px; font-size: 26px; border-radius: 9px; }
+#dailyPickScreen.has-kbd .dp-type-slot { width: min(46px, calc(var(--kbd-tile, 52px) - 2px)); height: min(50px, calc(var(--kbd-tile, 52px) - 4px)); }
+/* The typing boxes are the frame themselves (no box around them). */
+#dailyPickScreen .dp-drop:has(.dp-type-draft) { border: 0; background: none; box-shadow: none; padding: 0; }
+#dailyPickScreen.has-kbd .dp-type-slot { height: min(50px, calc(var(--kbd-tile, 52px) - 6px)); }
