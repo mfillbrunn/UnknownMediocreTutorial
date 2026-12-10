@@ -2955,7 +2955,7 @@ ${statsTabs(stats, diff)}
       : arrows && arrowMode === "counts"
       ? `<span><b>←</b> how many earlier</span><span><b>→</b> how many later</span><span><b>–</b> how many right</span>`
       : arrows
-      ? `<span><b>←</b> earlier (A side)</span><span><b>→</b> later (Z side)</span><span><b>–</b> right letter</span>`
+      ? `<span><b>←</b> earlier</span><span><b>→</b> later</span><span><b>–</b> right letter</span>`
       : pics
       ? swatch("var(--dp-hit)", "Same color, same spot") + swatch("var(--dp-near)", "Color is elsewhere") + swatch("var(--dp-miss)", "Color not in it")
       : {
