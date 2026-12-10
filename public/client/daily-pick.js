@@ -162,7 +162,7 @@
 
   // Which game is on screen; the other one's puzzles and state wait in slots.
   let game = "daily";
-  const slots = { daily: { puzzles: null, state: null }, weekly: { puzzles: null, state: null }, speed: { puzzles: null, state: null }, twists: { puzzles: null, state: null }, mini: { puzzles: null, state: null }, archive: { puzzles: null, state: null }, sunday: { puzzles: null, state: null } };
+  const slots = { daily: { puzzles: null, state: null }, weekly: { puzzles: null, state: null }, speed: { puzzles: null, state: null }, twists: { puzzles: null, state: null }, mini: { puzzles: null, state: null }, archive: { puzzles: null, state: null }, sunday: { puzzles: null, state: null }, bonus: { puzzles: null, state: null } };
   let catalog = null; // the Weekly's pictures, loaded the first time it's opened
 
   // Daily play or the practice grid. Practice swaps its own one-grid puzzle
@@ -294,6 +294,13 @@
       get par() { return fridaySpecial(today())?.par || 3; },
       period: () => today(), number: date => fridaySpecial(date)?.number || 1, title: "Unstruck Friday special", unit: "week", scoreLabel: "guesses",
       next: () => msUntilNextFriday(), nextLabel: "Next Friday special in"
+    },
+    // The surprise bonus grid 4 (test site): one typed grid a day, no clock,
+    // after the Daily's grid 3. The Daily's score and streak stay as they are.
+    bonus: {
+      storeKey: "umt.unstruck.bonus.v1", historyKey: "umt.unstruck.bonusHistory", par: 3, step: 1,
+      period: () => today(), number: puzzleNumber, title: "Unstruck bonus grid", unit: "day", scoreLabel: "words typed",
+      next: () => msUntilNextDay(), nextLabel: "Next Unstruck in"
     },
     speed: {
       // Weekly: one set of grids from Monday to Sunday, numbered from #1.
@@ -836,6 +843,139 @@
     }
     const answer = picks[Math.floor(rand() * picks.length)];
     return { kind, answer, words: picks, mode: "full" };
+  }
+
+  // ---- The surprise bonus grid 4 (test site) ---------------------------------
+  // After grid 3: a siren, then one more grid where you type words instead of
+  // picking. Each typed word crosses out every card that doesn't fit; it's
+  // solved once only the secret is left. Every grid is picked so that exactly
+  // one everyday word (not on the board) leaves only the secret: that word is
+  // shown the next day.
+  const BONUS4_ON = TEST_SITE;
+  const BONUS_SEEN_KEY = "umt.unstruck.bonusSeen"; // the days it came up (JSON list)
+  const BONUS_SOLVERS = ("about above actor acute adult after again agent agree ahead alarm album alert alive allow alone along alter angel anger angle angry apart apple apply arena argue arise array aside asset audio avoid award aware badly baker basic beach began begin being below bench birth black blade blame blank blast blend blind block blood board boost brain brand brave bread break brick brief bring broad brown brush build built bunch burst buyer cabin cable candy cargo carry catch cause chain chair chalk charm chart chase cheap check chest chief child china chose civil claim class clean clear climb clock close cloud coach coast could count court cover craft crane crash crazy cream crime crisp crowd crown crust curve cycle daily dance death delay depth dirty doubt dough dozen draft drain drama drawn dream dress drink drive drove early earth eight empty enjoy enter entry equal error event every exact exist extra faith false fancy fault feast field fifth fifty fight final first flame flash fleet float floor flour fluid focus force forth forty forum found frame frank fraud fresh front frost fruit fully funny ghost giant given glass globe glory grace grade grain grand grant grape grass great green gross group grown guard guess guest guide habit happy heart heavy hello honey horse hotel house human humor ideal image index inner input issue joint judge juice knife knock known label large laser later laugh layer learn least leave legal lemon level light limit local lodge logic loose lucky lunch magic major maker march match maybe mayor medal metal meter might minor minus mixed model money month moral motor mount mouse mouth movie music nerve never night noise north novel nurse ocean offer often olive onion order other ought outer owner paint panel paper party pasta patch pause peace pearl phase phone photo piano piece pilot pitch pizza place plain plane plant plate plaza point pound power press price pride prime print prior prize proof proud prove punch pupil queen quick quiet quite quote radio raise range rapid ratio reach ready realm relax reply rider ridge right river roast robot rough round route royal rural salad sauce scale scare scene scope score sense serve seven shade shake shall shape share sharp sheep sheet shelf shell shift shine shirt shock shore short shout sight silly since sixty skill sleep slice slide small smart smell smile smoke snake solar solid solve sorry sound south space spare speak speed spend spice spine split spoon sport staff stage stair stake stand start state steam steel stick still stock stone stood store storm story stove strip stuck study stuff style sugar suite sunny super sweet swing table taste teach teeth thank theme there thick thing think third those three threw throw thumb tiger tight timer title toast today topic total touch tough tower toxic trace track trade trail train treat trend trial tribe trick truck truly trust truth twice under union unite until upper upset urban usual valid value video visit vital vocal voice waste watch water wheel where which while white whole whose woman world worry worth would write wrong yield young youth").split(" ");
+  const bonusCache = {};
+  // Feedback as one number (fast to compare).
+  const fbCode = (g, w) => { let c = 0; for (const f of feedback(g, w)) c = c * 3 + (f === "correct" ? 2 : f === "present" ? 1 : 0); return c; };
+  // The common words (not on the board) that leave only the secret.
+  const bonusSolvers = (words, answer) => BONUS_SOLVERS.filter(g => !words.includes(g) && words.every(w => w === answer || fbCode(g, w) !== fbCode(g, answer)));
+  // An everyday secret, then 15 look-alike words, each one picked to rule out
+  // as many of the everyday one-word solutions as it can, until exactly one is
+  // left (it's kept from then on). Kept per day on this device: it's slowish.
+  function buildBonus(list, date) {
+    if (bonusCache[date]) return bonusCache[date];
+    const keep = `umt.unstruck.bonusGrid.${date}`;
+    try {
+      const c = JSON.parse(store.get(keep) || "null");
+      if (c && c.v === 2 && c.words.length === WORD_COUNT && c.words.every(w => list.includes(w))) return (bonusCache[date] = [{ kind: "typed", bonus: true, mode: "full", answer: c.answer, words: c.words, solver: c.solver }]);
+    } catch (e) { /* build it */ }
+    const rand = mulberry32(hash(`unstruck-bonus-2:${date}`));
+    const secrets = BONUS_SOLVERS.filter(w => list.includes(w));
+    let made = null;
+    for (let attempt = 0; attempt < 10 && made?.left !== 1; attempt++) {
+      const answer = secrets[Math.floor(rand() * secrets.length)];
+      const alike = w => [...w].filter((ch, i) => ch === answer[i]).length;
+      const cands = shuffle(list.filter(w => w !== answer && alike(w) >= 2), rand).slice(0, 400);
+      if (cands.length < 40) continue;
+      const mine = new Map(BONUS_SOLVERS.filter(g => g !== answer).map(g => [g, fbCode(g, answer)]));
+      let left = [...mine.keys()];
+      const words = [answer];
+      while (words.length < WORD_COUNT) {
+        let best = "", bestN = Infinity;
+        for (const w of cands) {
+          if (words.includes(w)) continue;
+          let n = 0;
+          for (const g of left) if (g !== w && fbCode(g, w) !== mine.get(g)) n++;
+          if (n >= 1 && n < bestN) { best = w; bestN = n; if (n === 1 && left.length === 1) break; }
+        }
+        if (!best) break;
+        words.push(best);
+        left = left.filter(g => g !== best && fbCode(g, best) !== mine.get(g));
+      }
+      if (words.length === WORD_COUNT && left.length && (!made || left.length < made.left)) made = { answer, words: shuffle(words, rand), solver: left[0], left: left.length };
+    }
+    if (!made) { const { answer, words } = buildPuzzle(list, `unstruck-bonus-1:${date}`, new Set(), RECIPES[RECIPES.length - 1], WORD_COUNT); made = { answer, words, solver: bonusSolvers(words, answer)[0] || "" }; }
+    delete made.left;
+    store.set(keep, JSON.stringify({ v: 2, ...made }));
+    return (bonusCache[date] = [{ kind: "typed", bonus: true, mode: "full", ...made }]);
+  }
+  const bonusSeen = () => { try { return JSON.parse(store.get(BONUS_SEEN_KEY) || "[]"); } catch (e) { return []; } };
+  const bonusDue = () => BONUS4_ON && game === "daily" && playMode === "daily" && !DEMO && !bonusSeen().includes(state.date);
+  // Yesterday's word that solved it all, for those who saw yesterday's bonus.
+  const bonusYesterday = () => {
+    const y = addDays(today(), -1);
+    return BONUS4_ON && wordList && bonusSeen().includes(y) ? buildBonus(wordList, y)[0].solver : "";
+  };
+  let endAfterBonus = false;
+  // "Beep boop": two quick tones (quiet; skipped where sound can't play).
+  function beepBoop() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [[880, 0], [587, 0.22]].forEach(([f, t]) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "square"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, ctx.currentTime + t);
+        g.gain.exponentialRampToValueAtTime(0.06, ctx.currentTime + t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.18);
+        o.connect(g).connect(ctx.destination);
+        o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.2);
+      });
+      setTimeout(() => ctx.close?.(), 800);
+    } catch (e) { /* no sound here */ }
+  }
+  const SIREN_SVG = `<svg class="dp-siren" viewBox="0 0 120 110" aria-hidden="true">
+    <g class="dp-siren-rays"><path d="M60 8 L54 -14 L66 -14 Z"/><path d="M22 30 L2 18 L8 8 Z"/><path d="M98 30 L118 18 L112 8 Z"/><path d="M14 62 L-8 62 L-6 50 Z"/><path d="M106 62 L128 62 L126 50 Z"/></g>
+    <path class="dp-siren-dome" d="M28 82 V58 a32 32 0 0 1 64 0 V82 Z"/>
+    <path class="dp-siren-shine" d="M40 60 a20 20 0 0 1 14 -18" fill="none" stroke-width="6" stroke-linecap="round"/>
+    <rect class="dp-siren-base" x="16" y="82" width="88" height="16" rx="5"/></svg>`;
+  function bonusIntro() {
+    const seen = bonusSeen().filter(d => d >= addDays(today(), -9));
+    store.set(BONUS_SEEN_KEY, JSON.stringify([...seen, state.date]));
+    track("bonus-intro");
+    setTimeout(() => { try { buildBonus(wordList, state.date); } catch (e) { /* built on Play */ } }, 600);
+    const y = bonusYesterday();
+    const el = document.createElement("div");
+    el.id = "dpBonusIntro";
+    el.className = "dp-survey dp-bonus-intro";
+    el.innerHTML = `<div class="dp-sv-card dp-bonus-card" role="dialog" aria-label="Surprise bonus grid">
+      ${SIREN_SVG}<div class="dp-beep"><span>BEEP</span> <span>BOOP</span></div>
+      <div class="dp-sv-h">Surprise bonus grid!</div>
+      <ul class="dp-bonus-rules"><li>Instead of picking, <b>type a word</b>.</li><li>Every card that doesn't fit gets crossed out.</li><li>Keep going until only the secret is left.</li><li>No timer.</li></ul>
+      ${y ? `<p class="dp-bonus-yday">Yesterday's word that solved it all: <b>${y.toUpperCase()}</b></p>` : ""}
+      <div class="dp-sv-pick"><button type="button" data-bonus="skip">Skip</button><button type="button" class="is-on" data-bonus="play">Play it</button></div></div>`;
+    el.addEventListener("click", event => {
+      const b = event.target.closest("[data-bonus]");
+      if (!b) return;
+      el.remove();
+      if (b.dataset.bonus === "skip") { track("bonus-skip"); endScreen(); return; }
+      track("bonus-play");
+      endAfterBonus = true;
+      open("bonus");
+    });
+    ($("dailyPickScreen") || document.body).appendChild(el);
+    setTimeout(beepBoop, 250);
+  }
+  // On the Daily's results: back into today's bonus if it's not finished, and
+  // yesterday's word that solved it all.
+  function bonusResultsLine() {
+    if (!BONUS4_ON || game !== "daily" || playMode !== "daily" || DEMO) return "";
+    const y = bonusYesterday();
+    let b = slots.bonus.state;
+    try { b = b || JSON.parse(store.get(GAMES.bonus.storeKey) || "null"); } catch (e) { /* none */ }
+    const open_ = bonusSeen().includes(state.date) && !(b && b.date === state.date && b.rounds?.[0]?.solved);
+    return `${open_ ? `<button type="button" class="dp-next dp-side-btn dp-bonus-again" data-bonus-open>Bonus grid 4</button>` : ""}${y ? `<div class="dp-next-theme">Yesterday's bonus: <b>${y.toUpperCase()}</b> solved it in one word.</div>` : ""}`;
+  }
+  function renderBonusSummary(root) {
+    const r = state.rounds[0];
+    const n = r.guesses.length;
+    track("bonus-done", `${n} words`);
+    root.innerHTML = `<div class="dp-summary dp-bonus-done">
+      <div class="dp-bonus-badge">Bonus grid 4</div>
+      <div class="dp-score"><div class="dp-score-main"><div><div class="dp-score-num">${n}</div><div class="dp-score-label">${n === 1 ? "word typed" : "words typed"}</div></div></div>
+        <div class="dp-score-verdict is-good">${n === 1 ? "One word. Wow!" : "Solved!"} The secret was <b>${puzzles[0].answer.toUpperCase()}</b>.</div></div>
+      <p class="dp-bonus-tease">There's one everyday word that solves this grid in one go. <b>Come back tomorrow</b> to see which word it was!</p>
+      <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" data-bonus-back>See today's results</button></div>
+      <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
   }
 
   // The Friday special's one grid: the week's twist.
@@ -1487,7 +1627,7 @@
     const clock = $("dpClock");
     if (!clock) return;
     $("dailyPickScreen")?.classList.toggle("is-first-game", firstGame());
-    clock.hidden = (over() && !advanceTimer) || statsPreview || !timerShown();
+    clock.hidden = (over() && !advanceTimer) || statsPreview || !timerShown() || game === "bonus";
     // Survival has no clock: its lives show there instead, as hearts.
     if (survival()) {
       const left = Math.max(0, livesLeft());
@@ -1556,6 +1696,7 @@
     if (!title) return;
     const number = state ? ` <span class="dp-title-grid">${G().title.replace(/^Unstruck ?/, "")} #${G().number(state.date)}</span>` : "";
     const kind = SET_GAMES.includes(game) && grid ? gridLabel(grid - 1) : game === "speed" ? weekName(state?.date) : game === "mini" ? "12 ·" : game === "archive" && state ? `#${G().number(state.date)} ·` : "Grid";
+    if (game === "bonus") { title.innerHTML = `Unstruck <span class="dp-title-grid">Bonus grid 4</span>`; return; }
     if (game === "sunday" && grid) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 4 · ${gridLabel(0)}</span>`;
     else if (playMode === "practice" && state?.showcase) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 1/3</span>`;
     else if (playMode === "practice" && state?.lab) title.innerHTML = `Unstruck <span class="dp-title-grid">Lab${puzzles.length > 1 && grid ? ` ${grid}/${puzzles.length}` : ""}</span>`;
@@ -1818,9 +1959,9 @@
   const modeKey = (p, g, w) => { const f = feedback(g, w); return p.mode === "counts" ? `${f.filter(x => x === "correct").length},${f.filter(x => x === "present").length}` : p.mode === "split" ? f.map(x => (x === "absent" ? 0 : 1)).join("") : f.join(); };
   function autoCross(r) {
     const p = puzzles[current];
-    if (!p || round() !== r || r.solved || (p.kind && !["big", "small"].includes(p.kind))) return;
+    if (!p || round() !== r || r.solved || (p.kind && !["big", "small", "typed"].includes(p.kind))) return;
     const out = p.words.filter(w => !r.struck.includes(w) && !r.guesses.includes(w) && r.guesses.some(g => modeKey(p, g, w) !== modeKey(p, g, p.answer)));
-    if (!out.length) return;
+    if (!out.length) return bonusWinCheck(r);
     track("auto-cross");
     // All at once, but each card starts a moment after the one before (in
     // board order), so one continuous swoosh runs across the grid.
@@ -1832,6 +1973,21 @@
     render();
     clearTimeout(sweepTimer);
     sweepTimer = setTimeout(() => { sweep = null; }, order.length * 55 + 900);
+    setTimeout(() => bonusWinCheck(r), order.length * 55 + 700);
+  }
+  // The bonus grid: solved once only the secret is left standing.
+  function bonusWinCheck(r) {
+    const p = puzzles[current];
+    if (!p?.bonus || round() !== r || r.solved) return;
+    const left = p.words.filter(w => !r.struck.includes(w) && !r.guesses.includes(w));
+    if (left.length !== 1 || left[0] !== p.answer) return;
+    r.solved = true;
+    r.solvedAt = Math.round(elapsed());
+    track("bonus-solved", `${r.guesses.length} words`);
+    stopClock();
+    save();
+    render();
+    advanceTimer = setTimeout(nextPuzzle, ADVANCE_MS + 400);
   }
   let sweep = null, sweepTimer = 0; // word -> delay (ms) while a swoosh runs
 
@@ -2439,6 +2595,7 @@
     if (playMode === "practice") return renderPracticeSummary(root);
     if (game === "speed") return renderSpeedSummary(root);
     if (game === "archive") return renderArchiveSummary(root);
+    if (game === "bonus") return renderBonusSummary(root);
     // Just finished (not a reload of a finished day): the end screen first.
     const justDone = END_SCREEN_ON && game === "daily" && playMode === "daily" && !DEMO && !loadHistory()[state.date];
     recordDay();
@@ -2474,6 +2631,7 @@
       ${END_SCREEN_ON && game === "daily" ? "" : `<div class="dp-grid-scores">${grids}</div>`}
       <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>
       ${remindCard()}
+      ${bonusResultsLine()}
       ${practiceUp ? `<button type="button" class="dp-practice-btn" id="dpPast" data-past><b>Practice</b><span>Play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"}, no guess limits</span></button>` : ""}
 ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
 ${statsTabs(stats, diff)}
@@ -2487,7 +2645,9 @@ ${statsTabs(stats, diff)}
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
     if (game === "daily") dayAvgLoad();
-    if (justDone) endScreen(); // the tour and pop-ups wait until it's closed
+    // Test site: the surprise bonus grid 4 comes first (once a day), then the end screen.
+    if (justDone && bonusDue()) setTimeout(bonusIntro, 350);
+    else if (justDone || (endAfterBonus && game === "daily")) { endAfterBonus = false; endScreen(); } // the tour and pop-ups wait until it's closed
     else if (game === "daily") { maybeStartTour(); if (!tour) setTimeout(afterResults, 1800); }
     if (game === "daily" && playMode === "daily") setMoveHash(); else clearMoveHash();
     // Finished before the leaderboard existed (or offline then): send it now.
@@ -2599,6 +2759,7 @@ ${statsTabs(stats, diff)}
     const root = $("dailyPickRoot");
     if (!root) return;
     showClock();
+    $("dailyPickScreen")?.classList.remove("has-kbd"); // (a typed grid puts it back)
     if (statsPreview && playMode === "daily" && game === "daily" && !over()) return renderStatsPreview(root);
     if ((over() || (playMode === "practice" && state.coachDone)) && !advanceTimer) return renderSummary(root);
     $("dailyPickScreen")?.classList.remove("is-results");
@@ -2814,16 +2975,19 @@ ${statsTabs(stats, diff)}
     const typeForm = `<form class="dp-type" id="dpTypeForm" autocomplete="off"><input id="dpTypeInput" class="dp-type-input" size="5" maxlength="5" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Type a word" aria-label="Type a five-letter word" value="${typedDraft.toUpperCase()}"><button type="submit" class="dp-next dp-type-go">Guess</button></form>`;
     const themePanel = themesKind ? (done ? `<span class="dp-theme-now"><small>The secret</small><b>${secret.toUpperCase()}</b></span>`
       : `<span class="dp-theme-now"><small>Theme ${shownThemes.length} of ${puzzle.themeList.length}</small><b>${shownThemes[shownThemes.length - 1]}</b></span>`) : "";
-    const inMiddle = themesKind ? themePanel : typed ? (done ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : typeForm)
+    const typedDraftHtml = `<div class="dp-type-draft" id="dpTypeDraft">${typedDraftTiles()}</div>`;
+    void typeForm;
+    const inMiddle = themesKind ? themePanel : typed ? (done ? (lastGuess ? tiles(lastGuess) : "").replace('class="dp-row', 'class="dp-row dp-drop-row') || `<b class="dp-type-solved">${secret.toUpperCase()}</b>` : typedDraftHtml)
       : guessButton || (lastGuess && wordCards ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : `<span class="dp-drop-text">${clk(dropText)}</span>`);
     // With 16 words the third row is free, so the spot takes all of it.
     const middle = `<div class="dp-drop${lastGuess && wordCards && !guessButton ? " has-guess" : ""}${guessButton ? " has-button" : ""}${full ? "" : " is-wide"}${bottom ? " is-bottom" : ""}" id="dpDrop" style="grid-row:${spotRow + 1};grid-column:${full ? "2 / 4" : `1 / ${cols + 1}`}">${inMiddle}</div>`;
     // Autopilot's countdown to its next guess: big, red, see-through, behind play.
     const autoCount = kind === "auto" && !done ? `<div class="dp-auto-count" id="dpAutoCount" aria-hidden="true">${Math.max(1, Math.ceil(((r.autoDue ?? elapsed()) - elapsed()) / 1000)) || ""}</div>` : "";
     requestAnimationFrame(fitWords);
+    requestAnimationFrame(kbdFit);
     if (coach) requestAnimationFrame(coachShow);
     root.innerHTML = `<div class="dp-board is-diamond${full ? " is-full" : ""}${huge ? " is-huge" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>
-      <div class="dp-center">${typed ? `${typedMsg ? `<div class="dp-type-msg">${typedMsg}</div>` : ""}${r.guesses.length ? `<div class="dp-type-list">${r.guesses.map(g => tiles(g)).join("")}</div>` : `<div class="dp-type-help">Type any 5-letter word. Tap cards to cross them out.</div>`}<div class="dp-key">${key}</div>` : `${lastGuess && !wordCards ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div>${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div>` : `<div class="dp-key">${key}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
+      <div class="dp-center">${typed ? `<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${r.guesses.length ? `<div class="dp-type-list">${r.guesses.map(g => tiles(g)).join("")}</div>` : `<div class="dp-type-help">${puzzle.bonus ? "Type a word with the keys below. Cards that don't fit get crossed out." : "Type any 5-letter word. Tap cards to cross them out."}</div>`}${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div>${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div>` : `<div class="dp-key">${key}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
   }
 
   // ---- Tap to cross out, drag to the middle to guess ------------------------
@@ -3088,11 +3252,53 @@ ${statsTabs(stats, diff)}
 
   // ---- "Type a word" (a Friday special's grid 4) --------------------------------
   let guessDict = null, typingGuess = false, typedDraft = "", typedMsg = "";
+  // The on-screen keyboard (no phone keyboard): each letter in its best color so far.
+  const KB_ROWS = ["qwertyuiop", "asdfghjkl", "+zxcvbnm-"];
+  function typedKeyboard(r, secret) {
+    const rank = { correct: 3, present: 2, absent: 1 };
+    const best = {};
+    for (const g of r.guesses) feedback(g, secret).forEach((f, i) => { if ((rank[f] || 0) > (rank[best[g[i]]] || 0)) best[g[i]] = f; });
+    const key = ch => ch === "+" ? `<button type="button" class="dp-kb-key is-wide" data-kb="enter">Enter</button>`
+      : ch === "-" ? `<button type="button" class="dp-kb-key is-wide" data-kb="back" aria-label="Delete">&#9003;</button>`
+      : `<button type="button" class="dp-kb-key${best[ch] ? ` is-${best[ch]}` : ""}" data-kb="${ch}">${ch.toUpperCase()}</button>`;
+    return `<div class="dp-kbd" id="dpKbd">${KB_ROWS.map(row => `<div class="dp-kb-row">${[...row].map(key).join("")}</div>`).join("")}</div>`;
+  }
+  // With the keyboard on screen, shrink the cards until the grid, the words
+  // typed so far and the keyboard all fit in the window.
+  function kbdFit() {
+    const screen = $("dailyPickScreen"), kbd = $("dpKbd");
+    screen?.classList.toggle("has-kbd", !!kbd);
+    if (!screen || !kbd) { screen?.style.removeProperty("--kbd-tile"); return; }
+    const board = document.querySelector("#dailyPickRoot .dp-board");
+    const rows = Math.ceil((board?.querySelectorAll(".dp-word").length || 16) / 4) + 1;
+    let tile = 56;
+    for (let k = 0; k < 3; k++) {
+      screen.style.setProperty("--kbd-tile", `${tile}px`);
+      const over = kbd.getBoundingClientRect().bottom + window.scrollY + 10 - window.innerHeight;
+      if (over <= 0) break;
+      tile = Math.max(30, tile - Math.ceil(over / rows));
+    }
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+  window.addEventListener("resize", () => requestAnimationFrame(kbdFit));
+  const typedDraftTiles = () => [0, 1, 2, 3, 4].map(i => `<span class="dp-type-slot${typedDraft[i] ? " is-filled" : ""}">${(typedDraft[i] || "").toUpperCase()}</span>`).join("");
+  function typedKey(k) {
+    const r = round();
+    if (!r || r.solved || puzzles[current]?.kind !== "typed") return;
+    if (k === "enter") return typedSubmit();
+    if (k === "back") typedDraft = typedDraft.slice(0, -1);
+    else if (/^[a-z]$/.test(k) && typedDraft.length < 5) typedDraft += k;
+    else return;
+    typedMsg = "";
+    const d = $("dpTypeDraft"), m = $("dpTypeMsg");
+    if (d) d.innerHTML = typedDraftTiles();
+    if (m) m.textContent = "";
+  }
   function typedSubmit(event) {
-    event.preventDefault();
+    event?.preventDefault();
     const r = round();
     if (r.solved) return;
-    const word = ($("dpTypeInput")?.value || "").toLowerCase().replace(/[^a-z]/g, "");
+    const word = (event ? ($("dpTypeInput")?.value || "") : typedDraft).toLowerCase().replace(/[^a-z]/g, "");
     typedDraft = word;
     if (word.length !== 5) typedMsg = "Five letters, please.";
     else if (r.guesses.includes(word)) typedMsg = `You've guessed ${word.toUpperCase()} already.`;
@@ -3103,11 +3309,11 @@ ${statsTabs(stats, diff)}
       typingGuess = true;
       guessSelected();
       typingGuess = false;
-      if (!round().solved) requestAnimationFrame(() => $("dpTypeInput")?.focus({ preventScroll: true }));
       return;
     }
-    render();
-    requestAnimationFrame(() => { const el = $("dpTypeInput"); if (el) { el.focus({ preventScroll: true }); el.select(); } });
+    const m = $("dpTypeMsg");
+    if (m) { m.textContent = typedMsg; m.classList.remove("is-shake"); void m.offsetWidth; m.classList.add("is-shake"); }
+    else render();
   }
 
   function guessSelected() {
@@ -3166,7 +3372,7 @@ ${statsTabs(stats, diff)}
     selected = "";
     elimCheck();
     save();
-    if (TEST_SITE && settings.autoX && !r.solved) setTimeout(() => autoCross(r), 650);
+    if ((TEST_SITE && settings.autoX || puzzles[current]?.bonus) && !r.solved) setTimeout(() => autoCross(r), 650);
     if (game === "speed" && !survival()) {
       // Two seconds off, shown on the clock.
       const clock = $("dpClock");
@@ -4076,6 +4282,7 @@ ${statsTabs(stats, diff)}
   }
 
   function maybeAnnounceRule() {
+    if (game === "bonus") return; // its siren card already said it
     const r = round();
     // A Daily grid with an unusual rule (a day's swap, like one-letter
     // feedback) always gets the full card with its worked example, like the
@@ -4180,6 +4387,10 @@ ${statsTabs(stats, diff)}
         slot.puzzles = buildSpeed(wordList, period);
         slot.state = load(slot.puzzles.length);
         slot.lab = labRun?.seed || "";
+      } else if (which === "bonus") {
+        await loadGuessDict();
+        slot.puzzles = buildBonus(wordList, period);
+        slot.state = load(1);
       } else if (which === "sunday") {
         if (PIC_KINDS.includes(fridaySpecial(period)?.kind) && !catalog) {
           catalog = await (await fetch(`${MEDIA_URL}weekly.json`)).json();
@@ -6142,6 +6353,15 @@ ${statsTabs(stats, diff)}
       $("dailyPickScreen")?.style.removeProperty("--kb-tile");
     }, 150));
     window.visualViewport?.addEventListener("resize", kbFit);
+    // A computer's keyboard works on a typed grid too.
+    document.addEventListener("keydown", event => {
+      if (event.metaKey || event.ctrlKey || event.altKey || !$("dpKbd") || /^(INPUT|TEXTAREA)$/.test(event.target?.tagName || "")) return;
+      if (document.querySelector("#dailyPickScreen .dp-survey") || ruleOpen() || settingsOpen()) return;
+      const k = event.key === "Enter" ? "enter" : event.key === "Backspace" ? "back" : /^[a-z]$/i.test(event.key) ? event.key.toLowerCase() : "";
+      if (!k) return;
+      event.preventDefault();
+      typedKey(k);
+    });
     $("dailyPickRoot")?.addEventListener("input", event => {
       if (event.target.id !== "dpTypeInput") return;
       const clean = event.target.value.replace(/[^a-z]/gi, "").slice(0, 5).toUpperCase();
@@ -6151,6 +6371,10 @@ ${statsTabs(stats, diff)}
     });
     $("dailyPickRoot")?.addEventListener("click", event => {
       if (event.target.closest?.("#dpGuess")) return guessSelected();
+      const kb = event.target.closest?.("[data-kb]");
+      if (kb) return typedKey(kb.dataset.kb);
+      if (event.target.closest?.("[data-bonus-back]")) return open("daily");
+      if (event.target.closest?.("[data-bonus-open]")) return open("bonus");
       // Taps on the board are handled with dragging (initDrag).
       if (event.target.closest?.(".dp-board")) return;
       const shareButton = event.target.closest?.("#dpBrag");

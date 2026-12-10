@@ -2966,3 +2966,67 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-bug input.dp-bug-contact { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; color: inherit; background: rgba(255,255,255,.05); border: 1.5px solid rgba(255,255,255,.18); border-radius: 10px; padding: 8px 10px; text-transform: none; letter-spacing: normal; }
 #dailyPickScreen.dp-light .dp-bug input.dp-bug-contact { background: #f4efe6; border-color: #e2d9c6; }
 .dp-bug .dp-remind-msg:empty { display: none; }
+
+/* ---- The surprise bonus grid 4 (test site) ---- */
+.dp-bonus-intro .dp-bonus-card { text-align: center; position: relative; overflow: hidden; }
+.dp-siren { width: 96px; height: 88px; overflow: visible; display: block; margin: 6px auto 0; }
+.dp-siren-dome { fill: #e5484d; animation: dp-siren-flash .5s steps(1) infinite; }
+.dp-siren-base { fill: #3a3631; }
+.dp-siren-shine { stroke: rgba(255,255,255,.55); }
+.dp-siren-rays path { fill: #ffd34d; animation: dp-siren-rays .5s steps(1) infinite; }
+@keyframes dp-siren-flash { 0% { fill: #e5484d; } 50% { fill: #ff8a8e; } }
+@keyframes dp-siren-rays { 0% { opacity: 1; } 50% { opacity: .15; } }
+.dp-beep { font-weight: 900; letter-spacing: .12em; font-size: 15px; color: #f2c64d; margin: 4px 0 6px; }
+.dp-beep span { display: inline-block; animation: dp-beep 1s ease-in-out infinite; }
+.dp-beep span + span { animation-delay: .5s; }
+@keyframes dp-beep { 0%, 100% { transform: scale(1); opacity: .5; } 25% { transform: scale(1.25); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dp-siren-dome, .dp-siren-rays path, .dp-beep span { animation: none; } }
+.dp-bonus-intro .dp-sv-card { animation: dp-bonus-pop .45s cubic-bezier(.2,1.5,.4,1) both; }
+@keyframes dp-bonus-pop { from { transform: scale(.6) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.dp-bonus-rules { text-align: left; margin: 10px 4px 4px; padding-left: 20px; font-size: 15px; line-height: 1.45; }
+.dp-bonus-rules li { margin: 2px 0; }
+.dp-bonus-yday { font-size: 13.5px; opacity: .8; margin: 8px 0 0; }
+.dp-bonus-intro .dp-sv-pick { margin-top: 12px; }
+
+/* The typed grid's draft (in the middle spot) and the keyboard on screen. */
+.dp-type-draft { display: flex; gap: 5px; justify-content: center; }
+.dp-type-slot { width: 30px; height: 34px; border-radius: 7px; border: 2px solid rgba(236,228,214,.28); display: grid; place-items: center; font-weight: 900; font-size: 18px; box-sizing: border-box; }
+.dp-type-slot.is-filled { border-color: rgba(236,228,214,.75); animation: dp-slot-pop .12s ease-out; }
+@keyframes dp-slot-pop { from { transform: scale(1.15); } to { transform: none; } }
+#dailyPickScreen.dp-light .dp-type-slot { border-color: rgba(43,41,37,.25); }
+#dailyPickScreen.dp-light .dp-type-slot.is-filled { border-color: rgba(43,41,37,.7); }
+.dp-type-msg:empty { display: none; }
+.dp-type-msg.is-shake { animation: dp-type-shake .35s; }
+@keyframes dp-type-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.dp-type-solved { font-size: 22px; letter-spacing: .12em; }
+.dp-kbd { width: 100%; max-width: 500px; margin: 8px auto 0; display: flex; flex-direction: column; gap: 6px; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.dp-kb-row { display: flex; gap: 5px; justify-content: center; }
+.dp-kb-key { flex: 1 1 0; max-width: 44px; height: 50px; padding: 0; border: 0; border-radius: 7px; font: inherit; font-weight: 800; font-size: 16px; color: #f1ece2; background: #4a4640; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.dp-kb-key:active { transform: scale(.94); }
+.dp-kb-key.is-wide { flex: 1.5 1 0; max-width: 66px; font-size: 13px; }
+.dp-kb-key.is-correct { background: var(--dp-hit); color: #fff; }
+.dp-kb-key.is-present { background: var(--dp-near); color: #1b1a18; }
+.dp-kb-key.is-absent { background: #23211e; color: rgba(241,236,226,.35); }
+#dailyPickScreen.dp-light .dp-kb-key { background: #ddd5c6; color: #2b2925; }
+#dailyPickScreen.dp-light .dp-kb-key.is-correct { background: var(--dp-hit); color: #fff; }
+#dailyPickScreen.dp-light .dp-kb-key.is-present { background: var(--dp-near); color: #1b1a18; }
+#dailyPickScreen.dp-light .dp-kb-key.is-absent { background: #f4efe6; color: rgba(43,41,37,.3); }
+/* With the keyboard up, the cards shrink so the whole grid stays in view. */
+#dailyPickScreen.has-kbd .dp-board .dp-word { min-height: var(--kbd-tile, 52px) !important; height: var(--kbd-tile, 52px); padding-top: 0 !important; padding-bottom: 0 !important; }
+#dailyPickScreen.has-kbd .dp-board { padding-top: 0; }
+#dailyPickScreen.has-kbd .dp-type-list .dp-tile { width: 22px; height: 22px; font-size: 12px; }
+#dailyPickScreen.has-kbd .dp-type-list { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px 10px; }
+#dailyPickScreen.has-kbd .dp-type-list .dp-row { gap: 2px; }
+#dailyPickScreen.has-kbd .dp-type-help { font-size: 13px; }
+/* The bonus grid's results. */
+.dp-bonus-badge { display: inline-block; margin: 4px auto 6px; padding: 4px 12px; border-radius: 999px; background: rgba(242,198,77,.16); color: #f2c64d; font-weight: 800; font-size: 13px; letter-spacing: .04em; }
+.dp-bonus-done { text-align: center; }
+.dp-bonus-tease { font-size: 16px; line-height: 1.45; margin: 12px 6px; }
+#dailyPickScreen .dp-bonus-again { margin: 8px auto 0; }
+.dp-bonus-intro .dp-sv-pick { grid-template-columns: 1fr 1fr; }
+.dp-beep span + span { margin-left: .6em; }
+#dailyPickScreen.has-kbd .dp-board.is-diamond { --card-h: var(--kbd-tile, 52px); gap: 6px; }
+#dailyPickScreen.has-kbd .dp-drop { padding: 2px 6px; min-height: 0; }
+#dailyPickScreen.has-kbd .dp-type-slot { height: min(34px, calc(var(--kbd-tile, 52px) - 8px)); }
+#dailyPickScreen.has-kbd .dp-center { margin-top: 6px; }
+.dp-bonus-done .dp-score-main { justify-content: center; }
