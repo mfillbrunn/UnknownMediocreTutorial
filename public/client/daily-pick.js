@@ -1631,7 +1631,7 @@
     const clock = $("dpClock");
     if (!clock) return;
     $("dailyPickScreen")?.classList.toggle("is-first-game", firstGame());
-    clock.hidden = (over() && !advanceTimer) || statsPreview || !timerShown() || game === "bonus";
+    clock.hidden = (over() && !advanceTimer) || statsPreview || !timerShown() || game === "bonus" || puzzles?.[current]?.kind === "typed";
     // Survival has no clock: its lives show there instead, as hearts.
     if (survival()) {
       const left = Math.max(0, livesLeft());
@@ -3327,9 +3327,22 @@ ${statsTabs(stats, diff)}
       typingGuess = false;
       return;
     }
-    const m = $("dpTypeMsg");
-    if (m) { m.textContent = typedMsg; m.classList.remove("is-shake"); void m.offsetWidth; m.classList.add("is-shake"); }
-    else render();
+    // Not a word (or too short): the keyboard shakes and the note floats up
+    // from the typing boxes, like "Lucky!".
+    const kbd = $("dpKbd"), from = $("dpTypeDraft") || kbd;
+    if (!kbd) return render();
+    kbd.classList.remove("is-shake"); void kbd.offsetWidth; kbd.classList.add("is-shake");
+    navigator.vibrate?.(30);
+    document.querySelectorAll(".dp-type-float").forEach(e => e.remove());
+    const b = from.getBoundingClientRect();
+    const el = document.createElement("div");
+    el.className = "dp-lucky-float dp-type-float";
+    el.textContent = typedMsg;
+    el.style.left = `${b.left + b.width / 2}px`;
+    el.style.top = `${b.top}px`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+    typedMsg = "";
   }
 
   function guessSelected() {

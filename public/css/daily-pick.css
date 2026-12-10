@@ -3044,3 +3044,8 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 /* The typing boxes are the frame themselves (no box around them). */
 #dailyPickScreen .dp-drop:has(.dp-type-draft) { border: 0; background: none; box-shadow: none; padding: 0; }
 #dailyPickScreen.has-kbd .dp-type-slot { height: min(50px, calc(var(--kbd-tile, 52px) - 6px)); }
+/* A typed word that isn't allowed: the keyboard shakes, the note floats up. */
+.dp-kbd.is-shake { animation: dp-kbd-shake .4s; }
+@keyframes dp-kbd-shake { 15%, 55% { transform: translateX(-8px); } 35%, 75% { transform: translateX(8px); } }
+.dp-lucky-float.dp-type-float { background: #c8643a; font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { .dp-kbd.is-shake { animation: none; } }
