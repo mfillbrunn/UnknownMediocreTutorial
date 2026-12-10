@@ -3225,6 +3225,8 @@ ${statsTabs(stats, diff)}
     if (ELIM_KINDS.includes(puzzles[current].kind) || puzzles[current].kind === "typed") {
       // No picking here: a tap strikes a word out, or brings it back.
       const at = r.struck.indexOf(word);
+      // Typing: a card a typed word ruled out stays crossed out.
+      if (at >= 0 && typedRuledOut(r, word)) { navigator.vibrate?.(20); return; }
       if (at >= 0) { r.struck.splice(at, 1); toggled = { word, kind: "freed" }; }
       else { r.struck.push(word); toggled = { word, kind: "struck" }; navigator.vibrate?.(8); }
       const finished = elimCheck();
@@ -3285,6 +3287,8 @@ ${statsTabs(stats, diff)}
 
   // ---- "Type a word" (a Friday special's grid 4) --------------------------------
   let guessDict = null, typingGuess = false, typedDraft = "", typedMsg = "";
+  // A card the typed words so far rule out (or one of them).
+  const typedRuledOut = (r, w) => { const p = puzzles[current]; return r.guesses.includes(w) || r.guesses.some(g => modeKey(p, g, w) !== modeKey(p, g, p.answer)); };
   // The on-screen keyboard (no phone keyboard): each letter in its best color so far.
   const KB_ROWS = ["qwertyuiop", "asdfghjkl", "+zxcvbnm-"];
   function typedKeyboard(r, secret) {
@@ -3343,6 +3347,10 @@ ${statsTabs(stats, diff)}
     else if (!puzzles[current].words.includes(word) && !(guessDict || new Set(wordList)).has(word)) typedMsg = `${word.toUpperCase()} isn't in the word list.`;
     else {
       typedDraft = ""; typedMsg = "";
+      // The player's own cross-outs come back first; then the typed word's
+      // feedback crosses out (with the sweep) every card it rules out.
+      const rr = round();
+      rr.struck = rr.struck.filter(w => typedRuledOut(rr, w));
       selected = word;
       typingGuess = true;
       guessSelected();
