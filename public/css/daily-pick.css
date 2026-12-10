@@ -3049,3 +3049,13 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 @keyframes dp-kbd-shake { 15%, 55% { transform: translateX(-8px); } 35%, 75% { transform: translateX(8px); } }
 .dp-lucky-float.dp-type-float { background: #c8643a; font-size: 16px; }
 @media (prefers-reduced-motion: reduce) { .dp-kbd.is-shake { animation: none; } }
+/* Typing grid: no panel behind the keyboard, and the keyboard edge to edge. */
+#dailyPickScreen.has-kbd .dp-center, #dailyPickScreen.dp-light.has-kbd .dp-center, #dailyPickScreen[data-bg].has-kbd .dp-center { background: none !important; border: 0 !important; box-shadow: none; padding: 0; margin-top: 6px; gap: 4px; }
+#dailyPickScreen.has-kbd .dp-kbd { max-width: none; width: 100%; margin: 4px 0 0; gap: 7px; }
+#dailyPickScreen.has-kbd .dp-kb-row { gap: 5px; }
+#dailyPickScreen.has-kbd .dp-kb-key { max-width: none; height: 56px; }
+#dailyPickScreen.has-kbd .dp-kb-key.is-wide { max-width: none; flex: 1.55 1 0; }
+#dailyPickScreen.has-kbd .dp-board.is-diamond { gap: 7px; }
+/* Ruled-out letters stay visible as keys (just dimmed). */
+#dailyPickScreen .dp-kb-key.is-absent { background: #161513; color: rgba(241,236,226,.32); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.09); }
+#dailyPickScreen.dp-light .dp-kb-key.is-absent { background: #ece6da; color: rgba(43,41,37,.3); box-shadow: inset 0 0 0 1.5px rgba(43,41,37,.12); }

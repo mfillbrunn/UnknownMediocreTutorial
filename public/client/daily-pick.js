@@ -2959,7 +2959,7 @@ ${statsTabs(stats, diff)}
 
     const exit = playMode === "practice" && !state.showcase ? `<button type="button" class="dp-link" data-practice="end">← Back to today's Unstruck</button>`
       : game === "archive" ? (ARCHIVE ? `<button type="button" class="dp-link" data-archive-list>← Back to the archive</button>` : `<button type="button" class="dp-link" data-game="daily">← Back to today's Unstruck</button>`)
-      : game !== "daily" ? `<button type="button" class="dp-link" data-game="daily">← Back to the Daily</button>` : "";
+      : game !== "daily" && game !== "bonus" ? `<button type="button" class="dp-link" data-game="daily">← Back to the Daily</button>` : "";
     // The middle spot. Word grids show the latest guess there, big; before
     // the first guess it says what to do, and that goes as a word is dragged in.
     const xMode = settings.input === "xbtn" && !elim;
@@ -3287,12 +3287,14 @@ ${statsTabs(stats, diff)}
     if (!screen || !kbd) { screen?.style.removeProperty("--kbd-tile"); return; }
     const board = document.querySelector("#dailyPickRoot .dp-board");
     const rows = Math.ceil((board?.querySelectorAll(".dp-word").length || 16) / 4) + 1;
-    let tile = 56;
-    for (let k = 0; k < 3; k++) {
+    // Start small, then share out the room left over (or take back any overflow).
+    let tile = 40;
+    for (let k = 0; k < 4; k++) {
       screen.style.setProperty("--kbd-tile", `${tile}px`);
-      const over = kbd.getBoundingClientRect().bottom + window.scrollY + 10 - window.innerHeight;
-      if (over <= 0) break;
-      tile = Math.max(30, tile - Math.ceil(over / rows));
+      const gap = window.innerHeight - (kbd.getBoundingClientRect().bottom + window.scrollY + 8);
+      const next = Math.max(30, Math.min(96, tile + Math.floor(gap / rows)));
+      if (next === tile) break;
+      tile = next;
     }
     window.scrollTo({ top: 0, behavior: "auto" });
   }
