@@ -1891,7 +1891,7 @@
     }
     const last = tour.i === tour.steps.length - 1;
     say.style.animation = "none"; void say.offsetWidth; say.style.animation = ""; // each step puffs in
-    say.innerHTML = `${st.text}${st.tap ? "" : `<small>${clk(last ? "Tap to finish" : "Tap anywhere to continue")}</small>`}${last ? "" : `<button type="button" class="dp-coach-skip" id="dpTourSkip">Skip</button>`}`;
+    say.innerHTML = `${st.text}${st.tap ? "" : `<small>${clk(last && !tour.reward && !tour.later?.length ? "Tap to finish" : "Tap anywhere to continue")}</small>`}${last ? "" : `<button type="button" class="dp-coach-skip" id="dpTourSkip">Skip</button>`}`;
     const target = st.target ? document.querySelector(st.target) : null;
     // A highlighted piece stays bright: its own shadow dims everything else.
     dim.classList.toggle("is-clear", !!target);
