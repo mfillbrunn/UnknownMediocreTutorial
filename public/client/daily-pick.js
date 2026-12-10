@@ -151,7 +151,7 @@
 
   // Which game is on screen; the other one's puzzles and state wait in slots.
   let game = "daily";
-  const slots = { daily: { puzzles: null, state: null }, weekly: { puzzles: null, state: null }, speed: { puzzles: null, state: null }, twists: { puzzles: null, state: null }, mini: { puzzles: null, state: null }, archive: { puzzles: null, state: null }, sunday: { puzzles: null, state: null } };
+  const slots = { daily: { puzzles: null, state: null }, weekly: { puzzles: null, state: null }, speed: { puzzles: null, state: null }, twists: { puzzles: null, state: null }, mini: { puzzles: null, state: null }, archive: { puzzles: null, state: null }, sunday: { puzzles: null, state: null }, bonus: { puzzles: null, state: null } };
   let catalog = null; // the Weekly's pictures, loaded the first time it's opened
 
   // Daily play or the practice grid. Practice swaps its own one-grid puzzle
@@ -283,6 +283,13 @@
       get par() { return fridaySpecial(today())?.par || 3; },
       period: () => today(), number: date => fridaySpecial(date)?.number || 1, title: "Unstruck Friday special", unit: "week", scoreLabel: "guesses",
       next: () => msUntilNextFriday(), nextLabel: "Next Friday special in"
+    },
+    // The surprise bonus grid 4 (test site): one typed grid a day, no clock,
+    // after the Daily's grid 3. The Daily's score and streak stay as they are.
+    bonus: {
+      storeKey: "umt.unstruck.bonus.v2", historyKey: "umt.unstruck.bonusHistory", par: 3, step: 1,
+      period: () => today(), number: puzzleNumber, title: "Unstruck bonus grid", unit: "day", scoreLabel: "words typed",
+      next: () => msUntilNextDay(), nextLabel: "Next Unstruck in"
     },
     speed: {
       // Weekly: one set of grids from Monday to Sunday, numbered from #1.
@@ -823,6 +830,165 @@
     return { kind, answer, words: picks, mode: "full" };
   }
 
+  // ---- The surprise bonus grid 4 (test site) ---------------------------------
+  // After grid 3: a siren, then one more grid where you type words instead of
+  // picking. Each typed word crosses out every card that doesn't fit; it's
+  // solved once only the secret is left. Every grid is picked so that exactly
+  // one everyday word (not on the board) leaves only the secret: that word is
+  // shown the next day.
+  const BONUS4_ON = true;
+  const BONUS_SEEN_KEY = "umt.unstruck.bonusSeen2"; // the days it came up (JSON list)
+  // The surprise grid takes turns, a day each: Arrows (with the alphabet), then Typing.
+  // (Live: Arrows every day; the test site takes turns with Typing.)
+  const bonusKindOf = date => (!TEST_SITE || Math.abs(dayIndex(date) - dayIndex("2026-12-10")) % 2 === 0 ? "arrows" : "typed");
+  const BONUS_SOLVERS = ("about above actor acute adult after again agent agree ahead alarm album alert alive allow alone along alter angel anger angle angry apart apple apply arena argue arise array aside asset audio avoid award aware badly baker basic beach began begin being below bench birth black blade blame blank blast blend blind block blood board boost brain brand brave bread break brick brief bring broad brown brush build built bunch burst buyer cabin cable candy cargo carry catch cause chain chair chalk charm chart chase cheap check chest chief child china chose civil claim class clean clear climb clock close cloud coach coast could count court cover craft crane crash crazy cream crime crisp crowd crown crust curve cycle daily dance death delay depth dirty doubt dough dozen draft drain drama drawn dream dress drink drive drove early earth eight empty enjoy enter entry equal error event every exact exist extra faith false fancy fault feast field fifth fifty fight final first flame flash fleet float floor flour fluid focus force forth forty forum found frame frank fraud fresh front frost fruit fully funny ghost giant given glass globe glory grace grade grain grand grant grape grass great green gross group grown guard guess guest guide habit happy heart heavy hello honey horse hotel house human humor ideal image index inner input issue joint judge juice knife knock known label large laser later laugh layer learn least leave legal lemon level light limit local lodge logic loose lucky lunch magic major maker march match maybe mayor medal metal meter might minor minus mixed model money month moral motor mount mouse mouth movie music nerve never night noise north novel nurse ocean offer often olive onion order other ought outer owner paint panel paper party pasta patch pause peace pearl phase phone photo piano piece pilot pitch pizza place plain plane plant plate plaza point pound power press price pride prime print prior prize proof proud prove punch pupil queen quick quiet quite quote radio raise range rapid ratio reach ready realm relax reply rider ridge right river roast robot rough round route royal rural salad sauce scale scare scene scope score sense serve seven shade shake shall shape share sharp sheep sheet shelf shell shift shine shirt shock shore short shout sight silly since sixty skill sleep slice slide small smart smell smile smoke snake solar solid solve sorry sound south space spare speak speed spend spice spine split spoon sport staff stage stair stake stand start state steam steel stick still stock stone stood store storm story stove strip stuck study stuff style sugar suite sunny super sweet swing table taste teach teeth thank theme there thick thing think third those three threw throw thumb tiger tight timer title toast today topic total touch tough tower toxic trace track trade trail train treat trend trial tribe trick truck truly trust truth twice under union unite until upper upset urban usual valid value video visit vital vocal voice waste watch water wheel where which while white whole whose woman world worry worth would write wrong yield young youth").split(" ");
+  const bonusCache = {};
+  // Feedback as one number (fast to compare).
+  const fbCode = (g, w) => { let c = 0; for (const f of feedback(g, w)) c = c * 3 + (f === "correct" ? 2 : f === "present" ? 1 : 0); return c; };
+  // The common words (not on the board) that leave only the secret.
+  const bonusSolvers = (words, answer) => BONUS_SOLVERS.filter(g => !words.includes(g) && words.every(w => w === answer || fbCode(g, w) !== fbCode(g, answer)));
+  // An everyday secret, then 15 look-alike words, each one picked to rule out
+  // as many of the everyday one-word solutions as it can, until exactly one is
+  // left (it's kept from then on). Kept per day on this device: it's slowish.
+  function buildBonus(list, date) {
+    if (bonusCache[date]) return bonusCache[date];
+    if (bonusKindOf(date) === "arrows") {
+      const seed = `unstruck-bonus-arrows-1:${date}`;
+      const { answer, words } = buildPuzzle(list, seed, new Set(), pickRecipe(mulberry32(hash(`${seed}:recipe`))), WORD_COUNT);
+      return (bonusCache[date] = [{ kind: "arrows", bonus: true, abc: true, mode: "full", arrowMode: "full", answer, words, solver: "" }]);
+    }
+    const keep = `umt.unstruck.bonusGrid.${date}`;
+    try {
+      const c = JSON.parse(store.get(keep) || "null");
+      if (c && c.v === 2 && c.words.length === WORD_COUNT && c.words.every(w => list.includes(w))) return (bonusCache[date] = [{ kind: "typed", bonus: true, mode: "full", answer: c.answer, words: c.words, solver: c.solver }]);
+    } catch (e) { /* build it */ }
+    const rand = mulberry32(hash(`unstruck-bonus-2:${date}`));
+    const secrets = BONUS_SOLVERS.filter(w => list.includes(w));
+    let made = null;
+    for (let attempt = 0; attempt < 10 && made?.left !== 1; attempt++) {
+      const answer = secrets[Math.floor(rand() * secrets.length)];
+      const alike = w => [...w].filter((ch, i) => ch === answer[i]).length;
+      const cands = shuffle(list.filter(w => w !== answer && alike(w) >= 2), rand).slice(0, 400);
+      if (cands.length < 40) continue;
+      const mine = new Map(BONUS_SOLVERS.filter(g => g !== answer).map(g => [g, fbCode(g, answer)]));
+      let left = [...mine.keys()];
+      const words = [answer];
+      while (words.length < WORD_COUNT) {
+        let best = "", bestN = Infinity;
+        for (const w of cands) {
+          if (words.includes(w)) continue;
+          let n = 0;
+          for (const g of left) if (g !== w && fbCode(g, w) !== mine.get(g)) n++;
+          if (n >= 1 && n < bestN) { best = w; bestN = n; if (n === 1 && left.length === 1) break; }
+        }
+        if (!best) break;
+        words.push(best);
+        left = left.filter(g => g !== best && fbCode(g, best) !== mine.get(g));
+      }
+      if (words.length === WORD_COUNT && left.length && (!made || left.length < made.left)) made = { answer, words: shuffle(words, rand), solver: left[0], left: left.length };
+    }
+    if (!made) { const { answer, words } = buildPuzzle(list, `unstruck-bonus-1:${date}`, new Set(), RECIPES[RECIPES.length - 1], WORD_COUNT); made = { answer, words, solver: bonusSolvers(words, answer)[0] || "" }; }
+    delete made.left;
+    store.set(keep, JSON.stringify({ v: 2, ...made }));
+    return (bonusCache[date] = [{ kind: "typed", bonus: true, mode: "full", ...made }]);
+  }
+  const bonusSeen = () => { try { return JSON.parse(store.get(BONUS_SEEN_KEY) || "[]"); } catch (e) { return []; } };
+  // (Not on a player's first day: their first-day tour comes first.)
+  const bonusDue = () => BONUS4_ON && game === "daily" && playMode === "daily" && !DEMO && !bonusSeen().includes(state.date) && Object.keys(loadHistory()).length >= 2;
+  // Yesterday's word that solved it all, for those who saw yesterday's bonus.
+  const bonusYesterday = () => ""; // (the perfect word now shows right after solving)
+  let endAfterBonus = false;
+  // "Beep boop": two quick tones (quiet; skipped where sound can't play).
+  function beepBoop() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [[880, 0], [587, 0.22]].forEach(([f, t]) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "square"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, ctx.currentTime + t);
+        g.gain.exponentialRampToValueAtTime(0.06, ctx.currentTime + t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.18);
+        o.connect(g).connect(ctx.destination);
+        o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.2);
+      });
+      setTimeout(() => ctx.close?.(), 800);
+    } catch (e) { /* no sound here */ }
+  }
+  const SIREN_SVG = `<svg class="dp-siren" viewBox="0 0 120 110" aria-hidden="true">
+    <g class="dp-siren-rays"><path d="M60 8 L54 -14 L66 -14 Z"/><path d="M22 30 L2 18 L8 8 Z"/><path d="M98 30 L118 18 L112 8 Z"/><path d="M14 62 L-8 62 L-6 50 Z"/><path d="M106 62 L128 62 L126 50 Z"/></g>
+    <path class="dp-siren-dome" d="M28 82 V58 a32 32 0 0 1 64 0 V82 Z"/>
+    <path class="dp-siren-shine" d="M40 60 a20 20 0 0 1 14 -18" fill="none" stroke-width="6" stroke-linecap="round"/>
+    <rect class="dp-siren-base" x="16" y="82" width="88" height="16" rx="5"/></svg>`;
+  function bonusIntro() {
+    const seen = bonusSeen().filter(d => d >= addDays(today(), -9));
+    store.set(BONUS_SEEN_KEY, JSON.stringify([...seen, state.date]));
+    track("bonus-intro");
+    setTimeout(() => { try { buildBonus(wordList, state.date); } catch (e) { /* built on Play */ } }, 600);
+    const y = bonusYesterday();
+    const el = document.createElement("div");
+    el.id = "dpBonusIntro";
+    el.className = "dp-survey dp-bonus-intro";
+    el.innerHTML = `<div class="dp-sv-card dp-bonus-card" role="dialog" aria-label="Surprise bonus grid">
+      ${SIREN_SVG}<div class="dp-beep"><span>BEEP</span> <span>BOOP</span></div>
+      <div class="dp-sv-h">Surprise bonus grid!</div>
+      ${bonusKindOf(state.date) === "arrows" ? `<ul class="dp-bonus-rules"><li>Guess like always, but each letter shows an <b>arrow</b>.</li><li><b>&larr;</b> the secret's letter comes earlier in the alphabet, <b>&rarr;</b> later, <b>&ndash;</b> it's the same.</li><li>The alphabet is right under the cards.</li><li>No timer.</li></ul>`
+        : `<ul class="dp-bonus-rules"><li>Instead of picking, <b>type a word</b>.</li><li>Every card that doesn't fit gets crossed out.</li><li>Keep going until only the secret is left.</li><li>No timer.</li></ul>`}
+      ${y ? `<p class="dp-bonus-yday">Yesterday's word that solved it all: <b>${y.toUpperCase()}</b></p>` : ""}
+      <div class="dp-sv-pick"><button type="button" data-bonus="skip">Skip</button><button type="button" class="is-on" data-bonus="play">Play it</button></div></div>`;
+    el.addEventListener("click", event => {
+      const b = event.target.closest("[data-bonus]");
+      if (!b) return;
+      el.remove();
+      if (b.dataset.bonus === "skip") { track("bonus-skip"); endScreen(); return; }
+      track("bonus-play");
+      endAfterBonus = true;
+      open("bonus");
+    });
+    ($("dailyPickScreen") || document.body).appendChild(el);
+    setTimeout(beepBoop, 250);
+  }
+  // Today's bonus grid, once solved: { n (guesses or words), kind }, else null.
+  function bonusResult(date) {
+    if (!BONUS4_ON) return null;
+    let b = slots.bonus.state;
+    try { if (!b || b.date !== date) b = JSON.parse(store.get(GAMES.bonus.storeKey) || "null"); } catch (e) { return null; }
+    const r = b && b.date === date ? b.rounds?.[0] : null;
+    return r?.solved ? { n: r.guesses.length, kind: bonusKindOf(date) } : null;
+  }
+  const bonusLabel = kind => (kind === "arrows" ? "Arrows" : "Typing");
+  // On the Daily's results: back into today's bonus if it's not finished, and
+  // yesterday's word that solved it all.
+  function bonusResultsLine() {
+    if (!BONUS4_ON || game !== "daily" || playMode !== "daily" || DEMO) return "";
+    const y = bonusYesterday();
+    let b = slots.bonus.state;
+    try { b = b || JSON.parse(store.get(GAMES.bonus.storeKey) || "null"); } catch (e) { /* none */ }
+    const open_ = bonusSeen().includes(state.date) && !(b && b.date === state.date && b.rounds?.[0]?.solved);
+    return `${open_ ? `<button type="button" class="dp-next dp-side-btn dp-bonus-again" data-bonus-open>Bonus grid 4</button>` : ""}${y ? `<div class="dp-next-theme">Yesterday's bonus: <b>${y.toUpperCase()}</b> solved it in one word.</div>` : ""}`;
+  }
+  // The one everyday word that leaves only the secret, in its colors.
+  function bonusSolverHtml(r) {
+    const { solver, answer } = puzzles[0];
+    if (!solver) return "";
+    const found = r.guesses.includes(solver);
+    const boxes = feedback(solver, answer).map((f, i) => `<span class="dp-solver-tile is-${f}" style="animation-delay:${200 + i * 110}ms">${solver[i].toUpperCase()}</span>`).join("");
+    return `<div class="dp-bonus-solver"><div class="dp-bonus-solver-h">${found ? "You found the perfect word!" : "The perfect word"}</div>
+      <div class="dp-solver-row">${boxes}</div>
+      <p>Typing <b>${solver.toUpperCase()}</b> first crosses out every card except the secret: solved in one go.</p></div>`;
+  }
+  function renderBonusSummary(root) {
+    const r = state.rounds[0];
+    const n = r.guesses.length;
+    track("bonus-done", `${n} words`);
+    root.innerHTML = `<div class="dp-summary dp-bonus-done">
+      <div class="dp-bonus-badge">Bonus grid 4</div>
+      <div class="dp-score"><div class="dp-score-main"><div><div class="dp-score-num">${n}</div><div class="dp-score-label">${puzzles[0].kind === "typed" ? (n === 1 ? "word typed" : "words typed") : n === 1 ? "guess" : "guesses"}</div></div></div>
+        <div class="dp-score-verdict is-good">${n === 1 ? (puzzles[0].kind === "typed" ? "One word. Wow!" : "Hole in one!") : "Solved!"} The secret was <b>${puzzles[0].answer.toUpperCase()}</b>.</div></div>
+      ${bonusSolverHtml(r)}
+      <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" data-bonus-back>See today's results</button></div>
+      <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
+  }
+
   // The Friday special's one grid: the week's twist.
   function buildSunday(cat, date, list) {
     const s = fridaySpecial(date);
@@ -1216,7 +1382,11 @@
     ($("dailyPickScreen") || document.body).appendChild(el);
     el.querySelector("textarea").focus({ preventScroll: true });
   }
-  document.addEventListener("click", event => { if (event.target.closest?.("[data-bug]")) bugOpen(); });
+  document.addEventListener("click", event => {
+    if (event.target.closest?.("[data-bug]")) bugOpen();
+    // The bonus grid's back arrow: back to the Daily; "Bonus grid 4" on the results brings it back.
+    if (event.target.closest?.("[data-bonus-x]")) { track("bonus-close"); open("daily"); }
+  });
   let boardData = null;
   const boardCache = {}; // daily | speed -> the last board loaded, so switching shows it at once
   function boardDevice() {
@@ -1462,7 +1632,7 @@
     const clock = $("dpClock");
     if (!clock) return;
     $("dailyPickScreen")?.classList.toggle("is-first-game", firstGame());
-    clock.hidden = (over() && !advanceTimer) || statsPreview;
+    clock.hidden = (over() && !advanceTimer) || statsPreview || game === "bonus";
     // Survival has no clock: its lives show there instead, as hearts.
     if (survival()) {
       const left = Math.max(0, livesLeft());
@@ -1531,6 +1701,16 @@
     if (!title) return;
     const number = state ? ` <span class="dp-title-grid">${G().title.replace(/^Unstruck ?/, "")} #${G().number(state.date)}</span>` : "";
     const kind = SET_GAMES.includes(game) && grid ? gridLabel(grid - 1) : game === "speed" ? weekName(state?.date) : game === "mini" ? "12 ·" : game === "archive" && state ? `#${G().number(state.date)} ·` : "Grid";
+    // The bonus grid: a back arrow where the clock goes (it has no clock).
+    // (The test lab too: back to the lab's list.)
+    const head = title.closest(".dp-head");
+    const back = game === "bonus" ? "data-bonus-x" : TEST_SITE && playMode === "practice" && state?.lab ? "data-lab-back" : "";
+    head?.classList.toggle("has-back", !!back);
+    if (!back || !$("dpBonusBack")?.hasAttribute(back)) $("dpBonusBack")?.remove();
+    if (back && head && !$("dpBonusBack")) head.insertAdjacentHTML("afterbegin", `<button type="button" id="dpBonusBack" class="dp-help-btn dp-back-btn" ${back} aria-label="${game === "bonus" ? "Leave the bonus grid (come back any time)" : "Back to the test lab"}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M19 12H5M11 5.5 4.5 12 11 18.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`);
+    const clockEl = $("dpClock");
+    if (clockEl) { if (back) clockEl.style.setProperty("display", "none", "important"); else clockEl.style.removeProperty("display"); }
+    if (game === "bonus") { title.innerHTML = `Unstruck <span class="dp-title-grid">Bonus</span>`; return; }
     if (game === "sunday" && grid) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 4 · ${gridLabel(0)}</span>`;
     else if (playMode === "practice" && state?.showcase) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 1/3</span>`;
     else if (playMode === "practice") title.innerHTML = `Unstruck <span class="dp-title-grid">Practice${puzzles.length > 1 && grid ? ` ${grid}/${puzzles.length}` : ""}</span>`;
@@ -2308,6 +2488,7 @@
         <circle cx="75" cy="75" r="66" class="es-ring" style="stroke:${tone};stroke-dasharray:${drawn} ${Math.round(C)};--len:${drawn}px;animation-delay:${t0 + 100}ms" transform="rotate(-90 75 75)"></circle></svg>
         <div><b class="es-pop" style="animation-delay:${t0 + 500}ms">${total}</b><span>guesses</span></div></div>
       <div class="dp-end-cards">${cards}</div>
+      ${(() => { const bz = bonusResult(state.date); return bz ? `<div class="dp-end-bonus es-rise" style="animation-delay:${t0 + 1150}ms"><span class="dp-end-bonus-tag">BONUS</span>${bonusLabel(bz.kind)} grid <b>${bz.n}</b> ${bz.kind === "typed" ? (bz.n === 1 ? "word" : "words") : bz.n === 1 ? "guess" : "guesses"} <small>(not in your score)</small></div>` : ""; })()}
       <div class="dp-end-foot es-rise" style="animation-delay:${t0 + 1250}ms"><span>Total time <b>${formatTime(elapsed())}</b></span><span>Streak <b>${computeStats().current}</b></span></div>
       <div class="dp-end-btns es-rise" style="animation-delay:${t0 + 1400}ms"><button type="button" class="dp-next dp-brag" data-end="share">${SHARE_LABEL}</button><button type="button" class="dp-next dp-end-close" data-end="close">See stats &amp; leaderboard</button></div>
     </div>`;
@@ -2347,6 +2528,7 @@
     if (playMode === "practice") return renderPracticeSummary(root);
     if (game === "speed") return renderSpeedSummary(root);
     if (game === "archive") return renderArchiveSummary(root);
+    if (game === "bonus") return renderBonusSummary(root);
     // Just finished (not a reload of a finished day): the end screen first.
     const justDone = END_SCREEN_ON && game === "daily" && playMode === "daily" && !DEMO && !loadHistory()[state.date];
     recordDay();
@@ -2382,6 +2564,7 @@
       ${END_SCREEN_ON && game === "daily" ? "" : `<div class="dp-grid-scores">${grids}</div>`}
       <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>
       ${remindCard()}
+      ${bonusResultsLine()}
       ${practiceUp ? `<button type="button" class="dp-practice-btn" id="dpPast" data-past><b>Practice</b><span>Play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"}, no guess limits</span></button>` : ""}
 ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
 ${statsTabs(stats, diff)}
@@ -2394,7 +2577,9 @@ ${statsTabs(stats, diff)}
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
     if (game === "daily") dayAvgLoad();
-    if (justDone) endScreen(); // the tour and pop-ups wait until it's closed
+    // The surprise bonus grid 4 comes first (once a day), then the end screen.
+    if (justDone && bonusDue()) setTimeout(bonusIntro, 350);
+    else if (justDone || (endAfterBonus && game === "daily")) { endAfterBonus = false; endScreen(); } // the tour and pop-ups wait until it's closed
     else if (game === "daily") { maybeStartTour(); if (!tour) setTimeout(afterResults, 1800); }
     if (game === "daily" && playMode === "daily") setMoveHash(); else clearMoveHash();
     // Finished before the leaderboard existed (or offline then): send it now.
@@ -2671,7 +2856,7 @@ ${statsTabs(stats, diff)}
 
     const exit = playMode === "practice" && !state.showcase ? `<button type="button" class="dp-link" data-practice="end">← Back to today's Unstruck</button>`
       : game === "archive" ? (ARCHIVE ? `<button type="button" class="dp-link" data-archive-list>← Back to the archive</button>` : `<button type="button" class="dp-link" data-game="daily">← Back to today's Unstruck</button>`)
-      : game !== "daily" ? `<button type="button" class="dp-link" data-game="daily">← Back to the Daily</button>` : "";
+      : game !== "daily" && game !== "bonus" ? `<button type="button" class="dp-link" data-game="daily">← Back to the Daily</button>` : "";
     // The middle spot. Word grids show the latest guess there, big; before
     // the first guess it says what to do, and that goes as a word is dragged in.
     const xMode = settings.input === "xbtn" && !elim;
@@ -2701,7 +2886,9 @@ ${statsTabs(stats, diff)}
     const autoCount = kind === "auto" && !done ? `<div class="dp-auto-count" id="dpAutoCount" aria-hidden="true">${Math.max(1, Math.ceil(((r.autoDue ?? elapsed()) - elapsed()) / 1000)) || ""}</div>` : "";
     requestAnimationFrame(fitWords);
     if (coach) requestAnimationFrame(coachShow);
-    root.innerHTML = `<div class="dp-board is-diamond${full ? " is-full" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>
+    // Arrows with the alphabet: A to Z under the cards, to read the arrows by.
+    const abcStrip = puzzle.abc ? `<div class="dp-abc" aria-hidden="true">${["abcdefghijklm", "nopqrstuvwxyz"].map(row => `<div class="dp-abc-row">${[...row].map(c => `<span>${c.toUpperCase()}</span>`).join("")}</div>`).join("")}</div>` : "";
+    root.innerHTML = `<div class="dp-board is-diamond${puzzle.abc ? " has-abc" : ""}${full ? " is-full" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>${abcStrip}
       <div class="dp-center">${typed ? `${typedMsg ? `<div class="dp-type-msg">${typedMsg}</div>` : ""}${r.guesses.length ? `<div class="dp-type-list">${r.guesses.map(g => tiles(g)).join("")}</div>` : `<div class="dp-type-help">Type any 5-letter word. Tap cards to cross them out.</div>`}<div class="dp-key">${key}</div>` : `${lastGuess && !wordCards ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div>${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div>` : `<div class="dp-key">${key}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
   }
 
@@ -3107,6 +3294,7 @@ ${statsTabs(stats, diff)}
     return [
       `${G().title} #${G().number(state.date)}${dayThemes_() ? ` · Sunday special: ${themesLine(dayThemes_())}` : ""}${game === "archive" ? " (from the archive)" : ""}`,
       ...rows,
+      ...(() => { const bz = game === "daily" ? bonusResult(state.date) : null; return bz ? [`Bonus ${bonusLabel(bz.kind).toLowerCase()}: ${"⬜".repeat(Math.max(0, bz.n - 1))}${green} ${bz.n}`] : []; })(),
       `Total: ${verdict}`,
       `Time: ${formatTime(elapsed())}`,
       // The streak only once it's worth bragging about.
@@ -3737,6 +3925,7 @@ ${statsTabs(stats, diff)}
   }
 
   function maybeAnnounceRule() {
+    if (game === "bonus") return; // its siren card already said it
     const r = round();
     // A Daily grid with an unusual rule (a day's swap, like one-letter
     // feedback) always gets the full card with its worked example, like the
@@ -3840,6 +4029,10 @@ ${statsTabs(stats, diff)}
       } else if (which === "speed") {
         slot.puzzles = buildSpeed(wordList, period);
         slot.state = load(slot.puzzles.length);
+      } else if (which === "bonus") {
+        if (bonusKindOf(period) === "typed") await loadGuessDict();
+        slot.puzzles = buildBonus(wordList, period);
+        slot.state = load(1);
       } else if (which === "sunday") {
         if (PIC_KINDS.includes(fridaySpecial(period)?.kind) && !catalog) {
           catalog = await (await fetch(`${MEDIA_URL}weekly.json`)).json();
@@ -5609,6 +5802,8 @@ ${statsTabs(stats, diff)}
     });
     $("dailyPickRoot")?.addEventListener("click", event => {
       if (event.target.closest?.("#dpGuess")) return guessSelected();
+      if (event.target.closest?.("[data-bonus-back]")) return open("daily");
+      if (event.target.closest?.("[data-bonus-open]")) return open("bonus");
       // Taps on the board are handled with dragging (initDrag).
       if (event.target.closest?.(".dp-board")) return;
       const shareButton = event.target.closest?.("#dpBrag");
