@@ -1648,10 +1648,13 @@
     if (Object.keys(loadHistory()).length !== 1) return;
     try { if (localStorage.getItem(TOUR_KEY)) return; localStorage.setItem(TOUR_KEY, "1"); } catch (e) { return; }
     badgeDefs();
+    // In order: Practice, Settings, then the First Star (thanks for playing),
+    // then the daily reminder (and the Home Screen tip).
     tour = { i: 0, reward: badgeStore().open.includes(1) && Object.keys(loadHistory()).length === 1 && !store.get(REWARD_KEY), steps: [
-      ...(REMIND_ON ? [] : [{ target: ".dp-score", text: "Here you can see your scores." }]),
+      ...($("dpPast") ? [{ target: "#dpPast", near: "above", text: `<b>Want to practice?</b> Play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : []),
+      { target: "#dpSettingsBtn", near: "below", big: true, text: "<b>Settings:</b> change things any time, like how it looks or how you guess." }
+    ], later: [
       ...($("dpRemind") ? [{ target: "#dpRemind", text: "<b>Want a nudge each morning?</b> Sign up for a daily reminder here." }] : []),
-      ...($("dpPast") ? [{ target: "#dpPast", text: `<b>Practice:</b> play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : []),
       ...homeTourStep()
     ] };
     setTimeout(tourShow, 500);
@@ -1704,7 +1707,7 @@
     }
     const last = tour.i === tour.steps.length - 1;
     say.style.animation = "none"; void say.offsetWidth; say.style.animation = ""; // each step puffs in
-    say.innerHTML = `${st.text}${st.tap ? "" : `<small>${clk(last ? "Tap to finish" : "Tap anywhere to continue")}</small>`}${last ? "" : `<button type="button" class="dp-coach-skip" id="dpTourSkip">Skip</button>`}`;
+    say.innerHTML = `${st.text}${st.tap ? "" : `<small>${clk(last && !tour.reward && !tour.later?.length ? "Tap to finish" : "Tap anywhere to continue")}</small>`}${last ? "" : `<button type="button" class="dp-coach-skip" id="dpTourSkip">Skip</button>`}`;
     const target = st.target ? document.querySelector(st.target) : null;
     // A highlighted piece stays bright: its own shadow dims everything else.
     dim.classList.toggle("is-clear", !!target);
@@ -1762,15 +1765,25 @@
     requestAnimationFrame(tourShow);
   }
   function tourEnd() {
-    const reward = tour?.reward;
+    const reward = tour?.reward, later = tour?.later || [];
     tour = null;
+    tourLater = later;
     ["dpTourDim", "dpTourSay", "dpTourHand", "dpTourArrow", "dpTourPointer"].forEach(id => $(id)?.remove());
     document.querySelectorAll(".dp-coach-focus, .dp-tour-spot").forEach(el => el.classList.remove("dp-coach-focus", "dp-tour-spot", "is-big-spot"));
     if (settingsOpen()) closeSettings();
     const card = document.querySelector("#dailyPickScreen .dp-card.menu-center");
     if (card) card.scrollTop = 0;
     if (reward) setTimeout(rewardPop, 350);
-    else setTimeout(afterResults, 700);
+    else setTimeout(tourLaterStart, 500);
+  }
+  // The tour's last steps (the reminder, Home Screen), after the First Star.
+  let tourLater = [];
+  function tourLaterStart() {
+    const steps = tourLater.filter(st => !st.target || document.querySelector(st.target));
+    tourLater = [];
+    if (!steps.length || tour) return afterResults();
+    tour = { i: 0, steps };
+    tourShow();
   }
 
   // The first time a player beats par (counted from Dec 7): a well done and
@@ -2016,7 +2029,7 @@
         setTimeout(() => { el.querySelector(".dp-reward-tap").hidden = true; el.querySelector(".dp-reward-after").hidden = false; }, 1300);
         return;
       }
-      if (event.target.closest("[data-reward-close]") || (event.target === el && el.classList.contains("is-spun"))) { el.remove(); badgeButtonUpdate(); setTimeout(afterResults, 700); }
+      if (event.target.closest("[data-reward-close]") || (event.target === el && el.classList.contains("is-spun"))) { el.remove(); badgeButtonUpdate(); setTimeout(tourLater.length ? tourLaterStart : afterResults, 700); }
     });
     ($("dailyPickScreen") || document.body).appendChild(el);
   }
@@ -5455,7 +5468,7 @@ ${statsTabs(stats, diff)}
     window.addEventListener("resize", () => { if (coach) coachShow(); if (tip && $("dpTipSay")) tipShow(); });
     $("dailyPickScreen").addEventListener("click", event => {
       if (!tour) return;
-      if (event.target.closest?.("#dpTourSkip")) { event.stopPropagation(); tourEnd(); return; }
+      if (event.target.closest?.("#dpTourSkip")) { event.stopPropagation(); if (tour) tour.later = []; tourEnd(); return; }
       const st = tour.steps[tour.i];
       if (st.tap) {
         // Only the gear goes on from here (its own handler opens Settings).
