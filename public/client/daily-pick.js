@@ -864,11 +864,31 @@
   // An everyday secret, then 15 look-alike words, each one picked to rule out
   // as many of the everyday one-word solutions as it can, until exactly one is
   // left (it's kept from then on). Kept per day on this device: it's slowish.
+  // A hard Arrows grid: an everyday secret and the 15 words most like it
+  // (the most letters in the same places), so each guess's arrows only
+  // narrow it down a little.
+  function buildArrowsHard(list, seed) {
+    const rand = mulberry32(hash(seed));
+    const secrets = BONUS_SOLVERS.filter(w => list.includes(w));
+    let best = null;
+    for (let a = 0; a < 12; a++) {
+      const answer = secrets[Math.floor(rand() * secrets.length)];
+      const alike = w => [...w].filter((ch, i) => ch === answer[i]).length;
+      const near = shuffle(list.filter(w => w !== answer && alike(w) >= 2), rand).sort((x, y) => alike(y) - alike(x)).slice(0, WORD_COUNT - 1);
+      if (near.length < WORD_COUNT - 1) continue;
+      // How hard: after the best first guess, the most words still possible
+      // (then, among equals, the most look-alike).
+      const board = [answer, ...near];
+      const stuck = Math.min(...board.map(g => { const b = {}; for (const w of board) if (w !== g) { const k = arrowFeedback(g, w).join(); b[k] = (b[k] || 0) + 1; } return Math.max(0, ...Object.values(b)); }));
+      const score = stuck * 100 + near.reduce((t, w) => t + alike(w), 0);
+      if (!best || score > best.score) best = { answer, words: shuffle([answer, ...near], rand), score };
+    }
+    return best || buildPuzzle(list, seed, new Set(), pickRecipe(mulberry32(hash(`${seed}:recipe`))), WORD_COUNT);
+  }
   function buildBonus(list, date) {
     if (bonusCache[date]) return bonusCache[date];
     if (bonusKindOf(date) === "arrows") {
-      const seed = `unstruck-bonus-arrows-1:${date}`;
-      const { answer, words } = buildPuzzle(list, seed, new Set(), pickRecipe(mulberry32(hash(`${seed}:recipe`))), WORD_COUNT);
+      const { answer, words } = buildArrowsHard(list, `unstruck-bonus-arrows-2:${date}`);
       return (bonusCache[date] = [{ kind: "arrows", bonus: true, abc: true, mode: "full", arrowMode: "full", answer, words, solver: "" }]);
     }
     const keep = `umt.unstruck.bonusGrid.${date}`;
@@ -4471,9 +4491,12 @@ ${statsTabs(stats, diff)}
         slot.state = load(slot.puzzles.length);
         slot.lab = labRun?.seed || "";
       } else if (which === "bonus") {
+        // (A bonus game saved on an older grid of the day starts over, unless it was finished.)
         if (bonusKindOf(period) === "typed") await loadGuessDict();
         slot.puzzles = buildBonus(wordList, period);
         slot.state = load(1);
+        const r0 = slot.state.rounds[0];
+        if (!r0.solved && ![...r0.guesses, ...r0.struck].every(w => slot.puzzles[0].words.includes(w) || slot.puzzles[0].kind === "typed")) slot.state = { date: period, rounds: [{ guesses: [], struck: [], solved: false }] };
       } else if (which === "sunday") {
         if (PIC_KINDS.includes(fridaySpecial(period)?.kind) && !catalog) {
           catalog = await (await fetch(`${MEDIA_URL}weekly.json`)).json();
