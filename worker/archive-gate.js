@@ -219,10 +219,9 @@ const SURVEY_RATINGS = [["fun", "Enjoyed it"], ["hard", "How hard (1 too easy, 5
 const SURVEY_TEXTS = [["whyno", "Main reason not coming back"], ["reasons", "Why come back, or not"], ["wish", "Wishes"], ["whynot", "Why not fun"], ["back", "What would bring them back"], ["liked", "Liked"], ["disliked", "Didn't like"], ["missing", "Missing"], ["keeps", "What keeps them coming"]];
 // The daily notification: how many have it on, and what the offer does.
 async function adminNotify(stub, loggedIn) {
-  const [ev, rem] = await Promise.all([stub.adminAbCounts(), stub.remindStats().catch(() => ({}))]);
-  const p = k => ev[k]?.people || 0;
-  const cell = (ans, plat, who) => p(`nt-${ans}-${plat}-${who}`);
-  const rows = [["android", "Android"], ["iphone", "iPhone"], ["other", "Computer / other"]].flatMap(([plat, pl]) => [["new", "new players"], ["regular", "regulars"]].map(([who, wl]) => [`${pl}, ${wl}`, cell("yes", plat, who), cell("email", plat, who), cell("no", plat, who)]));
+  const [ev, rem] = await Promise.all([stub.adminNotifyTable(), stub.remindStats().catch(() => ({}))]);
+  const cell = (ans, plat, who) => ev[`${ans}-${plat}-${who}`] || 0;
+  const rows = [["android", "Android"], ["iphone", "iPhone"], ["other", "Computer / other"], ["unknown", "Phone not known"]].flatMap(([plat, pl]) => [["new", "new players"], ["regular", "regulars"]].map(([who, wl]) => [`${pl}, ${wl}`, cell("yes", plat, who), cell("email", plat, who), cell("no", plat, who)]));
   const tot = i => rows.reduce((t, r) => t + r[i], 0);
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unstruck notifications</title>
 <style>body{margin:0;padding:16px;background:#1b1a18;color:#f1ece2;font:14px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif}h1{font-size:20px}.muted{opacity:.6}
@@ -231,7 +230,7 @@ table{border-collapse:collapse;width:100%;max-width:560px;font-size:15px}td,th{p
 <table><tr><th></th><th class="n">Yes (notifications)</th><th class="n">Yes (email)</th><th class="n">No</th></tr>
 ${rows.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td></tr>`).join("")}
 <tr class="t"><td>All</td><td class="n">${tot(1)}</td><td class="n">${tot(2)}</td><td class="n">${tot(3)}</td></tr></table>
-<p class="muted" style="max-width:560px">People (browsers), counted from Dec 11. No = tapped Hide or Not interested, or the phone's Don't Allow. New = on their first day. Notifications on now: <b>${rem.push || 0}</b> · email reminders on: <b>${rem.active || 0}</b>.</p>
+<p class="muted" style="max-width:560px">People (browsers), from every answer on record. No = tapped Hide or Not interested, or the phone's Don't Allow. New = on their first day. Before Dec 11 the phone wasn't noted: it's worked out where it can be (from the push address, or iPhone-only steps), else "Phone not known". Notifications on now: <b>${rem.push || 0}</b> · email reminders on: <b>${rem.active || 0}</b>.</p>
 </body></html>`;
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
 }
