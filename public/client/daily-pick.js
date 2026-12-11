@@ -2458,7 +2458,13 @@
   async function pushEnable(say) {
     say("One moment…");
     try {
-      if (await Notification.requestPermission() !== "granted") { track("push-denied"); ntTrack("no"); return say(pushBlocked()); }
+      const before = Notification.permission, asked = Date.now();
+      if (await Notification.requestPermission() !== "granted") {
+        // Answered at once, without the phone ever asking: on iPhone that's a
+        // Home Screen icon added before Unstruck could send notifications.
+        if (isIOS() && before !== "denied" && Date.now() - asked < 700) { track("push-noprompt"); return say("Your iPhone didn't ask. Delete the Unstruck icon from your Home Screen, add it again from Safari (Share, then Add to Home Screen), open it from the new icon and tap Turn on notifications again."); }
+        track("push-denied"); ntTrack("no"); return say(pushBlocked());
+      }
       const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
       await navigator.serviceWorker.ready;
       const { key } = await (await fetch(`${API()}/api/push/key`)).json();
