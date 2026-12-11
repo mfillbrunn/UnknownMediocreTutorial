@@ -1455,7 +1455,11 @@
     try { if (localStorage.getItem(key) === today()) return; localStorage.setItem(key, today()); } catch (e) { return; }
     boardPost("seen", { device: boardDevice(), step, ad: adTag() }).catch(() => { /* offline: skip */ });
   }
-  async function boardSubmit() {
+  // One send at a time: the trophy pop-up waits on the same one (its
+  // leaderboard place needs today's score in).
+  let boardSending = null;
+  function boardSubmit() { return boardSending || (boardSending = boardSubmitNow().finally(() => { boardSending = null; })); }
+  async function boardSubmitNow() {
     if (!boardOn() || !boardDevice() || !over()) return;
     const key = `umt.unstruck.boardSent.${state.date}${BOARD_RESETS[state.date] ? `.r${BOARD_RESETS[state.date]}` : ""}`;
     try { if (localStorage.getItem(key)) return; } catch (e) { return; }
@@ -2122,7 +2126,8 @@
     if (Object.keys(loadHistory()).length >= 2 && pushPop()) return;
     // A great day (under par, or in the top 20% today): the trophy and a
     // nudge to share, at most once a week, from a player's second day.
-    if (Object.keys(loadHistory()).length >= 2 && bragDue() && !state.rounds.some(r => r.lost)) { bragByRank(); return; }
+    // (Usually it already came up on the end screen.)
+    if (Object.keys(loadHistory()).length >= 2 && bragDue() && bragChecked !== state.date && !state.rounds.some(r => r.lost)) { bragByRank(); return; }
     surveyMaybe();
   }
 
@@ -2131,15 +2136,28 @@
   // All three grids beaten: the trophy, with the best thing to say about the
   // day: a top-25% place today (25+ players), under par, 10 guesses or fewer,
   // or simply all three grids.
-  async function bragByRank() {
-    let b = boardCache.daily;
-    if (!(b?.day === state.date && b.me)) {
-      try { b = await (await fetch(`${API()}/api/board?day=${state.date}&device=${boardDevice()}`)).json(); } catch (e) { b = null; }
-    }
+  // On the end screen (onEnd) it comes up right away, before the share
+  // buttons; otherwise (a reload after finishing) after the results.
+  let bragChecked = "";
+  async function bragByRank(onEnd = false) {
+    bragChecked = state.date;
+    const from = Date.now(), wait = ms => new Promise(ok => setTimeout(ok, ms));
+    const isNew = Object.keys(loadHistory()).length <= BRAG_NEW_DAYS;
+    const board = (async () => {
+      await boardSubmit().catch(() => {});
+      const c = boardCache.daily;
+      if (c?.day === state.date && c.me) return c;
+      try { return await (await fetch(`${API()}/api/board?day=${state.date}&device=${boardDevice()}`)).json(); } catch (e) { return null; }
+    })();
+    let b = await (onEnd ? Promise.race([board, wait(1000).then(() => undefined)]) : board);
+    // A slow connection on the end screen: no waiting for the place unless
+    // it's the only thing to celebrate (the trophy should beat the share button).
+    if (b === undefined) b = bragWords(totalGuesses(), G().par, null, isNew) ? null : await board;
+    if (onEnd) await wait(Math.max(0, 450 - (Date.now() - from))); // the end screen shows for a moment first
     if ($("dpSurvey") || $("dpReward") || $("dpPushPop") || $("dpUnderPar") || tour) return;
     const rank = b?.me && !b.me.lost ? b.me.rank : 0, total = b?.total || 0;
-    const words = bragWords(totalGuesses(), G().par, rank && total >= 25 && rank / total <= 0.25 ? { rank, total } : null, Object.keys(loadHistory()).length <= BRAG_NEW_DAYS);
-    if (words) bragShow(words); else surveyMaybe();
+    const words = bragWords(totalGuesses(), G().par, rank && total >= 25 && rank / total <= 0.25 ? { rank, total } : null, isNew);
+    if (words) bragShow(words); else if (!onEnd) surveyMaybe();
   }
   // New players (their first few days) also get it for 10 guesses or fewer, or just for all three grids.
   const BRAG_NEW_DAYS = 5;
@@ -2228,8 +2246,8 @@
     try { later = JSON.parse(store.get(SURVEY_LATER_KEY) || "null"); } catch (e) { /* ignore */ }
     if (later) { if (later.date === state.date) return; kind = later.kind || kind; }
     if (!kind) return;
-    // They saw the under-par pop-up today: don't pile a survey on top; ask next time.
-    if (store.get(UNDER_PAR_KEY) === state.date) { store.set(SURVEY_LATER_KEY, JSON.stringify({ kind, date: state.date })); return; }
+    // They saw the trophy pop-up today: don't pile a survey on top; ask next time.
+    if (store.get(BRAG_KEY) === state.date || store.get(UNDER_PAR_KEY) === state.date) { store.set(SURVEY_LATER_KEY, JSON.stringify({ kind, date: state.date })); return; }
     try { localStorage.removeItem(SURVEY_LATER_KEY); } catch (e) { /* ignore */ }
     seen[kind] = today();
     try { localStorage.setItem(SURVEY_KEY, JSON.stringify(seen)); } catch (e) { return; }
@@ -2764,9 +2782,12 @@
     $("dailyPickScreen")?.classList.add("has-end");
     ($("dailyPickScreen") || document.body).appendChild(el);
     track("end-shown");
+    // A great day (day 2 on): the trophy right away, so the celebration comes
+    // before the share buttons.
+    if (Object.keys(loadHistory()).length >= 2 && bragDue() && !state.rounds.some(r => r.lost) && !tour) bragByRank(true);
     // From a player's second day: the daily reminder pop-up, on the end screen
     // once it's had a few seconds to be seen (only if they haven't seen it yet).
-    if (Object.keys(loadHistory()).length >= 2) setTimeout(() => { if ($("dpEnd") && !tour && !$("dpPushPop") && !$("dpSurvey")) pushPop(); }, t0 + 4500);
+    if (Object.keys(loadHistory()).length >= 2) setTimeout(() => { if ($("dpEnd") && !tour && !$("dpPushPop") && !$("dpSurvey") && !$("dpUnderPar")) pushPop(); }, t0 + 4500);
     // A player's first day: two quick bubbles here once it has played in.
     if (Object.keys(loadHistory()).length === 1 && !store.get(END_TOUR_KEY)) {
       store.set(END_TOUR_KEY, "1");
