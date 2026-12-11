@@ -2001,28 +2001,93 @@
     if (DEMO || game !== "daily" || playMode !== "daily" || !over() || $("dpSurvey") || $("dpReward") || $("dpUnderPar") || $("dpPushPop") || tour) return;
     // From a player's second day: the daily notification, offered once.
     if (Object.keys(loadHistory()).length >= 2 && pushPop()) return;
-    // Not on a player's first day: from their second day on.
-    if (!store.get(UNDER_PAR_KEY) && Object.keys(loadHistory()).length >= 2 && totalGuesses() < G().par && !state.rounds.some(r => r.lost)) {
-      store.set(UNDER_PAR_KEY, state.date);
-      surveyMaybe(); // only notes a due survey for next time (no pile-up)
-      track("under-par-shown");
-      const el = document.createElement("div");
-      el.id = "dpUnderPar";
-      el.className = "dp-survey";
-      el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="Under par">
-        <div class="dp-sv-h">Well done, you're under par!</div>
-        <p class="dp-sv-thanks">${totalGuesses()} guesses, ${G().par - totalGuesses()} under par ${G().par}. Want to share?</p>
-        <div class="dp-sv-pick"><button type="button" data-up="no">Not now</button><button type="button" class="is-on" data-up="share">Share</button></div></div>`;
-      el.addEventListener("click", event => {
-        const b = event.target.closest("[data-up]");
-        if (!b) return;
-        if (b.dataset.up === "share") { track("under-par-share"); share(b); setTimeout(() => el.remove(), 1200); return; }
-        el.remove();
-      });
-      ($("dailyPickScreen") || document.body).appendChild(el);
-      return;
-    }
+    // A great day (under par, or in the top 20% today): the trophy and a
+    // nudge to share, at most once a week, from a player's second day.
+    if (Object.keys(loadHistory()).length >= 2 && bragDue() && !state.rounds.some(r => r.lost)) { bragByRank(); return; }
     surveyMaybe();
+  }
+
+  const BRAG_KEY = "umt.unstruck.bragLast";
+  const bragDue = () => { const last = store.get(BRAG_KEY) || store.get(UNDER_PAR_KEY); return !last || dayIndex(state.date) - dayIndex(last) >= 7; };
+  // All three grids beaten: the trophy, with the best thing to say about the
+  // day: a top-25% place today (25+ players), under par, 10 guesses or fewer,
+  // or simply all three grids.
+  async function bragByRank() {
+    let b = boardCache.daily;
+    if (!(b?.day === state.date && b.me)) {
+      try { b = await (await fetch(`${API()}/api/board?day=${state.date}&device=${boardDevice()}`)).json(); } catch (e) { b = null; }
+    }
+    if ($("dpSurvey") || $("dpReward") || $("dpPushPop") || $("dpUnderPar") || tour) return;
+    const rank = b?.me && !b.me.lost ? b.me.rank : 0, total = b?.total || 0;
+    const words = bragWords(totalGuesses(), G().par, rank && total >= 25 && rank / total <= 0.25 ? { rank, total } : null, Object.keys(loadHistory()).length <= BRAG_NEW_DAYS);
+    if (words) bragShow(words); else surveyMaybe();
+  }
+  // New players (their first few days) also get it for 10 guesses or fewer, or just for all three grids.
+  const BRAG_NEW_DAYS = 5;
+  function bragWords(n, par, place, isNew = true) {
+    const under = par - n, ask = "Think your friends can beat that?";
+    if (place) {
+      const top = Math.max(1, Math.ceil((place.rank / place.total) * 100));
+      return { kind: "rank", head: `Top ${top}% today!`, sub: `You placed #${place.rank} of ${place.total} players${under > 0 ? `, ${under} under par` : ""}. ${ask}` };
+    }
+    if (under > 0) return { kind: "par", head: `${golfTerm(-under)}! ${under} under par`, sub: `Only ${n} guesses today. ${ask}` };
+    if (!isNew) return null;
+    if (n <= 10) return { kind: "ten", head: `All three in ${n} guesses!`, sub: `That's a great score. ${ask}` };
+    return { kind: "all", head: "You beat all three grids!", sub: "Nicely done. Think your friends can do it too?" };
+  }
+  // The gold trophy with the star: glow, slow rays, a shine, sparkles and
+  // confetti bursting out of the cup (the share pop-up, and day 1's end screen).
+  function trophySvg(cls = "dp-trophy") {
+    const colors = ["#f2c64d", "#ffe58a", "#4f9b5c", "#e5484d", "#5b8fd6", "#c46ad8", "#f1ece2"];
+    const confetti = Array.from({ length: 22 }, (_, i) => {
+      const ang = (-150 + (i * 120) / 21) * Math.PI / 180, dist = 34 + (i * 13) % 22;
+      const x = Math.round(Math.cos(ang) * dist), y = Math.round(Math.sin(ang) * dist) - 6, c = colors[i % colors.length], d = 260 + (i % 2) * 380 + (i * 23) % 120;
+      return i % 3
+        ? `<rect class="dp-cf" x="68" y="41" width="4" height="7" rx="1" fill="${c}" style="--x:${x}px;--y:${y}px;--r:${(i * 67) % 360 + 180}deg;animation-delay:${d}ms"/>`
+        : `<circle class="dp-cf" cx="70" cy="44" r="2.3" fill="${c}" style="--x:${x}px;--y:${y}px;--r:0deg;animation-delay:${d}ms"/>`;
+    }).join("");
+    const rays = Array.from({ length: 12 }, (_, i) => `<path d="M70 64 L${70 + 62 * Math.cos((i * 30 - 4) * Math.PI / 180)} ${64 + 62 * Math.sin((i * 30 - 4) * Math.PI / 180)} L${70 + 62 * Math.cos((i * 30 + 4) * Math.PI / 180)} ${64 + 62 * Math.sin((i * 30 + 4) * Math.PI / 180)} Z"/>`).join("");
+    const spark = (x, y, s, d) => `<path class="dp-spark" d="M${x} ${y - s} Q${x} ${y} ${x + s} ${y} Q${x} ${y} ${x} ${y + s} Q${x} ${y} ${x - s} ${y} Q${x} ${y} ${x} ${y - s} Z" style="animation-delay:${d}ms"/>`;
+    const cup = "M18 11 H46 V24 C46 33 40 38 32 38 C24 38 18 33 18 24 Z";
+    return `<svg class="${cls}" viewBox="0 0 140 112" aria-hidden="true">
+        <defs><radialGradient id="dpUpGlow"><stop offset="0" stop-color="#f2c64d" stop-opacity=".55"/><stop offset="1" stop-color="#f2c64d" stop-opacity="0"/></radialGradient>
+          <linearGradient id="dpUpGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset=".5" stop-color="#f2c64d"/><stop offset="1" stop-color="#d99a1e"/></linearGradient>
+          <clipPath id="dpUpCupClip"><path d="${cup}"/></clipPath></defs>
+        <g class="dp-up-rays" fill="#f2c64d">${rays}</g>
+        <circle class="dp-up-glow" cx="70" cy="62" r="50" fill="url(#dpUpGlow)"/>
+        ${confetti}
+        <g transform="translate(30 30) scale(1.25)"><g class="dp-trophy-cup">
+          <path d="M19 15 C11 15 11 28 21 29 M45 15 C53 15 53 28 43 29" fill="none" stroke="#e0a92a" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="${cup}" fill="url(#dpUpGold)"/>
+          <g clip-path="url(#dpUpCupClip)"><rect class="dp-up-shine" x="4" y="6" width="9" height="40" fill="#fff" opacity=".55" transform="skewX(-20)"/></g>
+          <path d="M32 16 l2.6 5.3 5.8 .8 -4.2 4.1 1 5.8 -5.2 -2.7 -5.2 2.7 1 -5.8 -4.2 -4.1 5.8 -.8 Z" fill="#fff6d0"/>
+          <rect x="29" y="38" width="6" height="9" fill="#e0a92a"/><rect x="21" y="47" width="22" height="6" rx="2" fill="url(#dpUpGold)"/>
+        </g></g>
+        <g fill="#fff3c4">${spark(30, 34, 5, 500)}${spark(110, 40, 6, 900)}${spark(24, 78, 4, 1300)}${spark(116, 82, 4.5, 700)}</g>
+      </svg>`;
+  }
+  // The trophy: a glow, slow rays, a shine across the cup, twinkling
+  // sparkles, and confetti bursting out of the cup.
+  function bragShow(words) {
+    store.set(BRAG_KEY, state.date);
+    surveyMaybe(); // only notes a due survey for next time (no pile-up)
+    track(`brag-shown-${words.kind}`);
+    const el = document.createElement("div");
+    el.id = "dpUnderPar";
+    el.className = "dp-survey";
+    el.innerHTML = `<div class="dp-sv-card dp-sv-ask dp-up-card" role="dialog" aria-label="Great game">
+      <button type="button" class="dp-up-x" data-up="no" aria-label="Close">&#10005;</button>
+      ${trophySvg()}
+      <div class="dp-sv-h">${words.head}</div>
+      <p class="dp-sv-thanks">${words.sub}</p>
+      <button type="button" class="dp-next dp-brag dp-up-share" data-up="share">Share with a friend</button></div>`;
+    el.addEventListener("click", event => {
+      const b = event.target.closest("[data-up]");
+      if (!b) { if (event.target === el) el.remove(); return; }
+      if (b.dataset.up === "share") { track(`brag-share-${words.kind}`); share(b); setTimeout(() => el.remove(), 1200); return; }
+      el.remove();
+    });
+    ($("dailyPickScreen") || document.body).appendChild(el);
   }
 
   // ---- A short survey: new players after their first day, regulars after
@@ -2524,6 +2589,7 @@
     el.setAttribute("aria-label", `${golfTerm(diff)}: ${total} guesses`);
     el.innerHTML = `<div class="dp-end-in">
       <div class="dp-end-head"><span><b>UNSTRUCK</b> #${G().number(state.date)}</span><span>${new Date(`${state.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</span></div>
+      ${Object.keys(loadHistory()).length === 1 && !lost.length ? `<div class="dp-end-trophy">${trophySvg("dp-trophy dp-trophy-end")}</div>` : ""}
       <div class="dp-end-cheer es-rise" style="animation-delay:40ms">${endCheer(diff, lost.length)}</div>
       <div class="dp-end-tiles">${tiles}</div>
       <div class="dp-end-sub es-rise" style="animation-delay:${t0}ms">${sub}</div>
