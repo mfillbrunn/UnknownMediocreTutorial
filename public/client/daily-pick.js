@@ -2129,7 +2129,7 @@
   const BRAG_KEY = "umt.unstruck.bragLast";
   const bragDue = () => { const last = store.get(BRAG_KEY) || store.get(UNDER_PAR_KEY); return !last || dayIndex(state.date) - dayIndex(last) >= 7; };
   // All three grids beaten: the trophy, with the best thing to say about the
-  // day: a top-25% place today (10+ players), under par, 10 guesses or fewer,
+  // day: a top-25% place today (25+ players), under par, 10 guesses or fewer,
   // or simply all three grids.
   async function bragByRank() {
     let b = boardCache.daily;
@@ -2138,7 +2138,7 @@
     }
     if ($("dpSurvey") || $("dpReward") || $("dpPushPop") || $("dpUnderPar") || tour) return;
     const rank = b?.me && !b.me.lost ? b.me.rank : 0, total = b?.total || 0;
-    const words = bragWords(totalGuesses(), G().par, rank && total >= 10 && rank / total <= 0.25 ? { rank, total } : null, Object.keys(loadHistory()).length <= BRAG_NEW_DAYS);
+    const words = bragWords(totalGuesses(), G().par, rank && total >= 25 && rank / total <= 0.25 ? { rank, total } : null, Object.keys(loadHistory()).length <= BRAG_NEW_DAYS);
     if (words) bragShow(words); else surveyMaybe();
   }
   // New players (their first few days) also get it for 10 guesses or fewer, or just for all three grids.
