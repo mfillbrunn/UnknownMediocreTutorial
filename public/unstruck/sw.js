@@ -16,7 +16,7 @@ self.addEventListener("push", event => {
   event.waitUntil(self.registration.showNotification(`Unstruck #${puzzleNumber()} is ready`, {
     body: "Three new grids are waiting.",
     icon: "/icon-192.png",
-    badge: "/icon-192.png",
+    badge: "/badge-96.png", // the small status-bar icon: one color, transparent
     tag: "unstruck-daily",
     renotify: true, // yesterday's still in the tray: this one still rings
     data: { url: "/?ref=push&utm_source=push" }

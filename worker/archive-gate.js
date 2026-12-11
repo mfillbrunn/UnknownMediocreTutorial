@@ -20,7 +20,7 @@ export { Leaderboard };
 
 export default {
   // Every Monday (see "triggers" in wrangler.jsonc): last week's report by email.
-  // Every hour: the daily reminder emails (each player at 9 AM their time).
+  // Every 15 minutes: the daily reminders (each player once a puzzle, from 9 AM their time).
   async scheduled(event, env, ctx) {
     if (event.cron === "7 13 * * 1") ctx.waitUntil(weeklyReport(env).catch(e => console.log("weekly report failed:", e && e.message)));
     else {

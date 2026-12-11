@@ -2423,7 +2423,16 @@
   // (hid it, not interested, or the phone's "Don't Allow"), by phone and by
   // new (first day) or regular player.
   const ntTrack = ans => track(`nt-${ans}-${isIOS() ? "iphone" : isAndroid() ? "android" : "other"}-${Object.keys(loadHistory()).length <= 1 ? "new" : "regular"}`);
-  const PUSH_BLURB = "A notification on this phone each morning when the new puzzle is ready.";
+  const PUSH_BLURB = "A notification on this phone each day when the new puzzle is ready.";
+  // Where this phone's notifications for Unstruck are switched on or off.
+  const allowSteps = () => isIOS() ? "iPhone Settings, then Notifications, then Unstruck, then Allow Notifications."
+    : IN_HOME_APP ? "your phone's Settings, then Apps, then Unstruck, then Notifications."
+    : isAndroid() ? "tap the icon at the left of the address bar, then Permissions, then turn on Notifications."
+    : "your browser's site settings for playunstruck.com.";
+  // Turned on but nothing shows: the phone's own switch for the app (the browser, or the Home Screen icon's app).
+  const notSeenSteps = () => isIOS() ? "Check iPhone Settings, then Notifications, then Unstruck."
+    : isAndroid() ? `Check that notifications are on for ${IN_HOME_APP ? "Unstruck" : "Chrome (or your browser)"}: your phone's Settings, then Apps, then ${IN_HOME_APP ? "Unstruck" : "Chrome"}, then Notifications.`
+    : "Check that your computer allows notifications from your browser.";
   // Or an email instead (worker/reminders.js): a confirmation email first,
   // then one short email a morning. "sent" (waiting on that link) or "on".
   const REMIND_KEY = "umt.unstruck.remind";
@@ -2445,13 +2454,16 @@
     </div>`;
   }
   async function pushEnable(say) {
-    say("One moment…");
+    say(`Tap Allow when your ${isIOS() ? "iPhone" : "phone"} asks.`);
     try {
       const before = Notification.permission, asked = Date.now();
-      if (await Notification.requestPermission() !== "granted") {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") {
         // Answered at once, without the phone ever asking: on iPhone that's a
         // Home Screen icon added before Unstruck could send notifications.
         if (isIOS() && before !== "denied" && Date.now() - asked < 700) { track("push-noprompt"); return say("Your iPhone didn't ask. Delete the Unstruck icon from your Home Screen, add it again from Safari (Share, then Add to Home Screen), open it from the new icon and tap Turn on notifications again."); }
+        // Closed without an answer (or Chrome only showed its small bell): not a no.
+        if (perm === "default") { track("push-dismissed"); return say(isAndroid() && !IN_HOME_APP ? "Didn't see a question? Tap Turn on notifications again and choose Allow. If Chrome shows a small bell in the address bar instead, tap it, then Allow." : "Tap Turn on notifications again and choose Allow."); }
         track("push-denied"); ntTrack("no"); return say(pushBlocked());
       }
       const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
@@ -2461,6 +2473,8 @@
       store.set(PUSH_KEY, "on");
       store.set(PUSH_SYNC_KEY, pushStamp());
       store.set(PUSH_ASK_KEY, "asked");
+      // A sample right away: what it looks like, and proof it works on this phone.
+      reg.showNotification("Notifications are on", { body: "You'll get one like this each day when the new puzzle is ready.", icon: "/icon-192.png", badge: "/badge-96.png", tag: "unstruck-daily" }).catch(() => {});
       track("push-on");
       ntTrack("yes");
       return true;
@@ -2516,8 +2530,8 @@
     const box = $("dpRemindSet");
     if (!box) return;
     const intro = `<p class="dp-setting-note">${PUSH_BLURB}</p>`;
-    if (pushIsOn()) box.innerHTML = `${intro}<p class="dp-setting-note dp-push-row">Notifications are on. <button type="button" class="dp-link" data-push-off>Turn off</button>${TEST_SITE ? ` · <button type="button" class="dp-link" data-push-test>Send a test notification</button>` : ""}</p><p class="dp-setting-note dp-remind-msg" aria-live="polite"></p>`;
-    else if (pushCan() && pushDenied()) box.innerHTML = `${intro}<p class="dp-setting-note">Notifications are off for Unstruck. ${isIOS() ? "To allow them: iPhone Settings, then Notifications, then Unstruck." : "To allow them, use your browser's site settings."}</p>`;
+    if (pushIsOn()) box.innerHTML = `${intro}<p class="dp-setting-note dp-push-row">Notifications are on. <button type="button" class="dp-link" data-push-off>Turn off</button> · <button type="button" class="dp-link" data-push-test>Send a test notification</button></p><p class="dp-setting-note">Not seeing them? ${notSeenSteps()}</p><p class="dp-setting-note dp-remind-msg" aria-live="polite"></p>`;
+    else if (pushCan() && pushDenied()) box.innerHTML = `${intro}<p class="dp-setting-note">Notifications are off for Unstruck. To allow them: ${allowSteps()}</p>`;
     else if (pushCan()) box.innerHTML = `${intro}<div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-push-on>Turn on notifications</button></div><p class="dp-setting-note dp-remind-msg" aria-live="polite"></p>`;
     else if (pushIosSteps()) box.innerHTML = `${intro}<p class="dp-setting-note">On iPhone, they come from the Home Screen icon:</p>${iosSteps()}`;
     else box.innerHTML = `${intro}<p class="dp-setting-note">${pushWhyNot()}</p>`;
@@ -2564,8 +2578,7 @@
     } catch (e) { msg("Couldn't reach the server. Try again in a bit."); }
   }
   // Said no to the phone's prompt (it won't ask again): where to undo it.
-  const pushBlocked = () => isIOS() ? "No problem! If you change your mind: iPhone Settings, then Notifications, then Unstruck, then Allow Notifications."
-    : "No problem! If you change your mind, allow notifications for this site in your browser's settings.";
+  const pushBlocked = () => `No problem! If you change your mind: ${allowSteps()}`;
   const pushDenied = () => { try { return Notification.permission === "denied"; } catch (e) { return false; } };
   // Why this browser can't get the notification.
   function pushWhyNot() {
@@ -2608,9 +2621,10 @@
       if (await pushEnable(say)) {
         track("pushpop-on");
         $("dpRemind")?.remove();
-        el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-push-bell">${bell}</div><div class="dp-sv-h">You're all set!</div><p class="dp-sv-thanks">See you tomorrow morning.</p>`;
-        setTimeout(close, 2200);
-      } else el.querySelector(".dp-sv-pick").innerHTML = `<button type="button" class="is-on" data-pp="ok">OK</button>`;
+        el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-push-bell">${bell}</div><div class="dp-sv-h">You're all set!</div><p class="dp-sv-thanks">We just sent you a sample. The real one comes each day when the new puzzle is ready.</p>`;
+        setTimeout(close, 3500);
+      } else if (pushDenied()) el.querySelector(".dp-sv-pick").innerHTML = `<button type="button" class="is-on" data-pp="ok">OK</button>`;
+      else b.disabled = false; // not answered, or a hiccup: they can tap Turn on again
     });
     ($("dailyPickScreen") || document.body).appendChild(el);
     if (spot?.arrow) {
@@ -5624,6 +5638,8 @@ ${statsTabs(stats, diff)}
     else if (!(tip && tip.stage === "start" && $("dpTipSay"))) startClock(); // a grid's first tip holds the clock
   });
   window.addEventListener("pagehide", () => { if (state) stopClock(); });
+  // Back to the screen (maybe a new day, without a reload): the notification check-in.
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) pushSync(); });
 
   const SPLIT_CHIP = SPLIT_FILL;
   // Settings: the note for the chosen way to guess only.
@@ -5929,7 +5945,9 @@ ${statsTabs(stats, diff)}
           const reg = await navigator.serviceWorker.getRegistration("/");
           const sub = await reg?.pushManager.getSubscription();
           if (!sub) return say("Turn on notifications first.");
-          const res = await boardPost("push/test", { device: boardDevice(), endpoint: sub.endpoint });
+          let res = await boardPost("push/test", { device: boardDevice(), endpoint: sub.endpoint });
+          // The push service had dropped it: a new one (no prompt), then the test again.
+          if (res.gone && (await pushRegister(reg)).ok) res = await boardPost("push/test", { device: boardDevice(), endpoint: (await reg.pushManager.getSubscription()).endpoint });
           say(res.error || "Sent! It should show up in a few seconds (lock the phone or leave the app to see it).");
         } catch (e) { say("Couldn't send it. Try again in a bit."); }
         return;
@@ -5942,7 +5960,7 @@ ${statsTabs(stats, diff)}
       if (!(await pushEnable(say))) return;
       if (box?.id === "dpRemindSet") return remindSettings();
       const card = $("dpRemind");
-      if (card) card.outerHTML = `<div class="dp-remind is-done"><b>Done!</b> You'll get a notification each morning when the new puzzle is ready.</div>`;
+      if (card) card.outerHTML = `<div class="dp-remind is-done"><b>Done!</b> We just sent you a sample notification. The real one comes each day when the new puzzle is ready.<br><small>Didn't see it? ${notSeenSteps()}</small></div>`;
     };
     $("dailyPickRoot")?.addEventListener("click", pushClick);
     $("dpSettings")?.addEventListener("click", pushClick);
