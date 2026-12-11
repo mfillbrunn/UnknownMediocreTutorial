@@ -2136,28 +2136,49 @@
   // All three grids beaten: the trophy, with the best thing to say about the
   // day: a top-25% place today (25+ players), under par, 10 guesses or fewer,
   // or simply all three grids.
-  // On the end screen (onEnd) it comes up right away, before the share
-  // buttons; otherwise (a reload after finishing) after the results.
+  // On the end screen (end: its element and what to do once the trophy is
+  // closed) the trophy is the first thing seen: the end screen waits, paused,
+  // underneath, and plays its reveal after. Otherwise (a reload after
+  // finishing) it comes after the results.
   let bragChecked = "";
-  async function bragByRank(onEnd = false) {
+  async function bragByRank(end = null) {
     bragChecked = state.date;
-    const from = Date.now(), wait = ms => new Promise(ok => setTimeout(ok, ms));
-    const isNew = Object.keys(loadHistory()).length <= BRAG_NEW_DAYS;
+    const n = totalGuesses(), par = G().par, isNew = Object.keys(loadHistory()).length <= BRAG_NEW_DAYS;
+    const wait = ms => new Promise(ok => setTimeout(ok, ms));
     const board = (async () => {
       await boardSubmit().catch(() => {});
       const c = boardCache.daily;
       if (c?.day === state.date && c.me) return c;
       try { return await (await fetch(`${API()}/api/board?day=${state.date}&device=${boardDevice()}`)).json(); } catch (e) { return null; }
     })();
-    let b = await (onEnd ? Promise.race([board, wait(1000).then(() => undefined)]) : board);
-    // A slow connection on the end screen: no waiting for the place unless
-    // it's the only thing to celebrate (the trophy should beat the share button).
-    if (b === undefined) b = bragWords(totalGuesses(), G().par, null, isNew) ? null : await board;
-    if (onEnd) await wait(Math.max(0, 450 - (Date.now() - from))); // the end screen shows for a moment first
-    if ($("dpSurvey") || $("dpReward") || $("dpPushPop") || $("dpUnderPar") || tour) return;
-    const rank = b?.me && !b.me.lost ? b.me.rank : 0, total = b?.total || 0;
-    const words = bragWords(totalGuesses(), G().par, rank && total >= 25 && rank / total <= 0.25 ? { rank, total } : null, isNew);
-    if (words) bragShow(words); else if (!onEnd) surveyMaybe();
+    const place = b => { const rank = b?.me && !b.me.lost ? b.me.rank : 0, total = b?.total || 0; return rank && total >= 25 && rank / total <= 0.25 ? { rank, total } : null; };
+    const busy = () => $("dpSurvey") || $("dpReward") || $("dpPushPop") || $("dpUnderPar") || tour;
+    if (end) {
+      end.el.classList.add("is-held");
+      const words = bragWords(n, par, null, isNew);
+      if (words) {
+        // At once. A top-25% place, if the board answers before the words
+        // show, makes them even better.
+        const up = bragShow(words, end.release);
+        const b = await Promise.race([board, wait(320).then(() => null)]);
+        const better = place(b) && bragWords(n, par, place(b), isNew);
+        if (better && up.isConnected) {
+          Object.assign(words, better);
+          up.querySelector(".dp-sv-h").innerHTML = words.head;
+          up.querySelector(".dp-sv-thanks").innerHTML = words.sub;
+        }
+        return;
+      }
+      // Only a top-25% place could earn it: a short wait for the board.
+      const b = await Promise.race([board, wait(800).then(() => null)]);
+      const ranked = place(b) && bragWords(n, par, place(b), isNew);
+      if (ranked && !busy()) bragShow(ranked, end.release); else end.release();
+      return;
+    }
+    const b = await board;
+    if (busy()) return;
+    const words = bragWords(n, par, place(b), isNew);
+    if (words) bragShow(words); else surveyMaybe();
   }
   // New players (their first few days) also get it for 10 guesses or fewer, or just for all three grids.
   const BRAG_NEW_DAYS = 5;
@@ -2205,7 +2226,7 @@
   }
   // The trophy: a glow, slow rays, a shine across the cup, twinkling
   // sparkles, and confetti bursting out of the cup.
-  function bragShow(words) {
+  function bragShow(words, onClose) {
     store.set(BRAG_KEY, state.date);
     surveyMaybe(); // only notes a due survey for next time (no pile-up)
     track(`brag-shown-${words.kind}`);
@@ -2218,13 +2239,16 @@
       <div class="dp-sv-h">${words.head}</div>
       <p class="dp-sv-thanks">${words.sub}</p>
       <button type="button" class="dp-next dp-brag dp-up-share" data-up="share">Share with a friend</button></div>`;
+    let closed = false;
+    const close = () => { if (closed) return; closed = true; el.remove(); onClose?.(); };
     el.addEventListener("click", event => {
       const b = event.target.closest("[data-up]");
-      if (!b) { if (event.target === el) el.remove(); return; }
-      if (b.dataset.up === "share") { track(`brag-share-${words.kind}`); share(b); setTimeout(() => el.remove(), 1200); return; }
-      el.remove();
+      if (!b) { if (event.target === el) close(); return; }
+      if (b.dataset.up === "share") { track(`brag-share-${words.kind}`); share(b); setTimeout(close, 1200); return; }
+      close();
     });
     ($("dailyPickScreen") || document.body).appendChild(el);
+    return el;
   }
 
   // ---- A short survey: new players after their first day, regulars after
@@ -2782,12 +2806,15 @@
     $("dailyPickScreen")?.classList.add("has-end");
     ($("dailyPickScreen") || document.body).appendChild(el);
     track("end-shown");
-    // A great day (day 2 on): the trophy right away, so the celebration comes
-    // before the share buttons.
-    if (Object.keys(loadHistory()).length >= 2 && bragDue() && !state.rounds.some(r => r.lost) && !tour) bragByRank(true);
     // From a player's second day: the daily reminder pop-up, on the end screen
     // once it's had a few seconds to be seen (only if they haven't seen it yet).
-    if (Object.keys(loadHistory()).length >= 2) setTimeout(() => { if ($("dpEnd") && !tour && !$("dpPushPop") && !$("dpSurvey") && !$("dpUnderPar")) pushPop(); }, t0 + 4500);
+    const afterIn = () => { if (Object.keys(loadHistory()).length >= 2) setTimeout(() => { if ($("dpEnd") && !tour && !$("dpPushPop") && !$("dpSurvey") && !$("dpUnderPar")) pushPop(); }, t0 + 4500); };
+    // A great day (day 2 on): the trophy first, before the score; the end
+    // screen waits underneath and plays once it's closed.
+    if (Object.keys(loadHistory()).length >= 2 && bragDue() && !state.rounds.some(r => r.lost) && !tour) {
+      let released = false;
+      bragByRank({ el, release: () => { if (released) return; released = true; el.classList.remove("is-held"); afterIn(); } });
+    } else afterIn();
     // A player's first day: two quick bubbles here once it has played in.
     if (Object.keys(loadHistory()).length === 1 && !store.get(END_TOUR_KEY)) {
       store.set(END_TOUR_KEY, "1");

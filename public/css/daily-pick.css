@@ -3196,3 +3196,5 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 @keyframes dp-up-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes dp-up-btn { from { opacity: 0; transform: translateY(8px) scale(.9); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .dp-up-card .dp-sv-h, .dp-up-card .dp-sv-thanks, #dailyPickScreen .dp-up-card .dp-up-share { animation: none; } }
+/* The end screen waits, paused, under the trophy pop-up; it plays once that's closed. */
+#dpEnd.is-held, #dpEnd.is-held * { animation-play-state: paused !important; }
