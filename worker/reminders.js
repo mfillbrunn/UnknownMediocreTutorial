@@ -17,6 +17,24 @@ export function localNow(tz, now = new Date()) {
   return { hour: +parts.hour % 24, date: `${parts.year}-${parts.month}-${parts.day}` };
 }
 
+// The last hour a reminder can go out: none at night.
+export const REMIND_LAST_HOUR = 21;
+// Is a reminder for the puzzle of `day` (a New York date) due for this row
+// (an email or a phone: its tz and last_sent)? Once per puzzle, from
+// REMIND_HOUR on that same date where the player is, until 10 PM. In Asia and
+// Australia the puzzle comes out after 9 AM, so it goes once it's out.
+export function remindDue(row, day, now = new Date()) {
+  if (row.last_sent === day) return false;
+  const { hour, date } = localNow(row.tz, now);
+  return date === day && hour >= REMIND_HOUR && hour <= REMIND_LAST_HOUR;
+}
+// Signed up after today's reminder went out? Then the first one comes
+// tomorrow: the value for last_sent.
+export function remindFirst(tz, day, now = new Date()) {
+  const { hour, date } = localNow(tz, now);
+  return date === day && hour >= REMIND_HOUR ? day : "";
+}
+
 export async function sendEmail(env, { to, subject, html, text, unsubscribe }) {
   const key = (env.RESEND_API_KEY || "").trim();
   if (!key) return { error: "no key" };

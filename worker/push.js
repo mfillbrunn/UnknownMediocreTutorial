@@ -36,7 +36,7 @@ export const endpointOk = e => {
 export async function sendPush(endpoint, vapid) {
   const res = await fetch(endpoint, {
     method: "POST",
-    headers: { Authorization: await vapidAuth(endpoint, vapid), TTL: String(12 * 3600), Urgency: "normal", "Content-Length": "0" }
+    headers: { Authorization: await vapidAuth(endpoint, vapid), TTL: String(12 * 3600), Urgency: "high", "Content-Length": "0" }
   });
   if (res.status === 404 || res.status === 410) return { gone: true };
   if (!res.ok) return { error: `push ${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)}` };

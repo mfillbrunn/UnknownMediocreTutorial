@@ -18,6 +18,7 @@ self.addEventListener("push", event => {
     icon: "/icon-192.png",
     badge: "/icon-192.png",
     tag: "unstruck-daily",
+    renotify: true, // yesterday's still in the tray: this one still rings
     data: { url: "/?ref=push&utm_source=push" }
   }));
 });
