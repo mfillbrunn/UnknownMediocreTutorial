@@ -555,6 +555,13 @@ export class Leaderboard extends DurableObject {
         if (d.next && d.next in t) t[d.next]++;
       }
     } catch (e) { /* no surveys yet */ }
+    // "Enjoyed it" from every face tap (a "Yes" is only saved above once the
+    // next question is answered, so the saved answers undercount it).
+    for (const k of ["new", "regular"]) {
+      const c = Object.fromEntries(this.sql.exec(`SELECT name, COUNT(DISTINCT device) AS n FROM events WHERE name IN (?, ?) GROUP BY name`, `survey-enjoyyes-${k}`, `survey-enjoyno-${k}`).toArray().map(r => [r.name, r.n]));
+      sv[k].enjoyYes = c[`survey-enjoyyes-${k}`] || 0;
+      sv[k].enjoyNo = c[`survey-enjoyno-${k}`] || 0;
+    }
     this.pushTable(); this.remindTable();
     const data = {
       from, to, perDay,
