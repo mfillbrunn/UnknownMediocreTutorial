@@ -3166,3 +3166,21 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-cf { transform-box: fill-box; transform-origin: center; opacity: 0; animation: dp-cf-pop 1.5s cubic-bezier(.2,.7,.3,1) both; }
 @keyframes dp-cf-pop { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 12% { opacity: 1; } 55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); } 100% { opacity: 0; transform: translate(calc(var(--x) * 1.25), calc(var(--y) + 30px)) rotate(calc(var(--r) * 2)); } }
 @media (prefers-reduced-motion: reduce) { .dp-trophy-cup, .dp-cf { animation: none; } .dp-cf { display: none; } }
+/* The trophy, glorious: glow, slow rays, a shine across the cup, sparkles. */
+.dp-up-card { padding-top: 10px; }
+.dp-up-x { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid rgba(236,228,214,.28); background: transparent; color: inherit; font-size: 15px; font-weight: 800; cursor: pointer; display: grid; place-items: center; z-index: 2; }
+#dailyPickScreen.dp-light .dp-up-x { border-color: rgba(43,41,37,.25); }
+.dp-trophy { width: 168px; height: 134px; margin: -4px auto 0; overflow: visible; }
+.dp-up-rays { opacity: .14; transform-box: view-box; transform-origin: 70px 64px; animation: dp-rays 14s linear infinite, dp-fade-in .8s ease-out both; }
+@keyframes dp-rays { to { transform: rotate(360deg); } }
+@keyframes dp-fade-in { from { opacity: 0; } }
+.dp-up-glow { transform-box: view-box; transform-origin: 70px 62px; animation: dp-glow 2.6s ease-in-out infinite; }
+@keyframes dp-glow { 50% { transform: scale(1.12); opacity: .75; } }
+.dp-up-shine { animation: dp-shine 3.2s ease-in-out .9s infinite; }
+@keyframes dp-shine { 0% { transform: skewX(-20deg) translateX(-20px); } 35%, 100% { transform: skewX(-20deg) translateX(70px); } }
+.dp-spark { transform-box: fill-box; transform-origin: center; animation: dp-spark 1.8s ease-in-out infinite; opacity: 0; }
+@keyframes dp-spark { 0%, 100% { opacity: 0; transform: scale(.3); } 45% { opacity: 1; transform: scale(1); } }
+.dp-cf { animation-duration: 1.7s; }
+#dailyPickScreen .dp-up-share { width: 100%; margin: 12px 0 0; }
+@media (prefers-reduced-motion: reduce) { .dp-up-rays, .dp-up-glow, .dp-up-shine, .dp-spark { animation: none; } .dp-spark { opacity: 1; } }
+.dp-up-card .dp-trophy { margin-top: 18px; }
