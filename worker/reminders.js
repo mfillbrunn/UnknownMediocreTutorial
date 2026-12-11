@@ -40,6 +40,7 @@ export async function sendEmail(env, { to, subject, html, text, unsubscribe }) {
   if (!key) return { error: "no key" };
   const headers = unsubscribe ? { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : undefined;
   const res = await fetch("https://api.resend.com/emails", {
+    signal: AbortSignal.timeout(10000), // a slow Resend doesn't hold up the rest
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from: REMIND_FROM, to: [to], reply_to: REMIND_REPLY_TO, subject, html, text, ...(headers ? { headers } : {}) })

@@ -32,6 +32,7 @@ const files = [
   ["unstruck/og-image.png", "og-image.png"],
   ["unstruck/apple-touch-icon.png", "apple-touch-icon.png"],
   ["unstruck/icon-192.png", "icon-192.png"],
+  ["unstruck/badge-96.png", "badge-96.png"], // the notification's status-bar icon (one color)
   ["unstruck/icon-512.png", "icon-512.png"],
   ["unstruck/manifest.json", "manifest.json"]
 ];

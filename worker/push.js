@@ -35,6 +35,7 @@ export const endpointOk = e => {
 // Send one empty push. Returns { ok } or { gone } (the browser dropped it) or { error }.
 export async function sendPush(endpoint, vapid) {
   const res = await fetch(endpoint, {
+    signal: AbortSignal.timeout(10000), // a push service that hangs doesn't hold up the rest
     method: "POST",
     headers: { Authorization: await vapidAuth(endpoint, vapid), TTL: String(12 * 3600), Urgency: "high", "Content-Length": "0" }
   });
