@@ -2128,10 +2128,21 @@
       const el = document.createElement("div");
       el.id = "dpUnderPar";
       el.className = "dp-survey";
-      el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="Under par">
-        <div class="dp-sv-h">Well done, you're under par!</div>
-        <p class="dp-sv-thanks">${totalGuesses()} guesses, ${G().par - totalGuesses()} under par ${G().par}. Want to share?</p>
-        <div class="dp-sv-pick"><button type="button" data-up="no">Not now</button><button type="button" class="is-on" data-up="share">Share</button></div></div>`;
+      // A trophy, a burst of confetti, and a challenge to send.
+      const under = G().par - totalGuesses();
+      const confetti = Array.from({ length: 28 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${["#f2c64d", "#4f9b5c", "#e5484d", "#5b8fd6", "#f1ece2", "#c46ad8"][i % 6]};animation-delay:${(i % 7) * 90}ms;--dx:${((i * 53) % 60) - 30}px;--rot:${(i * 97) % 360}deg"></i>`).join("");
+      el.innerHTML = `<div class="dp-sv-card dp-sv-ask dp-up-card" role="dialog" aria-label="Under par">
+        <div class="dp-confetti" aria-hidden="true">${confetti}</div>
+        <svg class="dp-trophy" viewBox="0 0 64 64" aria-hidden="true">
+          <defs><linearGradient id="dpTrG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset=".55" stop-color="#f2c64d"/><stop offset="1" stop-color="#c8901a"/></linearGradient></defs>
+          <path d="M19 14 C9 14 8 28 21 31" fill="none" stroke="#e0a92a" stroke-width="4" stroke-linecap="round"/><path d="M45 14 C55 14 56 28 43 31" fill="none" stroke="#e0a92a" stroke-width="4" stroke-linecap="round"/>
+          <path d="M18 9 H46 V22 C46 32 40 38 32 38 C24 38 18 32 18 22 Z" fill="url(#dpTrG)"/>
+          <path d="M23 12 V22 C23 27 25 30 28 32" fill="none" stroke="#fff6cc" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
+          <rect x="29" y="38" width="6" height="8" fill="#c8901a"/><rect x="22" y="46" width="20" height="5" rx="2" fill="url(#dpTrG)"/><rect x="18" y="51" width="28" height="6" rx="2" fill="#8a5a12"/>
+          <path d="M32 15 l2.2 4.5 5 .7 -3.6 3.5 .9 5 -4.5 -2.4 -4.5 2.4 .9 -5 -3.6 -3.5 5 -.7 Z" fill="#fff6cc"/></svg>
+        <div class="dp-sv-h">${golfTerm(-under)}! ${under} under par</div>
+        <p class="dp-sv-thanks">Only ${totalGuesses()} guesses today. Think your friends can beat that? Send them the puzzle and find out.</p>
+        <div class="dp-sv-pick"><button type="button" data-up="no">Not now</button><button type="button" class="is-on" data-up="share">Challenge a friend</button></div></div>`;
       el.addEventListener("click", event => {
         const b = event.target.closest("[data-up]");
         if (!b) return;
