@@ -3159,3 +3159,10 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-confetti i { position: absolute; top: -12px; width: 7px; height: 11px; border-radius: 2px; opacity: 0; animation: dp-confetti 1.9s cubic-bezier(.25,.6,.45,1) both; }
 @keyframes dp-confetti { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), 240px) rotate(calc(var(--rot) + 540deg)); } }
 @media (prefers-reduced-motion: reduce) { .dp-trophy, .dp-confetti i { animation: none; } .dp-confetti { display: none; } }
+/* (Smaller, simpler: the confetti comes out of the cup.) */
+.dp-up-card .dp-confetti { display: none; }
+.dp-trophy { width: 96px; height: 74px; margin: 0 auto 2px; overflow: visible; filter: none; animation: none; }
+.dp-trophy-cup { transform-box: fill-box; transform-origin: 50% 100%; animation: dp-trophy-in .55s cubic-bezier(.2,1.5,.4,1) both; }
+.dp-cf { transform-box: fill-box; transform-origin: center; opacity: 0; animation: dp-cf-pop 1.5s cubic-bezier(.2,.7,.3,1) both; }
+@keyframes dp-cf-pop { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 12% { opacity: 1; } 55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); } 100% { opacity: 0; transform: translate(calc(var(--x) * 1.25), calc(var(--y) + 30px)) rotate(calc(var(--r) * 2)); } }
+@media (prefers-reduced-motion: reduce) { .dp-trophy-cup, .dp-cf { animation: none; } .dp-cf { display: none; } }

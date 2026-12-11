@@ -2128,21 +2128,23 @@
       const el = document.createElement("div");
       el.id = "dpUnderPar";
       el.className = "dp-survey";
-      // A trophy, a burst of confetti, and a challenge to send.
+      // A small trophy, with a little confetti popping out of its cup.
       const under = G().par - totalGuesses();
-      const confetti = Array.from({ length: 28 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${["#f2c64d", "#4f9b5c", "#e5484d", "#5b8fd6", "#f1ece2", "#c46ad8"][i % 6]};animation-delay:${(i % 7) * 90}ms;--dx:${((i * 53) % 60) - 30}px;--rot:${(i * 97) % 360}deg"></i>`).join("");
+      const bits = [[-30, -26, "#4f9b5c"], [-18, -36, "#e5484d"], [-6, -40, "#f2c64d"], [8, -38, "#5b8fd6"], [20, -32, "#c46ad8"], [30, -22, "#f1ece2"], [-24, -14, "#f2c64d"], [26, -12, "#4f9b5c"], [-12, -30, "#5b8fd6"], [14, -28, "#e5484d"]];
+      const confetti = bits.map(([x, y, c], i) => (i % 2
+        ? `<rect class="dp-cf" x="58" y="30" width="4" height="6" rx="1" fill="${c}" style="--x:${x}px;--y:${y}px;--r:${x * 9}deg;animation-delay:${180 + i * 40}ms"/>`
+        : `<circle class="dp-cf" cx="60" cy="33" r="2.2" fill="${c}" style="--x:${x}px;--y:${y}px;--r:0deg;animation-delay:${180 + i * 40}ms"/>`)).join("");
       el.innerHTML = `<div class="dp-sv-card dp-sv-ask dp-up-card" role="dialog" aria-label="Under par">
-        <div class="dp-confetti" aria-hidden="true">${confetti}</div>
-        <svg class="dp-trophy" viewBox="0 0 64 64" aria-hidden="true">
-          <defs><linearGradient id="dpTrG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset=".55" stop-color="#f2c64d"/><stop offset="1" stop-color="#c8901a"/></linearGradient></defs>
-          <path d="M19 14 C9 14 8 28 21 31" fill="none" stroke="#e0a92a" stroke-width="4" stroke-linecap="round"/><path d="M45 14 C55 14 56 28 43 31" fill="none" stroke="#e0a92a" stroke-width="4" stroke-linecap="round"/>
-          <path d="M18 9 H46 V22 C46 32 40 38 32 38 C24 38 18 32 18 22 Z" fill="url(#dpTrG)"/>
-          <path d="M23 12 V22 C23 27 25 30 28 32" fill="none" stroke="#fff6cc" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
-          <rect x="29" y="38" width="6" height="8" fill="#c8901a"/><rect x="22" y="46" width="20" height="5" rx="2" fill="url(#dpTrG)"/><rect x="18" y="51" width="28" height="6" rx="2" fill="#8a5a12"/>
-          <path d="M32 15 l2.2 4.5 5 .7 -3.6 3.5 .9 5 -4.5 -2.4 -4.5 2.4 .9 -5 -3.6 -3.5 5 -.7 Z" fill="#fff6cc"/></svg>
+        <svg class="dp-trophy" viewBox="0 0 120 92" aria-hidden="true">${confetti}
+          <g class="dp-trophy-cup">
+            <path d="M47 36 C38 36 38 50 49 51 M73 36 C82 36 82 50 71 51" fill="none" stroke="#e0a92a" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M46 32 H74 V46 C74 55 68 60 60 60 C52 60 46 55 46 46 Z" fill="#f2c64d"/>
+            <path d="M52 37 V46 C52 50 54 53 57 54" fill="none" stroke="#fff3c4" stroke-width="2.5" stroke-linecap="round"/>
+            <rect x="57" y="60" width="6" height="8" fill="#e0a92a"/><rect x="49" y="68" width="22" height="6" rx="2" fill="#f2c64d"/>
+          </g></svg>
         <div class="dp-sv-h">${golfTerm(-under)}! ${under} under par</div>
-        <p class="dp-sv-thanks">Only ${totalGuesses()} guesses today. Think your friends can beat that? Send them the puzzle and find out.</p>
-        <div class="dp-sv-pick"><button type="button" data-up="no">Not now</button><button type="button" class="is-on" data-up="share">Challenge a friend</button></div></div>`;
+        <p class="dp-sv-thanks">Only ${totalGuesses()} guesses today. Think your friends can beat that?</p>
+        <div class="dp-sv-pick"><button type="button" data-up="no">Not now</button><button type="button" class="is-on" data-up="share">Share with a friend</button></div></div>`;
       el.addEventListener("click", event => {
         const b = event.target.closest("[data-up]");
         if (!b) return;
