@@ -1407,6 +1407,7 @@
     el.querySelector("textarea").focus({ preventScroll: true });
   }
   document.addEventListener("click", event => {
+    if (event.target.closest?.("[data-goto-devices]")) { const d = $("dpOtherDevices"); if (d) { d.open = true; d.scrollIntoView({ block: "start", behavior: "smooth" }); } }
     if (event.target.closest?.("[data-bug]")) bugOpen();
     // The bonus grid's back arrow: back to the Daily; "Bonus grid 4" on the results brings it back.
     if (event.target.closest?.("[data-bonus-x]")) { track("bonus-close"); open("daily"); }
@@ -2339,7 +2340,13 @@
   async function pushEnable(say) {
     say("One moment…");
     try {
-      if (await Notification.requestPermission() !== "granted") { track("push-denied"); ntTrack("no"); return say(pushBlocked()); }
+      const before = Notification.permission, asked = Date.now();
+      if (await Notification.requestPermission() !== "granted") {
+        // Answered at once, without the phone ever asking: on iPhone that's a
+        // Home Screen icon added before Unstruck could send notifications.
+        if (isIOS() && before !== "denied" && Date.now() - asked < 700) { track("push-noprompt"); return say("Your iPhone didn't ask. Delete the Unstruck icon from your Home Screen, add it again from Safari (Share, then Add to Home Screen), open it from the new icon and tap Turn on notifications again."); }
+        track("push-denied"); ntTrack("no"); return say(pushBlocked());
+      }
       const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
       await navigator.serviceWorker.ready;
       const { key } = await (await fetch(`${API()}/api/push/key`)).json();
@@ -2377,6 +2384,9 @@
     else if (pushCan()) box.innerHTML = `${intro}<div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-push-on>Turn on notifications</button></div><p class="dp-setting-note dp-remind-msg" aria-live="polite"></p>`;
     else if (pushIosSteps()) box.innerHTML = `${intro}<p class="dp-setting-note">On iPhone, they come from the Home Screen icon:</p>${iosSteps()}`;
     else box.innerHTML = `${intro}<p class="dp-setting-note">${pushWhyNot()}</p>`;
+    // iPhone: getting notifications can mean adding the Home Screen icon again,
+    // and a deleted icon takes its saved games with it: the transfer code first.
+    if (isIOS()) box.insertAdjacentHTML("beforeend", `<p class="dp-setting-note dp-push-row">Deleting or re-adding the Home Screen icon? First make a code under <button type="button" class="dp-link" data-goto-devices>Other devices</button> (below) to carry your streak and stats over.</p>`);
     const st = store.get(REMIND_KEY);
     box.insertAdjacentHTML("beforeend", st === "sent" ? `<p class="dp-setting-note dp-push-row">Email reminder: check your inbox for the link that turns it on.</p>`
       : st === "on" ? `<p class="dp-setting-note dp-push-row">You're getting the email reminder. Each email has a link to stop them.</p>`
@@ -5564,7 +5574,7 @@ ${statsTabs(stats, diff)}
         </div>
         </details>
         ${REMIND_ON ? `<details class="dp-sec"><summary class="dp-sec-title">Daily reminder <small>notification or email</small></summary><div class="dp-setting-group" id="dpRemindSet"></div></details>` : ""}
-        <details class="dp-sec"><summary class="dp-sec-title">Other devices <small>move your streak</small></summary>
+        <details class="dp-sec" id="dpOtherDevices"><summary class="dp-sec-title">Other devices <small>move your streak</small></summary>
         <div class="dp-setting-group dp-xfer" id="dpXfer">
           <p class="dp-setting-note">Streak, stats and leaderboard name, to another browser, phone or Home Screen icon.</p>
           <div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn" id="dpXferGet">Get a code</button><span class="dp-xfer-code" id="dpXferCode"></span></div>
