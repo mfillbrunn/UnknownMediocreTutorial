@@ -2122,34 +2122,40 @@
     if (Object.keys(loadHistory()).length >= 2 && pushPop()) return;
     // A great day (under par, or in the top 20% today): the trophy and a
     // nudge to share, at most once a week, from a player's second day.
-    if (Object.keys(loadHistory()).length >= 2 && bragDue() && !state.rounds.some(r => r.lost)) {
-      if (totalGuesses() < G().par) { bragShow(null); return; }
-      bragByRank();
-      return;
-    }
+    if (Object.keys(loadHistory()).length >= 2 && bragDue() && !state.rounds.some(r => r.lost)) { bragByRank(); return; }
     surveyMaybe();
   }
 
   const BRAG_KEY = "umt.unstruck.bragLast";
   const bragDue = () => { const last = store.get(BRAG_KEY) || store.get(UNDER_PAR_KEY); return !last || dayIndex(state.date) - dayIndex(last) >= 7; };
-  // Not under par: maybe high on today's board (top 20%, with 10+ players).
+  // All three grids beaten: the trophy, with the best thing to say about the
+  // day: a top-25% place today (10+ players), under par, 10 guesses or fewer,
+  // or simply all three grids.
   async function bragByRank() {
     let b = boardCache.daily;
     if (!(b?.day === state.date && b.me)) {
       try { b = await (await fetch(`${API()}/api/board?day=${state.date}&device=${boardDevice()}`)).json(); } catch (e) { b = null; }
     }
-    const rank = b?.me?.rank, total = b?.total || 0;
-    if (rank && total >= 10 && rank / total <= 0.2 && !b.me.lost && !$("dpSurvey") && !$("dpReward") && !$("dpPushPop") && !tour) return bragShow({ rank, total });
-    surveyMaybe();
+    if ($("dpSurvey") || $("dpReward") || $("dpPushPop") || $("dpUnderPar") || tour) return;
+    const rank = b?.me && !b.me.lost ? b.me.rank : 0, total = b?.total || 0;
+    bragShow(bragWords(totalGuesses(), G().par, rank && total >= 10 && rank / total <= 0.25 ? { rank, total } : null));
+  }
+  function bragWords(n, par, place) {
+    const under = par - n, ask = "Think your friends can beat that?";
+    if (place) {
+      const top = Math.max(1, Math.ceil((place.rank / place.total) * 100));
+      return { kind: "rank", head: `Top ${top}% today!`, sub: `You placed #${place.rank} of ${place.total} players${under > 0 ? `, ${under} under par` : ""}. ${ask}` };
+    }
+    if (under > 0) return { kind: "par", head: `${golfTerm(-under)}! ${under} under par`, sub: `Only ${n} guesses today. ${ask}` };
+    if (n <= 10) return { kind: "ten", head: `All three in ${n} guesses!`, sub: `That's a great score. ${ask}` };
+    return { kind: "all", head: "You beat all three grids!", sub: "Nicely done. Think your friends can do it too?" };
   }
   // The trophy: a glow, slow rays, a shine across the cup, twinkling
   // sparkles, and confetti bursting out of the cup.
-  function bragShow(place) {
+  function bragShow(words) {
     store.set(BRAG_KEY, state.date);
     surveyMaybe(); // only notes a due survey for next time (no pile-up)
-    track(place ? "brag-shown-rank" : "under-par-shown");
-    const under = G().par - totalGuesses();
-    const top = place ? Math.max(1, Math.ceil((place.rank / place.total) * 100)) : 0;
+    track(`brag-shown-${words.kind}`);
     const colors = ["#f2c64d", "#ffe58a", "#4f9b5c", "#e5484d", "#5b8fd6", "#c46ad8", "#f1ece2"];
     const confetti = Array.from({ length: 22 }, (_, i) => {
       const ang = (-150 + (i * 120) / 21) * Math.PI / 180, dist = 34 + (i * 13) % 22;
@@ -2182,13 +2188,13 @@
         </g></g>
         <g fill="#fff3c4">${spark(30, 34, 5, 500)}${spark(110, 40, 6, 900)}${spark(24, 78, 4, 1300)}${spark(116, 82, 4.5, 700)}</g>
       </svg>
-      <div class="dp-sv-h">${place ? `Top ${top}% today!` : `${golfTerm(-under)}! ${under} under par`}</div>
-      <p class="dp-sv-thanks">${place ? `You placed #${place.rank} of ${place.total} players.` : `Only ${totalGuesses()} guesses today.`} Think your friends can beat that?</p>
+      <div class="dp-sv-h">${words.head}</div>
+      <p class="dp-sv-thanks">${words.sub}</p>
       <button type="button" class="dp-next dp-brag dp-up-share" data-up="share">Share with a friend</button></div>`;
     el.addEventListener("click", event => {
       const b = event.target.closest("[data-up]");
       if (!b) { if (event.target === el) el.remove(); return; }
-      if (b.dataset.up === "share") { track(place ? "brag-share-rank" : "under-par-share"); share(b); setTimeout(() => el.remove(), 1200); return; }
+      if (b.dataset.up === "share") { track(`brag-share-${words.kind}`); share(b); setTimeout(() => el.remove(), 1200); return; }
       el.remove();
     });
     ($("dailyPickScreen") || document.body).appendChild(el);
