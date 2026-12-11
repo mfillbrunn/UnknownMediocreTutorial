@@ -2414,20 +2414,50 @@
       }
       const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
       await navigator.serviceWorker.ready;
-      const { key } = await (await fetch(`${API()}/api/push/key`)).json();
-      const raw = Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
-      const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
-      let tz = "";
-      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { /* New York */ }
-      const res = await boardPost("push", { device: boardDevice(), endpoint: sub.endpoint, tz });
+      const res = await pushRegister(reg);
       if (res.error) return say(res.error);
       store.set(PUSH_KEY, "on");
+      store.set(PUSH_SYNC_KEY, pushStamp());
       store.set(PUSH_ASK_KEY, "asked");
       track("push-on");
       ntTrack("yes");
       return true;
     } catch (e) { say("Couldn't turn on notifications here. Try again in a bit."); }
     return false;
+  }
+  const localTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { return ""; } }; // "": New York
+  // This phone's subscription to the server, with this browser's device id and
+  // time zone. If the push service had dropped it (the server marked it gone),
+  // a new one: no prompt, notifications are allowed already.
+  async function pushRegister(reg) {
+    const fresh = async () => {
+      const { key } = await (await fetch(`${API()}/api/push/key`)).json();
+      return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)) });
+    };
+    let sub = (await reg.pushManager.getSubscription()) || await fresh();
+    const post = () => boardPost("push", { device: boardDevice(), endpoint: sub.endpoint, tz: localTz() });
+    let res = await post();
+    if (res.gone) { await sub.unsubscribe().catch(() => {}); sub = await fresh(); res = await post(); track("push-renew"); }
+    return res;
+  }
+  // Notifications on: once a day (and whenever the device id or the time zone
+  // changes: a transfer code, a trip) the page checks in, so the server has
+  // this phone's current subscription and knows its games are this device's
+  // (a reminder is skipped on days already played). Turned off in the phone's
+  // settings: the page shows them as off.
+  const PUSH_SYNC_KEY = "umt.unstruck.pushSync";
+  // This browser's own notifications: never carried to another one.
+  const PER_BROWSER = /^umt\.unstruck\.push(Sync)?$/;
+  const pushStamp = () => `${today()} ${boardDevice()} ${localTz()}`;
+  async function pushSync() {
+    if (!pushIsOn() || !pushCan() || store.get(PUSH_SYNC_KEY) === pushStamp()) return;
+    try {
+      if (Notification.permission !== "granted") { localStorage.removeItem(PUSH_KEY); track("push-lost"); return; }
+      const reg = (await navigator.serviceWorker.getRegistration("/")) || await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+      await navigator.serviceWorker.ready;
+      const res = await pushRegister(reg);
+      if (res.ok) store.set(PUSH_SYNC_KEY, pushStamp());
+    } catch (e) { /* next time */ }
   }
   async function pushDisable() {
     try {
@@ -3530,7 +3560,7 @@ ${statsTabs(stats, diff)}
   }
   async function xferMake(give, fail, copied) {
     const out = {};
-    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^umt\./.test(k)) out[k] = localStorage.getItem(k); } } catch (e) { return xferMsg("This browser won't share its saved games."); }
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^umt\./.test(k) && !PER_BROWSER.test(k)) out[k] = localStorage.getItem(k); } } catch (e) { return xferMsg("This browser won't share its saved games."); }
     if (!Object.keys(out).length) { fail(); return xferMsg("Nothing to move yet: play a game first."); }
     xferMsg("Making a code…");
     try {
@@ -3591,7 +3621,7 @@ ${statsTabs(stats, diff)}
     if (!isIOS() || IN_HOME_APP || !standalonePage() || DEMO) return;
     try {
       const out = {};
-      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^umt\./.test(k)) out[k] = localStorage.getItem(k); }
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^umt\./.test(k) && !PER_BROWSER.test(k)) out[k] = localStorage.getItem(k); }
       const enc = btoa(unescape(encodeURIComponent(JSON.stringify(out)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
       history.replaceState(null, "", `${location.pathname}${location.search}#move=${enc}`);
     } catch (e) { /* too big or blocked: no hand-off */ }
@@ -4204,6 +4234,7 @@ ${statsTabs(stats, diff)}
       loadTracked = true;
       const kind = !introSeen() && !Object.keys(loadHistory()).length ? "new" : over() ? "finished" : totalGuesses() > 0 || (state.elapsed || 0) > 0 ? "inprogress" : "unplayed";
       track(`load-${kind}`);
+      setTimeout(pushSync, 3000);
       if (REF_VIA) track(`via-${REF_VIA}-open`);
       if (FRIEND) track("arrive-friend", `friend scored ${FRIEND.score}`);
       if (FROM_HOME) {

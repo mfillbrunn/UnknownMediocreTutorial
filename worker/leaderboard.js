@@ -13,7 +13,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { makeVapid, endpointOk, sendPush } from "./push.js";
-import { REMIND_HOUR, REMIND_PAUSE_AFTER, emailOk, tzOk, localNow, sendEmail, confirmEmail, reminderEmail, remindPage } from "./reminders.js";
+import { REMIND_PAUSE_AFTER, emailOk, tzOk, remindDue, remindFirst, sendEmail, confirmEmail, reminderEmail, remindPage } from "./reminders.js";
 
 const MAX_PER_IP_PER_DAY = 8;
 const SAME_NETWORK_GAP_MS = 30 * 60 * 1000;
@@ -264,9 +264,11 @@ export class Leaderboard extends DurableObject {
   remindSet(token, status) {
     this.remindTable();
     if (!/^[a-z0-9]{24}$/.test(token || "")) return null;
-    const row = this.sql.exec(`SELECT email, site, status FROM reminders WHERE token = ?`, token).toArray()[0];
+    const row = this.sql.exec(`SELECT email, site, status, tz FROM reminders WHERE token = ?`, token).toArray()[0];
     if (!row) return null;
-    if (status === "active") this.sql.exec(`UPDATE reminders SET status = 'active', confirmed_at = ?, misses = 0 WHERE token = ?`, Date.now(), token);
+    if (status === "active") {
+      this.sql.exec(`UPDATE reminders SET status = 'active', confirmed_at = ?, misses = 0, last_sent = ? WHERE token = ?`, Date.now(), remindFirst(row.tz, easternDate()), token);
+    }
     else this.sql.exec(`UPDATE reminders SET status = ? WHERE token = ?`, status, token);
     return { site: row.site };
   }
@@ -290,9 +292,19 @@ export class Leaderboard extends DurableObject {
     this.pushTable();
     if (!endpointOk(endpoint)) return { error: "This browser's notifications aren't supported." };
     if (!tzOk(tz)) tz = "America/New_York";
+    const have = this.sql.exec(`SELECT status FROM pushes WHERE endpoint = ?`, endpoint).toArray()[0];
+    // The push service said this one is gone: the phone makes a new one (the
+    // error is for older pages, which can't).
+    if (have?.status === "gone") return { gone: true, error: "Notifications on this phone expired. Turn them off and on again in Settings." };
+    // Known already (the page checks in once a day): this browser's device id
+    // and time zone now, and back on if it was paused.
+    if (have) {
+      this.sql.exec(`UPDATE pushes SET device = ?, tz = ?, status = 'active', misses = 0 WHERE endpoint = ?`, device, tz, endpoint);
+      return { ok: true };
+    }
     if (this.sql.exec(`SELECT COUNT(*) AS n FROM pushes WHERE ip = ? AND created_at > ?`, ip, Date.now() - 3600000).one().n >= 10) return { error: "Too many tries. Try again later." };
-    this.sql.exec(`INSERT INTO pushes (endpoint, device, tz, status, ip, created_at) VALUES (?, ?, ?, 'active', ?, ?)
-      ON CONFLICT(endpoint) DO UPDATE SET device = excluded.device, tz = excluded.tz, status = 'active', misses = 0`, endpoint, device, tz, ip, Date.now());
+    this.sql.exec(`INSERT INTO pushes (endpoint, device, tz, status, ip, created_at, last_sent) VALUES (?, ?, ?, 'active', ?, ?, ?)`,
+      endpoint, device, tz, ip, Date.now(), remindFirst(tz, easternDate()));
     return { ok: true };
   }
   // Test site: one push right now, to a phone that has notifications on.
@@ -301,7 +313,7 @@ export class Leaderboard extends DurableObject {
     const row = this.sql.exec(`SELECT endpoint FROM pushes WHERE endpoint = ? AND device = ?`, String(endpoint || ""), device).toArray()[0];
     if (!row) return { error: "Turn on notifications first." };
     const res = await sendPush(row.endpoint, await this.pushVapid()).catch(e => ({ error: e.message }));
-    if (res.gone) { this.sql.exec(`DELETE FROM pushes WHERE endpoint = ?`, row.endpoint); return { error: "This phone turned notifications off. Turn them on again." }; }
+    if (res.gone) { this.sql.exec(`UPDATE pushes SET status = 'gone' WHERE endpoint = ?`, row.endpoint); return { error: "This phone turned notifications off. Turn them on again." }; }
     return res.error ? { error: "Couldn't send it. Try again in a bit." } : { ok: true };
   }
   pushStop({ endpoint }) {
@@ -310,52 +322,52 @@ export class Leaderboard extends DurableObject {
     return { ok: true };
   }
 
-  // Every hour: whoever it's REMIND_HOUR for, and hasn't played today's puzzle yet.
+  // Every hour: whoever a reminder is due for (remindDue: 9 AM their time, or
+  // once the puzzle is out), and hasn't played today's puzzle yet. One
+  // failing send never stops the others.
   async remindTick() {
     this.remindTable();
     const day = easternDate();
     const number = Math.round((Date.parse(day) - Date.parse("2026-11-07")) / 86400000) + 1;
+    const playedToday = device => this.sql.exec(`SELECT 1 FROM scores WHERE device = ? AND day = ?`, device, day).toArray().length > 0;
+    // Played since the last reminder? Otherwise it's one more in a row without a game.
+    const missesNow = r => (!r.last_sent_at || this.sql.exec(`SELECT 1 FROM scores WHERE device = ? AND at > ?`, r.device, r.last_sent_at).toArray().length > 0) ? 0 : r.misses + 1;
     const rows = this.sql.exec(`SELECT * FROM reminders WHERE status = 'active'`).toArray();
     let sent = 0;
     for (const r of rows) {
-      const { hour, date } = localNow(r.tz);
-      if (hour !== REMIND_HOUR || r.last_sent === date) continue;
-      if (this.sql.exec(`SELECT 1 FROM scores WHERE device = ? AND day = ?`, r.device, day).toArray().length) {
-        this.sql.exec(`UPDATE reminders SET last_sent = ?, misses = 0 WHERE email = ?`, date, r.email); // played already: no email today
-        continue;
-      }
-      // Played since the last reminder? Otherwise it's one more in a row without a game.
-      const played = !r.last_sent_at || this.sql.exec(`SELECT 1 FROM scores WHERE device = ? AND at > ?`, r.device, r.last_sent_at).toArray().length > 0;
-      const misses = played ? 0 : r.misses + 1;
-      if (misses >= REMIND_PAUSE_AFTER) { this.sql.exec(`UPDATE reminders SET status = 'paused', misses = ? WHERE email = ?`, misses, r.email); continue; }
-      const days = this.sql.exec(`SELECT day FROM scores WHERE device = ? ORDER BY day DESC LIMIT 60`, r.device).toArray().map(x => x.day);
-      let streak = 0;
-      for (let d = easternDate(-1); days.includes(d); d = new Date(Date.parse(d) - 86400000).toISOString().slice(0, 10)) streak++;
-      const res = await sendEmail(this.env, { to: r.email, ...reminderEmail(r.site, r.token, { number, streak }) });
-      if (res.error) { console.log("reminder failed:", res.error); continue; }
-      this.sql.exec(`UPDATE reminders SET last_sent = ?, last_sent_at = ?, misses = ?, sent = sent + 1 WHERE email = ?`, date, Date.now(), misses, r.email);
-      sent++;
+      if (!remindDue(r, day)) continue;
+      try {
+        if (playedToday(r.device)) { this.sql.exec(`UPDATE reminders SET last_sent = ?, misses = 0 WHERE email = ?`, day, r.email); continue; } // no email today
+        const misses = missesNow(r);
+        if (misses >= REMIND_PAUSE_AFTER) { this.sql.exec(`UPDATE reminders SET status = 'paused', misses = ? WHERE email = ?`, misses, r.email); continue; }
+        const days = this.sql.exec(`SELECT day FROM scores WHERE device = ? ORDER BY day DESC LIMIT 60`, r.device).toArray().map(x => x.day);
+        let streak = 0;
+        for (let d = easternDate(-1); days.includes(d); d = new Date(Date.parse(d) - 86400000).toISOString().slice(0, 10)) streak++;
+        const res = await sendEmail(this.env, { to: r.email, ...reminderEmail(r.site, r.token, { number, streak }) }).catch(e => ({ error: e && e.message }));
+        if (res.error) { console.log("reminder failed:", res.error); continue; }
+        this.sql.exec(`UPDATE reminders SET last_sent = ?, last_sent_at = ?, misses = ?, sent = sent + 1 WHERE email = ?`, day, Date.now(), misses, r.email);
+        sent++;
+      } catch (e) { console.log("reminder failed:", e && e.message); }
     }
     // The same for phone notifications.
     this.pushTable();
     const subs = this.sql.exec(`SELECT * FROM pushes WHERE status = 'active'`).toArray();
     let pushed = 0, vapid = null;
     for (const r of subs) {
-      const { hour, date } = localNow(r.tz);
-      if (hour !== REMIND_HOUR || r.last_sent === date) continue;
-      if (this.sql.exec(`SELECT 1 FROM scores WHERE device = ? AND day = ?`, r.device, day).toArray().length) {
-        this.sql.exec(`UPDATE pushes SET last_sent = ?, misses = 0 WHERE endpoint = ?`, date, r.endpoint);
-        continue;
-      }
-      const played = !r.last_sent_at || this.sql.exec(`SELECT 1 FROM scores WHERE device = ? AND at > ?`, r.device, r.last_sent_at).toArray().length > 0;
-      const misses = played ? 0 : r.misses + 1;
-      if (misses >= REMIND_PAUSE_AFTER) { this.sql.exec(`UPDATE pushes SET status = 'paused', misses = ? WHERE endpoint = ?`, misses, r.endpoint); continue; }
-      vapid = vapid || await this.pushVapid();
-      const res = await sendPush(r.endpoint, vapid).catch(e => ({ error: e.message }));
-      if (res.gone) { this.sql.exec(`DELETE FROM pushes WHERE endpoint = ?`, r.endpoint); continue; }
-      if (res.error) { console.log("push failed:", res.error); continue; }
-      this.sql.exec(`UPDATE pushes SET last_sent = ?, last_sent_at = ?, misses = ?, sent = sent + 1 WHERE endpoint = ?`, date, Date.now(), misses, r.endpoint);
-      pushed++;
+      if (!remindDue(r, day)) continue;
+      try {
+        if (playedToday(r.device)) { this.sql.exec(`UPDATE pushes SET last_sent = ?, misses = 0 WHERE endpoint = ?`, day, r.endpoint); continue; }
+        const misses = missesNow(r);
+        if (misses >= REMIND_PAUSE_AFTER) { this.sql.exec(`UPDATE pushes SET status = 'paused', misses = ? WHERE endpoint = ?`, misses, r.endpoint); continue; }
+        vapid = vapid || await this.pushVapid();
+        const res = await sendPush(r.endpoint, vapid).catch(e => ({ error: e && e.message }));
+        // Gone (the phone turned them off, or the browser renewed it): kept as
+        // "gone", so the page knows to make a new one when it checks in.
+        if (res.gone) { this.sql.exec(`UPDATE pushes SET status = 'gone' WHERE endpoint = ?`, r.endpoint); continue; }
+        if (res.error) { console.log("push failed:", res.error); continue; }
+        this.sql.exec(`UPDATE pushes SET last_sent = ?, last_sent_at = ?, misses = ?, sent = sent + 1 WHERE endpoint = ?`, day, Date.now(), misses, r.endpoint);
+        pushed++;
+      } catch (e) { console.log("push failed:", e && e.message); }
     }
     return { sent, pushed };
   }
