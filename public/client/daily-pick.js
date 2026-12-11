@@ -2138,15 +2138,19 @@
     }
     if ($("dpSurvey") || $("dpReward") || $("dpPushPop") || $("dpUnderPar") || tour) return;
     const rank = b?.me && !b.me.lost ? b.me.rank : 0, total = b?.total || 0;
-    bragShow(bragWords(totalGuesses(), G().par, rank && total >= 10 && rank / total <= 0.25 ? { rank, total } : null));
+    const words = bragWords(totalGuesses(), G().par, rank && total >= 10 && rank / total <= 0.25 ? { rank, total } : null, Object.keys(loadHistory()).length <= BRAG_NEW_DAYS);
+    if (words) bragShow(words); else surveyMaybe();
   }
-  function bragWords(n, par, place) {
+  // New players (their first few days) also get it for 10 guesses or fewer, or just for all three grids.
+  const BRAG_NEW_DAYS = 5;
+  function bragWords(n, par, place, isNew = true) {
     const under = par - n, ask = "Think your friends can beat that?";
     if (place) {
       const top = Math.max(1, Math.ceil((place.rank / place.total) * 100));
       return { kind: "rank", head: `Top ${top}% today!`, sub: `You placed #${place.rank} of ${place.total} players${under > 0 ? `, ${under} under par` : ""}. ${ask}` };
     }
     if (under > 0) return { kind: "par", head: `${golfTerm(-under)}! ${under} under par`, sub: `Only ${n} guesses today. ${ask}` };
+    if (!isNew) return null;
     if (n <= 10) return { kind: "ten", head: `All three in ${n} guesses!`, sub: `That's a great score. ${ask}` };
     return { kind: "all", head: "You beat all three grids!", sub: "Nicely done. Think your friends can do it too?" };
   }
