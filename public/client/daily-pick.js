@@ -2075,8 +2075,8 @@
   function luckyCheck(r) {
     const p = puzzles[current];
     if (!TEST_SITE || playMode !== "daily" || game !== "daily" || p.kind) return;
+    // (A first-guess win counts too: the luckiest of all, 1 in every word on the grid.)
     const prior = r.guesses.slice(0, -1);
-    if (!prior.length) return;
     const key = (g, w) => { const f = feedback(g, w); return p.mode === "counts" ? `${f.filter(x => x === "correct").length},${f.filter(x => x === "present").length}` : p.mode === "split" ? f.map(x => (x === "absent" ? 0 : 1)).join("") : f.join(); };
     const left = p.words.filter(w => !prior.includes(w) && prior.every(g => key(g, w) === key(g, p.answer))).length;
     if (left < 2) return;
