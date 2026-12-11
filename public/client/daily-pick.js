@@ -2154,12 +2154,9 @@
     if (n <= 10) return { kind: "ten", head: `All three in ${n} guesses!`, sub: `That's a great score. ${ask}` };
     return { kind: "all", head: "You beat all three grids!", sub: "Nicely done. Think your friends can do it too?" };
   }
-  // The trophy: a glow, slow rays, a shine across the cup, twinkling
-  // sparkles, and confetti bursting out of the cup.
-  function bragShow(words) {
-    store.set(BRAG_KEY, state.date);
-    surveyMaybe(); // only notes a due survey for next time (no pile-up)
-    track(`brag-shown-${words.kind}`);
+  // The gold trophy with the star: glow, slow rays, a shine, sparkles and
+  // confetti bursting out of the cup (the share pop-up, and day 1's end screen).
+  function trophySvg(cls = "dp-trophy") {
     const colors = ["#f2c64d", "#ffe58a", "#4f9b5c", "#e5484d", "#5b8fd6", "#c46ad8", "#f1ece2"];
     const confetti = Array.from({ length: 22 }, (_, i) => {
       const ang = (-150 + (i * 120) / 21) * Math.PI / 180, dist = 34 + (i * 13) % 22;
@@ -2171,12 +2168,7 @@
     const rays = Array.from({ length: 12 }, (_, i) => `<path d="M70 64 L${70 + 62 * Math.cos((i * 30 - 4) * Math.PI / 180)} ${64 + 62 * Math.sin((i * 30 - 4) * Math.PI / 180)} L${70 + 62 * Math.cos((i * 30 + 4) * Math.PI / 180)} ${64 + 62 * Math.sin((i * 30 + 4) * Math.PI / 180)} Z"/>`).join("");
     const spark = (x, y, s, d) => `<path class="dp-spark" d="M${x} ${y - s} Q${x} ${y} ${x + s} ${y} Q${x} ${y} ${x} ${y + s} Q${x} ${y} ${x - s} ${y} Q${x} ${y} ${x} ${y - s} Z" style="animation-delay:${d}ms"/>`;
     const cup = "M18 11 H46 V24 C46 33 40 38 32 38 C24 38 18 33 18 24 Z";
-    const el = document.createElement("div");
-    el.id = "dpUnderPar";
-    el.className = "dp-survey";
-    el.innerHTML = `<div class="dp-sv-card dp-sv-ask dp-up-card" role="dialog" aria-label="Great game">
-      <button type="button" class="dp-up-x" data-up="no" aria-label="Close">&#10005;</button>
-      <svg class="dp-trophy" viewBox="0 0 140 112" aria-hidden="true">
+    return `<svg class="${cls}" viewBox="0 0 140 112" aria-hidden="true">
         <defs><radialGradient id="dpUpGlow"><stop offset="0" stop-color="#f2c64d" stop-opacity=".55"/><stop offset="1" stop-color="#f2c64d" stop-opacity="0"/></radialGradient>
           <linearGradient id="dpUpGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset=".5" stop-color="#f2c64d"/><stop offset="1" stop-color="#d99a1e"/></linearGradient>
           <clipPath id="dpUpCupClip"><path d="${cup}"/></clipPath></defs>
@@ -2191,7 +2183,20 @@
           <rect x="29" y="38" width="6" height="9" fill="#e0a92a"/><rect x="21" y="47" width="22" height="6" rx="2" fill="url(#dpUpGold)"/>
         </g></g>
         <g fill="#fff3c4">${spark(30, 34, 5, 500)}${spark(110, 40, 6, 900)}${spark(24, 78, 4, 1300)}${spark(116, 82, 4.5, 700)}</g>
-      </svg>
+      </svg>`;
+  }
+  // The trophy: a glow, slow rays, a shine across the cup, twinkling
+  // sparkles, and confetti bursting out of the cup.
+  function bragShow(words) {
+    store.set(BRAG_KEY, state.date);
+    surveyMaybe(); // only notes a due survey for next time (no pile-up)
+    track(`brag-shown-${words.kind}`);
+    const el = document.createElement("div");
+    el.id = "dpUnderPar";
+    el.className = "dp-survey";
+    el.innerHTML = `<div class="dp-sv-card dp-sv-ask dp-up-card" role="dialog" aria-label="Great game">
+      <button type="button" class="dp-up-x" data-up="no" aria-label="Close">&#10005;</button>
+      ${trophySvg()}
       <div class="dp-sv-h">${words.head}</div>
       <p class="dp-sv-thanks">${words.sub}</p>
       <button type="button" class="dp-next dp-brag dp-up-share" data-up="share">Share with a friend</button></div>`;
@@ -2703,6 +2708,7 @@
     el.setAttribute("aria-label", `${golfTerm(diff)}: ${total} guesses`);
     el.innerHTML = `<div class="dp-end-in">
       <div class="dp-end-head"><span><b>UNSTRUCK</b> #${G().number(state.date)}</span><span>${new Date(`${state.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</span></div>
+      ${Object.keys(loadHistory()).length === 1 && !lost.length ? `<div class="dp-end-trophy">${trophySvg("dp-trophy dp-trophy-end")}</div>` : ""}
       <div class="dp-end-cheer es-rise" style="animation-delay:40ms">${endCheer(diff, lost.length)}</div>
       <div class="dp-end-tiles">${tiles}</div>
       <div class="dp-end-sub es-rise" style="animation-delay:${t0}ms">${sub}</div>
