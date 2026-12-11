@@ -2156,7 +2156,7 @@
     try { seen = JSON.parse(localStorage.getItem(SURVEY_KEY) || "{}"); } catch (e) { return; }
     const days = Object.keys(loadHistory()).length;
     // Once per player, ever: a new player who saw it on day 1 isn't asked again on day 4.
-    if (seen.new || seen.regular) return;
+    if (seen.new || seen.regular || seen.survival) return; // one survey per player, ever (any kind)
     let kind = days === 1 ? "new" : days >= 4 ? "regular" : "";
     // Put off on an earlier day (under-par pop-up): ask now, on a later day.
     let later = null;
@@ -2175,7 +2175,7 @@
     if (DEMO || !survival() || !over() || $("dpSurvey")) return;
     let seen = {};
     try { seen = JSON.parse(localStorage.getItem(SURVEY_KEY) || "{}"); } catch (e) { return; }
-    if (seen.survival) return;
+    if (seen.survival || seen.new || seen.regular) return; // not after the daily survey either
     seen.survival = today();
     try { localStorage.setItem(SURVEY_KEY, JSON.stringify(seen)); } catch (e) { return; }
     surveyPop("survival");
