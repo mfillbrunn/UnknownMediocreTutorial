@@ -143,13 +143,25 @@ export class Leaderboard extends DurableObject {
     // here instead of on GoatCounter: one row per browser, event and day.
     this.sql.exec(`CREATE TABLE IF NOT EXISTS events (day TEXT NOT NULL, name TEXT NOT NULL, device TEXT NOT NULL, PRIMARY KEY (day, name, device))`);
     // Everyone with a score before this table existed counts from their first score.
-    this.sql.exec(`INSERT OR IGNORE INTO people (device, first_day, first_at) SELECT device, MIN(day), MIN(at) FROM scores GROUP BY device`);
+    // (Once: it reads every score, and the object starts up many times a day.)
+    if (!this.sql.exec(`SELECT 1 FROM meta WHERE k = 'people-backfill'`).toArray().length) {
+      this.sql.exec(`INSERT OR IGNORE INTO people (device, first_day, first_at) SELECT device, MIN(day), MIN(at) FROM scores GROUP BY device`);
+      this.sql.exec(`INSERT INTO meta (k, v) VALUES ('people-backfill', '1')`);
+    }
+    // Indexes so a player's own rows, a network's scores today, a day's new
+    // players and one event's rows are found directly, not by reading everything.
+    this.sql.exec(`CREATE INDEX IF NOT EXISTS scores_device ON scores (device, day)`);
+    this.sql.exec(`CREATE INDEX IF NOT EXISTS scores_ip ON scores (day, ip)`);
+    this.sql.exec(`CREATE INDEX IF NOT EXISTS people_first ON people (first_day)`);
+    this.sql.exec(`CREATE INDEX IF NOT EXISTS events_name ON events (name, day)`);
+    this.bc = null; // today's leaderboard, kept in memory (see board())
     // Speed: one run per device per week; most grids solved, then fewest guesses.
     this.sql.exec(`CREATE TABLE IF NOT EXISTS speed (
       week TEXT NOT NULL, device TEXT NOT NULL, solved INTEGER NOT NULL, guesses INTEGER NOT NULL, time_ms INTEGER NOT NULL,
       ip TEXT NOT NULL, at INTEGER NOT NULL, ranked INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (week, device))`);
     // Week #1 was first keyed by its Monday; the week now starts on Sunday.
     this.sql.exec(`UPDATE OR IGNORE speed SET week = '2026-11-29' WHERE week = '2026-11-30'`);
+    this.sql.exec(`CREATE INDEX IF NOT EXISTS speed_ip ON speed (week, ip)`);
   }
 
   submitSpeed({ week, device, solved, guesses, timeMs }, ip, testSite = false) {
@@ -220,6 +232,8 @@ export class Leaderboard extends DurableObject {
     const newToday = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE device = ? AND day < ?`, device, day).one().n < 3;
     this.sql.exec(`INSERT INTO scores (day, device, guesses, time_ms, grids, ip, at, ranked) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       day, device, guesses, timeMs, grids.join(","), ip, Date.now(), untimed || soon || (lostGrid(day, grids) && !newToday) ? 0 : 1);
+    if (this.bc?.day === day) this.boardAdd(this.sql.exec(`SELECT s.device, s.guesses, s.time_ms AS timeMs, s.grids, s.at, s.ranked, n.name, n.badge FROM scores s
+      LEFT JOIN names n ON n.device = s.device WHERE s.day = ? AND s.device = ?`, day, device).toArray()[0]);
     // Old days go after a while; the board is about today.
     this.sql.exec(`DELETE FROM scores WHERE day < ?`, easternDate(-400)); // kept for the admin stats
     this.sql.exec(`INSERT OR IGNORE INTO people (device, first_day, first_at) VALUES (?, ?, ?)`, device, day, Date.now());
@@ -426,13 +440,14 @@ export class Leaderboard extends DurableObject {
   adminNotifyTable() {
     this.pushTable(); this.remindTable();
     const day0 = d => (d ? new Date(d).toLocaleDateString("en-CA", { timeZone: "America/New_York" }) : "");
-    const first = Object.fromEntries(this.sql.exec(`SELECT device, MIN(day) AS d FROM scores GROUP BY device`).toArray().map(r => [r.device, r.d]));
+    const firstOf = {};
+    const first = new Proxy({}, { get: (_, d) => (d in firstOf ? firstOf[d] : (firstOf[d] = this.sql.exec(`SELECT first_day FROM people WHERE device = ?`, d).toArray()[0]?.first_day || "")) });
     const plat = {};
     for (const r of this.sql.exec(`SELECT device, endpoint FROM pushes`).toArray()) plat[r.device] = /apple\.com/.test(r.endpoint) ? "iphone" : /googleapis\.com/.test(r.endpoint) ? "android" : "other";
     for (const r of this.sql.exec(`SELECT device FROM events WHERE name = 'pushpop-shown-steps'`).toArray()) plat[r.device] ||= "iphone";
     const answers = []; // [device, answer, day, phone (if noted)]
     const legacy = { "push-on": "yes", "push-denied": "no", "pushpop-hide": "no", "remind-no": "no", "remind-signup": "email" };
-    for (const r of this.sql.exec(`SELECT day, name, device FROM events WHERE name LIKE 'nt-%' OR name IN ('push-on', 'push-denied', 'pushpop-hide', 'remind-no', 'remind-signup')`).toArray()) {
+    for (const r of this.sql.exec(`SELECT day, name, device FROM events WHERE (name >= 'nt-' AND name < 'nt.') OR name IN ('push-on', 'push-denied', 'pushpop-hide', 'remind-no', 'remind-signup')`).toArray()) {
       const m = r.name.match(/^nt-(yes|email|no)-(android|iphone|other)-(new|regular)$/);
       if (m) { answers.push([r.device, m[1], r.day, m[2]]); plat[r.device] ||= m[2]; }
       else if (legacy[r.name]) answers.push([r.device, legacy[r.name], r.day, ""]);
@@ -453,11 +468,14 @@ export class Leaderboard extends DurableObject {
   // The daily notification (admin Notifications tab): people and device-days per event.
   adminAbCounts() {
     const rows = this.sql.exec(`SELECT name, COUNT(DISTINCT device) AS people, COUNT(*) AS days FROM events
-      WHERE name LIKE 'push-%' OR name LIKE 'pushpop-%' OR name LIKE 'via-%' OR name LIKE 'remind-%' OR name LIKE 'nt-%' GROUP BY name`).toArray();
+      WHERE (name >= 'push-' AND name < 'push.') OR (name >= 'pushpop-' AND name < 'pushpop.') OR (name >= 'via-' AND name < 'via.') OR (name >= 'remind-' AND name < 'remind.') OR (name >= 'nt-' AND name < 'nt.') GROUP BY name`).toArray();
     return Object.fromEntries(rows.map(r => [r.name, { people: r.people, days: r.days }]));
   }
   adminSurveyCounts() {
-    const rows = this.sql.exec(`SELECT name, COUNT(DISTINCT device) AS n FROM events WHERE name LIKE '%survey-%' GROUP BY name`).toArray();
+    // Only the survey's own names (found by the name index, not a full read).
+    const names = [];
+    for (const step of ["shown", "enjoyyes", "enjoyno", "tapyes", "tapmaybe", "tapno", "why", "whyskip", "accept", "decline", "skip", "sent"]) for (const k of ["new", "regular", "survival"]) names.push(`survey-${step}-${k}`);
+    const rows = this.sql.exec(`SELECT name, COUNT(DISTINCT device) AS n FROM events WHERE name IN (${names.map(() => "?").join(",")}) GROUP BY name`, ...names).toArray();
     const out = {};
     for (const r of rows) { const m = r.name.match(/survey-(shown|enjoyyes|enjoyno|tapyes|tapmaybe|tapno|why|whyskip|accept|decline|skip|sent)-(new|regular|survival)$/); if (m) (out[m[2]] ||= {})[m[1]] = (out[m[2]]?.[m[1]] || 0) + r.n; }
     return out;
@@ -478,8 +496,8 @@ export class Leaderboard extends DurableObject {
   }
   adminBugs() {
     this.bugTable();
-    const played = Object.fromEntries(this.sql.exec(`SELECT device, COUNT(*) AS n FROM scores GROUP BY device`).toArray().map(r => [r.device, r.n]));
-    return this.sql.exec(`SELECT id, device, at, kind, text, contact, info, done FROM bugs ORDER BY at DESC LIMIT 300`).toArray().map(r => ({ ...r, played: played[r.device] || 0, device: r.device.slice(0, 6) }));
+    const played = d => this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE device = ?`, d).one().n;
+    return this.sql.exec(`SELECT id, device, at, kind, text, contact, info, done FROM bugs ORDER BY at DESC LIMIT 300`).toArray().map(r => ({ ...r, played: played(r.device), device: r.device.slice(0, 6) }));
   }
   bugDone(id, done) {
     this.bugTable();
@@ -489,152 +507,70 @@ export class Leaderboard extends DurableObject {
   adminSurveys() {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS surveys (device TEXT NOT NULL, kind TEXT NOT NULL, day TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (device, kind))`);
     // With how many Dailies each has finished by now (they may have kept playing).
-    const played = Object.fromEntries(this.sql.exec(`SELECT device, COUNT(*) AS n FROM scores GROUP BY device`).toArray().map(r => [r.device, r.n]));
-    return this.sql.exec(`SELECT device, kind, day, at, data FROM surveys ORDER BY at DESC LIMIT 500`).toArray().map(r => ({ ...r, played: played[r.device] || 0, device: r.device.slice(0, 6), data: JSON.parse(r.data) }));
+    const played = d => this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE device = ?`, d).one().n;
+    return this.sql.exec(`SELECT device, kind, day, at, data FROM surveys ORDER BY at DESC LIMIT 500`).toArray().map(r => ({ ...r, played: played(r.device), device: r.device.slice(0, 6), data: JSON.parse(r.data) }));
   }
 
   event(device, name) {
     const day = easternDate();
-    const known = this.sql.exec(`SELECT 1 FROM events WHERE day = ? AND name = ? LIMIT 1`, day, name).toArray().length;
-    if (!known && this.sql.exec(`SELECT COUNT(DISTINCT name) AS n FROM events WHERE day = ?`, day).one().n >= 300) return { ok: true };
+    // At most 300 different names a day (against junk), counted in memory.
+    if (this.evDay !== day) { this.evDay = day; this.evNames = new Set(); this.sql.exec(`DELETE FROM events WHERE day < ?`, easternDate(-400)); }
+    if (!this.evNames.has(name)) { if (this.evNames.size >= 300) return { ok: true }; this.evNames.add(name); }
     this.sql.exec(`INSERT OR IGNORE INTO events (day, name, device) VALUES (?, ?, ?)`, day, name, device);
-    this.sql.exec(`DELETE FROM events WHERE day < ?`, easternDate(-400));
     return { ok: true };
   }
 
-  // The admin stats for a range of days (owner only).
-  adminStats(from, to) {
+  // The admin Key stats (and the weekly email): the last 7 days, worked out
+  // from a week of visits and scores, kept for 10 minutes.
+  keyStats() {
+    if (this.ks && Date.now() - this.ks.at < 10 * 60 * 1000) return this.ks.data;
     const days = [];
-    for (let d = from; d <= to && days.length < 120; ) { days.push(d); const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + 1); d = t.toISOString().slice(0, 10); }
-    const scores = this.sql.exec(`SELECT day, device, guesses, time_ms AS timeMs, at FROM scores WHERE day >= ? AND day <= ?`, from, to).toArray();
+    for (let i = 6; i >= 0; i--) days.push(easternDate(-i));
+    const from = days[0], to = days[6];
     const visits = this.sql.exec(`SELECT day, device, played, ad FROM visits WHERE day >= ? AND day <= ?`, from, to).toArray();
-    const first = Object.fromEntries(this.sql.exec(`SELECT device, first_day FROM people`).toArray().map(r => [r.device, r.first_day]));
-    const allPeople = Object.keys(first).length;
-    const allFinishers = this.sql.exec(`SELECT COUNT(DISTINCT device) AS n FROM scores`).one().n;
-    const speedRuns = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week >= ? AND week <= ?`, easternWeekOf(from), to).one().n;
-    // Minutes past midnight, New York time, of each finish.
-    const fmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "numeric", hourCycle: "h23" });
-    const etMinutes = ms => { const p = fmt.formatToParts(new Date(ms)); return (+p.find(x => x.type === "hour").value % 24) * 60 + +p.find(x => x.type === "minute").value; };
+    const scores = this.sql.exec(`SELECT day, device FROM scores WHERE day >= ? AND day <= ?`, from, to).toArray();
+    const here = new Set([...visits, ...scores].map(r => `${r.day}|${r.device}`));
+    const done = new Set(scores.map(r => `${r.day}|${r.device}`));
+    const next = d => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); };
     const perDay = days.map(day => {
-      const s = scores.filter(r => r.day === day), v = visits.filter(r => r.day === day);
-      const bins = new Array(96).fill(0);
-      for (const r of s) bins[Math.min(95, Math.floor(etMinutes(r.at) / 15))]++;
-      const devices = new Set([...s.map(r => r.device), ...v.map(r => r.device)]);
-      return {
-        day, finished: s.length, visitors: v.length, played: v.filter(r => r.played).length,
-        newPeople: [...devices].filter(d => first[d] === day).length,
-        newFinishers: s.filter(r => first[r.device] === day).length,
-        avgGuesses: s.length ? s.reduce((a, r) => a + r.guesses, 0) / s.length : null,
-        avgTime: s.length ? s.reduce((a, r) => a + r.timeMs, 0) / s.length : null,
-        bins
-      };
+      const devs = new Set([...visits.filter(r => r.day === day), ...scores.filter(r => r.day === day)].map(r => r.device));
+      const fresh = this.sql.exec(`SELECT device FROM people WHERE first_day = ?`, day).toArray().map(r => r.device);
+      const back = day < to ? fresh.filter(d => here.has(`${next(day)}|${d}`)).length : null;
+      return { day, players: devs.size, newPlayers: fresh.length, played: visits.filter(r => r.day === day && r.played).length,
+        finished: scores.filter(r => r.day === day).length, backNextDay: back };
     });
-    const finishers = new Set(scores.map(r => r.device));
-    const daysPlayed = {};
-    for (const r of scores) (daysPlayed[r.device] ||= new Set()).add(r.day);
-    const times = scores.map(r => r.timeMs).sort((a, b) => a - b);
-    const visitorsInRange = new Set(visits.map(r => r.device));
-    // Visitors who didn't come from an ad (filled in with the ads below).
-    const noAd = { ad: "", visitors: 0, played: 0, finished: 0, newPeople: 0 };
-    // The key moments per day (the same ones GoatCounter gets).
-    const keyNames = ["splash-play", "started", "finished", "tutorial-start", "tutorial-done", "shared", "arrive-friend"];
-    const keyEvents = this.sql.exec(`SELECT day, name, COUNT(*) AS n FROM events WHERE day >= ? AND day <= ? AND name IN (${keyNames.map(() => "?").join(",")}) GROUP BY day, name`, from, to, ...keyNames).toArray();
-    const events = this.sql.exec(`SELECT name, COUNT(DISTINCT device) AS players, COUNT(*) AS playerDays FROM events WHERE day >= ? AND day <= ? GROUP BY name ORDER BY players DESC, name`, from, to).toArray();
-    const eventsStart = this.sql.exec(`SELECT MIN(day) AS d FROM events`).one().d;
-    // Where new players stop: each browser first seen in the range (from when
-    // the events began), on that first day, and the furthest step it reached.
-    const funnel = (() => {
-      if (!eventsStart) return null;
-      const lo = from > eventsStart ? from : eventsStart;
-      if (lo > to) return null;
-      // New players get tips on the real grid 1 (since Dec 4): pick, guess, cross one out.
-      const STEPS = ["arrived", "splash-play", "tutorial-start", "welcome-closed", "tutorial-at-guess", "started", "tutorial-at-free", "solved-grid-1", "solved-grid-2", "finished"];
-      // Ad visitors may first get the ad's own puzzle (since Dec 4): its steps come before the Daily's.
-      const AD_STEPS = ["arrived", "splash-play", "adpuzzle-start", "adpuzzle-picked", "adpuzzle-guessed", "adpuzzle-solved", "adpuzzle-next", ...STEPS.slice(2)];
-      const firstDay = `JOIN people p ON p.device = x.device AND x.day = p.first_day WHERE p.first_day >= ? AND p.first_day <= ?`;
-      const people = this.sql.exec(`SELECT x.device, x.played, x.ad FROM visits x ${firstDay}`, lo, to).toArray();
-      const did = {};
-      for (const e of this.sql.exec(`SELECT x.device, x.name FROM events x ${firstDay}`, lo, to).toArray()) (did[e.device] ||= new Set()).add(e.name);
-      const finished = new Set(this.sql.exec(`SELECT x.device FROM scores x ${firstDay}`, lo, to).toArray().map(r => r.device));
-      const groups = {};
-      const add = (key, has, played, done, skipped) => {
-        const steps = key === "all" || key === "noad" || key.startsWith("ab:") ? STEPS : AD_STEPS;
-        const g = groups[key] ||= { name: key, steps, n: 0, reached: steps.map(() => 0), stopped: steps.map(() => 0), skipped: 0 };
-        const flags = steps.map(step => step === "arrived" ? true : step === "splash-play" ? played || has.has(step) : step === "finished" ? done
-          : step === "adpuzzle-start" ? [...has].some(n => n.startsWith("adpuzzle-")) : has.has(step));
-        const furthest = flags.lastIndexOf(true);
-        g.n++; g.stopped[furthest]++; if (skipped) g.skipped++;
-        flags.forEach((f, i) => { if (f) g.reached[i]++; });
-      };
-      for (const p of people) {
-        const has = did[p.device] || new Set();
-        const skipped = [...has].some(n => n.startsWith("tutorial-skip"));
-        const args = [has, !!p.played, finished.has(p.device), skipped];
-        add("all", ...args);
-        add(p.ad ? "ads" : "noad", ...args);
-        if (p.ad) add("ad:" + p.ad, ...args);
-        if ([...has].some(n => n.startsWith("adpuzzle-"))) add("adpuzzle", ...args);
-        // The welcome card A/B test: long how-to card vs a short one.
-        if (has.has("ab-welcome-long")) add("ab:long", ...args);
-        if (has.has("ab-welcome-short")) add("ab:short", ...args);
+    const daysPer = {};
+    for (const r of scores) daysPer[r.device] = (daysPer[r.device] || 0) + 1;
+    const ads = {};
+    for (const v of visits) {
+      const a = ads[v.ad || ""] ||= { ad: v.ad || "", visitors: 0, played: 0, finished: 0 };
+      a.visitors++; if (v.played) a.played++; if (done.has(`${v.day}|${v.device}`)) a.finished++;
+    }
+    const sv = { new: { n: 0, enjoyYes: 0, enjoyNo: 0, yes: 0, maybe: 0, no: 0 }, regular: { n: 0, enjoyYes: 0, enjoyNo: 0, yes: 0, maybe: 0, no: 0 } };
+    try {
+      for (const r of this.sql.exec(`SELECT kind, data FROM surveys WHERE kind IN ('new', 'regular')`).toArray()) {
+        const d = JSON.parse(r.data), t = sv[r.kind];
+        t.n++;
+        if (d.enjoyed === "yes") t.enjoyYes++; else if (d.enjoyed === "no") t.enjoyNo++;
+        if (d.next && d.next in t) t[d.next]++;
       }
-      return { from: lo, steps: STEPS, groups: Object.values(groups) };
-    })();
-    return {
-      from, to, days: perDay, allPeople, allFinishers, speedRuns, events, eventsStart, keyEvents, noAd, funnel,
-      finishes: scores.length, uniqueFinishers: finishers.size, uniqueVisitors: new Set([...visitorsInRange, ...finishers]).size,
-      newInRange: Object.values(first).filter(d => d >= from && d <= to).length,
-      returning: [...finishers].filter(d => first[d] && first[d] < from).length,
-      multiDay: Object.values(daysPlayed).filter(set => set.size >= 2).length,
-      avgGuesses: scores.length ? scores.reduce((a, r) => a + r.guesses, 0) / scores.length : null,
-      medianTime: times.length ? times[Math.floor(times.length / 2)] : null,
-      visitsStart: this.sql.exec(`SELECT MIN(day) AS d FROM visits`).one().d,
-      // Retention: of the players first seen on a day, how many came back
-      // (opened the game or finished) the next day, within 7 and within 14 days.
-      retention: (() => {
-        const addDays = (d, n) => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
-        const until = addDays(to, 14), today = easternDate();
-        const active = new Set([
-          ...this.sql.exec(`SELECT day, device FROM scores WHERE day >= ? AND day <= ?`, from, until).toArray(),
-          ...this.sql.exec(`SELECT day, device FROM visits WHERE day >= ? AND day <= ?`, from, until).toArray()
-        ].map(r => r.day + "|" + r.device));
-        const cohorts = {};
-        for (const [device, day] of Object.entries(first)) if (day >= from && day <= to) (cohorts[day] ||= []).push(device);
-        const back = (devs, d0, a, b) => devs.filter(dev => { for (let k = a; k <= b; k++) if (active.has(addDays(d0, k) + "|" + dev)) return true; return false; }).length;
-        // Who finished on their first day (the warmer half of a cohort).
-        const firstFin = new Set(this.sql.exec(`SELECT s.device, s.day FROM scores s JOIN people p ON p.device = s.device AND s.day = p.first_day WHERE p.first_day >= ? AND p.first_day <= ?`, from, to).toArray().map(r => r.day + "|" + r.device));
-        return days.map(day => {
-          const devs = cohorts[day] || [];
-          const fins = devs.filter(dev => firstFin.has(day + "|" + dev));
-          const ready = n => addDays(day, n) <= today; // that window has started
-          const done = n => addDays(day, n) < today;   // and is over
-          return { day, size: devs.length,
-            d1: devs.length && ready(1) ? back(devs, day, 1, 1) : null, d1Done: done(1),
-            d7: devs.length && ready(1) ? back(devs, day, 1, 7) : null, d7Done: done(7),
-            d14: devs.length && ready(1) ? back(devs, day, 1, 14) : null, d14Done: done(14),
-            fin: fins.length, f1: fins.length && ready(1) ? back(fins, day, 1, 1) : null, f7: fins.length && ready(1) ? back(fins, day, 1, 7) : null };
-        });
-      })(),
-      // Guesses needed on each grid, over everyone who finished in the range.
-      gridDist: (() => {
-        const rows = this.sql.exec(`SELECT grids FROM scores WHERE day >= ? AND day <= ? AND grids IS NOT NULL`, from, to).toArray()
-          .map(r => String(r.grids).split(",").map(Number)).filter(g => g.length === 3 && g.every(n => n >= 1));
-        return { players: rows.length, grids: [0, 1, 2].map(i => rows.map(g => g[i])), rows };
-      })(),
-      // Each ad: its visitors that day, how many pressed Play, how many finished.
-      ads: (() => {
-        const done = new Set(scores.map(r => r.day + "|" + r.device)), out = {};
-        for (const v of visits) {
-          if (!v.ad) { const a = noAd; a.visitors++; if (v.played) a.played++; if (done.has(v.day + "|" + v.device)) a.finished++; if (first[v.device] === v.day) a.newPeople++; continue; }
-          const a = out[v.ad] ||= { ad: v.ad, visitors: 0, played: 0, finished: 0, newPeople: 0 };
-          a.visitors++; if (v.played) a.played++; if (done.has(v.day + "|" + v.device)) a.finished++; if (first[v.device] === v.day) a.newPeople++;
-        }
-        return Object.values(out).sort((a, b) => b.visitors - a.visitors);
-      })()
+    } catch (e) { /* no surveys yet */ }
+    this.pushTable(); this.remindTable();
+    const data = {
+      from, to, perDay,
+      everyone: this.sql.exec(`SELECT MAX(rowid) AS n FROM people`).one().n || 0,
+      weekPlayers: new Set([...visits, ...scores].map(r => r.device)).size,
+      weekFinishers: Object.keys(daysPer).length,
+      multiDay: Object.values(daysPer).filter(n => n >= 2).length,
+      ads: Object.values(ads).sort((a, b) => b.visitors - a.visitors),
+      survey: sv,
+      pushOn: this.sql.exec(`SELECT COUNT(*) AS n FROM pushes WHERE status = 'active'`).one().n,
+      emailOn: this.sql.exec(`SELECT COUNT(*) AS n FROM reminders WHERE status = 'active'`).one().n
     };
+    this.ks = { at: Date.now(), data };
+    return data;
   }
 
-  // For the owner's admin page only (never sent to players).
   adminList(days) {
     const out = {};
     for (const day of days) {
@@ -657,6 +593,7 @@ export class Leaderboard extends DurableObject {
   }
   adminRemove(day, device) {
     this.sql.exec(`DELETE FROM scores WHERE day = ? AND device = ?`, day, device);
+    this.bc = null;
     return { ok: true };
   }
 
@@ -664,6 +601,7 @@ export class Leaderboard extends DurableObject {
     const { name, error } = cleanName(raw);
     if (error) return { error };
     this.sql.exec(`INSERT INTO names (device, name) VALUES (?, ?) ON CONFLICT(device) DO UPDATE SET name = excluded.name`, device, name);
+    this.boardName(device, { name });
     this.sql.exec(`DELETE FROM names WHERE device = ? AND name = '' AND badge = 0`, device);
     return { ok: true, name };
   }
@@ -674,38 +612,61 @@ export class Leaderboard extends DurableObject {
     if (!BADGES.includes(badge)) return { error: "Bad badge." };
     if (badge && !this.sql.exec(`SELECT 1 FROM scores WHERE device = ? LIMIT 1`, device).toArray().length) return { error: "Finish a Daily first." };
     this.sql.exec(`INSERT INTO names (device, name, badge) VALUES (?, '', ?) ON CONFLICT(device) DO UPDATE SET badge = excluded.badge`, device, badge);
+    this.boardName(device, { badge });
     this.sql.exec(`DELETE FROM names WHERE device = ? AND name = '' AND badge = 0`, device);
     return { ok: true, badge };
   }
 
+  // Today's leaderboard, kept in memory: every score of the day read once
+  // (then each new score added as it comes in), instead of reading them all
+  // on every look. Rebuilt every 10 minutes, or when names change a lot.
+  boardRows(day) {
+    if (this.bc?.day === day && Date.now() - this.bc.at < 10 * 60 * 1000) return this.bc;
+    const rows = this.sql.exec(`SELECT s.device, s.guesses, s.time_ms AS timeMs, s.grids, s.at, s.ranked, n.name, n.badge FROM scores s
+      LEFT JOIN names n ON n.device = s.device WHERE s.day = ?`, day).toArray();
+    this.bc = { day, at: Date.now(), rows: [] };
+    for (const r of rows) this.boardAdd(r);
+    return this.bc;
+  }
+  boardAdd(r) {
+    if (!r || !this.bc) return;
+    const list = this.bc.rows;
+    const i = list.findIndex(x => x.device === r.device);
+    if (i >= 0) list.splice(i, 1);
+    const before = (a, b) => a.guesses - b.guesses || a.timeMs - b.timeMs || a.at - b.at;
+    let k = list.length;
+    while (k > 0 && before(r, list[k - 1]) < 0) k--;
+    list.splice(k, 0, r);
+  }
+  boardName(device, change) {
+    const r = this.bc?.rows.find(x => x.device === device);
+    if (r) Object.assign(r, change);
+  }
   board(day, device) {
-    const rows = this.sql.exec(`SELECT s.device, s.guesses, s.time_ms AS timeMs, s.grids, n.name, n.badge FROM scores s
-      LEFT JOIN names n ON n.device = s.device WHERE s.day = ? AND s.ranked = 1 ORDER BY s.guesses, s.time_ms, s.at LIMIT ?`, day, TOP).toArray();
-    const total = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ranked = 1`, day).one().n;
+    const { rows } = this.boardRows(day);
+    const ranked = rows.filter(r => r.ranked === 1);
+    const total = ranked.length;
     const strip = (r, rank) => ({ rank, name: r.name || "", badge: r.badge || 0, guesses: r.guesses, timeMs: r.timeMs, grids: r.grids.split(",").map(Number), me: r.device === device,
       ...(r.ranked === 0 && lostGrid(day, r.grids.split(",").map(Number)) ? { lost: true } : {}) });
-    const top = rows.map((r, i) => strip(r, i + 1));
+    const top = ranked.slice(0, TOP).map((r, i) => strip(r, i + 1));
     let me = top.find(r => r.me) || null;
     if (!me && device) {
-      const mine = this.sql.exec(`SELECT s.device, s.guesses, s.time_ms AS timeMs, s.grids, s.at, s.ranked, n.name, n.badge FROM scores s
-        LEFT JOIN names n ON n.device = s.device WHERE s.day = ? AND s.device = ?`, day, device).toArray()[0];
+      const mine = rows.find(r => r.device === device);
       if (mine) {
         // No time (timer off): the place by guesses alone.
         const untimed = mine.timeMs === 0;
-        const ahead = untimed ? this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ranked = 1 AND guesses < ?`, day, mine.guesses).one().n
-          : this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE day = ? AND ranked = 1 AND (guesses < ? OR (guesses = ? AND (time_ms < ? OR (time_ms = ? AND at < ?))))`,
-          day, mine.guesses, mine.guesses, mine.timeMs, mine.timeMs, mine.at).one().n;
+        const ahead = ranked.filter(r => r.device !== device && (r.guesses < mine.guesses || (!untimed && r.guesses === mine.guesses && (r.timeMs < mine.timeMs || (r.timeMs === mine.timeMs && r.at < mine.at))))).length;
         // An unranked score still shows its place, to its own player only.
         me = { ...strip(mine, ahead + 1), ...(untimed ? { untimed: true } : {}) };
       }
     }
-    const nameRow = device ? this.sql.exec(`SELECT name FROM names WHERE device = ?`, device).toArray()[0] : null;
+    const name = device ? rows.find(r => r.device === device)?.name || this.sql.exec(`SELECT name FROM names WHERE device = ?`, device).toArray()[0]?.name || "" : "";
     // Everyone's average today (ranked scores), per grid and in total.
-    const all = this.sql.exec(`SELECT grids FROM scores WHERE day = ? AND ranked = 1`, day).toArray().map(r => r.grids.split(",").map(Number));
-    const sum = all.reduce((acc, g) => acc.map((v, i) => v + (g[i] || 0)), [0, 0, 0]);
-    const avg = all.length ? { n: all.length, grids: sum.map(v => v / all.length), total: sum.reduce((a, b) => a + b, 0) / all.length } : { n: 0 };
-    return { day, total, top, me, name: nameRow?.name || "", avg };
+    const sum = ranked.reduce((acc, r) => { const g = r.grids.split(",").map(Number); return acc.map((v, i) => v + (g[i] || 0)); }, [0, 0, 0]);
+    const avg = total ? { n: total, grids: sum.map(v => v / total), total: sum.reduce((a, b) => a + b, 0) / total } : { n: 0 };
+    return { day, total, top, me, name, avg };
   }
+
 }
 
 // Daily guess limits (same as the game): from CAPS_FROM, a grid scored above

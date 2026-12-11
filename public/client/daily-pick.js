@@ -1084,8 +1084,11 @@
   // stays short. All of them also go to the owner's own stats (/admin: the key
   // ones per day under "Key stats", the rest under "Other events"), once per
   // page load each, with the leaderboard's random browser id.
-  const KEY_EVENTS = new Set(["splash-play", "started", "finished", "tutorial-start", "welcome-closed", "tutorial-done", "shared", "arrive-friend",
-    "adpuzzle-start", "adpuzzle-picked", "adpuzzle-guessed", "adpuzzle-solved", "adpuzzle-next", "solved-grid-1"]);
+  // GoatCounter gets only a few key moments now.
+  const KEY_EVENTS = new Set(["splash-play", "finished", "shared", "arrive-friend"]);
+  // Our own database (it has a daily limit) keeps only what the admin pages
+  // show: the survey and the daily reminder's yes / no.
+  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-)/;
   const eventsSent = new Set();
   function track(name, title) {
     if (DEMO) return;
@@ -1094,7 +1097,7 @@
       if (KEY_EVENTS.has(name)) window.goatcounter?.count?.({ path: `unstruck-${path}`, title: title || name, event: true });
       const ev = path.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 48);
       const device = boardDevice();
-      if (!ev || !device || eventsSent.has(ev)) return;
+      if (!ev || !device || eventsSent.has(ev) || !DB_EVENTS.test(ev)) return;
       eventsSent.add(ev);
       boardPost("event", { device, name: ev }).catch(() => { /* offline: skip */ });
     } catch (e) { /* never break the game */ }
@@ -1481,13 +1484,16 @@
     await boardFetch(kind);
     if (boardKind() === kind) boardRender();
     // The Daily's results also fetch the other board, so the switch never waits.
-    if (game === "daily") { const other = kind === "speed" ? "daily" : "speed"; if (!boardCache[other]) boardFetch(other); }
+    // (The other board loads when its tab is tapped.)
   }
   async function boardFetch(kind) {
     try {
       const day = kind === "speed" ? (game === "speed" ? state.date : speedWeek(today())) : state.date;
+      // Fetched in the last 45 seconds, with this player's own score on it: no need again yet.
+      const had = boardCache[kind];
+      if (had?.day === day && had.me && Date.now() - (had.fetchedAt || 0) < 45000) return;
       const res = await fetch(`${API()}/api/board?${kind === "speed" ? "game=speed&" : ""}day=${day}&device=${boardDevice()}`);
-      boardCache[kind] = { ...(await res.json()), kind, day };
+      boardCache[kind] = { ...(await res.json()), kind, day, fetchedAt: Date.now() };
     } catch (e) { boardCache[kind] = boardCache[kind]?.top ? boardCache[kind] : { error: true, kind, day: undefined }; }
   }
   // The Daily's results can switch to Speed's board (Speed's own results show only its board).
