@@ -1,0 +1,340 @@
+gulag|so.law|Prisons|Soviet Camp
+gulch|na.land|Depths|Dry Wash
+gully|na.land|Depths|Gutter Channel
+gumbo|fd.dish|Southern Food|Okra Stew
+gummy|fd.sweet|Confections|Jelly Candy
+gunky|ds.state|Grunge|Gooey
+guppy|an.sea|Fish|Aquarium Fish
+gushy|fe.love|Sentiment|Effusive
+gussy|hm.cloth|Dressing Up|Spruce Up
+gusto|fe.happy|Excitement|Zest
+gusty|na.weather|Breezes|Blustery
+gutsy|pp.char|Courage|Daring
+gutty|pp.char|Courage|Plucky
+habit|fe.mind|Routine|Custom
+hacky|sc.tech|Computers|Kludgy
+haiku|cu.story|Poetry|Japanese Verse
+hairy|an.part|Coats|Furry
+halal|so.faith|Islam|Permitted Food
+hallo|wd.greet|Hi & Bye|Hi There
+halon|sc.sci|Chemistry|Fire Gas
+halve|sc.num|Fractions|Split in Two
+hammy|cu.media|Acting|Overacting
+handy|hm.tool|Usefulness|Convenient
+hanky|hm.acc|Pocket Cloths|Tissue
+happy|fe.happy|Joy|Glad
+hardy|ds.speed|Durability|Robust
+harem|so.power|Royal Courts|Concubines
+harpy|fa.myth|Greek Monsters|Bird Woman
+harry|ac.hit|Attacks|Pester
+harsh|ds.feel|Coarseness|Severe
+haste|ds.speed|Velocity|Hurry
+hasty|ds.speed|Velocity|Rushed
+hatch|an.bird|Eggs|Break Out
+hated|fe.anger|Loathing|Despised
+hater|fe.anger|Loathing|Critic
+haunt|fa.creature|Spirits|Spook
+haute|wd.foreign|French|High
+haven|pl.where|Shelter|Refuge
+havoc|ds.state|Disorder|Ruin
+hazed|so.school|Students|Bullied
+hazel|na.plant|Trees|Nut Tree
+heady|fd.drink|Alcohol|Intoxicating
+heald|hm.tool|Weaving|Loom Part
+heard|bd.sense|Listening|Caught Wind
+heart|bd.part|Circulation|Ticker
+heath|na.land|Grasslands|Moor
+heave|ac.hold|Lifting|Haul Up
+heavy|ds.size|Weight|Weighty
+hedge|na.flower|Gardens|Privet
+hefty|ds.size|Weight|Massive
+heist|so.law|Robbery & Burglary|Bank Job
+helix|sc.shape|Spirals|DNA Twist
+hello|wd.greet|Hi & Bye|Greeting
+hence|wd.small|Linking Words|Therefore
+henge|cu.art|Monuments|Stone Circle
+henna|cu.art|Body Art|Dye
+heron|an.bird|Water Birds|Wader
+hertz|sc.num|Units|Frequency
+hewed|ac.hit|Chopping|Carved
+hexed|fa.magic|Enchantments|Cursed
+hider|cu.sport|Playground Games|Not It
+hijab|hm.cloth|Draped Garments|Headscarf
+hiked|cu.sport|Outdoors|Trekked
+hiker|cu.sport|Outdoors|Trekker
+hilly|na.land|Rolling Land|Undulating
+hinge|hm.tool|Hardware|Door Pivot
+hinky|ds.good|Sketchiness|Suspect
+hippo|an.mam|African Animals|River Horse
+hippy|pp.char|Free Spirits|Flower Child
+hired|so.school|Jobs|Employed
+hirer|so.school|Jobs|Employer
+hissy|fe.anger|Tantrums|Fit
+hitch|cu.ride|Towing|Hook Up
+hived|an.bug|Bees|Swarmed
+hoard|ac.take|Collecting|Stockpile
+hoary|ds.look|Gray Hair|Frosty
+hobby|cu.sport|Pastimes|Leisure
+hocus|fa.magic|Magic Words|Pocus
+hoist|ac.hold|Lifting|Crane Up
+hokey|ds.good|Cheesiness|Schmaltzy
+hokum|ds.good|Nonsense|Bunk
+holed|cu.sport|Golf|Sank a Putt
+holey|ds.state|Damage|Moth-eaten
+holly|cu.party|Christmas|Red Berries
+homed|ac.move|Returning|Zeroed In
+homer|cu.sport|Baseball|Four-bagger
+homey|hm.home|Coziness|Cozy
+homie|wd.slang|Casual Talk|Pal
+honed|ac.make|Sharpening|Whetted
+honey|fd.sweet|Spreads|Bee Syrup
+honor|fe.pride|Respect|Integrity
+hooch|fd.drink|Alcohol|Moonshine
+hoody|hm.cloth|Sweaters|Sweatshirt
+hooey|ds.good|Nonsense|Baloney
+hooky|so.school|Truancy|Skipping School
+hoped|fe.happy|Wishing|Wished
+hoppy|fd.drink|Beer|Bitter Ale
+horde|pp.group|Masses|Swarm
+horny|fe.love|Desire|Lustful
+horse|an.farm|Equines|Stallion
+hosed|ac.change|Washing|Sprayed
+hosta|na.flower|Garden Plants|Shade Plant
+hotel|pl.build|Lodging|Inn
+hotly|fe.anger|Heat|Fiercely
+hound|an.farm|Dogs|Beagle
+house|hm.home|Dwellings|Home
+hovel|hm.home|Dwellings|Shack
+hover|ac.move|Floating|Hang in Air
+howdy|wd.greet|Hi & Bye|Cowboy Hello
+hubby|pp.family|Spouses|Husband
+huffy|fe.anger|Irritation|Miffed
+huggy|fe.love|Affection|Cuddly
+hulky|ds.size|Big|Burly
+human|pp.family|Life|Person
+humid|na.weather|Warm Weather|Muggy
+humor|cu.media|Comedy|Wit
+humph|wd.greet|Exclamations|Hmph
+humus|na.land|Soil|Compost
+hunch|fe.mind|Intuition|Gut Feeling
+hunky|ds.look|Good Looks|Studly
+hurry|ds.speed|Velocity|Rush
+husky|an.farm|Dogs|Sled Dog
+hussy|pp.char|Flirts|Minx
+hutch|an.farm|Pets|Rabbit Cage
+hydra|fa.myth|Greek Monsters|Many Heads
+hydro|sc.energy|Energy Sources|Water Power
+hyena|an.mam|African Animals|Laughing
+hymen|bd.part|Organs|Membrane
+hyped|cu.media|Publicity|Overpromoted
+hyper|fe.happy|Excitement|Wired
+icier|ds.feel|Cold|Frostier
+icily|ds.feel|Cold|Frostily
+icing|fd.sweet|Desserts|Frosting
+ideal|ds.good|Excellence|Perfect
+idiom|wd.writing|Phrases|Expression
+idiot|pp.char|Fools|Moron
+idled|cu.ride|Engines|Ticked Over
+idler|pp.char|Laziness|Loafer
+idyll|pl.country|Peace|Paradise
+igloo|hm.home|Dwellings|Snow House
+ileum|bd.part|Guts|Small Intestine
+iliac|bd.part|Skeleton|Hip Bone
+image|cu.art|Pictures|Photo
+imago|an.bug|Bug Stages|Adult Insect
+imbed|ac.hold|Inserting|Set Into
+imbue|ac.change|Filling|Infuse
+impel|ac.take|Forcing|Propel
+imply|ac.talk|Hinting|Suggest
+inane|ds.good|Nonsense|Silly
+inapt|ds.good|Errors|Unsuitable
+inbox|sc.tech|Internet|Mail Folder
+incel|wd.slang|Internet Slang|Loner
+incur|ac.take|Getting|Bring On
+index|cu.story|Book Parts|Back Pages
+indie|cu.music|Genres|Independent
+inept|pp.char|Clumsiness|Incompetent
+inert|ds.state|Inaction|Inactive
+infer|fe.mind|Reasoning|Deduce
+infix|wd.writing|Grammar|Insert
+ingle|hm.home|Fireplaces|Hearth
+ingot|hm.mat|Foundry|Gold Bar
+inked|cu.art|Body Art|Tattooed
+inlay|cu.art|Decoration|Mosaic
+inlet|na.water|Seaside|Cove
+inner|pl.where|Inside|Interior
+input|sc.tech|Computers|Data Entry
+inset|cu.art|Pictures|Small Map
+intel|so.war|Spying|Information
+inter|so.faith|Tombs|Bury
+intro|cu.music|Openings|Opening
+inure|ac.change|Adjusting|Harden
+ionic|sc.sci|Chemistry|Charged
+irate|fe.anger|Fury|Livid
+irked|fe.anger|Irritation|Annoyed
+irony|cu.story|Literary Devices|Sarcasm
+islet|na.water|Islands|Key
+issue|cu.story|Magazines|Edition
+itchy|ds.feel|Rubbing|Scratchy
+ivied|na.plant|Climbers|Overgrown
+ivory|sc.color|Neutral Colors|Tusk
+jaded|fe.sad|Weariness|Cynical
+jammy|fd.sweet|Spreads|Fruity
+janky|ds.good|Roughness|Shoddy
+jaunt|ac.move|Journeys|Outing
+jawed|ac.talk|Chatter|Yakked
+jazzy|cu.music|Blue Notes|Snazzy
+jelly|fd.sweet|Spreads|Jam
+jerky|fd.dish|Nibbles|Dried Meat
+jetty|na.water|Docks|Pier
+jewel|hm.acc|Finery|Gemstone
+jibed|ac.talk|Jeering|Mocked
+jiffy|sc.time|Moments|Instant
+jimmy|so.law|Robbery & Burglary|Pry Open
+joint|bd.part|Skeleton|Knee or Elbow
+joist|pl.build|Beams|Floor Beam
+joked|cu.media|Comedy|Kidded
+joker|pp.char|Jesters|Clown
+jokey|cu.media|Comedy|Playful
+jolly|fe.happy|Joy|Merry
+joule|sc.num|Units|Energy
+joust|cu.sport|Medieval Sports|Lance Fight
+jowly|bd.part|Face|Saggy Cheeks
+judge|so.law|Legal Hearings|Magistrate
+judgy|pp.char|Demanding Ways|Critical
+juice|fd.drink|Fruit Drinks|Squeezed
+juicy|fd.taste|Moistness|Succulent
+juked|cu.sport|Football|Faked Out
+julep|fd.drink|Cocktails|Mint
+jumbo|ds.size|Big|Giant
+jumpy|fe.fear|Restlessness|Skittish
+junco|an.bird|Songbirds|Snowbird
+junky|ds.good|Garbage|Cheap
+junta|so.power|Rulers|Military Rule
+junto|pp.group|Clubs|Political Club
+juror|so.law|Legal Hearings|Panel Member
+kabob|fd.dish|Grilled Food|Skewer
+kanji|wd.writing|Scripts|Japanese
+kapok|na.plant|Trees|Silk Cotton
+kappa|wd.writing|Greek Letters|Tenth Letter
+kaput|ds.state|Broken|Bust
+karat|hm.acc|Finery|Gold Purity
+karma|so.faith|Hinduism|Fate
+karst|na.land|Caves|Limestone
+kauri|na.plant|Trees|NZ Pine
+kayak|cu.ride|Boats|Eskimo Boat
+kazoo|cu.music|Toy Instruments|Hum
+kebab|fd.dish|Grilled Food|Shish
+kefir|fd.drink|Dairy Drinks|Fermented
+kempt|ds.look|Neatness|Groomed
+kendo|cu.sport|Martial Arts|Bamboo Sword
+ketch|cu.ride|Boats|Sailboat
+keyed|sc.tech|Computers|Typed
+khaki|sc.color|Earth Tones|Olive Drab
+kiddo|wd.slang|Casual Talk|Kid
+kinda|wd.slang|Casual Talk|Sort Of
+kinky|bd.part|Hair|Tightly Coiled
+kiosk|pl.build|Pop-up Shops|Newsstand
+kissy|fe.love|Affection|Smoochy
+kitty|an.farm|Cats|Pussycat
+klutz|pp.char|Clumsiness|Butterfingers
+knack|pp.char|Talent|Gift
+knave|pp.char|Villains|Rogue
+knead|fd.sweet|Bakery|Work Dough
+kneed|ac.hit|Kicking|Leg Strike
+kneel|bd.move|Bending|Genuflect
+knell|ds.sound|Bells|Funeral Toll
+knelt|bd.move|Bending|Bowed Down
+knife|fd.cook|Utensils|Blade
+knish|fd.dish|Jewish Food|Potato Pastry
+knock|ds.sound|Taps & Ticks|Rap
+knoll|na.land|Hills|Mound
+known|fe.mind|Understanding|Famous
+koala|an.mam|Australian Animals|Eucalyptus
+kooky|pp.char|Oddballs|Wacky
+koran|so.faith|Holy Books|Quran
+krill|an.sea|Plankton|Whale Food
+krona|so.money|Currencies|Swedish Money
+krone|so.money|Currencies|Danish Money
+kudos|cu.media|Honors|Praise
+kudzu|na.plant|Climbers|Invasive
+kugel|fd.dish|Jewish Food|Noodle Bake
+kvell|fe.pride|Vanity|Beam with Joy
+kylix|hm.box|Cups|Greek Cup
+label|so.money|Business|Tag
+labor|so.school|Work|Toil
+laced|hm.cloth|Shoes|Tied Up
+lacey|hm.mat|Fabrics|Lacy
+laden|ds.size|Weight|Loaded
+ladle|fd.cook|Utensils|Soup Spoon
+lager|fd.drink|Beer|Pale Beer
+laird|pp.title|Aristocrats|Scottish Lord
+laity|so.faith|Churchgoers|Lay People
+lamed|bd.health|Injury|Crippled
+lamer|ds.good|Tedium|Weaker
+lance|so.war|Pole Arms|Knight's Pole
+lanky|ds.look|Thinness|Lean & Tall
+lapel|hm.cloth|Jackets|Collar Fold
+lapse|sc.time|Gaps|Slip
+larch|na.plant|Trees|Conifer
+large|ds.size|Big|Huge
+largo|cu.music|Pace|Slowly
+larva|an.bug|Bug Stages|Grub
+laser|sc.sci|Optics|Light Beam
+lasso|an.farm|Cowboys|Rope
+latch|hm.tool|Hardware|Door Catch
+later|sc.time|Sequence|Afterward
+latex|hm.mat|Rubber|Gloves
+lathe|hm.tool|Woodworking|Spinner
+latke|fd.dish|Jewish Food|Potato Pancake
+latte|fd.drink|Coffee|Milky Coffee
+laugh|fe.happy|Fun|Giggle
+laved|ac.change|Washing|Bathed
+laver|fd.dish|Seaweed Food|Nori
+layer|ds.size|Compactness|Tier
+layup|cu.sport|Basketball|Easy Shot
+lazed|pp.char|Laziness|Lounged
+leach|sc.sci|Chemistry|Seep Out
+leafy|na.plant|Leaves|Green
+leaky|ds.state|Damage|Dripping
+leant|bd.move|Bending|Tilted
+leapt|ac.move|Jumping|Sprang
+learn|so.school|Schoolwork|Pick Up
+lease|so.money|Renting|Rental
+leash|an.farm|Dogs|Lead
+least|ds.size|Small Amounts|Minimum
+leave|ac.move|Departing|Exit
+ledge|pl.build|Shelves|Sill
+leech|an.bug|Wrigglers|Bloodsucker
+leery|pp.char|Caution|Suspicious
+lefty|pl.where|Hands & Sides|Southpaw
+legal|so.law|Rights|Lawful
+leggy|ds.look|Figure|Long Limbs
+legit|wd.slang|Casual Talk|Real
+lemma|sc.num|Math|Proof Step
+lemon|fd.fruit|Citrus|Sour
+lemur|an.mam|Apes & Monkeys|Madagascar
+leper|bd.health|Illness|Outcast
+letup|ac.change|Stopping|Lull
+levee|na.water|Flood Walls|Embankment
+level|sc.shape|Flatness|Even
+lever|hm.tool|Handles|Pry Bar
+lexis|wd.writing|Word Banks|Vocabulary Set
+liana|na.plant|Climbers|Jungle Vine
+libel|so.law|Defamation|Slander
+licit|so.law|Rights|Allowed
+lidar|sc.tech|Sensors|Laser Radar
+liege|pp.title|Monarchy|Lord & Master
+lifer|so.law|Prisons|Long Sentence
+light|sc.color|Radiance|Lamp
+liked|fe.love|Fondness|Enjoyed
+liken|ac.change|Comparing|Compare
+lilac|na.flower|Flowers|Purple Bloom
+limbo|so.faith|Afterlife|Dance Game
+limit|ds.size|Scope|Cap
+lined|sc.shape|Stripes|Ruled
+linen|hm.mat|Fabrics|Flax Cloth
+liner|cu.ride|Ships|Cruise Ship
+lingo|wd.slang|Jargon|Dialect
+lipid|sc.sci|Biology|Fat
+lippy|pp.char|Bad Manners|Mouthy

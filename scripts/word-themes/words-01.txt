@@ -1,0 +1,340 @@
+aback|fe.mind|Surprise|Startled
+abase|fe.pride|Embarrassment|Humiliate
+abash|fe.pride|Embarrassment|Fluster
+abate|ac.change|Lessening|Subside
+abbey|so.faith|Religious Buildings|Monastery
+abbot|so.faith|Clergy|Monk
+abhor|fe.anger|Loathing|Loathe
+abide|ac.hold|Staying|Endure
+abled|bd.health|Ability|Capable
+abode|hm.home|Dwellings|Residence
+aboil|fd.cook|Heating|Bubbling
+abort|ac.change|Stopping|Cancel
+about|wd.small|Prepositions|Concerning
+above|pl.where|Up|Overhead
+abuse|so.law|Harm|Mistreat
+abuzz|ds.sound|Busy Noise|Humming
+abyss|na.land|Depths|Chasm
+ached|fe.sad|Pain|Sore
+achoo|wd.greet|Body Noises|Sneeze
+acing|cu.sport|Winning|Top Marks
+acorn|na.plant|Trees|Oak
+acrid|fd.taste|Bitter|Pungent
+acted|cu.media|Acting|Performed
+actin|sc.sci|Biology|Muscle Protein
+actor|cu.media|Acting|Performer
+acute|bd.health|Illness|Sharp
+adage|cu.story|Sayings|Proverb
+adapt|ac.change|Adjusting|Evolve
+added|sc.num|Math|Plus
+adder|an.rep|Serpents|Viper
+addle|fe.mind|Confusion|Muddle
+adept|pp.char|Talent|Expert
+adieu|wd.foreign|French|Farewell
+adios|wd.foreign|Spanish|Goodbye
+admin|so.school|Office|Manager
+admit|ac.talk|Confessing|Own Up
+adobe|hm.mat|Building Materials|Clay Brick
+adobo|fd.dish|Stews|Filipino
+adopt|pp.family|Parenting|Foster
+adore|fe.love|Devotion|Worship
+adorn|cu.art|Decoration|Embellish
+adult|pp.family|Life Stages|Grown-up
+aegis|so.power|Protection|Shield
+aerie|an.part|Nests|Eagle Home
+affix|ac.hold|Attaching|Stick On
+afire|sc.energy|Fire|Ablaze
+afoot|ac.move|Underway|In Motion
+afore|wd.small|Old Words|Before
+afoul|ds.good|Trouble|Entangled
+after|sc.time|Sequence|Following
+again|wd.small|Repeats|Once More
+agape|fe.mind|Surprise|Open-mouthed
+agate|na.land|Gems|Banded Stone
+agave|na.plant|Desert Plants|Tequila Plant
+agent|pp.job|Spies|Undercover
+agile|ds.speed|Nimble|Acrobatic
+aging|pp.family|Life Stages|Growing Old
+agita|fe.fear|Anxiety|Heartburn
+aglow|sc.color|Radiance|Radiant
+agony|fe.sad|Pain|Torment
+agora|pl.town|Markets|Greek Square
+agree|ac.talk|Saying Yes|Consent
+ahead|pl.where|Forward|In Front
+ahold|ac.hold|Grabbing|Grasp
+aided|ac.take|Helping|Assisted
+aider|ac.take|Helping|Helper
+ailed|bd.health|Illness|Sickly
+aimed|so.war|Targeting|Pointed
+aioli|fd.cook|Condiments|Garlic Mayo
+aired|cu.media|Broadcast|On TV
+aisle|pl.build|Passages|Church Walkway
+alarm|ds.sound|Alerts|Siren
+album|cu.music|Recordings|LP
+alder|na.plant|Trees|Birch Family
+aleph|wd.writing|Hebrew Letters|First Letter
+alert|fe.fear|Watchfulness|Vigilant
+algae|na.water|Water Plants|Pond Scum
+algal|na.water|Water Plants|Seaweed-like
+alias|so.law|Identity|False Name
+alibi|so.law|Defense|Excuse
+alien|fa.creature|Space Beings|Extraterrestrial
+align|sc.shape|Lines|Straighten
+alike|ds.look|Likeness|Similar
+alive|pp.family|Life|Living
+alkyl|sc.sci|Chemistry|Carbon Group
+allay|ac.change|Calming|Soothe
+alley|pl.town|Streets|Back Lane
+allot|ac.take|Dividing Up|Ration Out
+allow|ac.take|Permission|Let
+alloy|hm.mat|Foundry|Bronze
+aloft|pl.where|Up|Airborne
+aloha|wd.greet|Hi & Bye|Hawaiian
+alone|fe.sad|Loneliness|Solitary
+along|wd.small|Prepositions|Beside
+aloof|pp.char|Coldness|Distant
+aloud|ds.sound|Loudness|Spoken
+alpha|wd.writing|Greek Letters|First Letter
+altar|so.faith|Worship|Church Table
+alter|ac.change|Adjusting|Modify
+alvar|na.land|Grasslands|Limestone Plain
+amaro|fd.drink|Liqueurs|Italian Bitter
+amass|ac.take|Collecting|Accumulate
+amaze|fe.mind|Surprise|Astonish
+amber|sc.color|Orange & Yellow|Fossil Resin
+ambit|ds.size|Scope|Reach
+amble|ac.move|Walking|Stroll
+amend|ac.make|Fixing|Revise
+amide|sc.sci|Chemistry|Nitrogen Compound
+amigo|wd.foreign|Spanish|Friend
+amine|sc.sci|Chemistry|Ammonia Compound
+amino|sc.sci|Biology|Protein Acid
+amiss|ds.good|Errors|Awry
+amity|fe.love|Friendship|Goodwill
+among|wd.small|Prepositions|Amid
+amour|fe.love|Romance|French Love
+amped|fe.happy|Excitement|Pumped
+ample|ds.size|Plenty|Abundant
+amply|ds.size|Plenty|Fully
+amuck|fe.anger|Rampage|Frenzy
+amuse|fe.happy|Fun|Entertain
+ancho|fd.fruit|Peppers|Dried Poblano
+angel|so.faith|Heaven|Halo
+anger|fe.anger|Fury|Fury
+angle|sc.shape|Geometry|Degrees
+angry|fe.anger|Fury|Mad
+angst|fe.fear|Anxiety|Unease
+anima|fe.mind|Soul|Spirit
+anime|cu.media|Cartoons|Japanese Cartoons
+anion|sc.sci|Chemistry|Negative Ion
+anise|fd.taste|Seasonings|Licorice
+ankle|bd.part|Legs & Feet|Joint
+annal|cu.story|Records|Yearly Record
+annex|pl.build|Additions|Wing
+annoy|fe.anger|Irritation|Bother
+annul|so.law|Canceling|Void
+anode|sc.tech|Electricity|Battery Terminal
+anole|an.rep|Lizards|Green Lizard
+antic|fe.happy|Fun|Prank
+antsy|fe.fear|Restlessness|Fidgety
+anvil|hm.tool|Smithing|Hammer Block
+aorta|bd.part|Circulation|Artery
+apace|ds.speed|Velocity|Swiftly
+apart|pl.where|Distance|Separate
+aphid|an.bug|Garden Pests|Plant Louse
+aping|ac.change|Copying|Mimic
+apnea|bd.sense|Bedtime|Breathing Pause
+apple|fd.fruit|Fresh Fruit|Orchard
+apply|so.school|Jobs|Fill a Form
+apron|hm.cloth|Kitchen Wear|Pinafore
+aptly|ds.good|Fitting|Suitably
+arbor|na.flower|Garden Structures|Trellis
+arced|sc.shape|Curves|Bowed
+ardor|fe.love|Passion|Zeal
+areal|sc.num|Measures|Surface Size
+arena|cu.sport|Venues|Stadium
+arete|na.land|Mountains|Ridge
+argon|sc.sci|Elements|Noble Gas
+argot|wd.slang|Jargon|Lingo
+argue|fe.anger|Quarrels|Debate
+arise|ac.move|Rising|Get Up
+armed|so.war|Weapons|Equipped
+armor|so.war|Protection|Knight
+aroma|fd.taste|Odors|Scent
+arose|ac.move|Rising|Got Up
+array|sc.shape|Layouts|Lineup
+arrow|so.war|Archery|Quiver
+arson|so.law|Offenses|Fire-setting
+artsy|cu.art|Artists|Bohemian
+ascot|hm.acc|Neckwear|Cravat
+ashed|sc.energy|Fire|Cigarette
+ashen|sc.color|Gray|Pale
+aside|pl.where|Sideways|To One Side
+asked|ac.talk|Questions|Inquired
+asker|ac.talk|Questions|Inquirer
+askew|sc.shape|Crooked|Tilted
+aspen|na.plant|Trees|Quaking Tree
+aspic|fd.dish|Jelly Dishes|Gelatin
+assay|sc.sci|Testing|Analysis
+asset|so.money|Wealth|Holding
+aster|na.flower|Flowers|Daisy-like
+astir|ac.move|Activity|Moving About
+atlas|cu.story|Reference Books|Maps
+atman|so.faith|Hinduism|Self
+atoll|na.water|Islands|Coral Ring
+atone|so.faith|Forgiveness|Make Amends
+atria|bd.part|Circulation|Chambers
+attic|pl.build|Rooms|Loft
+audio|ds.sound|Recording|Stereo
+audit|so.money|Accounting|Tax Check
+auger|hm.tool|Drilling|Boring Tool
+aught|wd.small|Old Words|Anything
+augur|fa.magic|Prophecy|Omen
+aunty|pp.family|Relatives|Parent's Sister
+aural|bd.sense|Listening|Of the Ear
+aurum|sc.sci|Elements|Gold
+auxin|sc.sci|Biology|Plant Hormone
+avail|ac.take|Use|Benefit
+avant|cu.art|Modern Art|Garde
+avast|fa.pirate|Pirate Talk|Stop!
+avert|ac.look|Looking Away|Prevent
+avian|an.bird|Bird Words|Feathered
+avoid|ac.move|Escaping|Dodge
+await|sc.time|Waiting|Expect
+awake|bd.sense|Waking|Alert
+award|cu.media|Honors|Trophy
+aware|fe.mind|Understanding|Conscious
+awash|na.water|Deluge|Swamped
+awful|ds.good|Bad|Terrible
+awoke|bd.sense|Waking|Got Up
+axial|sc.shape|Lines|Of an Axis
+axing|ac.hit|Chopping|Firing
+axiom|fe.mind|Reasoning|Truth
+axion|sc.sci|Physics|Particle
+azure|sc.color|Cool Colors|Sky Blue
+babel|ds.sound|Racket|Confusion of Tongues
+babka|fd.sweet|Cakes|Jewish Bread
+bacon|fd.dish|Breakfast|Pork
+badge|hm.acc|Pins|Sheriff
+badly|ds.good|Bad|Poorly
+bagel|fd.sweet|Bakery|Ring Roll
+baggy|hm.cloth|Fit|Loose
+baked|fd.cook|Oven|Roasted
+baker|pp.job|Food Jobs|Bread Maker
+baldy|bd.part|Hair|Hairless
+baled|pl.country|Farming|Hay Bundles
+baler|pl.country|Farming|Hay Press
+balky|pp.char|Stubbornness|Obstinate
+balmy|na.weather|Warm Weather|Mild
+balsa|hm.mat|Wood|Light Wood
+banal|ds.good|Tedium|Trite
+bandy|ac.talk|Exchanging|Toss Around
+banjo|cu.music|String Instruments|Bluegrass
+bared|ds.state|Exposure|Uncovered
+barer|ds.state|Exposure|More Naked
+barge|cu.ride|Boats|Canal Boat
+baron|pp.title|Aristocrats|Lord
+barre|cu.music|Ballet|Rail
+basal|sc.sci|Biology|At the Base
+based|pl.where|Foundations|Grounded
+basic|ds.good|Simplicity|Simple
+basil|fd.taste|Herbs|Pesto
+basin|hm.box|Bowls|Sink
+basis|fe.mind|Foundations|Ground
+basso|cu.music|Voices|Deep Singer
+baste|fd.cook|Roasting|Moisten
+batch|ds.size|Groups|Lot
+bated|ac.change|Holding Back|Breath
+bathe|bd.health|Washing|Tub
+batik|cu.art|Fabric Art|Wax Dye
+baton|cu.music|Conductors|Relay Stick
+batty|pp.char|Madness|Nuts
+bawdy|cu.media|Comedy|Ribald
+bayed|an.part|Animal Sounds|Howled
+bayou|na.water|Wetlands|Louisiana
+beach|na.water|Coast|Sand
+beady|ds.look|Eyes|Small & Shiny
+beard|bd.part|Hair|Facial Hair
+beast|fa.creature|Monsters|Brute
+beaut|ds.look|Good Looks|Stunner
+bebop|cu.music|Blue Notes|Bop
+beech|na.plant|Trees|Smooth Bark
+beefy|ds.speed|Strength|Brawny
+befit|ds.good|Fitting|Suit
+befog|ac.change|Confusing|Cloud
+began|ac.change|Openers|Commenced
+begat|pp.family|Offspring|Fathered
+beget|pp.family|Offspring|Sire
+begin|ac.change|Openers|Commence
+begot|pp.family|Offspring|Sired
+begun|ac.change|Openers|Underway
+beige|sc.color|Earth Tones|Tan
+being|pp.family|Life|Existence
+belay|cu.sport|Mountaineering|Rope Secure
+belch|bd.health|Digestion|Burp
+belie|ac.talk|Deceit|Disguise
+belle|pp.char|Good Looks|Southern Charm
+belly|bd.part|Trunk|Stomach
+below|pl.where|Down|Beneath
+bench|hm.home|Seats|Park Seat
+bendy|ds.feel|Flexibility|Pliable
+bento|fd.dish|Japanese Food|Lunch Box
+beret|hm.cloth|Hats|French Cap
+berry|fd.fruit|Fresh Fruit|Small Fruit
+berth|cu.ride|Boats|Bunk
+beryl|na.land|Gems|Emerald Stone
+beset|fe.fear|Trouble|Plagued
+besot|fe.love|Infatuation|Intoxicate
+betel|na.plant|Palms|Chewing Nut
+bevel|sc.shape|Borders|Slant
+bezel|hm.acc|Watches|Rim
+bible|so.faith|Holy Books|Scripture
+bicep|bd.part|Arms|Muscle
+biddy|an.farm|Poultry|Hen
+bided|sc.time|Waiting|Waited
+bidet|pl.build|Bathroom|Wash Basin
+bight|na.water|Coast|Bay
+bigot|pp.char|Prejudice|Bias
+biked|cu.ride|Two Wheels|Pedaled
+biker|cu.ride|Motorcycles|Rider
+bilge|cu.ride|Ships|Hull Bottom
+billy|an.farm|Goats|Male Goat
+binge|ds.size|Excess|Spree
+bingo|cu.sport|Games|Lotto
+biome|na.land|Habitats|Ecosystem
+biped|bd.move|Walking|Two-footed
+bipod|hm.tool|Stands|Two Legs
+birch|na.plant|Trees|White Bark
+birth|pp.family|Babies|Delivery
+bison|an.mam|Cattle|Buffalo
+biter|an.part|Teeth|Nipper
+bitsy|ds.size|Tiny Things|Itsy
+bitty|ds.size|Tiny Things|Teeny
+black|sc.color|Neutral Colors|Coal
+blade|so.war|Edged Weapons|Cutting Edge
+blame|so.law|Wrongdoing|Fault
+bland|fd.taste|Plain Taste|Mild
+blank|ds.state|Emptiness|Empty
+blare|ds.sound|Loudness|Blast
+blase|pp.char|Coolness|Indifferent
+blast|ac.hit|Explosions|Boom
+blaze|sc.energy|Fire|Flames
+bleak|fe.sad|Melancholy|Grim
+bleat|an.part|Animal Sounds|Baa
+bleed|bd.health|Injury|Blood Loss
+bleep|ds.sound|Electronic Sounds|Censor
+blend|fd.cook|Mixing|Combine
+bless|so.faith|Prayer|Consecrate
+blest|so.faith|Prayer|Holy
+blimp|cu.ride|Aircraft|Airship
+blind|bd.sense|Vision|Sightless
+bling|hm.acc|Finery|Flashy
+blink|bd.sense|Eyes|Wink
+bliss|fe.happy|Joy|Heaven
+blitz|so.war|Attacks|Raid
+bloat|ds.size|Inflation|Puffy
+block|cu.sport|Toys|Cube
+bloke|wd.slang|British Slang|Guy
+blond|sc.color|Hair Colors|Fair
+blood|bd.part|Circulation|Red Cells
+bloom|na.flower|Flowers|Blossom

@@ -1,0 +1,340 @@
+ounce|sc.num|Weight Units|Sixteenth Pound
+outdo|cu.sport|Winning|Surpass
+outed|ds.state|Exposure|Revealed
+outer|pl.where|Outside|Exterior
+outgo|so.money|Outlays|Expense
+outre|ds.look|Strangeness|Bizarre
+outro|cu.music|Endings|Closing Bit
+ovary|bd.part|Organs|Egg Maker
+ovate|sc.shape|Ovals|Egg-shaped
+overt|ds.look|Openness|Obvious
+ovine|an.farm|Wool Animals|Woolly
+ovoid|sc.shape|Ovals|Egg Form
+owing|so.money|Debts|Unpaid
+owned|so.money|Property|Possessed
+owner|so.money|Property|Proprietor
+oxbow|na.water|Waterways|Bend Lake
+oxide|sc.sci|Chemistry|Rust
+ozone|na.sky|Atmosphere|Upper Air
+paced|ac.move|Walking|Strode
+pacer|cu.sport|Running|Rabbit Runner
+paddy|pl.country|Farming|Rice Field
+padre|so.faith|Clergy|Priest
+paean|cu.music|Songs|Praise Song
+pagan|so.faith|Beliefs|Heathen
+paged|sc.tech|Office Machines|Beeped
+pager|sc.tech|Telecom|Beeper
+paint|cu.art|Canvas Art|Brushwork
+paled|sc.color|Washed-out Shades|Blanched
+paler|sc.color|Washed-out Shades|Whiter
+palsy|bd.health|Illness|Shaking
+panda|an.mam|Bears|Bamboo
+panel|so.power|Committees|Board
+panic|fe.fear|Fright|Alarm
+panko|fd.cook|Breadcrumbs|Japanese Crumbs
+pansy|na.flower|Flowers|Violet Face
+panty|hm.cloth|Underwear|Briefs
+papal|so.faith|Church Rule|Pope's
+paper|hm.mat|Wood Products|Sheet
+parch|ds.state|Dryness|Scorch
+pared|fd.cook|Cutting|Trimmed
+parer|fd.cook|Utensils|Peeler
+parka|hm.cloth|Coats|Anorak
+parry|cu.sport|Fencing|Block
+parse|wd.writing|Grammar|Analyze
+party|cu.party|Celebrations|Bash
+passe|sc.time|Old-fashioned|Outdated
+pasta|fd.dish|Italian Food|Noodles
+paste|hm.tool|Adhesives|Glue
+pasty|ds.look|Pallor|Pale
+patch|ac.make|Fixing|Mend
+patio|pl.build|Outdoor Spaces|Terrace
+patsy|pp.char|Fools|Fall Guy
+patty|fd.dish|Burgers|Meat Disc
+pause|sc.time|Gaps|Break
+paved|pl.town|Streets|Tarred
+paver|hm.mat|Building Materials|Stone Slab
+pawed|an.part|Feet|Clawed At
+payee|so.money|Banking|Recipient
+payer|so.money|Banking|Remitter
+peace|fe.happy|Calm|Harmony
+peach|fd.fruit|Fresh Fruit|Fuzzy Skin
+pearl|hm.acc|Finery|Oyster Gem
+pease|fd.fruit|Vegetables|Pudding Pod
+peaty|na.land|Soil|Bog Earth
+pecan|fd.fruit|Nuts|Pie Nut
+pedal|cu.ride|Two Wheels|Foot Lever
+peeve|fe.anger|Irritation|Pet Hate
+penal|so.law|Prisons|Punitive
+pence|so.money|Coins|British Pennies
+penne|fd.dish|Italian Food|Tube Pasta
+penny|so.money|Coins|Cent
+peony|na.flower|Flowers|Big Pink Bloom
+peppy|fe.happy|Excitement|Lively
+perch|an.bird|Resting Spots|Sit On
+peril|fe.fear|Danger Zone|Danger
+perky|fe.happy|Excitement|Chipper
+pesky|fe.anger|Irritation|Annoying
+pesto|fd.cook|Condiments|Basil Sauce
+petal|na.flower|Flower Parts|Blossom Leaf
+peter|ac.change|Lessening|Fizzle Out
+petit|wd.foreign|French|Small
+petri|sc.sci|Lab Gear|Dish
+petty|pp.char|Meanness|Small-minded
+phage|sc.sci|Biology|Virus
+phase|sc.time|Stages|Stage
+phish|sc.tech|Internet|Scam Email
+phlox|na.flower|Flowers|Summer Bloom
+phone|sc.tech|Telecom|Call
+phony|ds.good|Fakes|Fraud
+photo|cu.art|Pictures|Snapshot
+piano|cu.music|Keyboards|Grand
+picky|pp.char|Demanding Ways|Choosy
+piece|ds.size|Portions|Part
+piety|so.faith|Holiness|Devotion
+piezo|sc.sci|Physics|Pressure Electric
+piggy|an.farm|Pigs|Oink
+piked|so.war|Pole Arms|Impaled
+piker|pp.char|Stinginess|Cheapskate
+pilaf|fd.dish|Rice Dishes|Spiced Rice
+piled|ds.size|Heaps|Stacked
+pilot|pp.job|Travel Jobs|Aviator
+pinch|ac.hold|Squeezing|Nip
+pined|fe.sad|Longing|Yearned
+piney|na.plant|Trees|Evergreen Scent
+pinky|bd.part|Hands|Little Finger
+pinot|fd.drink|Vineyard|Grape Variety
+pinto|an.farm|Equines|Spotted Horse
+pinup|cu.art|Posters|Calendar Girl
+pious|so.faith|Holiness|Devout
+piped|pl.build|Plumbing|Through Tubes
+piper|cu.music|Woodwinds|Highland Player
+pipet|sc.sci|Lab Gear|Dropper
+pipit|an.bird|Songbirds|Meadow Bird
+pique|fe.anger|Irritation|Resentment
+piste|cu.sport|Skiing|Ski Run
+pitch|cu.sport|Baseball|Throw
+pithy|cu.story|Sayings|Concise
+pitta|fd.sweet|Bakery|Pocket Bread
+pivot|ac.move|Turning|Swivel
+pixel|sc.tech|Screens|Dot
+pixie|fa.creature|Little Folk|Sprite
+pizza|fd.dish|Italian Food|Pie Slice
+place|pl.where|Location|Spot
+plaid|sc.shape|Patterns|Tartan
+plain|ds.look|Drabness|Simple
+plait|bd.part|Hair|Braid
+plane|cu.ride|Aircraft|Jet
+plank|hm.mat|Wood|Board
+plant|na.plant|Greenery|Sapling
+plasm|sc.sci|Biology|Cell Fluid
+plate|fd.cook|Tableware|Dish
+playa|na.land|Desert|Dry Lake
+plaza|pl.town|Squares|Piazza
+plead|so.law|Legal Hearings|Beg
+pleat|hm.cloth|Folds|Crease
+plebe|so.power|Class|Commoner
+plied|ac.take|Supplying|Offered
+plier|hm.tool|Grips|Pincers
+plink|ds.sound|Taps & Ticks|Ping
+plonk|fd.drink|Vineyard|Cheap Wine
+pluck|cu.music|String Instruments|Strum
+plumb|hm.tool|Measuring|Vertical
+plume|an.part|Feathers|Crest
+plump|ds.size|Weight|Chubby
+plunk|ds.sound|Thuds|Drop
+plush|ds.feel|Soft|Velvety
+poach|fd.cook|Boiling|Simmer Eggs
+poesy|cu.story|Poetry|Verse
+point|sc.shape|Dots|Tip
+poise|pp.char|Elegance|Composure
+poked|ac.hit|Pushing|Prodded
+poker|cu.sport|Card Games|Texas Hold'em
+pokey|ds.speed|Slowness|Sluggish
+polar|na.weather|Cold|Arctic
+poled|cu.ride|Boats|Punted
+polio|bd.health|Illness|Paralysis
+polis|pl.town|City-states|Greek City
+polka|cu.music|Moves|Bohemian Dance
+polyp|an.sea|Reef Animals|Coral Builder
+pooch|an.farm|Dogs|Mutt
+poofy|ds.size|Inflation|Puffed
+poppy|na.flower|Flowers|Remembrance
+popup|sc.tech|Internet|Ad Window
+porch|pl.build|Outdoor Spaces|Veranda
+pored|ac.look|Studying|Scrutinized
+porgy|an.sea|Fish|Sea Bream
+porky|ds.size|Weight|Fat
+posed|cu.art|Fashion|Modeled
+poser|pp.char|Pretenders|Wannabe
+posit|fe.mind|Reasoning|Suppose
+posse|pp.group|Gangs|Sheriff's Men
+potty|pl.build|Bathroom|Toddler Toilet
+pouch|hm.box|Bags|Pocket
+pound|so.money|Currencies|Sterling
+pouty|bd.part|Face|Sulky Lips
+power|sc.energy|Energy Sources|Electricity
+prana|so.faith|Hinduism|Life Breath
+prank|fe.happy|Fun|Practical Joke
+prawn|an.sea|Shellfish|Shrimp
+preen|an.part|Feathers|Groom
+press|cu.media|Journalism|Newspapers
+price|so.money|Costs|Tag
+prick|ac.hit|Stabbing|Jab
+pricy|so.money|Costs|Expensive
+pride|fe.pride|Vanity|Lion Group
+pried|ac.look|Prying|Levered Open
+prima|cu.music|Ballet|Donna
+prime|sc.num|Number Types|Indivisible
+primo|ds.good|Excellence|Top-notch
+primp|hm.cloth|Dressing Up|Preen
+print|cu.story|Publishing|Ink
+prion|sc.sci|Biology|Misfolded Protein
+prior|sc.time|Sequence|Earlier
+prise|ac.hold|Levering|Pry
+prism|sc.sci|Optics|Rainbow Maker
+privy|pl.build|Bathroom|Outhouse
+prize|cu.media|Honors|Reward
+probe|ac.look|Digging|Investigate
+prole|so.power|Class|Worker
+promo|cu.media|Publicity|Ad
+prone|bd.move|Lying Down|Face Down
+prong|fd.cook|Utensils|Fork Tine
+proof|so.law|Evidence|Verification
+prose|cu.story|Writing Styles|Not Poetry
+proud|fe.pride|Vanity|Pleased
+prove|so.law|Evidence|Demonstrate
+prowl|ac.move|Stealth|Stalk
+proxy|so.power|Ballots|Stand-in
+prude|pp.char|Modesty|Prig
+prune|fd.fruit|Dried Fruit|Plum
+psalm|so.faith|Holy Books|Hymn
+psych|fe.mind|Mind Games|Hype Up
+pubic|bd.part|Trunk|Groin
+pudge|ds.size|Weight|Chubbiness
+pudgy|ds.size|Weight|Roly-poly
+puffy|ds.size|Inflation|Bloated
+puked|bd.health|Digestion|Vomited
+pulpy|ds.feel|Soft|Mushy
+pulse|bd.part|Circulation|Heartbeat
+punch|ac.hit|Hitting|Uppercut
+punky|cu.music|Rock|Rebellious
+punny|cu.media|Comedy|Wordplay
+pupae|an.bug|Bug Stages|Cocoons
+pupil|so.school|Students|Learner
+puppy|an.farm|Dogs|Young Dog
+puree|fd.cook|Mixing|Mash
+purer|ds.state|Purity|Cleaner
+purge|ac.change|Removing|Cleanse
+purse|hm.acc|Bags|Handbag
+pushy|pp.char|Domineering Ways|Aggressive
+putty|hm.tool|Sealing|Window Filler
+pygmy|ds.size|Tiny Things|Dwarf
+pylon|sc.tech|Electricity|Tower
+quack|an.part|Animal Sounds|Duck Call
+quaff|fd.drink|Beverages|Gulp
+quail|an.bird|Game Birds|Cower
+quake|na.land|Tremors|Shake
+qualm|fe.fear|Anxiety|Misgiving
+quant|so.money|Finance|Analyst
+quark|sc.sci|Physics|Particle
+quart|sc.num|Volume Units|Two Pints
+quash|so.law|Canceling|Suppress
+quasi|wd.small|Prefixes|Almost
+queen|pp.title|Monarchy|King's Wife
+queer|ds.look|Strangeness|Odd
+quell|ac.change|Calming|Subdue
+query|ac.talk|Questions|Inquiry
+queso|fd.dish|Mexican Food|Cheese Dip
+quest|fa.myth|Legends & Journeys|Adventure
+queue|sc.time|Waiting|Line Up
+quick|ds.speed|Velocity|Fast
+quiet|ds.sound|Silence|Hushed
+quill|wd.writing|Pens|Feather Pen
+quilt|hm.home|Bedding|Patchwork
+quint|sc.num|Fives|Five Babies
+quire|hm.mat|Paper Stacks|24 Sheets
+quirk|pp.char|Oddballs|Foible
+quite|wd.small|Amounts|Fairly
+quota|ds.size|Portions|Allotment
+quote|cu.story|Citations|Saying
+quoth|ac.talk|Old Words|Said
+quran|so.faith|Holy Books|Koran
+rabbi|so.faith|Clergy|Jewish Teacher
+rabid|bd.health|Pet Illness|Frothing
+raced|cu.sport|Racing|Sped
+racer|cu.sport|Racing|Driver
+radar|sc.tech|Sensors|Blip
+radii|sc.shape|Circles|Half Diameters
+radio|cu.media|Broadcast|FM
+radix|sc.num|Number Systems|Base
+radon|sc.sci|Elements|Radioactive Gas
+raged|fe.anger|Fury|Stormed
+rager|cu.party|Celebrations|Wild Party
+rainy|na.weather|Showers|Wet Day
+raise|ac.change|Increase|Pay Rise
+rajah|pp.title|Monarchy|Indian King
+raked|na.flower|Gardens|Leaf Gathering
+rally|so.power|Protests|Demo
+ralph|bd.health|Digestion|Throw Up
+ramen|fd.dish|Japanese Food|Noodle Soup
+ramie|hm.mat|Fabrics|Nettle Fiber
+ranch|an.farm|Cowboys|Cattle Farm
+randy|fe.love|Desire|Frisky
+range|ds.size|Scope|Span
+rangy|ds.look|Thinness|Long-limbed
+rapid|ds.speed|Velocity|Swift
+rarer|ds.state|Scarcity|Less Common
+raspy|ds.sound|Hoarseness|Gravelly
+rater|so.school|Judging|Assessor
+ratio|sc.num|Fractions|Proportion
+ratty|ds.state|Shabbiness|Tattered
+raved|cu.media|Reviews|Gushed
+raven|an.bird|Crows|Nevermore
+raver|cu.music|Moves|Party-goer
+rayon|hm.mat|Fabrics|Viscose
+razed|ac.hit|Demolition|Flattened
+razor|hm.tool|Grooming|Straight Edge
+reach|ac.hold|Stretching|Extend
+react|ac.change|Responding|Respond
+ready|ds.state|Preparedness|Set
+realm|pl.world|Domains|Kingdom
+rearm|so.war|Weapons|Reload
+rebar|hm.mat|Building Materials|Steel Rod
+rebel|so.power|Revolution|Insurgent
+rebid|so.money|Auctions|Offer Again
+rebus|cu.sport|Puzzles|Picture Riddle
+rebut|ac.talk|Objecting|Counter
+rebuy|so.money|Shopping|Buy Again
+recap|cu.media|Summaries|Rundown
+recon|so.war|Spying|Scouting
+recto|cu.story|Book Parts|Right Page
+recur|sc.time|Frequency|Repeat
+recut|cu.media|Editing|Re-edit
+redid|ac.make|Repeating|Did Again
+redox|sc.sci|Chemistry|Electron Swap
+redub|cu.media|Editing|Re-voice
+redux|cu.media|Remakes|Revisited
+reedy|ds.sound|Thin Sounds|Piping
+refer|ac.talk|Mentioning|Cite
+refit|ac.make|Fixing|Overhaul
+refry|fd.cook|Frying|Fry Again
+regal|pp.title|Monarchy|Kingly
+rehab|bd.health|Treatment|Recovery
+reify|fe.mind|Philosophy|Make Real
+reign|pp.title|Monarchy|Rule
+reiki|bd.health|Alternative Medicine|Energy Healing
+relax|fe.happy|Calm|Unwind
+relay|cu.sport|Running|Baton Race
+relic|so.faith|Holy Objects|Artifact
+relit|sc.energy|Fire|Rekindled
+remap|sc.tech|Computers|Reassign
+remit|so.money|Banking|Send Payment
+remix|cu.music|Recordings|Reworked Track
+renal|bd.part|Organs|Kidney
+renew|ac.change|Restoring|Refresh
+repay|so.money|Debts|Pay Back
+repel|ac.move|Pushing Away|Fend Off
+reply|ac.talk|Answers|Respond
+repot|na.flower|Gardening|New Pot
+reran|cu.media|Repeats|Aired Again

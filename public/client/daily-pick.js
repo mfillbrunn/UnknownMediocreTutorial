@@ -5928,23 +5928,25 @@ ${statsTabs(stats, diff)}
     return false;
   }
   const labLabel = (id, theme) => (id === "theme" ? `${THEMES[theme].short} day` : LAB_ITEMS.flatMap(([, items]) => items).find(([k]) => k === id)?.[1] || id);
-  // Themes (no colors): the secret's themes from the word-theme list (the old
-  // game's), shown one at a time, broadest first. The other 15 words are picked
-  // so each new theme rules a few more out; guesses give no feedback at all.
+  // Themes (no colors): every word has 4 themes, broad to specific, from a
+  // theme tree (scripts/build-word-themes.py), shown one at a time, broadest
+  // first. The other 15 words are picked so each new theme rules a few more
+  // out; guesses give no feedback at all.
   let wordThemes = null;
   let themeShownKey = ""; // the theme last shown (its pop-in plays once)
-  // Too vague to be a useful clue: never shown (a secret needs 3 of the others).
-  const VAGUE_THEMES = ["Descriptive", "Things & Ideas", "Action", "Object", "Positive", "Negative", "Quirky", "Human", "Personality", "Emotion", "Movement", "Mind & Ideas"];
   async function themeGrid(seed) {
     if (!wordThemes) {
       try { wordThemes = await (await fetch(`${MEDIA_URL}word-themes.json`)).json(); } catch (e) { return null; }
-      const keep = new Set(Object.keys(wordThemes.themes).filter(id => !VAGUE_THEMES.includes(wordThemes.themes[id])));
-      for (const w of Object.keys(wordThemes.words)) wordThemes.words[w] = wordThemes.words[w].filter(id => keep.has(id));
+      wordThemes.count = {};
+      for (const ids of Object.values(wordThemes.words)) for (const id of ids) wordThemes.count[id] = (wordThemes.count[id] || 0) + 1;
     }
     const rand = mulberry32(hash(seed));
     const all = Object.keys(wordThemes.words);
-    const size = id => all.filter(w => wordThemes.words[w].includes(id)).length;
-    const secrets = all.filter(w => wordThemes.words[w].length >= 3);
+    const size = id => wordThemes.count[id] || 0;
+    // Secrets: everyday words (the Daily's list) whose third theme another word
+    // shares too, so every theme up to the last still leaves a choice.
+    const everyday = new Set(wordList || []);
+    const secrets = all.filter(w => { const ids = wordThemes.words[w]; return ids.length >= 3 && (!everyday.size || everyday.has(w)) && size(ids[2]) >= 2; });
     for (let tries = 0; tries < 40; tries++) {
       const answer = secrets[Math.floor(rand() * secrets.length)];
       const ids = wordThemes.words[answer];

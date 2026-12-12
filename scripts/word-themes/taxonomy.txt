@@ -1,0 +1,94 @@
+# The Themes grid's theme tree: broad (level 1) and narrower (level 2) themes.
+# Each word in words.txt names one level-2 code here, then one or two of its
+# own more specific themes (level 3 and 4), broad to specific.
+# code | level 1 | level 2
+an.mam | Animals | Mammals
+an.bird | Animals | Birds
+an.sea | Animals | Sea Life
+an.bug | Animals | Bugs & Insects
+an.rep | Animals | Reptiles & Amphibians
+an.farm | Animals | Farm & Pets
+an.part | Animals | Animal Parts & Sounds
+na.plant | Nature | Plants & Trees
+na.flower | Nature | Flowers & Gardens
+na.land | Nature | Land & Rocks
+na.water | Nature | Water & Sea
+na.weather | Nature | Weather
+na.sky | Nature | Sky & Space
+fd.fruit | Food & Drink | Fruit & Vegetables
+fd.dish | Food & Drink | Meals & Dishes
+fd.sweet | Food & Drink | Sweets & Baking
+fd.drink | Food & Drink | Drinks
+fd.cook | Food & Drink | Cooking & Kitchen
+fd.taste | Food & Drink | Taste & Smell
+bd.part | Body & Health | Body Parts
+bd.health | Body & Health | Health & Medicine
+bd.sense | Body & Health | Senses & Sleep
+bd.move | Body & Health | Body Movements
+pp.family | People | Family & Life
+pp.job | People | Jobs & Roles
+pp.title | People | Titles & Rank
+pp.char | People | Character & Personality
+pp.group | People | Groups & Crowds
+hm.home | Home & Objects | Home & Furniture
+hm.tool | Home & Objects | Tools & Gadgets
+hm.box | Home & Objects | Containers
+hm.cloth | Home & Objects | Clothing
+hm.acc | Home & Objects | Accessories & Jewelry
+hm.mat | Home & Objects | Materials & Fabrics
+pl.build | Places | Buildings & Rooms
+pl.town | Places | City & Town
+pl.country | Places | Countryside
+pl.where | Places | Positions & Directions
+pl.world | Places | Countries & Regions
+fe.happy | Feelings & Mind | Joy & Fun
+fe.sad | Feelings & Mind | Sadness & Pain
+fe.anger | Feelings & Mind | Anger & Conflict
+fe.fear | Feelings & Mind | Fear & Danger
+fe.love | Feelings & Mind | Love & Friendship
+fe.mind | Feelings & Mind | Thinking & Knowing
+fe.pride | Feelings & Mind | Pride & Shame
+ac.move | Actions | Moving & Going
+ac.hit | Actions | Hitting & Breaking
+ac.make | Actions | Making & Fixing
+ac.take | Actions | Taking & Giving
+ac.talk | Actions | Talking & Calling
+ac.change | Actions | Changing & Ending
+ac.hold | Actions | Holding & Placing
+ac.look | Actions | Looking & Finding
+so.law | Society | Law & Crime
+so.money | Society | Money & Trade
+so.power | Society | Power & Politics
+so.faith | Society | Religion & Belief
+so.war | Society | War & Weapons
+so.school | Society | Work & School
+cu.music | Culture & Fun | Music & Dance
+cu.art | Culture & Fun | Art & Design
+cu.sport | Culture & Fun | Sports & Games
+cu.story | Culture & Fun | Books & Stories
+cu.party | Culture & Fun | Parties & Holidays
+cu.ride | Culture & Fun | Vehicles & Travel
+cu.media | Culture & Fun | Shows & Fame
+wd.greet | Words | Greetings & Exclamations
+wd.small | Words | Little Words
+wd.foreign | Words | Foreign Words
+wd.slang | Words | Slang & Casual
+wd.writing | Words | Letters & Writing
+sc.sci | Science & Tech | Science
+sc.tech | Science & Tech | Tech & Machines
+sc.num | Science & Tech | Numbers & Measures
+sc.shape | Science & Tech | Shapes & Patterns
+sc.color | Science & Tech | Colors & Light
+sc.time | Science & Tech | Time & Calendar
+sc.energy | Science & Tech | Fire & Energy
+ds.size | Describing | Size & Amount
+ds.speed | Describing | Speed & Strength
+ds.feel | Describing | Touch & Temperature
+ds.look | Describing | Looks & Appearance
+ds.good | Describing | Good & Bad
+ds.sound | Describing | Sounds & Noise
+ds.state | Describing | State & Condition
+fa.magic | Fantasy | Magic & Spells
+fa.creature | Fantasy | Monsters & Creatures
+fa.pirate | Fantasy | Pirates & Adventure
+fa.myth | Fantasy | Myths & Legends

@@ -1,0 +1,340 @@
+craft|cu.art|Handiwork|Knitting
+crake|an.bird|Water Birds|Rail Bird
+cramp|bd.health|Muscle Pain|Charley Horse
+crane|an.bird|Water Birds|Long Neck
+crank|hm.tool|Handles|Winch
+crash|cu.ride|Accidents|Collision
+crass|pp.char|Bad Manners|Vulgar
+crate|hm.box|Packing|Wooden Box
+crave|fe.love|Desire|Yearn
+crawl|ac.move|Slow Moves|On All Fours
+craze|cu.media|Fads|Fad
+crazy|pp.char|Madness|Insane
+creak|ds.sound|Squeaks|Old Door
+cream|fd.cook|Milk Products|Whipped
+credo|so.faith|Beliefs|Motto
+creed|so.faith|Beliefs|Statement of Faith
+creek|na.water|Streams|Brook
+creel|pl.country|Fishing|Fish Basket
+creep|ac.move|Slow Moves|Tiptoe
+crema|fd.drink|Coffee|Espresso Foam
+creme|fd.sweet|Desserts|Brulee
+crepe|fd.sweet|Pancakes|Thin Pancake
+crept|ac.move|Slow Moves|Tiptoed
+cress|fd.fruit|Greens|Peppery Sprouts
+crest|na.land|Mountains|Peak
+crick|bd.health|Muscle Pain|Stiff Neck
+cried|fe.sad|Crying|Wept
+crier|pp.job|Old Jobs|Town Announcer
+crime|so.law|Offenses|Felony
+crimp|bd.part|Hair|Wave
+crisp|fd.taste|Crunchy|Chip
+croak|an.part|Animal Sounds|Frog Call
+crock|hm.box|Pots|Jar
+croft|pl.country|Farming|Small Farm
+crone|fa.magic|Broomstick Folk|Hag
+crony|fe.love|Friendship|Sidekick
+crook|so.law|Criminals|Thief
+croon|cu.music|Singing|Serenade
+crore|sc.num|Big Numbers|Ten Million
+cross|so.faith|Symbols|Crucifix
+croup|bd.health|Illness|Barking Cough
+crowd|pp.group|Masses|Throng
+crown|pp.title|Monarchy|Tiara
+crude|ds.good|Roughness|Raw
+cruel|pp.char|Meanness|Heartless
+cruet|fd.cook|Tableware|Vinegar Bottle
+crumb|fd.sweet|Bakery|Morsel
+crump|ds.sound|Thuds|Explosion
+crush|fe.love|Infatuation|Puppy Love
+crust|fd.sweet|Bakery|Pie Shell
+crypt|so.faith|Tombs|Vault
+cubby|hm.home|Storage|Little Nook
+cubed|sc.shape|Solids|Diced
+cubic|sc.shape|Solids|Six-sided
+cubit|sc.num|Old Measures|Forearm
+cuing|cu.media|Backstage|Prompting
+culex|an.bug|Flying Bugs|Mosquito
+cumin|fd.taste|Seasonings|Curry Seed
+cupid|fa.myth|Roman Gods|Love Arrow
+cured|bd.health|Healing|Healed
+curer|fd.cook|Preserving|Smoker
+curia|so.faith|Church Rule|Papal Court
+curio|hm.home|Ornaments|Knickknack
+curly|bd.part|Hair|Ringlets
+curry|fd.dish|Indian Food|Masala
+curse|fa.magic|Enchantments|Hex
+curve|sc.shape|Bends & Arcs|Bend
+curvy|ds.look|Figure|Shapely
+cushy|ds.good|Easy|Comfy
+cuter|ds.look|Good Looks|More Adorable
+cutie|ds.look|Good Looks|Sweetheart
+cutup|pp.char|Jesters|Class Clown
+cyber|sc.tech|Internet|Online
+cycle|cu.ride|Two Wheels|Pedal
+cynic|pp.char|Pessimism|Skeptic
+dacha|hm.home|Dwellings|Russian Cottage
+daddy|pp.family|Parents|Father
+daffy|pp.char|Madness|Silly
+daily|sc.time|Days|Everyday
+dairy|fd.cook|Milk Products|Cheese & Butter
+daisy|na.flower|Flowers|White Petals
+dally|sc.time|Waiting|Dawdle
+dance|cu.music|Moves|Waltz
+dandy|pp.char|Fashion|Fop
+dared|pp.char|Courage|Challenged
+dated|sc.time|Old-fashioned|Passé
+dater|fe.love|Romance|Suitor
+datum|sc.num|Data|Fact
+daunt|fe.fear|Intimidation|Discourage
+dazed|fe.mind|Confusion|Stunned
+dealt|cu.sport|Card Games|Handed Out
+death|pp.family|Mortality|Demise
+debar|so.law|Banning|Exclude
+debit|so.money|Banking|Card Payment
+debug|sc.tech|Computers|Fix Code
+debut|cu.media|Premieres|First Show
+decaf|fd.drink|Coffee|No Caffeine
+decal|cu.art|Stickers|Transfer
+decay|ds.state|Rot|Decompose
+decor|hm.home|Ornaments|Interior Design
+decoy|so.war|Tricks|Lure
+decry|ac.talk|Complaining|Denounce
+defer|sc.time|Waiting|Postpone
+defog|cu.ride|Car Parts|Clear Windshield
+deify|so.faith|Worship|Make a God
+deign|fe.pride|Vanity|Condescend
+deism|so.faith|Beliefs|Clockmaker God
+deist|so.faith|Beliefs|Believer
+deity|so.faith|Gods|Divine Being
+delay|sc.time|Waiting|Hold-up
+delta|na.water|Waterways|River Mouth
+delve|ac.look|Digging|Probe
+demon|fa.creature|Monsters|Fiend
+demur|ac.talk|Objecting|Hesitate
+denim|hm.mat|Fabrics|Jeans
+dense|ds.size|Compactness|Compact
+depot|pl.town|Stations|Terminal
+depth|ds.size|Deepness|Profundity
+derby|cu.sport|Horse Racing|Kentucky
+derma|bd.part|Skin|Outer Layer
+deter|so.war|Prevention|Discourage
+detox|bd.health|Cleansing|Cleanse
+deuce|cu.sport|Tennis|Tie Score
+devil|so.faith|Hell|Satan
+diary|cu.story|Journals|Daily Log
+diced|fd.cook|Cutting|Cubed
+dicer|fd.cook|Utensils|Chopper
+dicey|fe.fear|Danger Zone|Chancy
+dicta|so.law|Rules|Sayings
+digit|sc.num|Numerals|Finger
+diked|na.water|Flood Walls|Levee
+dilly|wd.slang|Oddities|Humdinger
+dimer|sc.sci|Chemistry|Pair Molecule
+dimly|sc.color|Darkness|Faintly
+dinar|so.money|Currencies|Arab Coin
+dined|fd.dish|Eating Out|Supped
+diner|pl.town|Restaurants|Greasy Spoon
+dingo|an.mam|Dogs & Wolves|Australia
+dingy|ds.state|Grunge|Shabby
+dinky|ds.size|Tiny Things|Puny
+diode|sc.tech|Electricity|LED
+dippy|pp.char|Madness|Scatterbrained
+dirge|cu.music|Sad Songs|Funeral Song
+dirty|ds.state|Grunge|Filthy
+disco|cu.music|Moves|Seventies
+dishy|ds.look|Good Looks|Attractive
+ditch|pl.country|Trenches|Gutter
+ditsy|pp.char|Madness|Flighty
+ditto|wd.small|Repeats|Same Again
+ditty|cu.music|Songs|Jingle
+ditzy|pp.char|Madness|Airhead
+divan|hm.home|Seats|Daybed
+dived|cu.sport|Swimming|Plunged
+diver|cu.sport|Swimming|Scuba
+divot|cu.sport|Golf|Turf Chunk
+divvy|ac.take|Dividing Up|Split Up
+dizzy|bd.health|Balance|Woozy
+djinn|fa.creature|Spirits|Genie
+dodge|ac.move|Escaping|Duck
+dodgy|ds.good|Sketchiness|Sketchy
+doggy|an.farm|Dogs|Pooch
+dogma|so.faith|Beliefs|Doctrine
+doily|hm.home|Linens|Lace Mat
+doing|ac.make|Deeds|Act
+dolce|wd.foreign|Italian|Sweet
+doled|ac.take|Dividing Up|Handed Out
+dolly|hm.tool|Carts|Hand Truck
+dolor|fe.sad|Sorrow|Grief
+domed|sc.shape|Bends & Arcs|Rounded Top
+donor|ac.take|Giving|Benefactor
+donut|fd.sweet|Bakery|Ring Pastry
+doozy|ds.good|Excellence|Humdinger
+doped|bd.health|Drugs|Drugged
+doper|bd.health|Drugs|User
+dopey|pp.char|Fools|Dim
+doric|cu.art|Architecture|Column Style
+dorky|pp.char|Brainiacs|Uncool
+dosed|bd.health|Medicine|Medicated
+doted|fe.love|Devotion|Pampered
+dotty|pp.char|Madness|Eccentric
+doubt|fe.mind|Uncertainty|Suspicion
+dough|fd.sweet|Bakery|Kneaded
+doula|pp.job|Health Jobs|Birth Helper
+douse|na.water|Soaking|Drench
+dowdy|ds.look|Drabness|Frumpy
+dowel|hm.tool|Pegs|Wooden Rod
+dower|so.money|Inheritance|Widow's Share
+downy|ds.feel|Soft|Fluffy
+dowry|cu.party|Weddings|Bride Price
+dowse|fa.magic|Divining|Water Finding
+dozed|bd.sense|Bedtime|Napped
+dozen|sc.num|Quantities|Twelve
+dozer|sc.tech|Machines|Earth Mover
+draft|na.weather|Breezes|Breeze
+drain|pl.build|Plumbing|Sink Hole
+drake|an.bird|Water Birds|Male Duck
+drama|cu.media|Theater|Play
+drank|fd.drink|Beverages|Sipped
+drape|hm.home|Linens|Curtain
+drawl|ac.talk|Accents|Southern Speech
+drawn|cu.art|Sketching|Pencil
+dread|fe.fear|Fright|Terror
+dream|bd.sense|Bedtime|Vision
+dreck|wd.slang|Junk|Rubbish
+dress|hm.cloth|Gowns|Frock
+dried|ds.state|Dryness|Parched
+drier|ds.state|Dryness|Less Damp
+drift|ac.move|Floating|Wander
+drill|hm.tool|Boring Tools|Power Bit
+drink|fd.drink|Beverages|Sip
+drive|cu.ride|Cars|Steer
+droid|sc.tech|Automatons|Robot Helper
+droit|so.law|Rights|French Right
+droll|cu.media|Comedy|Wry
+drone|sc.tech|Automatons|Quadcopter
+drool|bd.part|Face|Slobber
+droop|ds.state|Limpness|Wilt
+dross|ds.good|Garbage|Scum
+drove|cu.ride|Cars|Steered
+drown|na.water|Sinking|Submerge
+druid|fa.magic|Wizards|Celtic Priest
+drunk|fd.drink|Alcohol|Intoxicated
+dryad|fa.myth|Nature Spirits|Tree Spirit
+dryer|hm.home|Appliances|Laundry
+dryly|cu.media|Comedy|Deadpan
+ducal|pp.title|Aristocrats|Duke's
+ducat|so.money|Old Coins|Gold Coin
+duchy|pl.world|Domains|Duke's Land
+ducky|an.bird|Water Birds|Rubber Toy
+duked|fe.anger|Combat|Fought
+dully|ds.good|Tedium|Boringly
+dummy|pp.char|Fools|Mannequin
+dumpy|ds.look|Drabness|Squat
+dunce|pp.char|Fools|Cone Hat
+dunno|wd.slang|Casual Talk|Not Sure
+duped|so.law|Dishonesty|Fooled
+durum|fd.fruit|Cereals|Pasta Wheat
+dusky|sc.color|Darkness|Twilight
+dusty|ds.state|Grunge|Unswept
+dutch|pl.world|Europe|Netherlands
+duvet|hm.home|Bedding|Comforter
+dwarf|fa.creature|Little Folk|Small Miner
+dweeb|pp.char|Brainiacs|Geek
+dwell|hm.home|Living|Reside
+dwelt|hm.home|Living|Resided
+dying|pp.family|Mortality|Passing
+eager|fe.happy|Excitement|Keen
+eagle|an.bird|Birds of Prey|Bald
+eared|an.part|Ears|Lugs
+early|sc.time|Morning|Dawn
+earth|na.sky|Planets|Home Planet
+eased|ac.change|Calming|Relieved
+easel|cu.art|Canvas Art|Stand
+eaten|fd.dish|Eating|Devoured
+eater|fd.dish|Eating|Glutton
+ebbed|na.water|Ebb & Flow|Receded
+ebony|na.plant|Trees|Black Wood
+ebook|cu.story|Reading|Kindle
+eclat|cu.media|Stardom|Brilliance
+edema|bd.health|Swelling|Puffiness
+edged|ds.feel|Keenness|Bordered
+edger|hm.tool|Garden Tools|Lawn Trimmer
+edict|so.law|Rules|Decree
+edify|so.school|Instruction|Enlighten
+educe|fe.mind|Reasoning|Elicit
+eerie|fe.fear|Spookiness|Creepy
+egged|ac.hit|Tossing|Pelted
+egret|an.bird|Water Birds|White Heron
+eider|an.bird|Water Birds|Down Duck
+eight|sc.num|Numerals|Octet
+eject|ac.hit|Tossing|Expel
+eking|ac.take|Scraping By|Barely Getting
+eland|an.mam|Deer & Antelope|Big Antelope
+elate|fe.happy|Joy|Thrill
+elbow|bd.part|Arms|Joint
+elder|pp.family|Life Stages|Senior
+elect|so.power|Ballots|Choose
+elegy|cu.story|Poetry|Lament
+elfin|fa.creature|Little Folk|Pixie-like
+elide|wd.writing|Grammar|Omit
+elite|so.power|Class|Upper Crust
+elope|cu.party|Weddings|Run Off
+elude|ac.move|Escaping|Give the Slip
+elven|fa.creature|Little Folk|Pointy Ears
+email|sc.tech|Internet|Inbox
+embed|ac.hold|Inserting|Implant
+ember|sc.energy|Fire|Glowing Coal
+emcee|cu.media|Hosts|Presenter
+emery|hm.tool|Abrasives|Nail File
+emmet|an.bug|Crawling Bugs|Ant
+emoji|sc.tech|Internet|Smiley
+emote|cu.media|Acting|Overact
+empty|ds.state|Vacancy|Hollow
+enact|so.power|Laws|Pass
+ended|ac.change|Stopping|Finished
+endow|so.money|Gifts|Fund
+enema|bd.health|Treatment|Flush
+enemy|so.war|Foes|Opponent
+enjoy|fe.happy|Fun|Relish
+ennui|fe.sad|Dullness|Boredom
+enrol|so.school|Signing Up|Register
+ensue|sc.time|Sequence|Follow
+enter|ac.move|Going In|Come In
+entry|pl.build|Doors|Way In
+envoy|so.power|Diplomats|Ambassador
+epoch|sc.time|Eras|Age
+epoxy|hm.tool|Adhesives|Resin
+equal|sc.num|Math|Same Value
+equip|ac.take|Supplying|Outfit
+erase|ac.change|Removing|Delete
+erect|ac.make|Construction|Upright
+ergot|na.plant|Molds & Mushrooms|Rye Mold
+erode|na.land|Wearing Away|Weather
+erred|ac.make|Mistakes|Slipped Up
+error|ac.make|Mistakes|Bug
+erupt|na.land|Volcanoes|Explode
+esker|na.land|Hills|Glacial Ridge
+essay|so.school|Compositions|Paper
+ester|sc.sci|Chemistry|Fruity Compound
+ether|sc.sci|Chemistry|Anesthetic
+ethic|fe.mind|Right & Wrong|Principle
+ethos|fe.mind|Right & Wrong|Spirit
+ethyl|sc.sci|Chemistry|Alcohol Group
+etude|cu.music|Practice Pieces|Study
+evade|ac.move|Escaping|Sidestep
+event|cu.party|Occasions|Happening
+evert|ac.change|Turning|Inside Out
+every|wd.small|Amounts|Each
+evict|so.law|Removal|Kick Out
+evoke|fe.mind|Memory|Summon
+exact|ds.good|Precision|Precise
+exalt|so.faith|Worship|Praise
+excel|so.school|Marks|Shine
+exert|ds.speed|Effort|Strain
+exile|so.law|Removal|Banish
+exist|pp.family|Life|Be
+expat|pl.world|Living Abroad|Emigrant
+expel|so.law|Removal|Throw Out
+extol|ac.talk|Praising|Laud
+extra|ds.size|Plenty|Additional

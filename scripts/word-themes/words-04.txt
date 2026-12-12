@@ -1,0 +1,340 @@
+exude|ac.move|Seeping|Ooze
+exult|fe.happy|Joy|Rejoice
+exurb|pl.country|Outskirts|Beyond Suburbs
+eying|ac.look|Watching|Staring
+fable|cu.story|Tales|Aesop
+faced|ac.look|Confronting|Met Head-on
+facet|na.land|Gems|Cut Side
+faded|sc.color|Washed-out Shades|Washed Out
+fader|cu.music|Sound Gear|Volume Slider
+faint|bd.health|Balance|Pass Out
+fairy|fa.creature|Little Folk|Tinker Bell
+faith|so.faith|Beliefs|Trust
+faked|so.law|Dishonesty|Forged
+faker|so.law|Dishonesty|Fraudster
+fakir|so.faith|Holy Men|Ascetic
+false|ds.good|Fakes|Untrue
+famed|cu.media|Stardom|Renowned
+fancy|ds.look|Elegance|Ornate
+farce|cu.media|Comedy|Slapstick
+fared|ac.move|Journeys|Got On
+fatal|pp.family|Mortality|Deadly
+fated|fa.magic|Destiny|Doomed
+fatty|fd.taste|Richness|Greasy
+fatwa|so.faith|Islam|Ruling
+fault|so.law|Wrongdoing|Error
+fauna|an.mam|Wildlife|Animal Life
+favor|fe.love|Kindness|Good Turn
+faxed|sc.tech|Office Machines|Sent
+fazed|fe.mind|Confusion|Rattled
+feast|fd.dish|Banquets|Big Meal
+fecal|bd.health|Waste|Poo
+feces|bd.health|Waste|Stool
+feign|ac.talk|Deceit|Pretend
+feint|cu.sport|Fencing|Fake Move
+fella|wd.slang|Casual Talk|Guy
+felon|so.law|Criminals|Convict
+femme|wd.foreign|French|Woman
+femur|bd.part|Skeleton|Thigh Bone
+fence|pl.country|Barriers|Picket
+feral|an.mam|Wildlife|Untamed
+ferry|cu.ride|Boats|Crossing
+fetal|pp.family|Babies|Unborn
+fetch|an.farm|Dogs|Retrieve
+feted|cu.party|Celebrations|Honored
+fetid|fd.taste|Odors|Stinky
+fetus|pp.family|Babies|Womb
+fever|bd.health|Illness|Temperature
+fewer|ds.size|Small Amounts|Less
+fiber|fd.dish|Nutrition|Roughage
+fibre|hm.mat|Fabrics|Thread
+fiche|sc.tech|Old Media|Microfilm
+ficus|na.plant|Houseplants|Fig Tree
+field|pl.country|Meadows|Pasture
+fiend|fa.creature|Monsters|Demon
+fiery|sc.energy|Fire|Blazing
+fifth|sc.num|Ordinals|After Fourth
+fifty|sc.num|Numerals|Half Century
+fight|fe.anger|Combat|Battle
+filch|so.law|Robbery & Burglary|Pinch
+filed|so.school|Paperwork|Archived
+filer|so.school|Paperwork|Clerk
+filet|fd.dish|Meat Cuts|Boneless
+filly|an.farm|Equines|Young Mare
+filmy|ds.look|See-through|Sheer
+filth|ds.state|Grunge|Muck
+final|sc.time|Endings|Last
+finch|an.bird|Songbirds|Darwin
+fined|so.law|Penalties|Ticketed
+finer|ds.good|Quality|Better
+fired|so.school|Jobs|Sacked
+first|sc.num|Ordinals|Number One
+firth|na.water|Inlets|Scottish
+fishy|ds.good|Sketchiness|Suspicious
+fixed|ac.make|Fixing|Repaired
+fixer|ac.make|Fixing|Handyman
+fizzy|fd.drink|Soda|Bubbly
+fjord|na.water|Inlets|Norway
+flack|cu.media|Publicity|Spokesperson
+flail|ac.move|Thrashing|Wave Wildly
+flair|pp.char|Style|Panache
+flake|na.weather|Winter Weather|Crystal
+flaky|pp.char|Unreliability|Scatterbrained
+flame|sc.energy|Fire|Burn
+flank|bd.part|Trunk|Side
+flare|sc.energy|Fire|Signal Light
+flash|sc.color|Light Bursts|Camera Bulb
+flask|hm.box|Bottles|Hip Bottle
+fleck|sc.shape|Dots|Speck
+fleet|cu.ride|Ships|Navy
+flesh|bd.part|Skin|Meat
+flick|cu.media|Cinema|Film
+flied|cu.sport|Baseball|Popped Out
+flier|cu.story|Ads|Leaflet
+fling|fe.love|Romance|Affair
+flint|na.land|Boulders & Pebbles|Spark Stone
+flirt|fe.love|Romance|Tease
+float|na.water|Buoyancy|Raft
+flock|an.bird|Bird Groups|Sheep Herd
+flood|na.water|Deluge|Overflow
+floor|pl.build|Surfaces|Ground
+flora|na.plant|Greenery|Vegetation
+floss|bd.health|Teeth|Dental String
+flour|fd.sweet|Bakery|Wheat Powder
+flout|so.law|Rule Breaking|Defy
+flown|cu.ride|Aircraft|Jetted
+flowy|hm.cloth|Fit|Loose & Light
+fluff|ds.feel|Soft|Lint
+fluid|sc.sci|Physics|Liquid
+fluke|ds.good|Chance|Lucky Break
+fluky|ds.good|Chance|By Chance
+flume|cu.party|Water Parks|Log Ride
+flung|ac.hit|Tossing|Hurled
+flunk|so.school|Marks|Fail
+fluor|sc.sci|Chemistry|Glowing Mineral
+flush|pl.build|Bathroom|Toilet
+flute|cu.music|Woodwinds|Pipe
+flyby|cu.ride|Aircraft|Pass Over
+flyer|cu.story|Ads|Pamphlet
+foamy|ds.feel|Bubbles|Sudsy
+focal|sc.sci|Optics|Central
+focus|sc.sci|Optics|Sharpen
+fogey|pp.char|Old-timers|Fuddy-duddy
+foggy|na.weather|Haze|Hazy
+foist|ac.take|Forcing|Impose
+folic|sc.sci|Biology|Vitamin B
+folio|cu.story|Old Books|Page
+folky|cu.music|Acoustic|Rustic
+folly|pp.char|Fools|Foolishness
+foram|an.sea|Plankton|Shell Microbe
+foray|so.war|Attacks|Sortie
+force|ds.speed|Strength|Power
+forex|so.money|Banking|Currency Trading
+forge|hm.tool|Smithing|Furnace
+forgo|ac.take|Giving Up|Skip
+forte|cu.music|Volume|Loud
+forth|pl.where|Forward|Onward
+forty|sc.num|Numerals|Two Score
+forum|so.power|Debate|Message Board
+fosse|so.war|Defenses|Moat
+found|ac.look|Discovery|Located
+fount|na.water|Springs|Wellspring
+foyer|pl.build|Rooms|Lobby
+frack|sc.energy|Oil & Gas|Drilling
+frail|bd.health|Weakness|Fragile
+frame|cu.art|Canvas Art|Border
+franc|so.money|Currencies|French Money
+frank|pp.char|Honesty|Candid
+fraud|so.law|Dishonesty|Scam
+freak|pp.char|Oddballs|Weirdo
+freed|so.law|Liberty|Released
+freer|so.law|Liberty|Less Bound
+fresh|ds.state|Newness|Crisp
+friar|so.faith|Holy Men|Monk
+fried|fd.cook|Frying|Battered
+fries|fd.dish|Fast Food|Chips
+frill|hm.cloth|Trim|Ruffle
+frise|hm.mat|Fabrics|Wool Weave
+frisk|so.law|Police|Pat Down
+fritz|ds.state|Broken|On the Blink
+frizz|bd.part|Hair|Fuzz
+frock|hm.cloth|Gowns|Dress
+frond|na.plant|Leaves|Fern Leaf
+front|pl.where|Forward|Facade
+frosh|so.school|Students|Freshman
+frost|na.weather|Cold|Ice Crystals
+froth|fd.drink|Bubbles|Foam
+frown|bd.part|Face|Scowl
+froze|na.weather|Cold|Iced Over
+fruit|fd.fruit|Produce|Healthy Snack
+frump|ds.look|Drabness|Drab
+fryer|fd.cook|Appliances|Deep Fat
+fudge|fd.sweet|Confections|Chocolate Square
+fudgy|fd.sweet|Chocolate|Gooey
+fugal|cu.music|Classical|Bach-like
+fugue|cu.music|Classical|Bach
+fully|ds.size|Plenty|Wholly
+fumed|fe.anger|Fury|Seethed
+fungi|na.plant|Molds & Mushrooms|Toadstools
+fungo|cu.sport|Baseball|Practice Hit
+funky|cu.music|Groove|Soul
+funny|cu.media|Comedy|Hilarious
+furor|fe.anger|Fury|Uproar
+furry|an.part|Coats|Fluffy
+fused|sc.sci|Physics|Melded
+fussy|pp.char|Demanding Ways|Finicky
+fusty|ds.state|Old Air|Musty
+futon|hm.home|Beds|Sofa Bed
+fuzzy|ds.feel|Soft|Fleecy
+gabby|pp.char|Chattiness|Chatty
+gable|pl.build|Roofs|Peak
+gaffe|ac.make|Mistakes|Faux Pas
+gaily|fe.happy|Joy|Merrily
+gamed|cu.sport|Consoles|Played
+gamer|cu.sport|Consoles|Player
+gamey|fd.taste|Odors|Wild Meat
+gamma|wd.writing|Greek Letters|Third Letter
+gamut|ds.size|Scope|Spectrum
+gaped|ac.look|Gawking|Gawked
+gassy|bd.health|Digestion|Windy
+gated|pl.town|Neighborhoods|Fenced In
+gator|an.rep|Crocodiles|Swamp Reptile
+gaudy|ds.look|Flashiness|Garish
+gauge|sc.num|Instruments|Meter
+gault|na.land|Clay|Stiff Clay
+gaunt|ds.look|Thinness|Haggard
+gauze|bd.health|Bandages|Dressing
+gauzy|ds.look|See-through|Sheer Fabric
+gavel|so.law|Legal Hearings|Judge's Hammer
+gawky|ds.look|Awkwardness|Gangly
+gayer|fe.happy|Joy|Merrier
+gayly|fe.happy|Joy|Brightly
+gazed|ac.look|Gawking|Looked Long
+gazer|ac.look|Gawking|Watcher
+gecko|an.rep|Lizards|Sticky Feet
+geeky|pp.char|Brainiacs|Techie
+geese|an.bird|Water Birds|Honkers
+genet|an.mam|Wild Cats|Spotted
+genie|fa.creature|Spirits|Lamp
+genre|cu.story|Categories|Type
+genus|sc.sci|Biology|Taxonomy
+geode|na.land|Boulders & Pebbles|Crystal Inside
+geoid|sc.sci|Earth Science|Earth Shape
+germy|bd.health|Hygiene|Unclean
+getup|hm.cloth|Outfits|Costume
+ghast|fe.fear|Spookiness|Horrified
+ghost|fa.creature|Spirits|Specter
+ghoul|fa.creature|Monsters|Grave Robber
+ghyll|na.water|Streams|Ravine
+giant|fa.creature|Monsters|Titan
+gibed|ac.talk|Jeering|Taunted
+giddy|fe.happy|Excitement|Bubbly
+gimme|wd.slang|Casual Talk|Hand It Over
+girly|pp.char|Femininity|Frilly
+girth|ds.size|Breadth|Waistline
+given|ac.take|Gifts|Granted
+giver|ac.take|Gifts|Generous One
+gizmo|hm.tool|Gadgets|Doohickey
+glace|fd.sweet|Desserts|Candied
+glade|na.plant|Forests|Clearing
+glamp|pl.country|Camping|Luxury Tent
+gland|bd.part|Organs|Hormones
+glare|sc.color|Light Bursts|Dazzle
+glass|hm.mat|See-through Materials|Window Pane
+glaze|fd.sweet|Desserts|Icing
+gleam|sc.color|Sparkle|Shimmer
+glean|ac.take|Collecting|Gather
+glebe|so.faith|Church Rule|Parish Land
+glial|bd.part|Cells|Nerve Support
+glide|ac.move|Floating|Soar
+glint|sc.color|Sparkle|Twinkle
+glitz|ds.look|Flashiness|Glamour
+gloam|sc.time|Evening|Dusk
+gloat|fe.pride|Vanity|Smug
+globe|sc.shape|Spheres|World Map
+gloom|fe.sad|Melancholy|Darkness
+gloop|ds.feel|Sticky|Goo
+glory|fe.pride|Respect|Fame
+gloss|cu.art|Finishes|Sheen
+glove|hm.acc|Handwear|Mitten
+glowy|sc.color|Radiance|Luminous
+glued|hm.tool|Adhesives|Stuck
+gluey|ds.feel|Sticky|Tacky
+gluon|sc.sci|Physics|Particle
+glute|bd.part|Legs & Feet|Buttock
+glyph|wd.writing|Symbols|Carved Sign
+gnarl|na.plant|Trees|Knot
+gnash|bd.part|Dental|Grind
+gnome|fa.creature|Little Folk|Garden Statue
+godly|so.faith|Holiness|Pious
+gofer|pp.job|Office Jobs|Errand Runner
+going|ac.move|Departing|Leaving
+golem|fa.creature|Monsters|Clay Giant
+golly|wd.greet|Exclamations|Gosh
+gonad|bd.part|Organs|Sex Gland
+goner|pp.family|Mortality|Doomed One
+gonna|wd.slang|Casual Talk|Going To
+gonzo|cu.media|Journalism|Wild Style
+goody|fd.sweet|Confections|Sweet Treat
+gooey|ds.feel|Sticky|Squishy
+goofy|pp.char|Jesters|Silly
+goopy|ds.feel|Sticky|Slimy
+goose|an.bird|Water Birds|Honk
+gored|an.part|Horns|Stabbed
+gorge|na.land|Depths|Canyon
+gorse|na.plant|Bushes|Yellow Shrub
+gotta|wd.slang|Casual Talk|Have To
+gouge|ac.hit|Cutting|Scoop Out
+gourd|fd.fruit|Squash|Pumpkin
+grace|pp.char|Elegance|Poise
+grade|so.school|Marks|A to F
+graft|na.plant|Gardening|Splice
+grail|fa.myth|Legends & Journeys|Holy Cup
+grain|fd.fruit|Cereals|Wheat
+grand|ds.size|Big|Majestic
+grant|so.money|Gifts|Funding
+grape|fd.fruit|Fresh Fruit|Vine Fruit
+graph|sc.num|Plots & Diagrams|Bar Chart
+grasp|ac.hold|Grabbing|Grip
+grass|na.plant|Lawn|Turf
+grate|fd.cook|Cutting|Shred
+grave|so.faith|Tombs|Burial
+gravy|fd.cook|Condiments|Meat Juice
+graze|an.farm|Cattle|Munch Grass
+great|ds.good|Excellence|Superb
+grebe|an.bird|Water Birds|Diving Bird
+greed|fe.love|Desire|Avarice
+green|sc.color|Cool Colors|Grass Color
+greet|ac.talk|Meeting|Welcome
+grief|fe.sad|Sorrow|Mourning
+grift|so.law|Dishonesty|Con
+grill|fd.cook|Barbecue|Char-broil
+grime|ds.state|Grunge|Soot
+grimy|ds.state|Grunge|Sooty
+grind|fd.cook|Milling|Crush
+gripe|ac.talk|Complaining|Moan
+grist|fd.fruit|Cereals|Mill Grain
+groan|ac.talk|Complaining|Ugh
+groin|bd.part|Trunk|Hip Area
+groom|cu.party|Weddings|Husband-to-be
+grope|ac.hold|Grabbing|Fumble
+gross|ds.good|Disgust|Yucky
+group|pp.group|Teams|Gathering
+grout|hm.tool|Sealing|Tile Filler
+grove|na.plant|Forests|Orchard
+growl|an.part|Animal Sounds|Snarl
+grown|pp.family|Life Stages|Matured
+gruel|fd.dish|Porridge|Thin Oats
+gruff|pp.char|Bad Manners|Gravelly
+grump|pp.char|Grouches|Crab
+grunt|so.war|Soldiers|Foot Soldier
+guano|an.part|Droppings|Bat Poo
+guard|so.war|Defenses|Sentry
+guava|fd.fruit|Tropical Fruit|Pink Flesh
+guess|fe.mind|Intuition|Estimate
+guest|cu.party|Hosting|Visitor
+guide|pp.job|Travel Jobs|Leader
+guild|pp.group|Labor Groups|Craftsmen
+guile|pp.char|Cleverness|Cunning
+guilt|so.law|Wrongdoing|Remorse
+guise|ds.look|Masks|False Front
