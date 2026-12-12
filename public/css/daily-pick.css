@@ -3198,3 +3198,22 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 @media (prefers-reduced-motion: reduce) { .dp-up-card .dp-sv-h, .dp-up-card .dp-sv-thanks, #dailyPickScreen .dp-up-card .dp-up-share { animation: none; } }
 /* The end screen waits, paused, under the trophy pop-up; it plays once that's closed. */
 #dpEnd.is-held, #dpEnd.is-held * { animation-play-state: paused !important; }
+/* Test site: the welcome one step at a time, each with its own small loop. */
+.dp-ws .dp-wd { margin-bottom: 8px; }
+.dp-ws .dp-wd-hand { transition: transform .55s cubic-bezier(.3,.7,.3,1), opacity .35s; }
+.dp-ws .dp-wd-row i[class] { animation-duration: .5s; animation-delay: calc(var(--i) * 120ms); }
+.dp-ws .dp-wd-row i { transition: transform .25s, box-shadow .25s, opacity .25s; }
+.dp-ws .dp-wd-row:has(i.is-focus) i:not(.is-focus) { opacity: .35; }
+.dp-ws .dp-wd-row i.is-focus { transform: scale(1.22); box-shadow: 0 0 0 2px #fff; position: relative; z-index: 1; }
+.dp-ws-cap { min-height: 19px; margin-top: 7px; font-size: 13px; line-height: 1.4; text-align: center; opacity: .9; }
+.dp-ws-cap:empty::before { content: "\00a0"; }
+.dp-ws-n { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .55; margin-top: 4px; }
+.dp-ws-text { min-height: 4.2em; margin: 4px 0 8px; font-size: 16px; line-height: 1.4; text-align: center; }
+.dp-ws-text .dp-help-chip { margin: 0 3px 0 6px; }
+.dp-ws-dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 12px; }
+.dp-ws-dots i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .25; transition: opacity .2s, transform .2s; }
+.dp-ws-dots i.is-on { opacity: .9; transform: scale(1.2); }
+.dp-ws-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dp-ws-nav .dp-link { margin: 0; padding: 10px 4px; }
+.dp-ws-nav .dp-next { flex: 0 0 auto; min-width: 140px; margin: 0; }
+@media (max-width: 360px) { .dp-ws-text { min-height: 5.7em; font-size: 15px; } }
