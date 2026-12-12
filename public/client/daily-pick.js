@@ -1843,7 +1843,7 @@
       const total = state.rounds.reduce((a, r) => a + r.guesses.length, 0) + (puzzles[0]?.kind === "themes" ? extraThemes : 0);
       root.innerHTML = `<div class="dp-summary">
       <div class="dp-verdict">Done: ${state.lab.label}</div>
-      <div class="dp-verdict-sub">${total} ${total === 1 ? "guess" : "guesses"} · ${formatTime(elapsed())} · test lab, doesn't count</div>
+      <div class="dp-verdict-sub">${puzzles[0]?.kind === "themes" ? `${total} ${total === 1 ? "point" : "points"} (guesses and extra themes)` : `${total} ${total === 1 ? "guess" : "guesses"}`} · ${formatTime(elapsed())} · test lab, doesn't count</div>
       <button type="button" class="dp-next dp-brag" data-lab-go="${state.lab.id}"${state.lab.theme ? ` data-lab-theme="${state.lab.theme}"` : ""}>New ${puzzles.length > 1 ? "grids" : "grid"}</button>
       <button type="button" class="dp-next" data-lab-open>Test lab</button>
     </div>`;
@@ -3261,11 +3261,18 @@ ${statsTabs(stats, diff)}
         : settings.input === "hold" ? "<b>Tap</b> to cross out<br><b>Hold</b> a word to guess it"
         : "<b>Tap</b> to cross out<br><b>Drag</b> here to guess";
     const shownThemes = themesKind ? (puzzle.themeList || []).slice(0, Math.max(1, r.themesShown || 1)) : [];
+    // Themes: each guess and each new theme is a point (fewer is better), so
+    // the two choices sit side by side, each marked +1, with the count so far.
+    const themePoints = r.guesses.length + Math.max(0, shownThemes.length - 1);
+    const themePts = themesKind && !done ? `<span class="dp-theme-pts"><small>Points</small><b>${themePoints}</b></span>` : "";
     if (themesKind) {
       key = `<span class="dp-theme-chips">${shownThemes.map(t => `<span class="dp-theme-chip">${t}</span>`).join("")}</span>`;
       if (!done) {
-        hint = "The secret fits every theme shown. Cross out the words that don't.";
-        action = shownThemes.length < puzzle.themeList.length ? `<button type="button" class="dp-next dp-theme-more" data-next-theme>Next theme <small>(+1)</small></button>` : `<div class="dp-theme-none">No more themes: time to guess!</div>`;
+        hint = `<span>The secret fits every theme shown. Each guess or new theme is <b>+1 point</b>: fewer is better.</span>`;
+        const more = shownThemes.length < puzzle.themeList.length;
+        const guessBtn = settings.input === "tap" || settings.input === "xbtn"
+          ? `<button type="button" class="dp-next dp-side-guess dp-theme-guess" id="dpGuess"${selected ? "" : " disabled"}>Guess <small>(+1)</small></button>` : "";
+        action = `${more ? "" : `<div class="dp-theme-none">No more themes: time to guess!</div>`}<div class="dp-theme-acts">${guessBtn}${more ? `<button type="button" class="dp-next dp-theme-more" data-next-theme>Next theme <small>(+1)</small></button>` : ""}</div>`;
       }
     }
     // Tapping: the Guess button always sits beside the legend under the
@@ -3295,7 +3302,7 @@ ${statsTabs(stats, diff)}
     // Arrows with the alphabet: A to Z under the cards, to read the arrows by.
     const abcStrip = puzzle.abc ? `<div class="dp-abc" aria-hidden="true">${["abcdefghijklm", "nopqrstuvwxyz"].map(row => `<div class="dp-abc-row">${[...row].map(c => `<span>${c.toUpperCase()}</span>`).join("")}</div>`).join("")}</div>` : "";
     root.innerHTML = `<div class="dp-board is-diamond${puzzle.abc ? " has-abc" : ""}${full ? " is-full" : ""}${huge ? " is-huge" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>${abcStrip}
-      <div class="dp-center">${typed ? `<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div>${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div>` : `<div class="dp-key">${key}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
+      <div class="dp-center">${typed ? `<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${themesKind ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div>${themePts}</div>` : tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div>${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div>` : `<div class="dp-key">${key}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
   }
 
   // ---- Tap to cross out, drag to the middle to guess ------------------------

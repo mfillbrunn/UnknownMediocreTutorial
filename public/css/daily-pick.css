@@ -3243,3 +3243,11 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 @keyframes dp-wl-pick-l { to { background: #2b2925; color: #fffdf8; } }
 @keyframes dp-wl-go-l { to { background: #2b2925; color: #fffdf8; border-color: transparent; } }
 .dp-wl-key { display: inline-block; white-space: nowrap; margin-right: 6px; }
+/* Themes: Guess and Next theme side by side, each +1 point. */
+.dp-theme-acts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; width: 100%; align-self: stretch; }
+#dailyPickScreen .dp-theme-acts .dp-theme-more, #dailyPickScreen .dp-theme-acts .dp-theme-guess { width: 100%; margin: 0; padding-left: 6px; padding-right: 6px; }
+.dp-theme-guess small { font-weight: 600; opacity: .7; }
+.dp-theme-pts { justify-self: end; display: flex; flex-direction: column; align-items: center; line-height: 1.1; padding-right: 6px; }
+.dp-theme-pts small { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
+.dp-theme-pts b { font-size: 26px; font-weight: 900; color: var(--dp-near); }
+.dp-center:has(.dp-theme-acts) .dp-hint { font-size: 14px; }
