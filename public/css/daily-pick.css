@@ -3217,3 +3217,13 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-ws-nav .dp-link { margin: 0; padding: 10px 4px; }
 .dp-ws-nav .dp-next { flex: 0 0 auto; min-width: 140px; margin: 0; }
 @media (max-width: 360px) { .dp-ws-text { min-height: 5.7em; font-size: 15px; } }
+/* After turning notifications on: "Did you see it?" */
+.dp-push-seen { text-align: center; }
+.dp-push-seen-q { margin: 6px 0 0; font-size: 14.5px; line-height: 1.45; text-align: center; }
+.dp-remind .dp-push-seen-q { opacity: 1; }
+.dp-push-seen-q small { opacity: .7; font-size: 12.5px; }
+.dp-sv-pick.dp-push-seen-btns { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); max-width: 260px; margin: 12px auto 0; }
+.dp-sv-pick.dp-push-seen-btns:empty { display: none; }
+.dp-sv-pick.dp-push-seen-btns button { padding: 9px 0; }
+#dpRemindSet .dp-push-seen { margin: 8px 0 4px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.05); }
+#dailyPickScreen.dp-light #dpRemindSet .dp-push-seen { background: #f4efe6; }
