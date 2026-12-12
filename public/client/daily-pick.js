@@ -2433,6 +2433,59 @@
   const notSeenSteps = () => isIOS() ? "Check iPhone Settings, then Notifications, then Unstruck."
     : isAndroid() ? `Check that notifications are on for ${IN_HOME_APP ? "Unstruck" : "Chrome (or your browser)"}: your phone's Settings, then Apps, then ${IN_HOME_APP ? "Unstruck" : "Chrome"}, then Notifications.`
     : "Check that your computer allows notifications from your browser.";
+  // Right after turning them on: did the sample show up? If not, where this
+  // phone blocks them, and another one (through the server: the whole way)
+  // to check. close: inside a pop-up (it closes after a yes).
+  const SEEN_Q = `We just sent you a sample notification. <b>Did you see it?</b><br><small>(It may be at the top of the screen: swipe down to check.)</small>`;
+  const seenFix = () => (isIOS() ? "Your iPhone may be holding it back. Open iPhone Settings, then Notifications, then Unstruck, and turn on Allow Notifications."
+    : isAndroid() ? `Your phone may be blocking notifications from ${IN_HOME_APP ? "Unstruck" : "Chrome"}. Open your phone's Settings, then Apps, then ${IN_HOME_APP ? "Unstruck" : "Chrome (or your browser)"}, then Notifications, and turn them on.`
+    : "Your computer may be blocking them. Check its notification settings for your browser.") + " Also check that Do Not Disturb is off.";
+  function pushSeenAsk(box, close) {
+    if (!box) return;
+    track("push-seen-ask");
+    const ask = (q, n) => {
+      box.innerHTML = `<p class="dp-push-seen-q">${q}</p><div class="dp-sv-pick dp-push-seen-btns"><button type="button" class="is-on" data-seen="yes">Yes</button><button type="button" data-seen="no${n}">No</button></div>`;
+    };
+    ask(SEEN_Q, 1);
+    box.addEventListener("click", async event => {
+      const b = event.target.closest("[data-seen]")?.dataset.seen;
+      if (!b) return;
+      event.stopPropagation();
+      if (b === "yes") {
+        track("push-seen-yes");
+        box.innerHTML = `<p class="dp-push-seen-q"><b>Great!</b> The real one comes each day when the new puzzle is ready.</p>`;
+        if (close) setTimeout(close, 1800);
+        return;
+      }
+      if (b === "no1" || b === "no2") {
+        track(`push-seen-${b}`);
+        box.innerHTML = `<p class="dp-push-seen-q">${b === "no2" ? "<b>Still nothing.</b> " : ""}${seenFix()}</p>
+          <div class="dp-sv-pick dp-push-seen-btns">${b === "no1" ? `<button type="button" class="is-on" data-seen="again">Send another</button>` : ""}${close ? `<button type="button" data-seen="close">Close</button>` : ""}</div>
+          <p class="dp-push-seen-q dp-remind-msg" aria-live="polite"></p>`;
+        return;
+      }
+      if (b === "close") return close?.();
+      if (b === "again") {
+        const msg = t => { const m = box.querySelector(".dp-remind-msg"); if (m) m.textContent = t; };
+        msg("Sending…");
+        const res = await pushTestSend();
+        if (res.error) return msg(res.error);
+        ask("Sent another one. <b>Did you see it this time?</b>", 2);
+      }
+    });
+  }
+  // One notification right now, through the server (the whole way, like the daily one).
+  async function pushTestSend() {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration("/");
+      const sub = await reg?.pushManager.getSubscription();
+      if (!sub) return { error: "Turn on notifications first." };
+      let res = await boardPost("push/test", { device: boardDevice(), endpoint: sub.endpoint });
+      // The push service had dropped it: a new one (no prompt), then the test again.
+      if (res.gone && (await pushRegister(reg)).ok) res = await boardPost("push/test", { device: boardDevice(), endpoint: (await reg.pushManager.getSubscription()).endpoint });
+      return res;
+    } catch (e) { return { error: "Couldn't send it. Try again in a bit." }; }
+  }
   // Or an email instead (worker/reminders.js): a confirmation email first,
   // then one short email a morning. "sent" (waiting on that link) or "on".
   const REMIND_KEY = "umt.unstruck.remind";
@@ -2621,8 +2674,8 @@
       if (await pushEnable(say)) {
         track("pushpop-on");
         $("dpRemind")?.remove();
-        el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-push-bell">${bell}</div><div class="dp-sv-h">You're all set!</div><p class="dp-sv-thanks">We just sent you a sample. The real one comes each day when the new puzzle is ready.</p>`;
-        setTimeout(close, 3500);
+        el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-push-bell">${bell}</div><div class="dp-sv-h">You're all set!</div><div class="dp-push-seen"></div>`;
+        pushSeenAsk(el.querySelector(".dp-push-seen"), close);
       } else if (pushDenied()) el.querySelector(".dp-sv-pick").innerHTML = `<button type="button" class="is-on" data-pp="ok">OK</button>`;
       else b.disabled = false; // not answered, or a hiccup: they can tap Turn on again
     });
@@ -5941,15 +5994,8 @@ ${statsTabs(stats, diff)}
           if (m) m.textContent = t;
         };
         say("Sending…");
-        try {
-          const reg = await navigator.serviceWorker.getRegistration("/");
-          const sub = await reg?.pushManager.getSubscription();
-          if (!sub) return say("Turn on notifications first.");
-          let res = await boardPost("push/test", { device: boardDevice(), endpoint: sub.endpoint });
-          // The push service had dropped it: a new one (no prompt), then the test again.
-          if (res.gone && (await pushRegister(reg)).ok) res = await boardPost("push/test", { device: boardDevice(), endpoint: (await reg.pushManager.getSubscription()).endpoint });
-          say(res.error || "Sent! It should show up in a few seconds (lock the phone or leave the app to see it).");
-        } catch (e) { say("Couldn't send it. Try again in a bit."); }
+        const res = await pushTestSend();
+        say(res.error || "Sent! It should show up in a few seconds (swipe down from the top to see it).");
         return;
       }
       const on = event.target.closest?.("[data-push-on]"), off = event.target.closest?.("[data-push-off]");
@@ -5958,9 +6004,15 @@ ${statsTabs(stats, diff)}
       const say = t => { const m = box?.querySelector(".dp-remind-msg"); if (m) m.textContent = t; };
       if (off) { await pushDisable(); remindSettings(); return; }
       if (!(await pushEnable(say))) return;
-      if (box?.id === "dpRemindSet") return remindSettings();
+      if (box?.id === "dpRemindSet") {
+        remindSettings();
+        const q = document.createElement("div");
+        q.className = "dp-push-seen";
+        $("dpRemindSet")?.querySelector(".dp-push-row")?.after(q);
+        return pushSeenAsk(q);
+      }
       const card = $("dpRemind");
-      if (card) card.outerHTML = `<div class="dp-remind is-done"><b>Done!</b> We just sent you a sample notification. The real one comes each day when the new puzzle is ready.<br><small>Didn't see it? ${notSeenSteps()}</small></div>`;
+      if (card) { card.outerHTML = `<div class="dp-remind is-done" id="dpRemindDone"><div class="dp-push-seen"></div></div>`; pushSeenAsk($("dpRemindDone")?.querySelector(".dp-push-seen")); }
     };
     $("dailyPickRoot")?.addEventListener("click", pushClick);
     $("dpSettings")?.addEventListener("click", pushClick);

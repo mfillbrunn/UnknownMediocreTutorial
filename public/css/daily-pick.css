@@ -3014,3 +3014,13 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 @media (prefers-reduced-motion: reduce) { .dp-up-card .dp-sv-h, .dp-up-card .dp-sv-thanks, #dailyPickScreen .dp-up-card .dp-up-share { animation: none; } }
 /* The end screen waits, paused, under the trophy pop-up; it plays once that's closed. */
 #dpEnd.is-held, #dpEnd.is-held * { animation-play-state: paused !important; }
+/* After turning notifications on: "Did you see it?" */
+.dp-push-seen { text-align: center; }
+.dp-push-seen-q { margin: 6px 0 0; font-size: 14.5px; line-height: 1.45; text-align: center; }
+.dp-remind .dp-push-seen-q { opacity: 1; }
+.dp-push-seen-q small { opacity: .7; font-size: 12.5px; }
+.dp-sv-pick.dp-push-seen-btns { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); max-width: 260px; margin: 12px auto 0; }
+.dp-sv-pick.dp-push-seen-btns:empty { display: none; }
+.dp-sv-pick.dp-push-seen-btns button { padding: 9px 0; }
+#dpRemindSet .dp-push-seen { margin: 8px 0 4px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.05); }
+#dailyPickScreen.dp-light #dpRemindSet .dp-push-seen { background: #f4efe6; }
