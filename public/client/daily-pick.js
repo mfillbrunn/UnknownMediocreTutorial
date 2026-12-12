@@ -3264,6 +3264,10 @@ ${statsTabs(stats, diff)}
     // Themes: each guess and each new theme is a point (fewer is better), so
     // the two choices sit side by side, each marked +1, with the count so far.
     const themePoints = r.guesses.length + Math.max(0, shownThemes.length - 1);
+    // The theme word pops in only when it's new (not on every redraw, like crossing a word out).
+    const themeKey = themesKind ? `${state.date}:${current}:${shownThemes.length}:${done}` : "";
+    const themeNew = themesKind && themeKey !== themeShownKey;
+    if (themesKind) themeShownKey = themeKey;
     const themePts = themesKind && !done ? `<span class="dp-theme-pts"><small>Points</small><b>${themePoints}</b></span>` : "";
     if (themesKind) {
       key = `<span class="dp-theme-chips">${shownThemes.map(t => `<span class="dp-theme-chip">${t}</span>`).join("")}</span>`;
@@ -3286,8 +3290,8 @@ ${statsTabs(stats, diff)}
     const sideGuess = tapping && !done
       ? `<button type="button" class="dp-next dp-side-guess${lastOne ? " is-last" : ""}" id="dpGuess"${selected ? "" : " disabled"}>${lastOne ? "Last guess!" : "Guess"}</button>` : "";
     const typeForm = `<form class="dp-type" id="dpTypeForm" autocomplete="off"><input id="dpTypeInput" class="dp-type-input" size="5" maxlength="5" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Type a word" aria-label="Type a five-letter word" value="${typedDraft.toUpperCase()}"><button type="submit" class="dp-next dp-type-go">Guess</button></form>`;
-    const themePanel = themesKind ? (done ? `<span class="dp-theme-now"><small>The secret</small><b>${secret.toUpperCase()}</b></span>`
-      : `<span class="dp-theme-now"><small>Theme ${shownThemes.length} of ${puzzle.themeList.length}</small><b>${shownThemes[shownThemes.length - 1]}</b></span>`) : "";
+    const themePanel = themesKind ? (done ? `<span class="dp-theme-now"><small>The secret</small><b${themeNew ? ' class="is-new"' : ""}>${secret.toUpperCase()}</b></span>`
+      : `<span class="dp-theme-now"><small>Theme ${shownThemes.length} of ${puzzle.themeList.length}</small><b${themeNew ? ' class="is-new"' : ""}>${shownThemes[shownThemes.length - 1]}</b></span>`) : "";
     const typedDraftHtml = `<div class="dp-type-draft" id="dpTypeDraft">${typedDraftTiles()}</div>`;
     void typeForm;
     const inMiddle = themesKind ? themePanel : typed ? (done ? (lastGuess ? tiles(lastGuess) : "").replace('class="dp-row', 'class="dp-row dp-drop-row') || `<b class="dp-type-solved">${secret.toUpperCase()}</b>` : typedDraftHtml)
@@ -5926,6 +5930,7 @@ ${statsTabs(stats, diff)}
   // game's), shown one at a time, broadest first. The other 15 words are picked
   // so each new theme rules a few more out; guesses give no feedback at all.
   let wordThemes = null;
+  let themeShownKey = ""; // the theme last shown (its pop-in plays once)
   // Too vague to be a useful clue: never shown (a secret needs 3 of the others).
   const VAGUE_THEMES = ["Descriptive", "Things & Ideas", "Action", "Object", "Positive", "Negative", "Quirky", "Human", "Personality", "Emotion", "Movement", "Mind & Ideas"];
   async function themeGrid(seed) {

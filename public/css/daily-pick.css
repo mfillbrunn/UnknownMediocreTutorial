@@ -2863,7 +2863,8 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 /* Themes (no colors): the latest theme big in the middle spot, all shown ones as chips. */
 .dp-theme-now { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
 .dp-theme-now small { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
-.dp-theme-now b { font-size: 24px; font-weight: 900; color: var(--dp-near); animation: dp-say-pop .35s cubic-bezier(.3,1.4,.5,1); }
+.dp-theme-now b { font-size: 24px; font-weight: 900; color: var(--dp-near); }
+.dp-theme-now b.is-new { animation: dp-say-pop .35s cubic-bezier(.3,1.4,.5,1); }
 @keyframes dp-say-pop { from { transform: scale(.7); opacity: 0; } }
 #dailyPickScreen .dp-key .dp-theme-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 #dailyPickScreen .dp-theme-chip { display: inline-block; width: auto; height: auto; font-style: normal; font-weight: 800; font-size: 13px; padding: 4px 10px; border-radius: 999px; background: rgba(207,163,58,.18); color: #f0cf7a; }
