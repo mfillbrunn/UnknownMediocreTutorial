@@ -5266,7 +5266,9 @@ ${statsTabs(stats, diff)}
     selected = "";
     $("dailyPickScreen").classList.add("is-coaching");
     render();
-    coachShow();
+    // Test site: the new players' welcome card first, then the guided grid.
+    if (TEST_SITE) welcomeCard(() => { if (coach && !coach.live) coachShow(); });
+    else coachShow();
   }
 
   // The same tips on the real Daily's grid 1: never blocking a tap, never
@@ -5293,8 +5295,8 @@ ${statsTabs(stats, diff)}
   // demo that plays itself on a loop (pick, guess, read the colors, cross
   // out, guess again), then the tips on the real grid.
   const DEMO_WORDS = ["crane", "sloth", "trace", "piano", "mouse", "brave"];
-  function welcomeCard(then) {
-    if (TEST_SITE) return welcomeList(then); // test: one card, a small picture per step
+  function welcomeCard(then, label) {
+    if (TEST_SITE) return welcomeList(then, label); // test: one card, a small picture per step
     const el = document.createElement("div");
     el.className = "dp-welcome";
     const tile = w => `<span class="dp-wd-word" data-w="${w}">${w.toUpperCase()}</span>`;
@@ -5323,7 +5325,7 @@ ${statsTabs(stats, diff)}
   }
   // Test site: the welcome as one card with the four steps, each with a small
   // picture that plays once (no looping demo).
-  function welcomeList(then) {
+  function welcomeList(then, label = "Let's go") {
     const el = document.createElement("div");
     el.className = "dp-welcome";
     const fb = (w, kinds) => `<span class="dp-wl-fb">${[...w].map((l, i) => `<i class="is-${kinds[i]}" style="--i:${i}">${l}</i>`).join("")}</span>`;
@@ -5342,7 +5344,7 @@ ${statsTabs(stats, diff)}
         <li style="--d:3"><span class="dp-wl-pic">${fb("TRACE", Array(5).fill("correct"))}</span>
           <span><b>Keep guessing</b> until it's all green!</span></li>
       </ol>
-      <button type="button" class="dp-next dp-start-play">Let's go</button></div>`;
+      <button type="button" class="dp-next dp-start-play">${label}</button></div>`;
     let done = false;
     const close = () => { if (done) return; done = true; track("welcome-closed"); el.remove(); then(); };
     el.addEventListener("click", event => { event.stopPropagation(); if (event.target === el || event.target.closest(".dp-start-play")) close(); });
@@ -6290,6 +6292,8 @@ ${statsTabs(stats, diff)}
     help.hidden = false;
     setHelpButton(true);
     $("dpHelpClose")?.focus({ preventScroll: true });
+    // Test site: the new players' welcome card comes first; the full rules are under it.
+    if (TEST_SITE && !document.querySelector(".dp-welcome")) welcomeCard(() => {}, "See the full rules");
   }
 
   // The "?" becomes an ✕ while the rules are open, and closes them.
