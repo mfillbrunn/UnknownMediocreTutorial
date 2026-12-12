@@ -5283,7 +5283,7 @@ ${statsTabs(stats, diff)}
   // out, guess again), then the tips on the real grid.
   const DEMO_WORDS = ["crane", "sloth", "trace", "piano", "mouse", "brave"];
   function welcomeCard(then) {
-    if (TEST_SITE) return welcomeSteps(then); // test: one step at a time
+    if (TEST_SITE) return welcomeList(then); // test: one card, a small picture per step
     const el = document.createElement("div");
     el.className = "dp-welcome";
     const tile = w => `<span class="dp-wd-word" data-w="${w}">${w.toUpperCase()}</span>`;
@@ -5310,95 +5310,32 @@ ${statsTabs(stats, diff)}
     ($("dailyPickScreen") || document.body).appendChild(el);
     welcomeDemo(el, timers, () => done);
   }
-  // Test site: the same welcome, one step per screen, each with its own
-  // small looping picture (like a GIF) at an easy pace; Next when ready.
-  // The secret is TRACE; CRANE is the first guess.
-  const WS_STEPS = [
-    { text: "Tap a word <b>twice</b>, then press <b>Guess</b>." },
-    { text: `The colors compare your guess to the secret:<br><span class="dp-help-chip" style="background:var(--dp-hit)"></span> right spot <span class="dp-help-chip" style="background:var(--dp-near)"></span> other spot <span class="dp-help-chip" style="background:var(--dp-miss)"></span> not in it` },
-    { text: "Tap a word <b>once</b> to <b>cross it out</b> when the colors say it can't be the secret." },
-    { text: "<b>Keep guessing</b> until it's all green. Fewer guesses is better!" }
-  ];
-  function welcomeSteps(then) {
+  // Test site: the welcome as one card with the four steps, each with a small
+  // picture that plays once (no looping demo).
+  function welcomeList(then) {
     const el = document.createElement("div");
     el.className = "dp-welcome";
-    const tile = w => `<span class="dp-wd-word" data-w="${w}">${w.toUpperCase()}</span>`;
-    el.innerHTML = `<div class="dp-intro-card dp-start-card dp-welcome-card is-demo dp-ws" role="dialog" aria-label="Welcome">
+    const fb = (w, kinds) => `<span class="dp-wl-fb">${[...w].map((l, i) => `<i class="is-${kinds[i]}" style="--i:${i}">${l}</i>`).join("")}</span>`;
+    const chip = c => `<span class="dp-help-chip" style="background:var(--dp-${c})"></span>`;
+    el.innerHTML = `<div class="dp-intro-card dp-start-card dp-welcome-card dp-wl" role="dialog" aria-label="Welcome">
       <div class="dp-welcome-hi">Welcome to</div>
       <div class="dp-start-title">Unstruck</div>
       <div class="dp-start-pitch"><b>16 words. One is the secret.</b> Find it!</div>
-      <div class="dp-wd" aria-hidden="true">
-        <div class="dp-wd-grid">${DEMO_WORDS.map(tile).join("")}</div>
-        <div class="dp-wd-bar"><span class="dp-wd-row">${"<i></i>".repeat(5)}</span><span class="dp-wd-go">Guess</span></div>
-        <div class="dp-ws-cap"></div>
-        <span class="dp-wd-hand is-rest">${HAND_HTML}</span>
-      </div>
-      <div class="dp-ws-n"></div>
-      <p class="dp-ws-text" aria-live="polite"></p>
-      <div class="dp-ws-dots">${WS_STEPS.map(() => "<i></i>").join("")}</div>
-      <div class="dp-ws-nav"><button type="button" class="dp-link" data-ws="back"></button><button type="button" class="dp-next" data-ws="next"></button></div></div>`;
-    let n = 0, done = false, timers = [];
-    const box = el.querySelector(".dp-wd"), hand = el.querySelector(".dp-wd-hand"), row = el.querySelector(".dp-wd-row"), go = el.querySelector(".dp-wd-go"), cap = el.querySelector(".dp-ws-cap");
-    const word = w => el.querySelector(`.dp-wd-word[data-w="${w}"]`);
-    const fb = { crane: ["present", "correct", "correct", "absent", "correct"], trace: ["correct", "correct", "correct", "correct", "correct"] };
-    const show = w => { row.innerHTML = [...w].map((l, i) => `<i class="is-${fb[w][i]}" style="--i:${i}">${l.toUpperCase()}</i>`).join(""); };
-    const at = target => { const b = box.getBoundingClientRect(), t = target.getBoundingClientRect(); hand.style.transform = `translate(${t.left - b.left + t.width / 2 - 4}px, ${t.top - b.top + t.height / 2 + 4}px)`; };
-    const tap = () => { hand.classList.remove("is-tap"); void hand.offsetWidth; hand.classList.add("is-tap"); };
-    const say = t => { cap.innerHTML = t; };
-    const focus = i => row.querySelectorAll("i").forEach((x, j) => x.classList.toggle("is-focus", j === i));
-    // Where each step starts: the words, the guess row, no hand.
-    const reset = (guessed, struck = []) => {
-      el.querySelectorAll(".dp-wd-word").forEach(w => { w.className = "dp-wd-word"; if (guessed && w.dataset.w === "crane") w.classList.add("is-guessed"); if (struck.includes(w.dataset.w)) w.classList.add("is-struck"); });
-      if (guessed) show("crane"); else row.innerHTML = "<i></i>".repeat(5);
-      go.classList.remove("is-on"); hand.classList.add("is-rest"); say("");
-    };
-    const pick = (w, t0) => [[t0, () => { hand.classList.remove("is-rest"); at(word(w)); }], [t0 + 700, tap], [t0 + 1100, () => { tap(); word(w).classList.add("is-picked"); go.classList.add("is-on"); }], [t0 + 1800, () => at(go)]];
-    // Each step's loop: [ms, what happens]; it plays again after the last one.
-    const plans = [
-      () => [[0, () => reset(false)], ...pick("crane", 500), [2600, () => { tap(); word("crane").className = "dp-wd-word is-guessed"; go.classList.remove("is-on"); show("crane"); }],
-        [3300, () => { hand.classList.add("is-rest"); say("Your guess, colored"); }], [5600, () => {}]],
-      () => [[0, () => { reset(false); show("crane"); word("crane").classList.add("is-guessed"); }],
-        [1000, () => { focus(1); say("<b>R</b> is in the secret, in this spot"); }],
-        [3000, () => { focus(0); say("<b>C</b> is in the secret, in another spot"); }],
-        [5000, () => { focus(3); say("<b>N</b> isn't in the secret at all"); }],
-        [7000, () => { focus(-1); say(""); }], [7600, () => {}]],
-      () => [[0, () => reset(true)],
-        [600, () => { hand.classList.remove("is-rest"); at(word("sloth")); say("SLOTH has no R or A: it can't be it"); }], [1400, () => { tap(); word("sloth").classList.add("is-struck"); }],
-        [2800, () => { at(word("piano")); say("PIANO has N, which isn't in it"); }], [3600, () => { tap(); word("piano").classList.add("is-struck"); }],
-        [5000, () => { at(word("brave")); say("BRAVE has no C"); }], [5800, () => { tap(); word("brave").classList.add("is-struck"); }],
-        [7000, () => { hand.classList.add("is-rest"); say(""); }], [7600, () => {}]],
-      () => [[0, () => reset(true, ["sloth", "piano", "brave", "mouse"])], ...pick("trace", 600),
-        [2700, () => { tap(); word("trace").className = "dp-wd-word is-solved"; go.classList.remove("is-on"); show("trace"); }],
-        [3400, () => { hand.classList.add("is-rest"); say("All green: you found it!"); }], [6000, () => {}]]
-    ];
-    const still = [() => { reset(true); say("Your guess, colored"); }, () => { reset(true); focus(1); say("<b>R</b> is in the secret, in this spot"); },
-      () => { reset(true, ["sloth", "piano", "brave"]); }, () => { reset(true, ["sloth", "piano", "brave", "mouse"]); word("trace").className = "dp-wd-word is-solved"; show("trace"); say("All green: you found it!"); }];
-    const play = () => {
-      timers.forEach(clearTimeout); timers = [];
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return still[n]();
-      const plan = plans[n](), end = plan[plan.length - 1][0], me = n;
-      const run = () => { if (done || n !== me) return; plan.forEach(([ms, fn]) => timers.push(setTimeout(() => { if (!done && n === me) fn(); }, ms))); timers.push(setTimeout(run, end)); };
-      run();
-    };
-    const go2 = i => {
-      n = i;
-      el.querySelector(".dp-ws-n").textContent = `${n + 1} of ${WS_STEPS.length}`;
-      el.querySelector(".dp-ws-text").innerHTML = WS_STEPS[n].text;
-      el.querySelectorAll(".dp-ws-dots i").forEach((d, j) => d.classList.toggle("is-on", j === n));
-      el.querySelector('[data-ws="back"]').textContent = n ? "← Back" : "Skip";
-      el.querySelector('[data-ws="next"]').textContent = n === WS_STEPS.length - 1 ? "Let's go" : "Next →";
-      track(`welcome-step-${n + 1}`);
-      play();
-    };
-    const close = () => { if (done) return; done = true; timers.forEach(clearTimeout); track(n === WS_STEPS.length - 1 ? "welcome-closed" : "welcome-skipped"); el.remove(); then(); };
-    el.addEventListener("click", event => {
-      event.stopPropagation();
-      const b = event.target.closest("[data-ws]")?.dataset.ws;
-      if (b === "next") return n === WS_STEPS.length - 1 ? close() : go2(n + 1);
-      if (b === "back") return n ? go2(n - 1) : close();
-    });
+      <ol class="dp-wl-steps">
+        <li style="--d:0"><span class="dp-wl-pic"><span class="dp-wd-word dp-wl-pick">CRANE</span><span class="dp-wl-go">Guess</span></span>
+          <span>Tap a word <b>twice</b>, then press <b>Guess</b>.</span></li>
+        <li style="--d:1"><span class="dp-wl-pic">${fb("CRANE", ["present", "correct", "correct", "absent", "correct"])}</span>
+          <span>The colors compare it to the secret: <span class="dp-wl-key">${chip("hit")}right spot</span> <span class="dp-wl-key">${chip("near")}other spot</span> <span class="dp-wl-key">${chip("miss")}not in it</span></span></li>
+        <li style="--d:2"><span class="dp-wl-pic dp-wl-two"><span class="dp-wd-word dp-wl-strike">SLOTH</span><span class="dp-wd-word dp-wl-strike">PIANO</span></span>
+          <span>Tap a word <b>once</b> to <b>cross it out</b> when it can't be the secret.</span></li>
+        <li style="--d:3"><span class="dp-wl-pic">${fb("TRACE", Array(5).fill("correct"))}</span>
+          <span><b>Keep guessing</b> until it's all green!</span></li>
+      </ol>
+      <button type="button" class="dp-next dp-start-play">Let's go</button></div>`;
+    let done = false;
+    const close = () => { if (done) return; done = true; track("welcome-closed"); el.remove(); then(); };
+    el.addEventListener("click", event => { event.stopPropagation(); if (event.target === el || event.target.closest(".dp-start-play")) close(); });
     ($("dailyPickScreen") || document.body).appendChild(el);
-    requestAnimationFrame(() => go2(0));
   }
   // The demo's loop: the secret is TRACE.
   function welcomeDemo(el, timers, stopped) {
