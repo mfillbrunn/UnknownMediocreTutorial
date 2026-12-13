@@ -5936,7 +5936,7 @@ ${statsTabs(stats, diff)}
   let themeShownKey = ""; // the theme last shown (its pop-in plays once)
   async function themeGrid(seed) {
     if (!wordThemes) {
-      try { wordThemes = await (await fetch(`${MEDIA_URL}word-themes.json`)).json(); } catch (e) { return null; }
+      try { wordThemes = await (await fetch(`${MEDIA_URL}word-themes.json?v=2`)).json(); } catch (e) { return null; }
       wordThemes.count = {};
       for (const ids of Object.values(wordThemes.words)) for (const id of ids) wordThemes.count[id] = (wordThemes.count[id] || 0) + 1;
     }

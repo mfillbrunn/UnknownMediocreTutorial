@@ -1,71 +1,71 @@
 rerun|cu.media|Repeats|Replay
 resaw|hm.tool|Woodworking|Cut Again
-reset|sc.tech|Computers|Reboot
+reset|sc.tech|Computers|Factory
 resin|na.plant|Tree Products|Sticky Sap
-retag|so.money|Business|Relabel
-retch|bd.health|Digestion|Gag
+retag|so.money|Business|Price Swap
+retch|bd.health|Digestion|Dry Heave
 retie|hm.cloth|Shoes|Knot Again
-retro|sc.time|Old-fashioned|Vintage
-retry|ac.make|Repeating|Try Again
+retro|sc.time|Old-fashioned|Arcade
+retry|ac.make|Repeating|Button
 reuse|ac.make|Recycling|Use Again
 revel|cu.party|Celebrations|Make Merry
 revue|cu.media|Theater|Variety Show
 rheum|bd.health|Illness|Watery Eyes
-rhino|an.mam|African Animals|Horned
-rhyme|cu.story|Poetry|Same Sound
+rhino|an.mam|African Animals|Horn Poaching
+rhyme|cu.story|Poetry|Nursery
 ricin|sc.sci|Poisons|Castor Poison
-rider|cu.ride|Riding|Horseback
-ridge|na.land|Mountains|Spine
+rider|cu.ride|Riding|Easy
+ridge|na.land|Mountains|Blue
 rifle|so.war|Guns|Long Gun
 right|pl.where|Hands & Sides|Correct
-rigid|ds.feel|Inflexibility|Unyielding
+rigid|ds.feel|Inflexibility|Steel Beam
 rigor|so.school|Strictness|Thoroughness
-riled|fe.anger|Irritation|Worked Up
-rinse|ac.change|Washing|Wash Off
+riled|fe.anger|Irritation|Stirred Up Crowd
+rinse|ac.change|Washing|Repeat
 ripen|fd.fruit|Maturing|Mellow
 riper|fd.fruit|Maturing|Readier
-risen|fd.sweet|Bakery|Proofed
+risen|fd.sweet|Bakery|Christ Is
 riser|pl.build|Steps & Ladders|Step Height
-risky|fe.fear|Danger Zone|Hazardous
-ritzy|ds.look|Elegance|Posh
+risky|fe.fear|Danger Zone|Business
+ritzy|ds.look|Elegance|Hotel Chain
 rival|cu.sport|Contests|Competitor
-riven|ac.hit|Shattering|Split Apart
+riven|ac.hit|Shattering|Torn Asunder
 river|na.water|Waterways|Mississippi
 rivet|hm.tool|Hardware|Metal Pin
 riyal|so.money|Currencies|Saudi Money
 roach|an.bug|Crawling Bugs|Kitchen Pest
-roast|fd.cook|Oven|Sunday Dinner
+roast|fd.cook|Oven|Comedy
 robed|hm.cloth|Draped Garments|Gowned
-robin|an.bird|Songbirds|Red Breast
-robot|sc.tech|Automatons|Android
-rocky|na.land|Boulders & Pebbles|Boulder-strewn
+robin|an.bird|Songbirds|Batman's Sidekick
+robot|sc.tech|Automatons|Rosie
+rocky|na.land|Boulders & Pebbles|Balboa
 rodeo|an.farm|Cowboys|Bull Riding
 roger|wd.greet|Radio Talk|Understood
-rogue|pp.char|Villains|Scoundrel
+rogue|pp.char|Villains|One
 roman|pl.world|Europe|Italy
 rondo|cu.music|Classical|Recurring Theme
 roomy|ds.size|Spaciousness|Spacious
-roost|an.bird|Resting Spots|Hen House
-roped|an.farm|Cowboys|Lassoed
+roost|an.bird|Resting Spots|Rule the
+roped|an.farm|Cowboys|Calf Wrestling
 roper|an.farm|Cowboys|Wrangler
 rosin|cu.music|String Instruments|Bow Wax
-rotor|sc.tech|Machines|Spinning Blade
+rotor|sc.tech|Machines|Helicopter
 rouge|hm.acc|Makeup|Cheek Color
-rough|ds.feel|Coarseness|Bumpy
-round|sc.shape|Circles|Circular
-rouse|bd.sense|Waking|Wake Up
-roust|ac.move|Shifting|Rout Out
+rough|ds.feel|Coarseness|Sandpaper
+round|sc.shape|Circles|Robin
+rouse|bd.sense|Waking|Stir Up
+roust|ac.move|Shifting|Out of Bed
 route|pl.where|Directions|Path
 roved|ac.move|Wandering|Roamed
 rover|na.sky|Space Travel|Mars Explorer
-rowdy|ds.sound|Racket|Unruly
-rowed|cu.sport|Crew|Oared
+rowdy|ds.sound|Racket|Bar Crowd
+rowed|cu.sport|Crew|Boat Race
 rower|cu.sport|Crew|Oarsman
-royal|pp.title|Monarchy|Crowned
+royal|pp.title|Monarchy|Flush
 ruble|so.money|Currencies|Russian Money
 ruddy|sc.color|Reds|Rosy-cheeked
-ruder|pp.char|Bad Manners|Less Polite
-rugby|cu.sport|Ball Games|Scrum
+ruder|pp.char|Bad Manners|Impolite Teen
+rugby|cu.sport|Ball Games|Oval Ball
 ruing|fe.sad|Regret|Lament
 ruled|so.power|Control|Governed
 ruler|hm.tool|Measuring|Inch Stick
@@ -74,188 +74,188 @@ rumen|an.part|Stomachs|Cow Stomach
 rummy|cu.sport|Card Games|Gin
 rumor|ac.talk|Gossip|Hearsay
 runic|wd.writing|Scripts|Viking Letters
-runny|ds.state|Wetness|Watery
+runny|ds.state|Wetness|Nose
 runup|cu.sport|Running|Approach
 rupee|so.money|Currencies|Indian Money
 rural|pl.country|Rustic|Countryside
 rusty|ds.state|Corrosion|Oxidized
-saber|so.war|Edged Weapons|Cavalry Blade
+saber|so.war|Edged Weapons|Light
 sable|an.mam|Weasels|Dark Fur
 sabot|hm.cloth|Shoes|Wooden Clog
-sabre|so.war|Edged Weapons|Curved Blade
-sadly|fe.sad|Sorrow|Unhappily
+sabre|so.war|Edged Weapons|Cavalry
+sadly|fe.sad|Sorrow|Unfortunately
 safer|fe.fear|Security|Less Risky
-saggy|ds.state|Limpness|Droopy
-saint|so.faith|Holiness|Halo Wearer
+saggy|ds.state|Limpness|Mattress
+saint|so.faith|Holiness|Bernard
 salad|fd.dish|Light Meals|Greens Bowl
 sally|so.war|Attacks|Sudden Charge
 salon|pl.build|Beauty Shops|Hairdresser
-salsa|fd.cook|Condiments|Tomato Dip
-salty|fd.taste|Flavors|Like the Sea
-salve|bd.health|Medicine|Ointment
+salsa|fd.cook|Condiments|Dance
+salty|fd.taste|Flavors|Pretzel
+salve|bd.health|Medicine|Lip Balm
 salvo|so.war|Attacks|Volley
 samba|cu.music|Latin Dance|Brazil
-samey|ds.look|Likeness|Monotonous
-sandy|na.water|Seaside|Gritty Beach
-saner|fe.mind|Clarity|More Rational
-sappy|fe.love|Sentiment|Mushy
+samey|ds.look|Likeness|Copycat Songs
+sandy|na.water|Seaside|Cheeks
+saner|fe.mind|Clarity|Calmer Head
+sappy|fe.love|Sentiment|Rom-com
 saree|hm.cloth|Draped Garments|Indian Dress
-sassy|pp.char|Boldness|Sharp-tongued
+sassy|pp.char|Boldness|Diva
 satay|fd.dish|Grilled Food|Peanut Skewer
 sated|fd.dish|Eating|Full
 satin|hm.mat|Fabrics|Glossy Silk
 satyr|fa.myth|Greek Monsters|Goat Man
-sauce|fd.cook|Condiments|Dressing
-saucy|pp.char|Boldness|Impudent
+sauce|fd.cook|Condiments|Secret
+saucy|pp.char|Boldness|Postcard
 sauna|bd.health|Spa|Steam Room
 saute|fd.cook|Frying|Pan-fry
-saved|so.money|Thrift|Rescued
-saver|so.money|Thrift|Penny-pincher
-savor|fd.taste|Flavors|Taste Slowly
+saved|so.money|Thrift|Bell
+saver|so.money|Thrift|Screen
+savor|fd.taste|Flavors|Moment
 savoy|fd.fruit|Vegetables|Cabbage
-savvy|pp.char|Cleverness|Know-how
+savvy|pp.char|Cleverness|Street
 sawed|hm.tool|Woodworking|Cut Through
-scald|sc.energy|Heat|Burn
-scale|sc.num|Instruments|Weighing
+scald|sc.energy|Heat|Hot Tea
+scale|sc.num|Instruments|Bathroom
 scalp|bd.part|Head|Hairline
 scaly|an.rep|Reptile Skin|Reptilian
 scamp|pp.char|Jesters|Rascal
 scant|ds.size|Small Amounts|Meager
 scape|cu.art|Scenery|Scenic View
-scare|fe.fear|Fright|Spook
+scare|fe.fear|Fright|Haunted House
 scarf|hm.acc|Neckwear|Muffler
-scarp|na.land|Hills|Steep Bank
-scary|fe.fear|Spookiness|Frightening
-scene|cu.media|Theater|Act Part
-scent|fd.taste|Odors|Fragrance
-schwa|wd.writing|Sounds of Speech|Uh Vowel
+scarp|na.land|Hills|Cliff Bank
+scary|fe.fear|Spookiness|Movie
+scene|cu.media|Theater|Crime
+scent|fd.taste|Odors|Hound
+schwa|wd.writing|Sounds of Speech|Uh Sound
 scion|pp.family|Offspring|Heir
-scoff|ac.talk|Jeering|Mock
-scold|ac.talk|Telling Off|Berate
-scone|fd.sweet|Bakery|Tea Cake
+scoff|ac.talk|Jeering|Laws
+scold|ac.talk|Telling Off|Nagging Parent
+scone|fd.sweet|Bakery|Clotted Cream
 scoop|fd.sweet|Ice Cream|Ladle Out
-scoot|ac.move|Shifting|Scurry
+scoot|ac.move|Shifting|Over
 scope|sc.sci|Optics|Viewfinder
 score|cu.sport|Points Tally|Goal
-scorn|fe.anger|Loathing|Disdain
-scour|ac.change|Washing|Scrub
-scout|so.war|Spying|Lookout
+scorn|fe.anger|Loathing|Hell Hath No Fury
+scour|ac.change|Washing|Steel Wool
+scout|so.war|Spying|Boy
 scowl|bd.part|Face|Glower
-scram|ac.move|Departing|Get Lost
-scrap|ds.good|Garbage|Leftover Bit
+scram|ac.move|Departing|Shoo Cat
+scrap|ds.good|Garbage|Yard Metal
 scree|na.land|Boulders & Pebbles|Loose Rubble
 screw|hm.tool|Hardware|Threaded Pin
 scrim|cu.media|Backstage|See-through Curtain
 scrip|so.money|Vouchers|Company Money
 scrod|an.sea|Fish|Young Cod
-scrub|ac.change|Washing|Scour
-scrum|cu.sport|Ball Games|Rugby Huddle
+scrub|ac.change|Washing|Brush & Soap
+scrum|cu.sport|Ball Games|Huddle
 scuba|cu.sport|Swimming|Diving Gear
-scuff|ds.state|Damage|Scrape
+scuff|ds.state|Damage|Shoe Mark
 scull|cu.sport|Crew|Single Oar
-seamy|ds.good|Sketchiness|Sordid
+seamy|ds.good|Sketchiness|Underbelly
 sedan|cu.ride|Cars|Saloon
 seder|so.faith|Jewish Holidays|Passover Meal
 sedge|na.plant|Marsh Plants|Reedy Grass
 sedum|na.flower|Garden Plants|Stonecrop
-seedy|ds.good|Sketchiness|Sleazy
+seedy|ds.good|Sketchiness|Motel
 segue|cu.media|Transitions|Lead-in
 seine|pl.country|Fishing|Net
-seize|ac.hold|Grabbing|Grab
-sense|bd.sense|Perception|Feel
+seize|ac.hold|Grabbing|The Day
+sense|bd.sense|Perception|Sixth
 sepia|sc.color|Earth Tones|Old Photo
 septa|bd.part|Nose|Dividers
 serif|wd.writing|Fonts|Letter Foot
-serum|bd.health|Medicine|Vaccine
+serum|bd.health|Medicine|Truth
 serve|cu.sport|Tennis|Ace
-servo|sc.tech|Machines|Motor Control
+servo|sc.tech|Machines|Robot Joint
 setup|ac.make|Arrangements|Config
-seven|sc.num|Numerals|Lucky Number
-sever|ac.hit|Cutting|Cut Off
+seven|sc.num|Numerals|Wonders
+sever|ac.hit|Cutting|Ties
 sewed|cu.art|Needlework|Stitched
 sewer|pl.town|Underground|Drain Pipe
-shack|hm.home|Dwellings|Hut
+shack|hm.home|Dwellings|Love
 shade|sc.color|Darkness|Dimness
-shady|ds.good|Sketchiness|Dubious
+shady|ds.good|Sketchiness|Back Room
 shaft|pl.build|Tunnels|Vertical Tunnel
-shake|ac.move|Trembling|Jiggle
-shaky|ac.move|Trembling|Wobbly
-shale|na.land|Boulders & Pebbles|Layered Rock
-shall|wd.small|Helper Verbs|Will
-shalt|wd.small|Old Words|Thou Must
-shame|fe.pride|Embarrassment|Disgrace
+shake|ac.move|Trembling|Milk
+shaky|ac.move|Trembling|Ground
+shale|na.land|Boulders & Pebbles|Fracking
+shall|wd.small|Helper Verbs|We Dance
+shalt|wd.small|Old Words|Commandment
+shame|fe.pride|Embarrassment|Walk of
 shank|bd.part|Legs & Feet|Shin
 shape|sc.shape|Forms|Outline
-shard|ds.size|Portions|Fragment
-share|ac.take|Dividing Up|Split
+shard|ds.size|Portions|Broken Glass
+share|ac.take|Dividing Up|Market
 shark|an.sea|Predators|Jaws
-sharp|ds.feel|Keenness|Keen
-shave|hm.tool|Grooming|Trim Beard
+sharp|ds.feel|Keenness|Razor
+shave|hm.tool|Grooming|Close
 shawl|hm.cloth|Draped Garments|Wrap
 sheaf|pl.country|Farming|Bundle
 shear|an.farm|Wool Animals|Clip Wool
-sheen|cu.art|Finishes|Luster
-sheep|an.farm|Wool Animals|Lamb
+sheen|cu.art|Finishes|Charlie
+sheep|an.farm|Wool Animals|Counting to Sleep
 sheer|hm.mat|Fabrics|See-through
 sheet|hm.home|Bedding|Bed Cover
-sheik|pp.title|Leaders|Arab Chief
-shelf|hm.home|Storage|Bookcase Board
+sheik|pp.title|Leaders|Desert Ruler
+shelf|hm.home|Storage|Life
 shell|an.sea|Seashore Finds|Casing
-shied|fe.fear|Fright|Recoiled
-shift|so.school|Work|Night Turn
+shied|fe.fear|Fright|Skittish Horse
+shift|so.school|Work|Key
 shill|so.money|Selling|Plant
-shine|sc.color|Sparkle|Polish
-shiny|sc.color|Sparkle|Glossy
+shine|sc.color|Sparkle|Shoe
+shiny|sc.color|Sparkle|Pokemon
 shire|pl.country|Counties|Hobbit Home
 shirk|pp.char|Laziness|Dodge Work
 shirt|hm.cloth|Tops|Blouse
 shiva|so.faith|Hinduism|Destroyer God
 shoal|an.sea|Schools of Fish|Sandbank
-shock|fe.mind|Surprise|Jolt
+shock|fe.mind|Surprise|Electric
 shoed|an.farm|Equines|Farrier Work
-shone|sc.color|Sparkle|Gleamed
-shook|ac.move|Trembling|Rattled
+shone|sc.color|Sparkle|Sparkled
+shook|ac.move|Trembling|Spear
 shoot|so.war|Guns|Fire
-shore|na.water|Seaside|Beachfront
+shore|na.water|Seaside|Leave
 shorn|an.farm|Wool Animals|Clipped
-short|ds.size|Brevity|Stubby
-shout|ds.sound|Loudness|Yell
-shove|ac.hit|Pushing|Barge
+short|ds.size|Brevity|Circuit
+shout|ds.sound|Loudness|Twist and
+shove|ac.hit|Pushing|Rush Hour Crowd
 shown|cu.media|Broadcast|Displayed
-showy|ds.look|Flashiness|Ostentatious
-shred|fd.cook|Cutting|Tear Up
-shrew|an.mam|Rodents|Tiny Mammal
+showy|ds.look|Flashiness|Peacock
+shred|fd.cook|Cutting|Guitar Solo
+shrew|an.mam|Rodents|Taming
 shrub|na.plant|Bushes|Hedge Plant
 shrug|bd.move|Gestures|Who Knows
 shuck|fd.cook|Peeling|Husk
 shunt|cu.ride|Railways|Switch Track
-shush|ds.sound|Silence|Hush
-shyer|pp.char|Bashfulness|More Bashful
-shyly|pp.char|Bashfulness|Meekly
+shush|ds.sound|Silence|Librarian Finger
+shyer|pp.char|Bashfulness|Wallflower
+shyly|pp.char|Bashfulness|Peeking Out
 sibyl|fa.magic|Prophecy|Oracle
 sided|so.power|Allegiance|Took Part
-sidle|ac.move|Stealth|Edge Along
-siege|so.war|Attacks|Blockade
-sieve|fd.cook|Utensils|Strainer
+sidle|ac.move|Stealth|Up to Bar
+siege|so.war|Attacks|Troy
+sieve|fd.cook|Utensils|Memory
 sight|bd.sense|Vision|Seeing
 sigil|fa.magic|Runes & Seals|Magic Seal
 sigma|wd.writing|Greek Letters|Sum Sign
-silky|ds.feel|Smoothness|Satiny
-silly|pp.char|Jesters|Daft
+silky|ds.feel|Smoothness|Shampoo Ad
+silly|pp.char|Jesters|Billy
 silty|na.water|Waterways|Muddy Bottom
 since|wd.small|Time Words|From Then
 sinew|bd.part|Muscles|Tendon
-singe|sc.energy|Fire|Char Lightly
+singe|sc.energy|Fire|Eyebrows
 sinus|bd.part|Nose|Cavity
-sired|pp.family|Offspring|Bred
-siren|ds.sound|Alerts|Wail
+sired|pp.family|Offspring|Stud Horse
+siren|ds.sound|Alerts|Ambulance
 sisal|hm.mat|Rope Fibers|Agave Rope
-sissy|pp.char|Bashfulness|Wimp
-sitar|cu.music|String Instruments|Indian Lute
+sissy|pp.char|Bashfulness|Name-calling
+sitar|cu.music|String Instruments|Beatles India
 sited|pl.where|Location|Positioned
 situp|cu.sport|Exercise|Crunch
-sixth|sc.num|Ordinals|After Fifth
-sixty|sc.num|Numerals|Minutes in Hour
+sixth|sc.num|Ordinals|Sense
+sixty|sc.num|Numerals|Minutes
 sized|ds.size|Measurements|Measured
 skate|cu.sport|Ice Sports|Blade Glide
 skeet|cu.sport|Shooting|Clay Pigeon
@@ -263,78 +263,78 @@ skein|hm.mat|Yarn|Wool Coil
 skied|cu.sport|Skiing|Slalomed
 skier|cu.sport|Skiing|Slalom Racer
 skiff|cu.ride|Boats|Rowboat
-skill|pp.char|Talent|Expertise
+skill|pp.char|Talent|Saw
 skimp|so.money|Thrift|Scrimp
 skink|an.rep|Lizards|Smooth Lizard
 skirt|hm.cloth|Legwear|Mini
-skulk|ac.move|Stealth|Lurk
-skull|bd.part|Skeleton|Cranium
+skulk|ac.move|Stealth|Shadows
+skull|bd.part|Skeleton|Crossbones
 skunk|an.mam|Smelly Animals|Stripe
-slack|ds.state|Limpness|Loose
-slain|so.law|Murder|Slaughtered
+slack|ds.state|Limpness|Rope
+slain|so.law|Murder|Dragon
 slake|fd.drink|Thirst|Quench
 slang|wd.writing|Word Banks|Street Talk
 slant|sc.shape|Angles|Incline
-slash|ac.hit|Cutting|Gash
-slate|na.land|Boulders & Pebbles|Roof Tile
+slash|ac.hit|Cutting|Price Cuts
+slate|na.land|Boulders & Pebbles|Clean
 sleek|ds.look|Smoothness|Streamlined
-sleep|bd.sense|Bedtime|Slumber
+sleep|bd.sense|Bedtime|Mode
 sleet|na.weather|Wintry Mix|Icy Rain
 slept|bd.sense|Bedtime|Snoozed
-slice|fd.cook|Cutting|Wedge
-slick|ds.feel|Smoothness|Slippery
-slide|cu.sport|Playgrounds|Glide Down
-slime|ds.feel|Sticky|Goo Trail
-slimy|ds.feel|Sticky|Slithery
-sling|bd.health|Supports|Arm Cradle
-slink|ac.move|Stealth|Slip Away
+slice|fd.cook|Cutting|Of Life
+slick|ds.feel|Smoothness|Oil Spill
+slide|cu.sport|Playgrounds|Water
+slime|ds.feel|Sticky|Snail Trail
+slimy|ds.feel|Sticky|Eel Skin
+sling|bd.health|Supports|Shot
+slink|ac.move|Stealth|Cat Walk
 sloop|cu.ride|Boats|Single Mast
-slope|na.land|Hills|Incline
-slosh|na.water|Splashing|Swish
+slope|na.land|Hills|Ski
+slosh|na.water|Splashing|Bucket
 sloth|an.mam|Slow Animals|Tree Hanger
 slump|so.money|Downturn|Recession
-slung|ac.hit|Tossing|Tossed
-slunk|ac.move|Stealth|Crept Away
+slung|ac.hit|Tossing|Shoulder Bag
+slunk|ac.move|Stealth|Away Ashamed
 slurp|fd.drink|Drinking Noises|Gulp Loudly
-slush|na.weather|Winter Weather|Melting Snow
-slyly|pp.char|Cleverness|Cunningly
-smack|ac.hit|Hitting|Slap
-small|ds.size|Tiny Things|Little
-smarm|pp.char|Flattery|Oily Charm
-smart|pp.char|Cleverness|Bright
-smash|ac.hit|Shattering|Crush
-smear|ds.state|Grunge|Smudge
-smell|fd.taste|Odors|Nose It
+slush|na.weather|Winter Weather|Fund
+slyly|pp.char|Cleverness|Fox Grin
+smack|ac.hit|Hitting|Talk
+small|ds.size|Tiny Things|Talk
+smarm|pp.char|Flattery|Used Car Salesman
+smart|pp.char|Cleverness|Phone
+smash|ac.hit|Shattering|Hit Record
+smear|ds.state|Grunge|Lipstick
+smell|fd.taste|Odors|Rat
 smelt|hm.mat|Foundry|Melt Ore
-smile|bd.part|Face|Grin
+smile|bd.part|Face|Mona Lisa
 smirk|bd.part|Face|Smug Grin
-smite|ac.hit|Hitting|Strike Down
+smite|ac.hit|Hitting|Thunderbolt
 smith|pp.job|Craftsmen|Metalworker
 smock|hm.cloth|Tops|Painter's Coat
-smoke|sc.energy|Fire|Fumes
-smoky|sc.energy|Fire|Sooty Air
+smoke|sc.energy|Fire|Signal
+smoky|sc.energy|Fire|Bacon
 smolt|an.sea|Fish|Young Salmon
-smote|ac.hit|Hitting|Struck
-smush|ac.hit|Shattering|Squash
-snack|fd.dish|Nibbles|Bite
-snafu|ac.make|Mistakes|Foul-up
-snail|an.bug|Crawling Bugs|Slow Shell
-snake|an.rep|Serpents|Slithers
-snaky|an.rep|Serpents|Winding
+smote|ac.hit|Hitting|Biblical Blow
+smush|ac.hit|Shattering|Sandwich Flat
+snack|fd.dish|Nibbles|Bar
+snafu|ac.make|Mistakes|Military Slang
+snail|an.bug|Crawling Bugs|Mail
+snake|an.rep|Serpents|Plissken
+snaky|an.rep|Serpents|Winding Road
 snare|cu.music|Drums|Trap
 snarf|fd.dish|Eating|Wolf Down
-snark|pp.char|Sarcasm|Wisecrack
-snarl|an.part|Animal Sounds|Bared Teeth
-sneak|ac.move|Stealth|Tiptoe
+snark|pp.char|Sarcasm|Hunting Lewis
+snarl|an.part|Animal Sounds|Traffic
+sneak|ac.move|Stealth|Peek
 sneer|bd.part|Face|Curl Lip
 snide|pp.char|Sarcasm|Mocking
 sniff|bd.sense|Smelling|Inhale
-snipe|so.war|Guns|Sharpshoot
+snipe|so.war|Guns|Hunt
 snook|an.sea|Fish|Sport Fish
-snoop|ac.look|Prying|Spy On
+snoop|ac.look|Prying|Dogg
 snoot|bd.part|Nose|Snobbish
-snore|bd.sense|Bedtime|Zzz
+snore|bd.sense|Bedtime|Sawing Logs
 snort|ds.sound|Nose Sounds|Pig Noise
 snout|an.part|Noses|Muzzle
-snowy|na.weather|Winter Weather|White
-snuck|ac.move|Stealth|Crept
+snowy|na.weather|Winter Weather|Owl
+snuck|ac.move|Stealth|Out at Night

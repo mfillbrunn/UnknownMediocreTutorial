@@ -1,21 +1,21 @@
 bloop|cu.sport|Baseball|Weak Hit
-blown|na.weather|Breezes|Gusted
-bluer|sc.color|Cool Colors|More Navy
-bluff|cu.sport|Card Games|Poker Fake
-blunt|ds.feel|Keenness|Dull Edge
+blown|na.weather|Breezes|Away
+bluer|sc.color|Cool Colors|Navy Shade
+bluff|cu.sport|Card Games|Call My
+blunt|ds.feel|Keenness|Butter Knife
 blurb|cu.story|Book Covers|Short Praise
 blurt|ac.talk|Speaking Out|Spill
-blush|fe.pride|Embarrassment|Red Cheeks
-board|hm.mat|Wood|Plank
+blush|fe.pride|Embarrassment|Rosy Makeup
+board|hm.mat|Wood|Game
 boast|fe.pride|Vanity|Brag
 bobby|pp.job|Police|British Cop
 bocce|cu.sport|Ball Games|Italian Bowls
-boded|fa.magic|Prophecy|Foretold
-boffo|ds.good|Excellence|Smash Hit
+boded|fa.magic|Prophecy|Ill
+boffo|ds.good|Excellence|Box Office Smash
 bogey|cu.sport|Golf|One Over Par
-boggy|na.water|Wetlands|Marshy
+boggy|na.water|Wetlands|Peat Bog
 bogie|cu.ride|Railways|Wheel Truck
-bogus|ds.good|Fakes|Phony
+bogus|ds.good|Fakes|Bill & Ted
 boing|ds.sound|Silly Sounds|Spring
 bolus|bd.health|Medicine|Big Pill
 bombe|fd.sweet|Desserts|Ice Cream Dome
@@ -23,274 +23,274 @@ boned|fd.cook|Butchery|Filleted
 boner|wd.slang|Mistakes|Blunder
 boney|bd.part|Skeleton|Skinny
 bongo|cu.music|Drums|Hand Drum
-bonny|ds.look|Good Looks|Scottish Pretty
+bonny|ds.look|Good Looks|Scotland
 bonus|so.money|Pay|Extra
 booby|an.bird|Sea Birds|Blue-footed
-booed|ac.talk|Jeering|Heckled
-boost|ac.change|Increase|Lift
-booth|pl.build|Pop-up Shops|Kiosk
+booed|ac.talk|Jeering|Villain
+boost|ac.change|Increase|Rocket
+booth|pl.build|Pop-up Shops|Photo
 booty|fa.pirate|Treasure|Loot
-booze|fd.drink|Alcohol|Liquor
-boozy|fd.drink|Alcohol|Tipsy
+booze|fd.drink|Alcohol|Cruise
+boozy|fd.drink|Alcohol|Brunch
 borax|sc.sci|Chemistry|Cleaning Powder
-bored|fe.sad|Dullness|Uninterested
+bored|fe.sad|Dullness|Yawning
 boric|sc.sci|Chemistry|Acid
-borne|ac.hold|Hauling|Carried
+borne|ac.hold|Hauling|Burden Shouldered
 boron|sc.sci|Elements|Element 5
-bosom|bd.part|Trunk|Chest
-boson|sc.sci|Physics|Particle
-bossy|pp.char|Domineering Ways|Domineering
-botch|ac.make|Mistakes|Bungle
+bosom|bd.part|Trunk|Buddy
+boson|sc.sci|Physics|Higgs
+bossy|pp.char|Domineering Ways|Big Sister
+botch|ac.make|Mistakes|Job
 bough|na.plant|Trees|Branch
 boule|fd.sweet|Bakery|Round Loaf
-bound|ac.move|Jumping|Leap
-bowed|bd.move|Bending|Bent Over
+bound|ac.move|Jumping|Duty
+bowed|bd.move|Bending|Violin
 bowel|bd.part|Guts|Intestine
 bower|na.flower|Garden Structures|Leafy Shelter
-boxed|hm.box|Packing|Crated
+boxed|hm.box|Packing|Set
 boxer|cu.sport|Fighting|Puncher
-brace|bd.health|Supports|Splint
-braid|bd.part|Hair|Plait
-brain|bd.part|Head|Mind
+brace|bd.health|Supports|Yourself
+braid|bd.part|Hair|Pigtail
+brain|bd.part|Head|Freeze
 brake|cu.ride|Car Parts|Stop Pedal
 brand|so.money|Business|Logo
 brane|sc.sci|Physics|String Theory
-brash|pp.char|Boldness|Cocky
+brash|pp.char|Boldness|Rookie
 brass|hm.mat|Foundry|Copper & Zinc
-brava|wd.greet|Cheers|Applause
-brave|pp.char|Courage|Bold
-bravo|wd.greet|Cheers|Well Done
-brawl|fe.anger|Combat|Melee
+brava|wd.greet|Cheers|Diva Applause
+brave|pp.char|Courage|Heart
+bravo|wd.greet|Cheers|Encore
+brawl|fe.anger|Combat|Saloon
 brawn|ds.speed|Strength|Muscle
-bread|fd.sweet|Bakery|Loaf
-break|ac.hit|Shattering|Snap
+bread|fd.sweet|Bakery|Winner
+break|ac.hit|Shattering|Spring
 bream|an.sea|Fish|Freshwater Fish
 breed|an.farm|Pedigree|Kind
 breve|cu.music|Notes|Long Note
-briar|na.plant|Bushes|Thorny Bush
+briar|na.plant|Bushes|Rabbit Patch
 bribe|so.law|Corruption|Payoff
 brick|hm.mat|Building Materials|Clay Block
 bride|cu.party|Weddings|Veil
-brief|ds.size|Brevity|Short
-brier|na.plant|Bushes|Thorns
+brief|ds.size|Brevity|Lawyer's Paper
+brier|na.plant|Bushes|Pipe Wood
 brine|fd.cook|Pickling|Salt Water
 bring|ac.take|Hauling|Fetch
-brink|pl.where|Borders|Verge
-briny|na.water|Sea|Salty
-brisk|ds.speed|Velocity|Snappy
-broad|ds.size|Breadth|Wide
+brink|pl.where|Borders|Of Disaster
+briny|na.water|Sea|Deep
+brisk|ds.speed|Velocity|Walk
+broad|ds.size|Breadth|Shoulders
 broil|fd.cook|Oven|Grill
 broke|so.money|Poverty|Penniless
-bronc|an.farm|Equines|Bucking Horse
+bronc|an.farm|Equines|Rodeo Rider
 brood|an.farm|Poultry|Hatchlings
-brook|na.water|Streams|Creek
-broom|hm.tool|Cleaning|Sweeper
+brook|na.water|Streams|Babbling
+broom|hm.tool|Cleaning|Witch's Ride
 broth|fd.dish|Soups|Stock
-brown|sc.color|Earth Tones|Chocolate
-bruin|an.mam|Bears|Grizzly
+brown|sc.color|Earth Tones|Charlie
+bruin|an.mam|Bears|Boston
 brunt|ac.hit|Impact|Full Force
 brush|hm.tool|Cleaning|Bristles
-brusk|pp.char|Bad Manners|Curt
-brute|fa.creature|Monsters|Thug
-buddy|fe.love|Friendship|Pal
-budge|ac.move|Shifting|Move a Bit
+brusk|pp.char|Bad Manners|One-word Reply
+brute|fa.creature|Monsters|Et Tu
+buddy|fe.love|Friendship|Movie
+budge|ac.move|Shifting|Stubborn Mule
 buggy|cu.ride|Carriages|Pram
 bugle|cu.music|Brass|Army Horn
-build|ac.make|Construction|Erect
-built|ac.make|Construction|Made
-bulge|ds.size|Inflation|Bump
-bulgy|ds.size|Inflation|Protruding
-bulky|ds.size|Big|Hefty
-bully|pp.char|Meanness|Tormentor
-bumpy|ds.feel|Coarseness|Uneven
-bunch|ds.size|Groups|Cluster
+build|ac.make|Construction|Lego
+built|ac.make|Construction|Ford Tough
+bulge|ds.size|Inflation|Wallet
+bulgy|ds.size|Inflation|Pop Eyes
+bulky|ds.size|Big|Sweater
+bully|pp.char|Meanness|Pulpit
+bumpy|ds.feel|Coarseness|Pothole Road
+bunch|ds.size|Groups|Grapes
 bunny|an.mam|Rabbits|Easter
 burka|hm.cloth|Draped Garments|Veil
-burly|ds.speed|Strength|Stocky
-burnt|sc.energy|Fire|Charred
+burly|ds.speed|Strength|Lumberjack
+burnt|sc.energy|Fire|Toast
 burro|an.farm|Donkeys|Mule
 bursa|bd.part|Skeleton|Fluid Sac
-burst|ac.hit|Explosions|Pop
+burst|ac.hit|Explosions|Balloon
 bused|cu.ride|Public Transit|Shuttled
-bushy|ds.look|Hairy|Thick
+bushy|ds.look|Hairy|Eyebrows
 busty|bd.part|Trunk|Curvy
-butch|pp.char|Tough Guys|Macho
+butch|pp.char|Tough Guys|Cassidy
 butte|na.land|Hills|Mesa
 butyl|sc.sci|Chemistry|Rubber Compound
 buxom|bd.part|Trunk|Plump
-buyer|so.money|Shopping|Customer
-buzzy|ds.sound|Busy Noise|Fizzy
+buyer|so.money|Shopping|Beware
+buzzy|ds.sound|Busy Noise|Bee
 bylaw|so.law|Rules|Local Law
 byway|pl.town|Streets|Side Road
 cabal|so.power|Plots|Secret Group
 cabby|pp.job|Drivers|Taxi
 cabin|pl.country|Huts|Log House
-cable|sc.tech|Wiring|Cord
+cable|sc.tech|Wiring|TV
 cacao|fd.sweet|Chocolate|Bean
 cache|sc.tech|Computers|Stash
 cacti|na.plant|Desert Plants|Spiny
 caddy|cu.sport|Golf|Bag Carrier
 cadet|so.war|Soldiers|Trainee
-cadge|ac.take|Begging|Scrounge
-cadre|pp.group|Teams|Core Group
-caged|an.farm|Pets|Locked In
+cadge|ac.take|Begging|Cigarette
+cadre|pp.group|Teams|Party Elite
+caged|an.farm|Pets|Bird
 cagey|pp.char|Secrecy|Evasive
-cairn|na.land|Boulders & Pebbles|Stone Pile
-cajun|fd.dish|Southern Food|Louisiana
+cairn|na.land|Boulders & Pebbles|Terrier
+cajun|fd.dish|Southern Food|Spice
 caked|ds.state|Dirt|Encrusted
 calla|na.flower|Flowers|Lily
-calve|an.farm|Cattle|Give Birth
+calve|an.farm|Cattle|Glacier
 calyx|na.flower|Flower Parts|Sepals
 camel|an.mam|Desert Animals|Hump
 cameo|cu.media|Acting|Brief Role
 campy|cu.media|Comedy|Over the Top
 canal|na.water|Waterways|Venice
-candy|fd.sweet|Confections|Lollipop
+candy|fd.sweet|Confections|Cane
 caned|ac.hit|Beating|Whipped
-canny|pp.char|Cleverness|Shrewd
+canny|pp.char|Cleverness|Scot
 canoe|cu.ride|Boats|Paddle
 canon|cu.story|Rules|Official Works
-canto|cu.story|Poetry|Verse Section
-caped|hm.cloth|Draped Garments|Superhero
+canto|cu.story|Poetry|Dante
+caped|hm.cloth|Draped Garments|Crusader
 caper|so.law|Offenses|Heist
-capon|an.farm|Poultry|Rooster
+capon|an.farm|Poultry|Neutered Rooster
 capri|hm.cloth|Legwear|Cropped
-caput|ds.state|Broken|Done For
+caput|ds.state|Broken|Latin Head
 carat|hm.acc|Finery|Diamond Weight
-cared|fe.love|Kindness|Looked After
-carer|pp.job|Health Jobs|Nurse
+cared|fe.love|Kindness|Nursed
+carer|pp.job|Health Jobs|Home Aide
 caret|wd.writing|Symbols|Insert Mark
 cargo|cu.ride|Shipping|Freight
 carny|cu.party|Fairs|Fairground Worker
 carob|fd.sweet|Chocolate|Substitute
-carol|cu.party|Christmas|Hymn
+carol|cu.party|Christmas|Christmas
 carom|cu.sport|Billiards|Rebound
-carry|ac.hold|Hauling|Tote
+carry|ac.hold|Hauling|On
 carve|ac.make|Cutting|Sculpt
 cased|hm.box|Packing|Packed In
-caste|so.power|Class|Rank
-catch|cu.sport|Ball Games|Grab
+caste|so.power|Class|India
+catch|cu.sport|Ball Games|Twenty-two
 cater|fd.cook|Serving|Supply Food
-catty|pp.char|Meanness|Spiteful
+catty|pp.char|Meanness|Mean Girls
 cauda|an.part|Tails|Tail
 caulk|hm.tool|Sealing|Seal
 cause|fe.mind|Reasons|Source
 caved|ac.change|Giving In|Collapsed
-cavil|ac.talk|Complaining|Nitpick
+cavil|ac.talk|Complaining|Quibble
 cawed|an.part|Animal Sounds|Crow Call
-cease|ac.change|Stopping|Halt
-cedar|na.plant|Trees|Evergreen
-ceded|ac.take|Giving Up|Surrendered
-ceiba|na.plant|Trees|Kapok
-celeb|cu.media|Stardom|Star
+cease|ac.change|Stopping|And Desist
+cedar|na.plant|Trees|Lebanon
+ceded|ac.take|Giving Up|Territory
+ceiba|na.plant|Trees|Mayan Tree
+celeb|cu.media|Stardom|Red Carpet
 cello|cu.music|String Instruments|Bow
-chafe|ds.feel|Rubbing|Irritate
+chafe|ds.feel|Rubbing|New Shoes
 chaff|pl.country|Farming|Husks
 chain|hm.tool|Links|Shackle
 chair|hm.home|Seats|Furniture
 chalk|so.school|Classroom|Blackboard
 champ|cu.sport|Winning|Winner
-chant|cu.music|Singing|Mantra
-chaos|ds.state|Disorder|Mayhem
-chard|fd.fruit|Greens|Leafy Veg
-charm|fa.magic|Enchantments|Amulet
-chart|sc.num|Plots & Diagrams|Diagram
-chary|pp.char|Caution|Wary
-chase|ac.move|Running|Pursue
-chasm|na.land|Depths|Gorge
-cheap|so.money|Costs|Bargain
-cheat|so.law|Dishonesty|Fraud
+chant|cu.music|Singing|Monks
+chaos|ds.state|Disorder|Theory
+chard|fd.fruit|Greens|Swiss
+charm|fa.magic|Enchantments|Lucky
+chart|sc.num|Plots & Diagrams|Top 40
+chary|pp.char|Caution|Gun-shy
+chase|ac.move|Running|Car
+chasm|na.land|Depths|Grand Rift
+cheap|so.money|Costs|Thrills
+cheat|so.law|Dishonesty|Sheet
 check|cu.sport|Chess|King Attack
 cheek|bd.part|Face|Sass
 cheep|an.part|Animal Sounds|Chick Call
-cheer|fe.happy|Joy|Hooray
+cheer|fe.happy|Joy|Leader
 chela|an.sea|Shellfish|Claw
 chemo|bd.health|Treatment|Cancer Therapy
-chert|na.land|Boulders & Pebbles|Flint
+chert|na.land|Boulders & Pebbles|Arrowhead Material
 chess|cu.sport|Board Games|Checkmate
-chest|bd.part|Trunk|Ribs
-chewy|ds.feel|Soft|Gummy
-chick|an.farm|Poultry|Baby Bird
-chide|ac.talk|Telling Off|Rebuke
-chief|pp.title|Leaders|Boss
-child|pp.family|Life Stages|Kid
+chest|bd.part|Trunk|Treasure
+chewy|ds.feel|Soft|Toffee
+chick|an.farm|Poultry|Flick
+chide|ac.talk|Telling Off|Gentle Reprimand
+chief|pp.title|Leaders|Officer
+child|pp.family|Life Stages|Prodigy
 chile|pl.world|South America|Santiago
-chili|fd.fruit|Peppers|Hot Pepper
-chill|ds.feel|Cold|Cool
-chime|ds.sound|Bells|Ring
-chimp|an.mam|Apes & Monkeys|Ape
+chili|fd.fruit|Peppers|Con Carne
+chill|ds.feel|Cold|Netflix &
+chime|ds.sound|Bells|Doorbell
+chimp|an.mam|Apes & Monkeys|Tea Party
 china|pl.world|Asia|Beijing
 chine|na.land|Hills|Ridge Back
 chino|hm.cloth|Legwear|Khakis
-chirp|an.part|Animal Sounds|Tweet
+chirp|an.part|Animal Sounds|Cricket
 chive|fd.taste|Herbs|Onion Grass
 chock|hm.tool|Wedges|Wheel Block
 choir|cu.music|Singing|Church Singers
 choke|bd.health|Breathing|Gag
-chomp|ac.hit|Biting|Munch
-chord|cu.music|Harmony|Triad
+chomp|ac.hit|Biting|Shark Bite
+chord|cu.music|Harmony|Guitar Strum
 chore|so.school|Tasks|Housework
-chose|fe.mind|Decisions|Picked
+chose|fe.mind|Decisions|Wisely
 choux|fd.sweet|Pastry|Eclair
-chuck|ac.hit|Tossing|Toss
-chump|pp.char|Fools|Sucker
-chunk|ds.size|Portions|Lump
-churl|pp.char|Bad Manners|Boor
+chuck|ac.hit|Tossing|Norris
+chump|pp.char|Fools|Change
+chunk|ds.size|Portions|Chocolate
+churl|pp.char|Bad Manners|Peasant Grump
 churn|fd.cook|Milk Products|Butter Maker
 chute|pl.build|Slides|Drop Ramp
 cider|fd.drink|Fruit Drinks|Apple Drink
 cigar|hm.acc|Smoking|Havana
 cilia|bd.part|Cells|Tiny Hairs
-cinch|ds.good|Easy|Piece of Cake
+cinch|ds.good|Easy|Saddle Strap
 circa|sc.time|Dates|Around
 cited|cu.story|Citations|Referenced
 civet|an.mam|Wild Cats|Musk
-civic|so.power|Citizens|Public
-civil|so.power|Citizens|Polite
-clack|ds.sound|Taps & Ticks|Clatter
+civic|so.power|Citizens|Honda
+civil|so.power|Citizens|War
+clack|ds.sound|Taps & Ticks|Typewriter
 clade|sc.sci|Biology|Family Tree
-claim|so.law|Rights|Demand
+claim|so.law|Rights|Insurance
 clamp|hm.tool|Grips|Vise
-clang|ds.sound|Metal Sounds|Gong
-clank|ds.sound|Metal Sounds|Chains
+clang|ds.sound|Metal Sounds|Pots
+clank|ds.sound|Metal Sounds|Ghost Chains
 clary|fd.taste|Herbs|Sage
-clash|fe.anger|Combat|Conflict
+clash|fe.anger|Combat|Titans
 clasp|hm.acc|Fasteners|Buckle
 class|so.school|Lessons|Grade
 clave|cu.music|Percussion|Rhythm Sticks
 clean|ds.state|Tidiness|Spotless
-clear|ds.look|See-through|Transparent
+clear|ds.look|See-through|Glass
 cleat|cu.sport|Shoes|Spike
 cleft|bd.part|Face|Chin Dent
-clerk|pp.job|Office Jobs|Cashier
+clerk|pp.job|Office Jobs|Shop
 click|sc.tech|Computers|Mouse
-cliff|na.land|Mountains|Precipice
+cliff|na.land|Mountains|Hanger
 climb|cu.sport|Mountaineering|Ascend
 clime|na.weather|Regions|Zone
 cline|sc.sci|Biology|Gradient
-cling|ac.hold|Grabbing|Stick
+cling|ac.hold|Grabbing|Wrap
 clink|ds.sound|Glass Sounds|Toast
-cloak|hm.cloth|Draped Garments|Hooded
-clock|sc.time|Horology|Tick-tock
-clomp|ds.sound|Footsteps|Stomp
+cloak|hm.cloth|Draped Garments|Invisibility
+clock|sc.time|Horology|Grandfather
+clomp|ds.sound|Footsteps|Clogs
 clone|sc.sci|Biology|Copy
 close|pl.where|Nearness|Near
 cloth|hm.mat|Fabrics|Textile
 cloud|na.weather|Sky|Cumulus
 clout|so.power|Influence|Pull
 clove|fd.taste|Seasonings|Garlic Bulb
-clown|cu.party|Circus|Jester
+clown|cu.party|Circus|Bozo
 cluck|an.part|Animal Sounds|Hen Call
-clued|fe.mind|Understanding|Informed
-clump|ds.size|Groups|Clod
-clung|ac.hold|Grabbing|Held Tight
-clunk|ds.sound|Thuds|Thunk
+clued|fe.mind|Understanding|In
+clump|ds.size|Groups|Grass Tuft
+clung|ac.hold|Grabbing|Koala
+clunk|ds.sound|Thuds|Old Car
 coach|cu.sport|Training|Trainer
 coast|na.water|Seaside|Littoral
 coati|an.mam|Raccoons|Snout
 cobra|an.rep|Serpents|Hood
-cocky|pp.char|Boldness|Arrogant
-cocoa|fd.drink|Hot Drinks|Chocolate Drink
+cocky|pp.char|Boldness|Top Gun
+cocoa|fd.drink|Hot Drinks|Puffs
 codec|sc.tech|Computers|Video Format
 coded|sc.tech|Computers|Encrypted
 coder|pp.job|Tech Jobs|Programmer
@@ -302,39 +302,39 @@ color|cu.art|Canvas Art|Hue
 combo|fd.dish|Fast Food|Meal Deal
 comet|na.sky|Space Rocks|Halley
 comfy|hm.home|Coziness|Snug
-comic|cu.media|Comedy|Funny
+comic|cu.media|Comedy|Book
 comma|wd.writing|Punctuation|Pause
 conch|an.sea|Shellfish|Seashell
 condo|hm.home|Dwellings|Apartment
 coned|sc.shape|Solids|Pointed
 coney|an.mam|Rabbits|Island
-conga|cu.music|Drums|Dance Line
-conic|sc.shape|Solids|Funnel-shaped
+conga|cu.music|Drums|Line
+conic|sc.shape|Solids|Section
 cooed|ac.talk|Soft Sounds|Murmured
 copay|bd.health|Insurance|Doctor Fee
 coped|ac.change|Managing|Dealt With
 copse|na.plant|Forests|Thicket
 coral|na.water|Reefs|Polyps
-cored|fd.cook|Cutting|Hollowed
+cored|fd.cook|Cutting|Apple
 corer|fd.cook|Utensils|Apple Tool
 corgi|an.farm|Dogs|Queen's Dog
 corky|ds.feel|Spongy|Bouncy
-corny|ds.good|Cheesiness|Cheesy
+corny|ds.good|Cheesiness|Dad Joke
 corps|so.war|Army Units|Marines
 cotta|cu.art|Pottery|Terra
-couch|hm.home|Seats|Sofa
-cough|bd.health|Illness|Hack
+couch|hm.home|Seats|Potato
+cough|bd.health|Illness|Drop
 could|wd.small|Helper Verbs|Might
-count|sc.num|Math|Tally
+count|sc.num|Math|Dracula
 coupe|cu.ride|Cars|Two-door
-court|so.law|Legal Hearings|Judge
+court|so.law|Legal Hearings|Supreme
 couth|pp.char|Manners|Refined
-coven|fa.magic|Broomstick Folk|Circle
+coven|fa.magic|Broomstick Folk|Salem
 cover|ac.hold|Hiding|Lid
-covet|fe.love|Desire|Envy
+covet|fe.love|Desire|Neighbor's Goods
 covey|an.bird|Bird Groups|Quail Group
-cowed|fe.fear|Intimidation|Daunted
-cower|fe.fear|Fright|Cringe
+cowed|fe.fear|Intimidation|Bullied Crowd
+cower|fe.fear|Fright|Under the Bed
 coxed|cu.sport|Crew|Steered
-coyly|pp.char|Bashfulness|Bashfully
-crack|ac.hit|Shattering|Split
+coyly|pp.char|Bashfulness|Fan Behind Face
+crack|ac.hit|Shattering|Egg

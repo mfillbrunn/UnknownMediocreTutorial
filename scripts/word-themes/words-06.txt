@@ -1,337 +1,337 @@
-liter|sc.num|Volume Units|Metric Volume
-lithe|ds.speed|Nimble|Supple
+liter|sc.num|Volume Units|Soda Bottle
+lithe|ds.speed|Nimble|Dancer
 litre|sc.num|Volume Units|UK Spelling
-lived|pp.family|Life|Was Alive
-liven|fe.happy|Excitement|Perk Up
-liver|bd.part|Organs|Bile Maker
-livid|fe.anger|Fury|Furious
+lived|pp.family|Life|Happily Ever After
+liven|fe.happy|Excitement|Party Music
+liver|bd.part|Organs|Pâté
+livid|fe.anger|Fury|Red-faced Boss
 livre|so.money|Old Coins|French Pound
-llama|an.mam|South American Animals|Wool
+llama|an.mam|South American Animals|Drama
 loach|an.sea|Fish|Bottom Feeder
 loamy|na.land|Soil|Rich Earth
 loath|fe.anger|Reluctance|Unwilling
-lobby|pl.build|Rooms|Entrance Hall
+lobby|pl.build|Rooms|Hotel
 lobed|bd.part|Ears|Rounded Parts
 local|pl.town|Neighborhoods|Nearby
 locum|pp.job|Health Jobs|Fill-in Doctor
 locus|sc.shape|Dots|Place
-lodge|pl.country|Huts|Ski Cabin
+lodge|pl.country|Huts|Moose Club
 loess|na.land|Soil|Windblown Silt
 lofty|ds.size|Height|Towering
-logic|fe.mind|Reasoning|Rationale
-login|sc.tech|Internet|Sign In
+logic|fe.mind|Reasoning|Spock
+login|sc.tech|Internet|Password
 logon|sc.tech|Internet|Access
-lolly|fd.sweet|Confections|Ice Pop
+lolly|fd.sweet|Confections|Pop
 loner|pp.char|Solitude|Recluse
-loony|pp.char|Madness|Nutty
-loopy|pp.char|Madness|Woozy
-loose|ds.state|Limpness|Untied
-loped|ac.move|Running|Long Strides
+loony|pp.char|Madness|Tunes
+loopy|pp.char|Madness|Roller Coaster
+loose|ds.state|Limpness|Tooth
+loped|ac.move|Running|Wolf Gait
 lordy|wd.greet|Exclamations|Good Heavens
 loris|an.mam|Apes & Monkeys|Slow Primate
-lorry|cu.ride|Big Rigs|British Truck
+lorry|cu.ride|Big Rigs|Big British Rig
 loser|cu.sport|Defeat|Underdog
 lossy|sc.tech|Data|Compressed
 lotto|cu.sport|Gambling|Jackpot
 lotus|na.flower|Water Flowers|Sacred Bloom
 loupe|sc.sci|Optics|Jeweler's Lens
 louse|an.bug|Parasites|Nit
-lousy|ds.good|Bad|Rotten
-loved|fe.love|Fondness|Cherished
-lover|fe.love|Romance|Paramour
-lower|pl.where|Down|Under
+lousy|ds.good|Bad|Lice
+loved|fe.love|Fondness|Valentine
+lover|fe.love|Romance|Romeo
+lower|pl.where|Down|Case
 lowly|ds.good|Humbleness|Humble
 loyal|pp.char|Faithfulness|Devoted
 lubed|hm.tool|Lubricants|Greased
-lucid|fe.mind|Clarity|Clear-headed
-lucky|ds.good|Chance|Fortunate
+lucid|fe.mind|Clarity|Dream
+lucky|ds.good|Chance|Four-leaf Clover
 lucre|so.money|Wealth|Filthy Money
 luger|so.war|Guns|Pistol
 lumen|sc.num|Units|Brightness
-lumpy|ds.feel|Coarseness|Knobbly
+lumpy|ds.feel|Coarseness|Bad Gravy
 lunar|na.sky|Moon|Crater
 lunch|fd.dish|Meals|Midday
 lunge|cu.sport|Fencing|Thrust
-lupin|na.flower|Flowers|Spiky Bloom
+lupin|na.flower|Flowers|Wolf Flower
 lupus|bd.health|Illness|Autoimmune
 lurch|ac.move|Stumbling|Sway
-lured|ac.take|Enticement|Enticed
-lurid|ds.look|Flashiness|Shocking
-lusty|ds.speed|Strength|Vigorous
-luted|cu.music|String Instruments|Strummed
+lured|ac.take|Enticement|Bait
+lurid|ds.look|Flashiness|Tabloid
+lusty|ds.speed|Strength|Hearty Song
+luted|cu.music|String Instruments|Medieval Bard
 lyase|sc.sci|Biology|Enzyme
 lycra|hm.mat|Fabrics|Spandex
-lying|ac.talk|Deceit|Fibbing
+lying|ac.talk|Deceit|Pants on Fire
 lymph|bd.part|Circulation|Nodes
 lyric|cu.music|Songs|Verse
 macaw|an.bird|Parrots|Rainforest
-macho|pp.char|Tough Guys|He-man
-macro|sc.tech|Computers|Shortcut
+macho|pp.char|Tough Guys|Man
+macro|sc.tech|Computers|Lens Photo
 madam|pp.title|Titles|Ma'am
-madly|fe.love|Passion|Wildly
+madly|fe.love|Passion|Truly Deeply
 mafia|so.law|Organized Crime|Mob
-magic|fa.magic|Enchantments|Wizardry
+magic|fa.magic|Enchantments|Johnson
 magma|na.land|Volcanoes|Molten Rock
 maize|fd.fruit|Cereals|Corn
 major|so.war|Officers|Rank
-maker|ac.make|Construction|Creator
+maker|ac.make|Construction|Ice
 malic|sc.sci|Chemistry|Apple Acid
 malty|fd.taste|Flavors|Beer-like
-mamba|an.rep|Serpents|Black Snake
-mambo|cu.music|Latin Dance|Cuban
-mamma|pp.family|Parents|Mother
+mamba|an.rep|Serpents|Black
+mambo|cu.music|Latin Dance|Number Five
+mamma|pp.family|Parents|Mia
 manga|cu.story|Comics|Japanese Comics
 mange|bd.health|Pet Illness|Itchy Coat
-mango|fd.fruit|Tropical Fruit|Orange Flesh
-mangy|ds.state|Shabbiness|Scruffy
+mango|fd.fruit|Tropical Fruit|Tango
+mangy|ds.state|Shabbiness|Stray Dog
 mania|fe.mind|Obsession|Frenzy
-manic|fe.happy|Excitement|Frenzied
-manly|pp.char|Tough Guys|Masculine
-manna|so.faith|Bible Stories|Heavenly Food
+manic|fe.happy|Excitement|Monday
+manly|pp.char|Tough Guys|Beard
+manna|so.faith|Bible Stories|From Heaven
 manor|pl.build|Grand Houses|Estate
 manse|pl.build|Grand Houses|Minister's House
 manta|an.sea|Rays|Devil Fish
-maple|na.plant|Trees|Syrup
+maple|na.plant|Trees|Leaf Flag
 march|so.war|Parades|In Step
 marry|cu.party|Weddings|Wed
-marsh|na.water|Wetlands|Swamp
+marsh|na.water|Wetlands|Mallow
 maser|sc.sci|Physics|Microwave Laser
 mason|pp.job|Builders|Stoneworker
 masse|cu.sport|Billiards|Curved Shot
-match|cu.sport|Contests|Bout
+match|cu.sport|Contests|Box
 mated|an.farm|Breeding|Paired
 matey|fa.pirate|Pirate Talk|Shipmate
 matin|so.faith|Prayer|Morning Prayer
 matte|cu.art|Finishes|Dull Finish
-matzo|fd.dish|Jewish Food|Passover Bread
+matzo|fd.dish|Jewish Food|Passover
 mauve|sc.color|Purples|Pale Purple
 maven|pp.char|Experts|Connoisseur
-maxed|ds.size|Scope|Topped Out
-maxim|cu.story|Sayings|Motto
+maxed|ds.size|Scope|Credit Card
+maxim|cu.story|Sayings|Magazine
 maybe|wd.small|Uncertain Words|Perhaps
 mayor|so.power|Leaders|City Boss
 mealy|ds.feel|Powdery|Grainy
 meant|fe.mind|Intent|Intended
-meaty|fd.taste|Richness|Beefy
-mecca|so.faith|Islam|Holy City
+meaty|fd.taste|Richness|Role
+mecca|so.faith|Islam|Pilgrimage
 medal|cu.sport|Winning|Gold
-media|cu.media|Journalism|Press
-medic|pp.job|Health Jobs|First Aider
+media|cu.media|Journalism|Social
+medic|pp.job|Health Jobs|Battlefield
 melee|fe.anger|Combat|Free-for-all
-melon|fd.fruit|Fresh Fruit|Cantaloupe
+melon|fd.fruit|Fresh Fruit|Water
 melty|fd.cook|Heating|Gooey Cheese
-merch|so.money|Shopping|Swag
-mercy|so.faith|Forgiveness|Pity
-merge|ac.change|Joining|Combine
-merit|ds.good|Deserving|Deserving
-merry|fe.happy|Joy|Jolly
+merch|so.money|Shopping|Band T-shirt
+mercy|so.faith|Forgiveness|Have Pity
+merge|ac.change|Joining|Highway Lanes
+merit|ds.good|Deserving|Scholarship
+merry|fe.happy|Joy|Christmas
 meshy|hm.mat|Fabrics|Netted
-messy|ds.state|Grunge|Untidy
+messy|ds.state|Grunge|Room
 metal|hm.mat|Foundry|Heavy Rock
-meted|ac.take|Dividing Up|Doled Out
-meter|sc.num|Instruments|Gauge
+meted|ac.take|Dividing Up|Justice
+meter|sc.num|Instruments|Parking
 metre|sc.num|Length Units|UK Spelling
 metro|cu.ride|Public Transit|Subway
-mewed|an.part|Animal Sounds|Meowed
-mezzo|cu.music|Voices|Middle Voice
-micro|ds.size|Tiny Things|Minuscule
-midge|an.bug|Flying Bugs|Gnat
+mewed|an.part|Animal Sounds|Kitten Call
+mezzo|cu.music|Voices|Soprano
+micro|ds.size|Tiny Things|Scope
+midge|an.bug|Flying Bugs|Scottish Summer
 midst|pl.where|Middle|Center
-might|ds.speed|Strength|Potency
-miked|ds.sound|Recording|Wired for Sound
+might|ds.speed|Strength|Makes Right
+miked|ds.sound|Recording|Lavalier
 miler|cu.sport|Running|Distance Runner
-milky|fd.drink|Dairy Drinks|Creamy
+milky|fd.drink|Dairy Drinks|Way
 mimed|cu.media|Acting|Silent Play
 mimeo|sc.tech|Office Machines|Copier
-mimic|ac.change|Copying|Imitate
-mince|fd.cook|Cutting|Chop Fine
+mimic|ac.change|Copying|Octopus
+mince|fd.cook|Cutting|Pie
 mined|na.land|Quarrying|Extracted
-miner|pp.job|Hard Jobs|Coal Worker
+miner|pp.job|Hard Jobs|Forty-niner
 minim|cu.music|Notes|Half Note
-minke|an.sea|Cetaceans|Small Whale
-minor|pp.family|Life Stages|Under Age
+minke|an.sea|Cetaceans|Antarctic Krill Eater
+minor|pp.family|Life Stages|League
 minty|fd.taste|Flavors|Fresh Breath
-minus|sc.num|Math|Subtract
-mired|ds.state|Trapped|Bogged Down
+minus|sc.num|Math|Negative Number
+mired|ds.state|Trapped|Mud
 mirin|fd.cook|Condiments|Rice Wine
-mirth|fe.happy|Fun|Glee
+mirth|fe.happy|Fun|Jester
 miser|pp.char|Stinginess|Scrooge
 missy|wd.slang|Casual Talk|Young Lady
-misty|na.weather|Haze|Drizzly
+misty|na.weather|Haze|Mountains
 miter|so.faith|Clergy|Bishop's Hat
 mitre|hm.tool|Woodworking|Angled Joint
-mixed|fd.cook|Mixing|Stirred
-mixer|fd.cook|Appliances|Blender
-mixup|ac.make|Mistakes|Confusion
+mixed|fd.cook|Mixing|Bag
+mixer|fd.cook|Appliances|Stand
+mixup|ac.make|Mistakes|Baby Swap
 mocha|fd.drink|Coffee|Chocolate Coffee
 mochi|fd.sweet|Desserts|Rice Cake
 modal|cu.music|Scales|Dorian
 model|cu.art|Fashion|Runway
 modem|sc.tech|Internet|Dial-up
-modus|fe.mind|Routine|Method
-mogul|so.money|Wealth|Tycoon
+modus|fe.mind|Routine|Operandi
+mogul|so.money|Wealth|Hollywood
 moire|hm.mat|Fabrics|Watered Silk
-moist|ds.state|Wetness|Damp
-molar|bd.part|Dental|Back Tooth
-moldy|ds.state|Rot|Mildewed
+moist|ds.state|Wetness|Cake
+molar|bd.part|Dental|Wisdom
+moldy|ds.state|Rot|Cheese
 molly|an.sea|Fish|Livebearer
-momma|pp.family|Parents|Ma
-mommy|pp.family|Parents|Mom
-monad|fe.mind|Philosophy|Single Unit
+momma|pp.family|Parents|Bear
+mommy|pp.family|Parents|Dearest
+monad|fe.mind|Philosophy|Leibniz
 money|so.money|Cash|Bucks
 month|sc.time|Calendar|Thirty Days
-mooch|ac.take|Begging|Sponge
+mooch|ac.take|Begging|Freeloader Couch
 moody|fe.sad|Temperament|Grumpy
 mooed|an.part|Animal Sounds|Cow Sound
-moony|fe.love|Infatuation|Dreamy
+moony|fe.love|Infatuation|Lovesick Teen
 moose|an.mam|Deer & Antelope|Antlers
 moped|cu.ride|Motorcycles|Scooter
-moper|fe.sad|Melancholy|Sulker
-mopey|fe.sad|Melancholy|Glum
-moral|fe.mind|Right & Wrong|Lesson
+moper|fe.sad|Melancholy|Eeyore
+mopey|fe.sad|Melancholy|Rainy Day
+moral|fe.mind|Right & Wrong|Of the Story
 moray|an.sea|Eels|Reef Eel
 morel|na.plant|Molds & Mushrooms|Honeycomb Cap
-moron|pp.char|Fools|Dimwit
+moron|pp.char|Fools|Insult
 morph|ac.change|Transforming|Shape-shift
-mosey|ac.move|Walking|Saunter
+mosey|ac.move|Walking|Cowboy
 mossy|na.plant|Ground Cover|Green Carpet
 motel|pl.build|Lodging|Roadside Inn
-motif|cu.art|Patterns|Theme
-motor|sc.tech|Machines|Engine
+motif|cu.art|Patterns|Recurring Image
+motor|sc.tech|Machines|Mouth
 motte|so.war|Castles|Mound Fort
 motto|cu.story|Sayings|Slogan
-mould|ds.state|Rot|Mildew
-moult|an.part|Coats|Shed
-mound|na.land|Hills|Heap
-mount|cu.ride|Riding|Get On
-mourn|fe.sad|Sorrow|Grieve
-mouse|an.mam|Rodents|Squeak
-mousy|ds.look|Drabness|Timid
-mouth|bd.part|Face|Lips
-moved|ac.move|Shifting|Relocated
-mover|pp.job|Hard Jobs|Hauler
-movie|cu.media|Cinema|Film
-mowed|na.plant|Lawn|Cut Grass
+mould|ds.state|Rot|Bread Fuzz
+moult|an.part|Coats|Snake Skin
+mound|na.land|Hills|Pitcher's
+mount|cu.ride|Riding|Everest
+mourn|fe.sad|Sorrow|Funeral
+mouse|an.mam|Rodents|Mickey
+mousy|ds.look|Drabness|Shy Brown Hair
+mouth|bd.part|Face|Wash Out
+moved|ac.move|Shifting|Tears
+mover|pp.job|Hard Jobs|Shaker
+movie|cu.media|Cinema|Popcorn
+mowed|na.plant|Lawn|Lawn Stripes
 mower|hm.tool|Garden Tools|Lawn Cutter
-moxie|pp.char|Courage|Nerve
-mucky|ds.state|Grunge|Muddy
+moxie|pp.char|Courage|Soda
+mucky|ds.state|Grunge|Boots
 mucus|bd.health|Illness|Snot
-muddy|ds.state|Grunge|Sludgy
+muddy|ds.state|Grunge|Puddle
 mufti|so.faith|Islam|Scholar
 muggy|na.weather|Warm Weather|Sticky Air
 mulch|na.flower|Gardens|Bark Chips
-mummy|fa.creature|Monsters|Wrapped Corpse
-munch|ac.hit|Biting|Crunch
+mummy|fa.creature|Monsters|Egypt
+munch|ac.hit|Biting|Popcorn
 mural|cu.art|Canvas Art|Wall Art
 murky|ds.look|Cloudiness|Muddy Water
-mused|fe.mind|Thought|Pondered
-mushy|ds.feel|Soft|Pulpy
+mused|fe.mind|Thought|Daydreamed
+mushy|ds.feel|Soft|Overcooked Peas
 music|cu.music|Melody|Tunes
-musky|fd.taste|Odors|Earthy Scent
-musty|ds.state|Old Air|Damp Smell
-muted|ds.sound|Silence|Silenced
+musky|fd.taste|Odors|Cologne
+musty|ds.state|Old Air|Basement Smell
+muted|ds.sound|Silence|Zoom Call
 myrrh|so.faith|Bible Stories|Wise Men Gift
 nabob|so.money|Wealth|Big Shot
-nacho|fd.dish|Mexican Food|Chip
-nadir|pl.where|Down|Lowest Point
+nacho|fd.dish|Mexican Food|Libre
+nadir|pl.where|Down|Rock Bottom
 naggy|pp.char|Grouches|Harping
 naive|pp.char|Innocence|Green
-naked|ds.state|Exposure|Bare
+naked|ds.state|Exposure|Eye
 named|wd.writing|Titles|Called
 nanny|pp.job|Child Care|Nursemaid
 nappy|hm.cloth|Baby Clothes|Diaper
-nasal|bd.part|Nose|Snooty Voice
-nasty|ds.good|Bad|Vile
-natal|pp.family|Babies|Of Birth
-natty|ds.look|Neatness|Dapper
+nasal|bd.part|Nose|Spray
+nasty|ds.good|Bad|Mean Comment
+natal|pp.family|Babies|Chart
+natty|ds.look|Neatness|Bow Tie
 naval|so.war|Navy|Seafaring
-navel|bd.part|Trunk|Belly Button
+navel|bd.part|Trunk|Orange
 needy|pp.char|Clinginess|Dependent
 neigh|an.part|Animal Sounds|Whinny
-nerdy|pp.char|Brainiacs|Bookish
+nerdy|pp.char|Brainiacs|Glasses Tape
 nerve|bd.part|Brain Wiring|Neuron
-nervy|pp.char|Courage|Cheeky
-never|wd.small|Time Words|Not Ever
-newer|ds.state|Newness|Fresher
+nervy|pp.char|Courage|Gate-crasher
+never|wd.small|Time Words|Land
+newer|ds.state|Newness|Model
 newly|sc.time|Recently|Just Now
 newsy|cu.media|Journalism|Chatty
 nexus|pl.where|Middle|Hub
 nicer|ds.good|Kindness|Kinder
 niche|pl.build|Nooks|Alcove
-niece|pp.family|Relatives|Sibling's Girl
-nifty|ds.good|Excellence|Neat
-night|sc.time|Evening|Moonlit Hours
+niece|pp.family|Relatives|Nephew's Sister
+nifty|ds.good|Excellence|Fifties Slang
+night|sc.time|Evening|Owl
 ninja|so.war|Warriors|Shadow Fighter
-ninny|pp.char|Fools|Simpleton
-ninth|sc.num|Ordinals|After Eighth
-nippy|ds.feel|Cold|Chilly
+ninny|pp.char|Fools|Hammer
+ninth|sc.num|Ordinals|Symphony
+nippy|ds.feel|Cold|Autumn Morning
 nitro|sc.sci|Chemistry|Explosive
 nixed|ac.change|Canceling|Vetoed
-noble|pp.title|Aristocrats|Highborn
+noble|pp.title|Aristocrats|Prize
 nobly|pp.char|Virtue|Honorably
 nodal|sc.shape|Dots|Knotted
-noise|ds.sound|Racket|Din
-noisy|ds.sound|Racket|Loud
-nomad|pp.group|Clans|Wanderer
-nonce|sc.time|Moments|For Now
+noise|ds.sound|Racket|Neighbors
+noisy|ds.sound|Racket|Kids
+nomad|pp.group|Clans|Desert Tent
+nonce|sc.time|Moments|Word
 noose|so.law|Executions|Hangman's Knot
-north|pl.where|Compass|Up the Map
-nosed|ac.look|Prying|Sniffed Out
-nosey|ac.look|Prying|Snoopy
+north|pl.where|Compass|Pole
+nosed|ac.look|Prying|Bloodhound
+nosey|ac.look|Prying|Neighbor
 notch|sc.shape|Marks|Nick
 noted|fe.mind|Attention|Observed
 novel|cu.story|Books|Fiction
-nudge|ac.hit|Pushing|Poke
+nudge|ac.hit|Pushing|Elbow
 nuked|fd.cook|Microwave|Zapped
-nurse|pp.job|Health Jobs|Ward Carer
-nutso|pp.char|Madness|Bonkers
-nutty|fd.taste|Flavors|Almond-like
+nurse|pp.job|Health Jobs|Shark
+nutso|pp.char|Madness|Squirrel
+nutty|fd.taste|Flavors|Professor
 nylon|hm.mat|Fabrics|Stockings
-nymph|fa.myth|Nature Spirits|Sprite
-oaken|na.plant|Trees|Acorn Tree
+nymph|fa.myth|Nature Spirits|Water Sprite
+oaken|na.plant|Trees|Barrel
 oared|cu.sport|Crew|Paddled
-oasis|na.land|Desert|Palm Spring
-oaten|fd.fruit|Cereals|Porridge Grain
-obese|ds.size|Weight|Overweight
+oasis|na.land|Desert|Wonderwall
+oaten|fd.fruit|Cereals|Porridge
+obese|ds.size|Weight|BMI
 occur|ac.change|Happening|Take Place
 ocean|na.water|Sea|Atlantic
 ocher|sc.color|Earth Tones|Yellow Clay
-ochre|sc.color|Earth Tones|Rust Yellow
+ochre|sc.color|Earth Tones|Cave Paint
 octal|sc.num|Number Systems|Base 8
 octet|cu.music|Ensembles|Eight Players
-odder|ds.look|Strangeness|Weirder
-oddly|ds.look|Strangeness|Curiously
-odour|fd.taste|Odors|Whiff
+odder|ds.look|Strangeness|More Unusual
+oddly|ds.look|Strangeness|Strangely Enough
+odour|fd.taste|Odors|Body
 offal|fd.dish|Meat Cuts|Organs
 offed|so.law|Murder|Killed
 offer|so.money|Deals|Bid
 often|sc.time|Frequency|Many Times
-ogled|ac.look|Gawking|Leered
-ogler|ac.look|Gawking|Leerer
+ogled|ac.look|Gawking|Wolf Whistle
+ogler|ac.look|Gawking|Peeping Tom
 ohmic|sc.tech|Electricity|Resistance
 oiled|hm.tool|Lubricants|Slicked
 oiler|cu.ride|Ships|Tanker
 okapi|an.mam|African Animals|Forest Giraffe
 olden|sc.time|Long Ago|Bygone
-older|pp.family|Life Stages|Aged
+older|pp.family|Life Stages|Wiser
 oldie|cu.music|Classics|Golden Hit
 olive|fd.fruit|Mediterranean Food|Martini Garnish
 ombre|cu.art|Color Fades|Gradient
-omega|wd.writing|Greek Letters|Last Letter
-onion|fd.fruit|Vegetables|Tear Maker
-onset|ac.change|Openers|Outset
-oomph|ds.speed|Energy|Pizzazz
-oozed|ac.move|Seeping|Trickled
-opera|cu.music|Classical|Aria
+omega|wd.writing|Greek Letters|Watch
+onion|fd.fruit|Vegetables|Rings
+onset|ac.change|Openers|Winter
+oomph|ds.speed|Energy|Pep
+oozed|ac.move|Seeping|Lava
+opera|cu.music|Classical|Soap
 opine|ac.talk|Views|Comment
 opium|bd.health|Drugs|Poppy
-opted|fe.mind|Decisions|Chose
-optic|bd.sense|Eyes|Of Vision
-orate|ac.talk|Speeches|Hold Forth
+opted|fe.mind|Decisions|Out
+optic|bd.sense|Eyes|Nerve
+orate|ac.talk|Speeches|Podium
 orbed|sc.shape|Spheres|Rounded
-orbit|na.sky|Space Travel|Circle Earth
-order|so.power|Control|Command
-organ|cu.music|Keyboards|Pipe Instrument
+orbit|na.sky|Space Travel|Gum
+order|so.power|Control|Law &
+organ|cu.music|Keyboards|Donor
 oriel|pl.build|Windows|Bay Window
 otaku|pp.char|Fans|Anime Fan
 other|wd.small|Pronouns|Else

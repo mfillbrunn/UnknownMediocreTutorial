@@ -1,184 +1,184 @@
 torso|bd.part|Trunk|Upper Body
 torta|fd.dish|Mexican Food|Sandwich
-torte|fd.sweet|Cakes|Layer Cake
+torte|fd.sweet|Cakes|Sacher
 torus|sc.shape|Solids|Ring Shape
-total|sc.num|Math|Sum
-toted|ac.hold|Hauling|Lugged
-totem|so.faith|Symbols|Carved Pole
-touch|bd.sense|Perception|Contact
-tough|ds.speed|Durability|Rugged
+total|sc.num|Math|Recall
+toted|ac.hold|Hauling|Bag
+totem|so.faith|Symbols|Pole
+touch|bd.sense|Perception|Screen
+tough|ds.speed|Durability|Cookie
 towed|cu.ride|Towing|Hauled
-towel|hm.home|Linens|Bath Sheet
-tower|pl.build|Tall Structures|Skyscraper
+towel|hm.home|Linens|Throw in the
+tower|pl.build|Tall Structures|Eiffel
 toxic|sc.sci|Poisons|Deadly
 toxin|sc.sci|Poisons|Poison Molecule
 toyed|cu.sport|Toys|Fiddled
-trace|ac.look|Discovery|Sign
+trace|ac.look|Discovery|Paper
 track|cu.sport|Athletics|Race Course
 tract|na.land|Expanses|Stretch of Land
-trade|so.money|Business|Swap
+trade|so.money|Business|Wall Street
 trail|cu.sport|Outdoors|Path
-train|cu.ride|Railways|Locomotive
+train|cu.ride|Railways|Choo-choo
 trait|pp.char|Qualities|Feature
 tramp|pp.group|Wanderers|Vagabond
-trans|wd.small|Prefixes|Across
-trash|ds.good|Garbage|Rubbish
+trans|wd.small|Prefixes|Atlantic
+trash|ds.good|Garbage|Can
 trawl|pl.country|Fishing|Dragnet
-tread|ac.move|Walking|Step
-treat|fd.sweet|Confections|Reward
-treed|an.mam|Wildlife|Cornered Up High
-trend|cu.media|Fads|Craze
+tread|ac.move|Walking|Tire
+treat|fd.sweet|Confections|Trick or
+treed|an.mam|Wildlife|Cat Rescue
+trend|cu.media|Fads|Fashion Forecast
 tress|bd.part|Hair|Lock
 triad|cu.music|Harmony|Three Notes
-trial|so.law|Legal Hearings|Hearing
-tribe|pp.group|Clans|Kin Group
+trial|so.law|Legal Hearings|Error
+tribe|pp.group|Clans|Called Quest
 trice|sc.time|Moments|Twinkling
 trick|fa.magic|Illusions|Sleight of Hand
-tried|so.law|Legal Hearings|Judged
+tried|so.law|Legal Hearings|True
 trier|ac.make|Attempting|Go-getter
 trike|cu.ride|Kids' Rides|Three Wheels
 trill|cu.music|Ornaments|Warble
 trine|fa.magic|Astrology|Triple Aspect
 tripe|fd.dish|Meat Cuts|Stomach Lining
-trite|ds.good|Tedium|Cliched
-troll|fa.creature|Monsters|Under Bridge
-tromp|ac.move|Walking|Trudge
-troop|so.war|Army Units|Soldiers
+trite|ds.good|Tedium|Overused Phrase
+troll|fa.creature|Monsters|Internet
+tromp|ac.move|Walking|Muddy Boots
+troop|so.war|Army Units|Scouts
 trope|cu.story|Literary Devices|Cliché
 trout|an.sea|Fish|Rainbow
 trove|fa.pirate|Treasure|Hidden Riches
 truce|so.war|Peace Deals|Ceasefire
 truck|cu.ride|Big Rigs|Pickup
-truer|ds.good|Accuracy|More Correct
+truer|ds.good|Accuracy|Better Aim
 truly|wd.small|Emphasis Words|Really
-trump|cu.sport|Card Games|Winning Suit
-trunk|na.plant|Trees|Bole
+trump|cu.sport|Card Games|Card
+trunk|na.plant|Trees|Elephant
 truss|pl.build|Beams|Roof Frame
 trust|fe.love|Reliance|Confidence
-truth|ds.good|Accuracy|Fact
-tryst|fe.love|Romance|Secret Date
+truth|ds.good|Accuracy|Lie Detector
+tryst|fe.love|Romance|Rendezvous
 tubal|bd.part|Organs|Fallopian
-tubby|ds.size|Weight|Portly
+tubby|ds.size|Weight|Teddy
 tubed|sc.shape|Cylinders|Piped
 tuber|fd.fruit|Vegetables|Potato
-tufty|ds.look|Hairy|Clumpy Hair
-tulip|na.flower|Flowers|Dutch Bloom
+tufty|ds.look|Hairy|Owl Ears
+tulip|na.flower|Flowers|Holland
 tulle|hm.mat|Fabrics|Tutu Net
-tummy|bd.part|Trunk|Belly
+tummy|bd.part|Trunk|Ache
 tumor|bd.health|Illness|Growth
 tuned|cu.music|Harmony|In Key
 tuner|cu.music|Sound Gear|Radio Dial
-tunic|hm.cloth|Tops|Roman Shirt
+tunic|hm.cloth|Tops|Toga Top
 tuple|sc.num|Math|Ordered List
 turbo|cu.ride|Engines|Boost
-tutor|so.school|Instruction|Private Teacher
-tutti|cu.music|Ensembles|All Together
-twain|sc.num|Numerals|Two
-twang|ds.sound|Thin Sounds|Nasal Pluck
-tweak|ac.change|Adjusting|Fine-tune
+tutor|so.school|Instruction|Private Lessons
+tutti|cu.music|Ensembles|Frutti
+twain|sc.num|Numerals|Mark
+twang|ds.sound|Thin Sounds|Country Guitar
+tweak|ac.change|Adjusting|Fine-tune Settings
 tweed|hm.mat|Fabrics|Scottish Wool
-tween|pp.family|Life Stages|Preteen
-tweet|sc.tech|Internet|Post
-twerk|cu.music|Moves|Booty Dance
+tween|pp.family|Life Stages|Middle School
+tweet|sc.tech|Internet|Bird App
+twerk|cu.music|Moves|Miley
 twerp|pp.char|Fools|Pipsqueak
 twice|wd.small|Repeats|Two Times
 twill|hm.mat|Fabrics|Diagonal Weave
 twine|hm.mat|Rope Fibers|String
-twirl|ac.move|Turning|Spin
-twist|ac.move|Turning|Corkscrew
+twirl|ac.move|Turning|Baton
+twist|ac.move|Turning|Oliver
 twixt|wd.small|Old Words|Between
-tying|ac.hold|Attaching|Knotting
+tying|ac.hold|Attaching|Shoelaces
 typed|sc.tech|Computers|Keyboarded
 udder|an.part|Milk Glands|Cow Part
-ulcer|bd.health|Illness|Sore
-ulnar|bd.part|Arms|Forearm Bone
-ultra|wd.small|Prefixes|Extreme
-umami|fd.taste|Flavors|Savory
-umber|sc.color|Earth Tones|Dark Brown
+ulcer|bd.health|Illness|Stomach Acid
+ulnar|bd.part|Arms|Funny Bone
+ultra|wd.small|Prefixes|Marathon
+umami|fd.taste|Flavors|Soy Sauce Flavor
+umber|sc.color|Earth Tones|Burnt
 umbra|na.sky|Eclipses|Full Shadow
 unarm|so.war|Weapons|Disarm
 unary|sc.num|Number Systems|Base 1
 unbox|hm.box|Packing|Open Up
 uncap|hm.box|Bottles|Open Lid
-uncle|pp.family|Relatives|Parent's Brother
+uncle|pp.family|Relatives|Sam
 uncut|ds.state|Wholeness|Unabridged
 under|pl.where|Down|Beneath
-undid|ac.change|Reversing|Unfastened
-undue|ds.size|Excess|Unwarranted
+undid|ac.change|Reversing|Knots
+undue|ds.size|Excess|Pressure
 unfed|fd.dish|Hunger|Starving
 unfit|bd.health|Weakness|Out of Shape
 unhip|pp.char|Squareness|Uncool
-unify|ac.change|Joining|Bring Together
-union|pp.group|Labor Groups|Workers' Group
-unite|ac.change|Joining|Join Forces
+unify|ac.change|Joining|Germany 1990
+union|pp.group|Labor Groups|Jack
+unite|ac.change|Joining|States
 unity|fe.love|Togetherness|Oneness
-unjam|ac.make|Fixing|Free Up
-unlit|sc.color|Darkness|Dark
-unmet|ds.state|Vacancy|Unfulfilled
-unpin|ac.hold|Attaching|Release
+unjam|ac.make|Fixing|Printer
+unlit|sc.color|Darkness|Candle
+unmet|ds.state|Vacancy|Demand
+unpin|ac.hold|Attaching|Map Tack
 unsay|ac.talk|Taking Back|Retract
 unsee|ac.look|Forgetting|Erase Image
 unset|ds.state|Not Hardened|Liquid
 untag|sc.tech|Internet|Remove Label
-untie|ac.hold|Attaching|Loosen
+untie|ac.hold|Attaching|Knot
 until|wd.small|Time Words|Till
 unwed|pp.family|Spouses|Single
 unzip|hm.cloth|Undressing|Open Fly
-upend|ac.change|Reversing|Overturn
-upped|ac.change|Increase|Raised
+upend|ac.change|Reversing|Table Flip
+upped|ac.change|Increase|Ante
 upper|pl.where|Up|Higher
-upset|fe.sad|Sorrow|Distressed
+upset|fe.sad|Sorrow|Stomach
 urban|pl.town|City Life|Metropolitan
 urged|ac.talk|Persuading|Pressed
 urine|bd.health|Waste|Pee
 usage|wd.writing|Grammar|Use
 usher|pp.job|Theater Jobs|Seat Guide
-using|ac.take|Use|Employing
-usual|sc.time|Frequency|Normal
+using|ac.take|Use|Drugs
+usual|sc.time|Frequency|Suspects
 usurp|so.power|Revolution|Seize Power
 usury|so.money|Debts|Loan Sharking
 utile|hm.tool|Usefulness|Practical
-utter|ac.talk|Speeches|Say
+utter|ac.talk|Speeches|Nonsense
 uvula|bd.part|Throat|Dangly Bit
-vague|fe.mind|Uncertainty|Fuzzy
+vague|fe.mind|Uncertainty|Answer
 valet|pp.job|Hotel Jobs|Car Parker
-valid|so.law|Rights|Sound
-valor|pp.char|Courage|Heroism
-value|ds.good|Deserving|Appraisal
+valid|so.law|Rights|Ticket
+valor|pp.char|Courage|Medal
+value|ds.good|Deserving|Bargain Price
 valve|pl.build|Plumbing|Tap
 vampy|ds.look|Seduction|Femme Fatale
-vaped|hm.acc|Smoking|E-cigarette
-vapid|ds.good|Tedium|Insipid
-vapor|na.weather|Haze|Mist
-vault|so.money|Banking|Safe
+vaped|hm.acc|Smoking|Pod Device
+vapid|ds.good|Tedium|Empty Chatter
+vapor|na.weather|Haze|Steam Trail
+vault|so.money|Banking|Pole
 vaunt|fe.pride|Vanity|Show Off
 veena|cu.music|String Instruments|South Indian
 vegan|fd.dish|Diets|Plant-based
 veiny|bd.part|Circulation|Bulging
 veldt|na.land|Grasslands|Savanna
-venal|so.law|Corruption|Bribable
-venom|an.rep|Serpents|Poison
+venal|so.law|Corruption|Takes Kickbacks
+venom|an.rep|Serpents|Spider-Man Villain
 venti|fd.drink|Coffee|Starbucks Size
 venue|pl.town|Event Spaces|Hall
 verge|pl.where|Borders|Roadside Edge
-verse|cu.story|Poetry|Stanza
+verse|cu.story|Poetry|Chapter and
 verso|cu.story|Book Parts|Left Page
-verve|ds.speed|Energy|Zing
+verve|ds.speed|Energy|Panache
 vetch|na.flower|Wildflowers|Pea Vine
-vexed|fe.anger|Irritation|Exasperated
-vicar|so.faith|Clergy|Parish Priest
-video|cu.media|Cinema|Clip
-vigil|so.faith|Prayer|Night Watch
-vigor|ds.speed|Energy|Vitality
+vexed|fe.anger|Irritation|Puzzle Solver
+vicar|so.faith|Clergy|Dibley
+video|cu.media|Cinema|Killed the Radio Star
+vigil|so.faith|Prayer|Candlelight
+vigor|ds.speed|Energy|Youthful Health
 villa|hm.home|Dwellings|Holiday Home
 vinca|na.flower|Garden Plants|Periwinkle
 vined|na.plant|Climbers|Tendriled
 vinyl|cu.music|Recordings|Record
 viola|cu.music|String Instruments|Alto Strings
-viper|an.rep|Serpents|Venomous
-viral|sc.tech|Internet|Shared Widely
+viper|an.rep|Serpents|Dodge Car
+viral|sc.tech|Internet|Video
 vireo|an.bird|Songbirds|Green Warbler
-virus|bd.health|Germs|Flu Bug
+virus|bd.health|Germs|Computer
 visit|cu.party|Hosting|Drop By
 visor|hm.cloth|Hats|Sun Shade
 vista|cu.art|Scenery|Panorama
@@ -187,152 +187,152 @@ vitro|sc.sci|Lab Gear|Test Tube
 vivid|sc.color|Brightness|Vibrant
 vixen|an.mam|Foxes|Female Fox
 vocab|wd.writing|Word Banks|Word List
-vocal|cu.music|Singing|Sung Part
+vocal|cu.music|Singing|Cords
 vodka|fd.drink|Alcohol|Russian Spirit
-vogue|cu.art|Fashion|In Style
-voice|cu.music|Singing|Sound of Speech
+vogue|cu.art|Fashion|Madonna
+voice|cu.music|Singing|The
 voila|wd.foreign|French|There It Is
-voile|hm.mat|Fabrics|Sheer Cotton
-vomit|bd.health|Digestion|Upchuck
+voile|hm.mat|Fabrics|Curtain Fabric
+vomit|bd.health|Digestion|Comet
 voted|so.power|Ballots|Cast a Ballot
 voter|so.power|Ballots|Citizen
-vouch|ac.talk|Oaths|Guarantee
-vowed|ac.talk|Oaths|Swore To
+vouch|ac.talk|Oaths|Reference
+vowed|ac.talk|Oaths|Revenge
 vowel|wd.writing|Sounds of Speech|A E I O U
-voxel|sc.tech|Screens|3D Pixel
+voxel|sc.tech|Screens|Minecraft Cube
 vroom|ds.sound|Engine Noise|Rev
 vying|cu.sport|Contests|Competing
-wacko|pp.char|Madness|Nut
-wacky|pp.char|Oddballs|Zany
+wacko|pp.char|Madness|Jacko
+wacky|pp.char|Oddballs|Races
 waded|na.water|Shallows|Paddled
-wader|an.bird|Water Birds|Long Legs
-wafer|fd.sweet|Bakery|Thin Biscuit
+wader|an.bird|Water Birds|Hip Boots
+wafer|fd.sweet|Bakery|Thin
 waged|so.war|Warfare|Fought
 wager|cu.sport|Gambling|Punt
 wagon|cu.ride|Carriages|Covered Cart
 waist|bd.part|Trunk|Midriff
-waive|so.law|Rights|Give Up
-waked|bd.sense|Waking|Woke
+waive|so.law|Rights|Fee
+waked|bd.sense|Waking|Alarm Clock
 waken|bd.sense|Waking|Stir
-waltz|cu.music|Moves|Three-four Time
-waned|ac.change|Lessening|Diminished
-wanly|sc.color|Washed-out Shades|Palely
-warty|ds.feel|Coarseness|Bumpy Skin
-waste|ds.good|Garbage|Squander
-watch|sc.time|Horology|Wrist Clock
+waltz|cu.music|Moves|Blue Danube
+waned|ac.change|Lessening|Moon Phase
+wanly|sc.color|Washed-out Shades|Ghostly
+warty|ds.feel|Coarseness|Toad Skin
+waste|ds.good|Garbage|Landfill
+watch|sc.time|Horology|Night
 water|na.water|Liquids|H2O
 waved|bd.move|Gestures|Hello Hand
-waver|fe.mind|Uncertainty|Dither
+waver|fe.mind|Uncertainty|Undecided Voter
 waxed|cu.art|Finishes|Polished
-waxen|sc.color|Washed-out Shades|Pale & Smooth
+waxen|sc.color|Washed-out Shades|Candle Face
 weald|na.plant|Forests|English Forest
 weary|bd.sense|Fatigue|Worn Out
 weave|hm.mat|Yarn|Loom Work
 wedge|sc.shape|Solids|Doorstop
 weedy|na.flower|Overgrowth|Scrawny
-weepy|fe.sad|Crying|Tearful
-weigh|sc.num|Instruments|Scale Reading
-weird|ds.look|Strangeness|Uncanny
-whack|ac.hit|Hitting|Wallop
+weepy|fe.sad|Crying|Movie
+weigh|sc.num|Instruments|Anchor
+weird|ds.look|Strangeness|Al
+whack|ac.hit|Hitting|A Mole
 whale|an.sea|Cetaceans|Moby Dick
 wharf|na.water|Docks|Quay
-wheat|fd.fruit|Cereals|Bread Grain
-wheel|cu.ride|Car Parts|Tire
+wheat|fd.fruit|Cereals|Bread
+wheel|cu.ride|Car Parts|Fortune
 whelk|an.sea|Shellfish|Sea Snail
-whelp|an.farm|Dogs|Pup
-where|wd.small|Question Words|What Place
+whelp|an.farm|Dogs|Litter
+where|wd.small|Question Words|Waldo
 which|wd.small|Question Words|What One
-whiff|fd.taste|Odors|Faint Smell
+whiff|fd.taste|Odors|Faint Hint
 while|wd.small|Time Words|During
-whine|ac.talk|Complaining|Whimper
-whiny|ac.talk|Complaining|Bratty
-whirl|ac.move|Turning|Spin Around
-whirr|ds.sound|Whooshes|Hum of Motor
+whine|ac.talk|Complaining|Toddler
+whiny|ac.talk|Complaining|Spoiled Brat
+whirl|ac.move|Turning|Wind
+whirr|ds.sound|Whooshes|Fan Blades
 whisk|fd.cook|Utensils|Egg Beater
 whist|cu.sport|Card Games|Bridge Cousin
 white|sc.color|Neutral Colors|Snow
-whizz|ds.speed|Velocity|Zoom
+whizz|ds.speed|Velocity|Kid
 whole|ds.size|Entirety|Complete
-whomp|ac.hit|Hitting|Thwack
-whoop|ds.sound|Loudness|Holler
-whorl|sc.shape|Spirals|Fingerprint Loop
+whomp|ac.hit|Hitting|Cartoon Hit
+whoop|ds.sound|Loudness|Cough
+whorl|sc.shape|Spirals|Fingerprint
 whose|wd.small|Question Words|Of Whom
-widen|ds.size|Breadth|Expand Sideways
-wider|ds.size|Breadth|Broader
-widow|pp.family|Spouses|Bereaved Wife
-width|ds.size|Breadth|Side to Side
+widen|ds.size|Breadth|Road Works
+wider|ds.size|Breadth|Bigger Gap
+widow|pp.family|Spouses|Black
+width|ds.size|Breadth|Measure Across
 wield|ac.hold|Handling|Brandish
-wight|fa.creature|Spirits|Barrow Ghost
-wiled|ac.talk|Deceit|Charmed
-willy|fe.fear|Spookiness|The Creeps
-wimpy|pp.char|Bashfulness|Feeble
+wight|fa.creature|Spirits|Game of Thrones Walker
+wiled|ac.talk|Deceit|Sweet-talked
+willy|fe.fear|Spookiness|Wonka
+wimpy|pp.char|Bashfulness|Diary
 wince|bd.move|Gestures|Flinch
 winch|hm.tool|Handles|Hoist Drum
-windy|na.weather|Breezes|Blowy
-wined|fd.drink|Vineyard|Dined & Drank
+windy|na.weather|Breezes|City
+wined|fd.drink|Vineyard|And Dined
 winey|fd.drink|Vineyard|Fruity Sour
-wiped|ac.change|Washing|Cleaned
+wiped|ac.change|Washing|Windshield
 wiper|cu.ride|Car Parts|Rain Clearer
 wired|sc.tech|Wiring|Connected
 wiser|fe.mind|Wisdom|Smarter
-wispy|ds.look|Thinness|Feathery
-witch|fa.magic|Broomstick Folk|Cauldron
+wispy|ds.look|Thinness|Smoke Trail
+witch|fa.magic|Broomstick Folk|Wicked West
 witty|cu.media|Comedy|Clever
 woken|bd.sense|Waking|Up Now
-woman|pp.family|Life Stages|Lady
-women|pp.family|Life Stages|Ladies
+woman|pp.family|Life Stages|Wonder
+women|pp.family|Life Stages|Little
 wonky|ds.state|Crookedness|Lopsided
-woody|na.plant|Forests|Timbered
-wooed|fe.love|Romance|Courted
-wooer|fe.love|Romance|Suitor
-wooly|an.part|Coats|Fleecy
+woody|na.plant|Forests|Toy Story
+wooed|fe.love|Romance|Serenaded
+wooer|fe.love|Romance|Gentleman Caller
+wooly|an.part|Coats|Mammoth
 woozy|bd.health|Balance|Light-headed
-wordy|ds.size|Excess|Verbose
-world|na.sky|Planets|Planet Home
-wormy|an.bug|Wrigglers|Infested
-worry|fe.fear|Anxiety|Fret
-worse|ds.good|Bad|Inferior
-worst|ds.good|Bad|Lowest Rank
-worth|ds.good|Deserving|Price Tag
+wordy|ds.size|Excess|Rambling
+world|na.sky|Planets|Cup
+wormy|an.bug|Wrigglers|Apple
+worry|fe.fear|Anxiety|Bead
+worse|ds.good|Bad|Downhill
+worst|ds.good|Bad|Last Place
+worth|ds.good|Deserving|Net Fortune
 would|wd.small|Helper Verbs|Might Have
-wound|bd.health|Injury|Cut
+wound|bd.health|Injury|Band-Aid
 woven|hm.mat|Yarn|Loomed
-wowed|fe.mind|Surprise|Amazed
+wowed|fe.mind|Surprise|Fireworks Crowd
 wrack|ds.state|Damage|Ruin
-wrath|fe.anger|Fury|Vengeance
+wrath|fe.anger|Fury|Grapes
 wreak|ac.hit|Destruction|Inflict
-wreck|cu.ride|Accidents|Write-off
-wrest|ac.hold|Grabbing|Wrench Away
-wring|ac.hold|Squeezing|Twist Dry
+wreck|cu.ride|Accidents|Titanic
+wrest|ac.hold|Grabbing|Control
+wring|ac.hold|Squeezing|Hands
 wrist|bd.part|Arms|Watch Spot
 write|so.school|Compositions|Pen
-wrong|ds.good|Errors|Incorrect
+wrong|ds.good|Errors|X Mark
 wrote|so.school|Compositions|Penned
-wrung|ac.hold|Squeezing|Twisted
+wrung|ac.hold|Squeezing|Out Wet Towel
 wryly|cu.media|Comedy|Ironically
 wurst|fd.dish|Sausages|German Sausage
 xenon|sc.sci|Elements|Headlight Gas
 xylem|na.plant|Plant Tissue|Water Tubes
 yacht|cu.ride|Boats|Luxury Boat
-yahoo|wd.greet|Exclamations|Woo-hoo
-yappy|an.farm|Dogs|Barky
+yahoo|wd.greet|Exclamations|Search Engine
+yappy|an.farm|Dogs|Chihuahua
 yearn|fe.sad|Longing|Ache
-yeast|fd.sweet|Bakery|Rising Agent
+yeast|fd.sweet|Bakery|Beer
 yield|cu.ride|Road Signs|Give Way
 yikes|wd.greet|Exclamations|Eek
 yodel|cu.music|Singing|Alpine Call
-yogic|so.faith|Hinduism|Meditative
-yoked|an.farm|Cattle|Harnessed
+yogic|so.faith|Hinduism|Lotus Pose
+yoked|an.farm|Cattle|Oxen Pair
 yokel|pp.char|Country Folk|Bumpkin
-young|pp.family|Life Stages|Juvenile
-youth|pp.family|Life Stages|Teen Years
+young|pp.family|Life Stages|Forever
+youth|pp.family|Life Stages|Hostel
 yucca|na.plant|Desert Plants|Spiky Lily
-yucky|ds.good|Disgust|Icky
+yucky|ds.good|Disgust|Spinach to Kids
 yummy|fd.taste|Flavors|Scrumptious
-zebra|an.mam|African Animals|Striped Horse
-zesty|fd.taste|Sour|Citrusy
-zilch|wd.slang|Casual Talk|Nothing
-zippy|ds.speed|Velocity|Snappy
+zebra|an.mam|African Animals|Crossing
+zesty|fd.taste|Sour|Ranch Chips
+zilch|wd.slang|Casual Talk|Nada
+zippy|ds.speed|Velocity|Scooter
 zloty|so.money|Currencies|Polish Money
 zonal|pl.where|Areas|Regional
 zoned|pl.town|Planning|Districted

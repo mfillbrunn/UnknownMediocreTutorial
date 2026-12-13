@@ -1,230 +1,230 @@
 snuff|ac.change|Extinguishing|Put Out
-soapy|ds.feel|Bubbles|Lathery
+soapy|ds.feel|Bubbles|Bath Time
 sober|fd.drink|Abstaining|Not Drunk
 softy|pp.char|Gentleness|Pushover
-soggy|ds.state|Wetness|Waterlogged
+soggy|ds.state|Wetness|Cereal
 solar|na.sky|Sun|Sun Power
 soled|hm.cloth|Shoes|Heeled
 solid|sc.sci|States of Matter|Firm
 solve|cu.sport|Puzzles|Figure Out
-sonar|sc.tech|Sensors|Echo Ping
-sonic|ds.sound|Acoustics|Speed of Sound
-sooth|wd.small|Old Words|Truth
-sooty|ds.state|Grunge|Black Dust
-soppy|fe.love|Sentiment|Weepy
+sonar|sc.tech|Sensors|Submarine
+sonic|ds.sound|Acoustics|Hedgehog
+sooth|wd.small|Old Words|Sayer
+sooty|ds.state|Grunge|Chimney Sweep
+soppy|fe.love|Sentiment|Tearjerker
 sorry|ac.talk|Apologies|Pardon
-sound|ds.sound|Acoustics|Vibrations
-soupy|na.weather|Haze|Thick Fog
-south|pl.where|Compass|Down the Map
+sound|ds.sound|Acoustics|Barrier
+soupy|na.weather|Haze|Pea Fog
+south|pl.where|Compass|Park
 sowed|pl.country|Farming|Planted
 sower|pl.country|Farming|Seed Planter
 space|na.sky|Cosmos|Final Frontier
 spade|hm.tool|Garden Tools|Shovel
-spake|ac.talk|Old Words|Said Long Ago
-spank|ac.hit|Hitting|Smack
+spake|ac.talk|Old Words|Zarathustra
+spank|ac.hit|Hitting|Naughty Child
 spare|ds.size|Extras|Backup
-spark|sc.energy|Fire|Ignite
+spark|sc.energy|Fire|Plug
 spasm|bd.health|Muscle Pain|Twitch
-spate|ds.size|Plenty|Flood
+spate|ds.size|Plenty|Burglaries
 spawn|an.sea|Fish Eggs|Roe
-speak|ac.talk|Speeches|Talk
+speak|ac.talk|Speeches|Easy
 spear|so.war|Pole Arms|Javelin
-speck|sc.shape|Dots|Mote
-speed|ds.speed|Velocity|Mph
-spell|fa.magic|Enchantments|Incantation
-spelt|fd.fruit|Cereals|Ancient Wheat
+speck|sc.shape|Dots|Dust
+speed|ds.speed|Velocity|Limit
+spell|fa.magic|Enchantments|Bee
+spelt|fd.fruit|Cereals|Dinkel
 spend|so.money|Outlays|Pay Out
 spent|so.money|Outlays|Used Up
-sperm|bd.part|Cells|Seed
-spice|fd.taste|Seasonings|Pepper
-spicy|fd.taste|Seasonings|Hot
-spied|ac.look|Watching|Glimpsed
-spiel|ac.talk|Speeches|Sales Pitch
+sperm|bd.part|Cells|Whale
+spice|fd.taste|Seasonings|Girls
+spicy|fd.taste|Seasonings|Hot Wings
+spied|ac.look|Watching|Little Eye
+spiel|ac.talk|Speeches|Salesman
 spiff|hm.cloth|Dressing Up|Smarten
-spike|ds.feel|Keenness|Point
-spiky|ds.feel|Keenness|Prickly
-spill|ds.state|Wetness|Slop
-spilt|ds.state|Wetness|Overflowed
-spine|bd.part|Skeleton|Backbone
+spike|ds.feel|Keenness|Volleyball Hit
+spiky|ds.feel|Keenness|Hedgehog
+spill|ds.state|Wetness|Cry Over
+spilt|ds.state|Wetness|Milk
+spine|bd.part|Skeleton|Book
 spiny|an.part|Quills|Bristly
 spire|pl.build|Tall Structures|Steeple
 spite|fe.anger|Malice|Vengeful
-splat|ds.sound|Thuds|Squish
-splay|ac.move|Spreading|Spread Out
-split|ac.hit|Shattering|Divide
-spoil|ds.state|Rot|Go Bad
+splat|ds.sound|Thuds|Tomato
+splay|ac.move|Spreading|Fingers
+split|ac.hit|Shattering|Banana
+spoil|ds.state|Rot|Milk
 spoke|cu.ride|Two Wheels|Wheel Rod
 spoof|cu.media|Comedy|Parody
 spook|fa.creature|Spirits|Phantom
 spool|hm.mat|Yarn|Reel
-spoon|fd.cook|Utensils|Stirrer
+spoon|fd.cook|Utensils|Silver
 spoor|an.part|Tracks|Trail
 spore|na.plant|Molds & Mushrooms|Seed Dust
-spork|fd.cook|Utensils|Fork Hybrid
+spork|fd.cook|Utensils|Camping Utensil
 sport|cu.sport|Athletics|Game
 spout|hm.box|Pots|Kettle Nose
-spray|na.water|Splashing|Mist
-spree|ds.size|Excess|Binge
-sprig|na.plant|Leaves|Twig
+spray|na.water|Splashing|Paint
+spree|ds.size|Excess|Shopping
+sprig|na.plant|Leaves|Parsley
 sprue|cu.art|Casting|Mold Channel
 spume|na.water|Splashing|Sea Foam
-spunk|pp.char|Courage|Pluck
+spunk|pp.char|Courage|Pippi Longstocking
 spurn|fe.anger|Rejection|Snub
-spurt|na.water|Splashing|Gush
+spurt|na.water|Splashing|Growth
 squab|an.bird|Pigeons|Young Pigeon
-squad|pp.group|Teams|Unit
+squad|pp.group|Teams|Goals
 squat|bd.move|Crouching|Hunker
 squib|so.war|Explosives|Damp Firecracker
 squid|an.sea|Cephalopods|Calamari
-stack|ds.size|Heaps|Pile
+stack|ds.size|Heaps|Pancakes
 staff|pp.group|Workers|Crew
-stage|cu.media|Theater|Platform
+stage|cu.media|Theater|Fright
 staid|pp.char|Seriousness|Prim
-stain|ds.state|Grunge|Blot
+stain|ds.state|Grunge|Coffee
 stair|pl.build|Steps & Ladders|Flight
-stake|cu.sport|Gambling|Bet
-stale|ds.state|Old Air|Not Fresh
+stake|cu.sport|Gambling|Vampire
+stale|ds.state|Old Air|Bread
 stalk|na.plant|Stems|Celery Stick
-stall|pl.build|Pop-up Shops|Booth
+stall|pl.build|Pop-up Shops|Engine
 stamp|so.money|Postage|Seal
-stand|bd.move|Upright|Rise
-stank|fd.taste|Odors|Reeked
+stand|bd.move|Upright|Up Comedy
+stank|fd.taste|Odors|Face
 staph|bd.health|Germs|Infection
-stare|ac.look|Gawking|Fixed Look
-stark|ds.look|Drabness|Bare
-start|ac.change|Openers|Kick Off
-stash|ac.take|Collecting|Hidden Supply
+stare|ac.look|Gawking|Contest
+stark|ds.look|Drabness|Contrast
+start|ac.change|Openers|Engine
+stash|ac.take|Collecting|Secret
 state|so.power|Government|Nation
 stave|cu.music|Notation|Staff Lines
-stead|pl.where|Location|In Place Of
-steak|fd.dish|Meat Cuts|Sirloin
-steal|so.law|Robbery & Burglary|Pilfer
-steam|sc.energy|Heat|Vapor
-steed|an.farm|Equines|Warhorse
+stead|pl.where|Location|Substitute Role
+steak|fd.dish|Meat Cuts|House
+steal|so.law|Robbery & Burglary|Base
+steam|sc.energy|Heat|Train
+steed|an.farm|Equines|Knight's Mount
 steel|hm.mat|Foundry|Girder
-steep|na.land|Hills|Sheer Drop
+steep|na.land|Hills|Tea Bag
 steer|cu.ride|Cars|Navigate
 stein|hm.box|Cups|Beer Mug
-stele|cu.art|Monuments|Stone Slab
+stele|cu.art|Monuments|Rosetta
 steno|pp.job|Office Jobs|Shorthand
 stent|bd.health|Surgery|Artery Tube
 stern|cu.ride|Ships|Back End
 stick|na.plant|Branches|Branch Bit
-stiff|ds.feel|Inflexibility|Unbending
-stile|pl.country|Barriers|Fence Step
-still|ds.state|Inaction|Motionless
+stiff|ds.feel|Inflexibility|Starched Collar
+stile|pl.country|Barriers|Field Crossing
+still|ds.state|Inaction|Life
 stilt|cu.party|Circus|Tall Pole
-sting|an.bug|Bees|Barb
-stink|fd.taste|Odors|Pong
+sting|an.bug|Bees|Police Operation
+stink|fd.taste|Odors|Bug
 stint|so.school|Work|Spell
 stipe|na.plant|Molds & Mushrooms|Mushroom Stem
-stock|so.money|Finance|Share
+stock|so.money|Finance|Market
 stoic|pp.char|Calmness|Unflappable
-stoke|sc.energy|Fire|Feed Flames
-stole|so.law|Robbery & Burglary|Pinched
+stoke|sc.energy|Fire|Furnace
+stole|so.law|Robbery & Burglary|Mink
 stoma|bd.part|Openings|Pore
-stomp|ds.sound|Footsteps|Heavy Tread
-stone|na.land|Boulders & Pebbles|Rock
-stony|na.land|Boulders & Pebbles|Pebbly
+stomp|ds.sound|Footsteps|Giant Steps
+stone|na.land|Boulders & Pebbles|Rolling
+stony|na.land|Boulders & Pebbles|Silence
 stood|bd.move|Upright|Rose
 stool|hm.home|Seats|Bar Seat
-stoop|bd.move|Bending|Hunch
-store|so.money|Shopping|Shop
-stork|an.bird|Water Birds|Baby Bringer
+stoop|bd.move|Bending|Brooklyn Steps
+store|so.money|Shopping|Corner
+stork|an.bird|Water Birds|Baby Delivery
 storm|na.weather|Severe Weather|Thunder
-story|cu.story|Tales|Narrative
-stout|fd.drink|Beer|Dark Beer
+story|cu.story|Tales|Toy
+stout|fd.drink|Beer|Guinness
 stove|hm.home|Appliances|Cooker
 strap|hm.acc|Fasteners|Band
-straw|pl.country|Farming|Hay Stalk
-stray|an.farm|Pets|Lost Pet
+straw|pl.country|Farming|Last
+stray|an.farm|Pets|Alley Cat
 strep|bd.health|Germs|Sore Throat
-strew|ac.move|Spreading|Scatter
+strew|ac.move|Spreading|Petals
 strip|hm.cloth|Undressing|Peel Off
 strum|cu.music|Six Strings|Guitar Stroke
-strut|ac.move|Walking|Swagger
-stuck|ds.state|Trapped|Jammed
+strut|ac.move|Walking|Peacock
+stuck|ds.state|Trapped|Elevator
 study|so.school|Schoolwork|Cram
-stuff|ds.size|Heaps|Things
-stump|na.plant|Trees|Tree Base
-stung|an.bug|Bees|Pricked
-stunk|fd.taste|Odors|Smelled Bad
+stuff|ds.size|Heaps|Belongings
+stump|na.plant|Trees|Speech
+stung|an.bug|Bees|Ouch
+stunk|fd.taste|Odors|Fish Market
 stunt|cu.media|Action|Daredevil
 stupa|so.faith|Buddhism|Shrine
-style|cu.art|Fashion|Flair
+style|cu.art|Fashion|Gangnam
 styli|wd.writing|Pens|Needles
 suave|pp.char|Charm|Smooth
-sudsy|ds.feel|Bubbles|Lathered
+sudsy|ds.feel|Bubbles|Dishwater
 suede|hm.mat|Leather|Napped Hide
-sugar|fd.sweet|Sweeteners|Cane
+sugar|fd.sweet|Sweeteners|Rush
 suing|so.law|Lawsuits|Taking to Court
-suite|pl.build|Lodging|Hotel Rooms
-sulky|fe.sad|Melancholy|Pouting
-sully|ds.state|Grunge|Tarnish
+suite|pl.build|Lodging|Honeymoon
+sulky|fe.sad|Melancholy|Teenager
+sully|ds.state|Grunge|Reputation
 sumac|na.plant|Bushes|Red Spice
 summa|so.school|Graduation|Cum Laude
-sunny|na.weather|Warm Weather|Bright Day
-sunup|sc.time|Morning|Daybreak
-super|ds.good|Excellence|Terrific
+sunny|na.weather|Warm Weather|Side Up
+sunup|sc.time|Morning|Rooster
+super|ds.good|Excellence|Man of Steel
 surer|fe.mind|Certainty|More Confident
-surge|ac.change|Increase|Rush
-surly|pp.char|Bad Manners|Sullen
+surge|ac.change|Increase|Power Grid
+surly|pp.char|Bad Manners|Waiter
 sushi|fd.dish|Japanese Food|Raw Fish Roll
-sutra|so.faith|Holy Books|Sanskrit Text
-swain|fe.love|Romance|Young Lover
+sutra|so.faith|Holy Books|Kama
+swain|fe.love|Romance|Shepherd Suitor
 swale|na.land|Hollows|Low Ground
 swami|so.faith|Holy Men|Hindu Teacher
-swamp|na.water|Wetlands|Bog
-swang|ac.move|Swaying|Oscillated
-swank|ds.look|Elegance|Luxe
-swarm|an.bug|Bees|Cloud of Insects
+swamp|na.water|Wetlands|Shrek
+swang|ac.move|Swaying|Old Dialect
+swank|ds.look|Elegance|Penthouse
+swarm|an.bug|Bees|Locusts
 swash|cu.story|Adventure|Splash
-swath|ds.size|Breadth|Wide Band
-swear|ac.talk|Oaths|Promise
+swath|ds.size|Breadth|Mown Strip
+swear|ac.talk|Oaths|Bible Hand
 sweat|bd.health|Perspiration|Drip
-sweep|hm.tool|Cleaning|Broom Work
-sweet|fd.taste|Flavors|Sugary
-swell|ds.size|Inflation|Expand
-swept|hm.tool|Cleaning|Brushed Up
-swift|ds.speed|Velocity|Fast Bird
+sweep|hm.tool|Cleaning|Chimney
+sweet|fd.taste|Flavors|Tooth
+swell|ds.size|Inflation|Ocean Wave
+swept|hm.tool|Cleaning|Off Her Feet
+swift|ds.speed|Velocity|Taylor
 swill|fd.drink|Guzzling|Slop
-swine|an.farm|Pigs|Hog
-swing|cu.sport|Playgrounds|Sway
-swipe|ac.hit|Hitting|Lash Out
-swirl|sc.shape|Spirals|Twirl
-swish|ds.sound|Whooshes|Rustle
-swoon|fe.love|Infatuation|Weak at the Knees
-swoop|an.bird|Birds of Prey|Dive
+swine|an.farm|Pigs|Flu
+swing|cu.sport|Playgrounds|Golf
+swipe|ac.hit|Hitting|Card Reader
+swirl|sc.shape|Spirals|Ice Cream
+swish|ds.sound|Whooshes|Basketball Net
+swoon|fe.love|Infatuation|Fainting Fan
+swoop|an.bird|Birds of Prey|Hawk Dive
 sword|so.war|Edged Weapons|Excalibur
-swore|ac.talk|Oaths|Vowed
-sworn|ac.talk|Oaths|Pledged
-swung|ac.move|Swaying|Swayed
-synch|sc.tech|Computers|Align
-synod|so.faith|Church Rule|Council
+swore|ac.talk|Oaths|Profanity
+sworn|ac.talk|Oaths|Enemy
+swung|ac.move|Swaying|Batter
+synch|sc.tech|Computers|Lip
+synod|so.faith|Church Rule|Bishops' Council
 synth|cu.music|Keyboards|Electronic
-syrup|fd.sweet|Sweeteners|Maple
-tabby|an.farm|Cats|Striped
+syrup|fd.sweet|Sweeteners|Pancakes
+tabby|an.farm|Cats|Orange Stripes
 tabla|cu.music|Drums|Indian Drums
 table|hm.home|Furniture|Desk
 taboo|so.power|Forbidden|Off-limits
 tacit|ac.talk|Unspoken|Implied
-tacky|ds.look|Flashiness|Kitsch
+tacky|ds.look|Flashiness|Lawn Flamingo
 taffy|fd.sweet|Confections|Saltwater
 taiga|na.land|Habitats|Snow Forest
-taint|ds.state|Grunge|Contaminate
-taken|ac.take|Getting|Grabbed
-taker|ac.take|Getting|Receiver
+taint|ds.state|Grunge|Evidence
+taken|ac.take|Getting|Liam Neeson
+taker|ac.take|Getting|Risk
 takin|an.mam|Cattle|Goat-antelope
-talky|pp.char|Chattiness|Wordy
-tally|sc.num|Math|Score
+talky|pp.char|Chattiness|Radio Host
+tally|sc.num|Math|Ho
 talon|an.part|Claws|Eagle Claw
-talus|na.land|Boulders & Pebbles|Rock Slope
-tamed|an.farm|Pets|Domesticated
+talus|na.land|Boulders & Pebbles|Ankle Bone
+tamed|an.farm|Pets|Shrew
 tamer|cu.party|Circus|Lion Handler
-tango|cu.music|Latin Dance|Argentina
-tangy|fd.taste|Sour|Zesty
+tango|cu.music|Latin Dance|Last
+tangy|fd.taste|Sour|Lemon Bar
 tanka|cu.story|Poetry|Japanese Poem
-taped|ac.hold|Attaching|Stuck Down
+taped|ac.hold|Attaching|Box
 taper|sc.shape|Narrowing|Candle
 tapir|an.mam|South American Animals|Snout
 tardy|sc.time|Lateness|Late
@@ -232,84 +232,84 @@ tarot|fa.magic|Divining|Cards
 tarry|sc.time|Waiting|Linger
 tased|so.law|Police|Zapped
 taser|so.law|Police|Stun Gun
-taste|fd.taste|Flavors|Palate
-tasty|fd.taste|Flavors|Delicious
-tater|fd.fruit|Vegetables|Spud
-tatty|ds.state|Shabbiness|Worn
-taunt|ac.talk|Jeering|Goad
-taupe|sc.color|Earth Tones|Gray-brown
-tawny|sc.color|Earth Tones|Lion-colored
+taste|fd.taste|Flavors|Buds
+tasty|fd.taste|Flavors|Morsel
+tater|fd.fruit|Vegetables|Tots
+tatty|ds.state|Shabbiness|Jeans
+taunt|ac.talk|Jeering|Schoolyard
+taupe|sc.color|Earth Tones|Mushroom Color
+tawny|sc.color|Earth Tones|Owl
 taxed|so.money|Duties|Levied
 taxon|sc.sci|Biology|Category
-teach|so.school|Instruction|Tutor
-teary|fe.sad|Crying|Misty-eyed
-tease|ac.talk|Jeering|Rib
+teach|so.school|Instruction|Apple for
+teary|fe.sad|Crying|Goodbye
+tease|ac.talk|Jeering|Hair
 techy|pp.char|Brainiacs|Gadget Lover
 teddy|cu.sport|Toys|Bear
-teeny|ds.size|Tiny Things|Wee
+teeny|ds.size|Tiny Things|Bopper
 teeth|bd.part|Dental|Chompers
 telex|sc.tech|Old Media|Printed Wire Message
 telly|cu.media|Broadcast|British TV
-telos|fe.mind|Philosophy|Purpose
+telos|fe.mind|Philosophy|Aristotle
 tempo|cu.music|Pace|Beat Speed
-tempt|ac.take|Enticement|Lure
+tempt|ac.take|Enticement|Apple
 tenet|so.faith|Beliefs|Principle
 tenon|hm.tool|Woodworking|Joint Peg
 tenor|cu.music|Voices|High Male
 tense|fe.fear|Stress|Strained
-tenth|sc.num|Ordinals|After Ninth
+tenth|sc.num|Ordinals|Decimal Place
 tepee|hm.home|Dwellings|Tent
 tepid|ds.feel|Warmth|Lukewarm
 terra|wd.foreign|Latin|Earth
-terry|hm.mat|Fabrics|Towel Cloth
+terry|hm.mat|Fabrics|Bathrobe
 terse|cu.story|Sayings|Curt
 testa|na.plant|Seeds|Seed Coat
-testy|fe.anger|Irritation|Touchy
-tetra|an.sea|Fish|Neon Fish
+testy|fe.anger|Irritation|Short Fuse
+tetra|an.sea|Fish|Neon
 thane|pp.title|Aristocrats|Macbeth
 thank|ac.talk|Gratitude|Cheers
 theft|so.law|Robbery & Burglary|Larceny
 their|wd.small|Pronouns|Belonging to Them
-theme|cu.art|Patterns|Subject
+theme|cu.art|Patterns|Song
 there|wd.small|Place Words|Over Yonder
 therm|sc.num|Units|Heat Unit
 these|wd.small|Pronouns|Pointing Words
-theta|wd.writing|Greek Letters|Eighth Letter
-thick|ds.size|Compactness|Chunky
-thief|so.law|Criminals|Robber
-thigh|bd.part|Legs & Feet|Upper Leg
+theta|wd.writing|Greek Letters|Brain Waves
+thick|ds.size|Compactness|Milkshake
+thief|so.law|Criminals|Ali Baba
+thigh|bd.part|Legs & Feet|Drumstick
 thine|wd.small|Old Words|Yours
 thing|wd.small|Vague Words|Whatsit
-think|fe.mind|Thought|Ponder
+think|fe.mind|Thought|Tank
 thiol|sc.sci|Chemistry|Sulfur Compound
-third|sc.num|Ordinals|Bronze
+third|sc.num|Ordinals|Wheel
 thong|hm.cloth|Underwear|Flip-flop
-thorn|na.plant|Bushes|Prickle
+thorn|na.plant|Bushes|In My Side
 those|wd.small|Pronouns|Over There
-three|sc.num|Numerals|Trio
-threw|ac.hit|Tossing|Pitched
-throb|fe.sad|Pain|Pulsing
-throw|ac.hit|Tossing|Hurl
-thrum|ds.sound|Busy Noise|Strum
+three|sc.num|Numerals|Musketeers
+threw|ac.hit|Tossing|Shade
+throb|fe.sad|Pain|Headache
+throw|ac.hit|Tossing|Pillow
+thrum|ds.sound|Busy Noise|Engine Drone
 thuja|na.plant|Trees|Arborvitae
-thumb|bd.part|Hands|Opposable Digit
-thump|ds.sound|Thuds|Bang
-thunk|ds.sound|Thuds|Plonk
-thyme|fd.taste|Herbs|Garden Herb
-tiara|pp.title|Monarchy|Princess Headpiece
-tibia|bd.part|Skeleton|Shin Bone
-tidal|na.water|Ebb & Flow|Moon-pulled
+thumb|bd.part|Hands|War
+thump|ds.sound|Thuds|Bunny Foot
+thunk|ds.sound|Thuds|Dropped Book
+thyme|fd.taste|Herbs|Parsley Sage Rosemary
+tiara|pp.title|Monarchy|Pageant
+tibia|bd.part|Skeleton|Shin
+tidal|na.water|Ebb & Flow|Wave
 tided|na.water|Ebb & Flow|Carried Over
 tiger|an.mam|Big Cats|Stripes
 tight|ds.state|Snugness|Taut
 tilde|wd.writing|Symbols|Squiggle
-tiled|pl.build|Surfaces|Mosaic Floor
+tiled|pl.build|Surfaces|Roof
 timed|sc.time|Clocking|Stopwatched
-timer|sc.time|Horology|Egg Clock
-timid|pp.char|Bashfulness|Fearful
+timer|sc.time|Horology|Egg
+timid|pp.char|Bashfulness|Mouse
 tinea|bd.health|Skin Problems|Ringworm
 tinge|sc.color|Shades|Tint
-tinny|ds.sound|Thin Sounds|Metallic
+tinny|ds.sound|Thin Sounds|Cheap Speaker
 tipsy|fd.drink|Alcohol|Buzzed
 tired|bd.sense|Fatigue|Sleepy
 titan|fa.myth|Greek Gods|Giant
@@ -319,22 +319,22 @@ title|cu.story|Book Parts|Heading
 titre|sc.sci|Lab Gear|Strength Measure
 tizzy|fe.fear|Fluster|Flap
 toady|pp.char|Flattery|Yes-man
-toast|fd.sweet|Bakery|Breakfast Bread
-today|sc.time|Days|This Day
-toddy|fd.drink|Hot Drinks|Whisky Warmer
-token|so.money|Vouchers|Coin Substitute
+toast|fd.sweet|Bakery|Raise a Glass
+today|sc.time|Days|Show
+toddy|fd.drink|Hot Drinks|Hot
+token|so.money|Vouchers|Arcade
 tonal|cu.music|Harmony|Of Pitch
-toned|bd.part|Muscles|Fit
+toned|bd.part|Muscles|Abs
 toner|sc.tech|Office Machines|Printer Ink
-toney|ds.look|Elegance|Stylish
+toney|ds.look|Elegance|Upscale Area
 tonga|pl.world|Pacific Islands|Polynesia
-tonic|fd.drink|Soda|Quinine Water
+tonic|fd.drink|Soda|Gin and
 tonne|sc.num|Weight Units|1000 Kilos
-tooth|bd.part|Dental|Incisor
+tooth|bd.part|Dental|Fairy
 topaz|na.land|Gems|Yellow Gem
 topic|cu.story|Subjects|Subject Matter
 toque|hm.cloth|Hats|Chef's Hat
 torah|so.faith|Holy Books|Scroll
-torch|sc.energy|Fire|Flashlight
-toric|sc.shape|Solids|Donut-shaped
+torch|sc.energy|Fire|Relay
+toric|sc.shape|Solids|Lens
 torii|so.faith|Shrines|Shinto Gate
