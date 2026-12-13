@@ -3289,7 +3289,9 @@ ${statsTabs(stats, diff)}
       const open = h && (done || i < shownThemes.length);
       return `<span class="dp-hint-slot${open ? " is-open" : ""}${open && themeNew && i === shownThemes.length - 1 && !done ? " is-new" : ""}${h ? "" : " is-none"}"><small>Hint ${i + 1}</small><b>${open ? h : ""}</b></span>`;
     }).join("")}</div>` : "";
-    const themePanel = hintSlots;
+    // The newest hint, big, above the slots (one line, so nothing moves); once solved, the secret.
+    const hintNow = themesKind ? `<div class="dp-hint-now${themeNew ? " is-new" : ""}">${done ? `<small>The secret</small><b>${secret.toUpperCase()}</b>` : `<small>Hint ${shownThemes.length}</small><b>${shownThemes[shownThemes.length - 1] || ""}</b>`}</div>` : "";
+    const themePanel = `${hintNow}${hintSlots}`;
     const typedDraftHtml = `<div class="dp-type-draft" id="dpTypeDraft">${typedDraftTiles()}</div>`;
     void typeForm;
     const inMiddle = themesKind ? themePanel : typed ? (done ? (lastGuess ? tiles(lastGuess) : "").replace('class="dp-row', 'class="dp-row dp-drop-row') || `<b class="dp-type-solved">${secret.toUpperCase()}</b>` : typedDraftHtml)
@@ -3299,6 +3301,7 @@ ${statsTabs(stats, diff)}
     // Autopilot's countdown to its next guess: big, red, see-through, behind play.
     const autoCount = kind === "auto" && !done ? `<div class="dp-auto-count" id="dpAutoCount" aria-hidden="true">${Math.max(1, Math.ceil(((r.autoDue ?? elapsed()) - elapsed()) / 1000)) || ""}</div>` : "";
     requestAnimationFrame(fitWords);
+    if (themesKind) requestAnimationFrame(fitHints);
     requestAnimationFrame(kbdFit);
     if (coach) requestAnimationFrame(coachShow);
     // Arrows with the alphabet: A to Z under the cards, to read the arrows by.
@@ -3734,6 +3737,25 @@ ${statsTabs(stats, diff)}
     maybeGuessTip();
   }
 
+  // Themes: each hint's text shrinks until it fits its box (no word split,
+  // nothing cut off); the big one above them stays on one line.
+  function fitHints() {
+    const over = el => el.scrollWidth > el.clientWidth + 0.5 || el.scrollHeight > el.clientHeight + 0.5;
+    document.querySelectorAll("#dailyPickScreen .dp-hint-slot b, #dailyPickScreen .dp-hint-now b").forEach(el => {
+      const big = !!el.closest(".dp-hint-now");
+      el.classList.remove("is-split");
+      let size = big ? 20 : 13;
+      el.style.fontSize = `${size}px`;
+      while (size > (big ? 11 : 9) && over(el)) el.style.fontSize = `${size -= 0.5}px`;
+      // A word too long even then (on a small phone): it may break, with a hyphen.
+      if (!big && over(el)) {
+        el.classList.add("is-split");
+        size = 11;
+        el.style.fontSize = `${size}px`;
+        while (size > 8 && over(el)) el.style.fontSize = `${size -= 0.5}px`;
+      }
+    });
+  }
   // Themes: a wrong guess gives no feedback, just a big red X for a moment.
   function wrongX() {
     $("dpWrongX")?.remove();
@@ -3741,7 +3763,7 @@ ${statsTabs(stats, diff)}
     el.id = "dpWrongX";
     el.className = "dp-wrong-x";
     el.setAttribute("aria-hidden", "true");
-    el.innerHTML = `<svg viewBox="0 0 100 100"><path d="M22 22 78 78M78 22 22 78" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"/></svg>`;
+    el.innerHTML = `<svg viewBox="0 0 100 100"><path d="M20 20 80 80M80 20 20 80" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt"/></svg>`;
     // Over the word grid itself.
     const box = document.querySelector("#dailyPickScreen .dp-board")?.getBoundingClientRect();
     if (box) Object.assign(el.style, { inset: "auto", left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
@@ -6678,7 +6700,7 @@ ${statsTabs(stats, diff)}
       else if ((event.key === "g" || event.key === "G") && !ELIM_KINDS.includes(puzzles[current]?.kind)) { selected = word.dataset.word; guessSelected(); }
     });
     initDrag();
-    window.addEventListener("resize", () => requestAnimationFrame(fitWords));
+    window.addEventListener("resize", () => { requestAnimationFrame(fitWords); requestAnimationFrame(fitHints); });
     document.addEventListener("keydown", event => {
       if (event.key === "Escape") { closeRule(); closeIntro(); closeHelp(); closeSettings(); closeChooser(); }
     });
