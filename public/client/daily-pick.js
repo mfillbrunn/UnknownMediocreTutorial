@@ -127,13 +127,16 @@
   const SURVIVAL_GRIDS = 25;
   const SURVIVAL_CAP = 3;
   const SURVIVAL_LEVELS = [0, 1, 2]; // feedback cycles grid 1, 2, 3
-  const SURVIVAL_LIVES = TEST_SITE ? 1 : 3; // a missed grid costs a life; the run ends with the last one
-  // Test site: one life, and fewer guesses as the run goes on: grids 1-3 get 5,
-  // 4-6 get 4, 7-9 get 3, and every grid after that 2.
-  const survivalCap = i => (TEST_SITE ? (i < 3 ? 5 : i < 6 ? 4 : i < 9 ? 3 : 2) : SURVIVAL_CAP);
+  // A missed grid costs a life; the run ends with the last one. From SURVIVAL_V2_FROM
+  // (and always on the test site): one life, and fewer guesses as the run goes on
+  // (grids 1-3 get 5, 4-6 get 4, 7-9 get 3, every grid after that 2). The week
+  // before keeps 3 lives and 3 guesses, so a run in progress isn't changed.
+  const SURVIVAL_V2_FROM = "2026-12-14";
+  const survLives = () => (TEST_SITE || (state?.date || speedWeek(today())) >= SURVIVAL_V2_FROM ? 1 : 3);
+  const survivalCap = i => (survLives() === 1 ? (i < 3 ? 5 : i < 6 ? 4 : i < 9 ? 3 : 2) : SURVIVAL_CAP);
   // The Tournament (test site first): a week of 1-on-1 matches, each 3 new
   // grids in 5 minutes, fewest guesses wins (the server side: worker/tourney.js).
-  const TOURNEY_WEEKS = TEST_SITE ? { "2026-12-14": 1 } : {};
+  const TOURNEY_WEEKS = { "2026-12-14": 1 };
   const MATCH_MS = 5 * 60 * 1000;
   const TOURNEY_WINS_KEY = "umt.unstruck.tourneyWins";
   const LAB_MONDAY = "2026-12-14"; // a practice tournament's grids count from this Monday
@@ -651,7 +654,7 @@
   // "Spanish + Winter"
   const themesLine = grids => [...new Set(grids.filter(Boolean).map(t => t.short))].join(" + ");
   // Themes with their own background behind the grid (daily-pick.css).
-  const THEME_BACKGROUNDS = ["spanish", "winter", ...(TEST_SITE ? ["christmas", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday", "love"] : [])];
+  const THEME_BACKGROUNDS = ["spanish", "winter", "tournament", ...(TEST_SITE ? ["christmas", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday", "love"] : [])];
   const themeWords = new Map();
   function themeOf(key, date) {
     const t = THEMES[key];
@@ -1236,7 +1239,7 @@
   const PLAY_BADGES_ON = TEST_SITE; // Play rewards: on the test site only for now
   // Special badges (test site for now): Lucky, for solving a grid on a 1-in-3 guess or luckier.
   const LUCKY = 2001, LUCKY_KEY = "umt.unstruck.lucky";
-  const SPECIAL_BADGES = TEST_SITE ? [{ n: LUCKY, name: "Lucky", how: "Solve a grid with a 1-in-3 guess" }, { n: 3001, name: "Tournament winner #1", how: "Win Tournament #1" }] : [];
+  const SPECIAL_BADGES = [...(TEST_SITE ? [{ n: LUCKY, name: "Lucky", how: "Solve a grid with a 1-in-3 guess" }] : []), { n: 3001, name: "Tournament winner #1", how: "Win Tournament #1" }];
   // Tournaments won on this device (their numbers; the server says so after the week).
   const tourneyWins = () => { try { return JSON.parse(store.get(TOURNEY_WINS_KEY) || "[]"); } catch (e) { return []; } };
   const ALL_BADGES = [...(PLAY_BADGES_ON ? [...BADGES, ...PLAYED_BADGES] : BADGES), ...SPECIAL_BADGES];
@@ -1683,7 +1686,7 @@
   // plain word grids 1-3 only, never practice or while the tutorial runs.
   const survival = () => game === "speed" && !!state && isSurvival(state.date);
   const survivedCount = () => state.rounds.filter(r => r.solved && !r.lost).length;
-  const livesLeft = () => SURVIVAL_LIVES - state.rounds.filter(r => r.lost).length;
+  const livesLeft = () => survLives() - state.rounds.filter(r => r.lost).length;
   const weekScore = () => (survival() ? survivedCount() : solvedCount());
   const capOf = (i = current) => (survival() ? survivalCap(i) : (game === "daily" && playMode !== "practice" && !coach && state?.date >= CAPS_FROM || game === "match")
     && i < GRID_CAPS.length && puzzles[i] && !puzzles[i].kind && ["full", "split", "counts"].includes(puzzles[i].mode) ? GRID_CAPS[i] : null);
@@ -1730,7 +1733,7 @@
       const left = Math.max(0, livesLeft());
       clock.classList.add("is-hearts");
       clock.classList.remove("is-low");
-      const html = Array.from({ length: SURVIVAL_LIVES }, (_, i) => `<svg class="dp-heart${i < left ? " is-on" : ""}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 C5 15.5 2 12.2 2 8.4 C2 5.4 4.4 3 7.3 3 C9.2 3 10.9 4 12 5.6 C13.1 4 14.8 3 16.7 3 C19.6 3 22 5.4 22 8.4 C22 12.2 19 15.5 12 21 Z"></path></svg>`).join("");
+      const html = Array.from({ length: survLives() }, (_, i) => `<svg class="dp-heart${i < left ? " is-on" : ""}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 C5 15.5 2 12.2 2 8.4 C2 5.4 4.4 3 7.3 3 C9.2 3 10.9 4 12 5.6 C13.1 4 14.8 3 16.7 3 C19.6 3 22 5.4 22 8.4 C22 12.2 19 15.5 12 21 Z"></path></svg>`).join("");
       if (clock.dataset.hearts !== String(left)) { clock.innerHTML = html; clock.dataset.hearts = String(left); clock.setAttribute("aria-label", `${left} ${left === 1 ? "life" : "lives"} left`); }
       return;
     }
@@ -1793,7 +1796,7 @@
     // A themed grid shows its background; so do the results of a day themed
     // all one way (like all-Winter Dec 6).
     const dayBg = () => { const keys = [...new Set((puzzles || []).map(p => p.theme?.key))]; return keys.length === 1 ? keys[0] : null; };
-    const bg = playMode === "practice" && state?.lab ? (grid ? puzzles?.[grid - 1]?.theme?.key : state.lab.theme) || null : !dailyLike() || playMode === "practice" ? null : grid ? puzzles?.[grid - 1]?.theme?.key : game === "daily" && over() ? dayBg() : null;
+    const bg = game === "match" ? "tournament" : playMode === "practice" && state?.lab ? (grid ? puzzles?.[grid - 1]?.theme?.key : state.lab.theme) || null : !dailyLike() || playMode === "practice" ? null : grid ? puzzles?.[grid - 1]?.theme?.key : game === "daily" && over() ? dayBg() : null;
     const screen = $("dailyPickScreen");
     if (screen && THEME_BACKGROUNDS.includes(bg)) screen.dataset.bg = bg;
     else if (screen) delete screen.dataset.bg;
@@ -3055,7 +3058,7 @@ ${statsTabs(stats, diff)}
     const best = days.length ? Math.max(...days.map(d => d.score)) : 0;
     const stat = (value, label) => `<div class="dp-stat"><b>${value}</b><span>${label}</span></div>`;
     const surv = survival(), all = surv ? SURVIVAL_GRIDS : SPEED_GRIDS;
-    const verdict = surv ? (solved === all ? `You survived all ${all}!` : livesLeft() <= 0 ? `${SURVIVAL_LIVES === 1 ? "Run over!" : "Out of lives!"} <span>(${solved} survived)</span>` : `Run complete! <span>(${solved} of ${all} survived)</span>`)
+    const verdict = surv ? (solved === all ? `You survived all ${all}!` : livesLeft() <= 0 ? `${survLives() === 1 ? "Run over!" : "Out of lives!"} <span>(${solved} survived)</span>` : `Run complete! <span>(${solved} of ${all} survived)</span>`)
       : solved === SPEED_GRIDS ? `All ${SPEED_GRIDS}! <span>(${formatTime(speedLeft())} to spare)</span>` : `Time's up! <span>(${solved} of ${SPEED_GRIDS} grids)</span>`;
     const shown = surv ? state.rounds.filter(r => r.solved) : state.rounds;
     const cells = shown.map((r, i) => `<span class="dp-speed-cell${r.solved && !r.lost ? " is-solved" : r.lost ? " is-out" : ""}">${r.solved && !r.lost ? r.guesses.length : r.lost ? "✗" : ""}<small>${i + 1}</small></span>`).join("");
@@ -3100,12 +3103,11 @@ ${statsTabs(stats, diff)}
   // The line on the tournament's card: where the player stands.
   function tourneyLine(d) {
     if (!d || !d.on) return "See this week's matches";
-    const me = d.standings.find(r => r.me);
     if (d.final) return d.winners.length ? `Winner: ${d.winners.join(" & ")}` : "Final standings";
     if (d.status === "out") return "You opted out. Follow the standings";
     if (!d.status) return d.dayNo < 0 ? "Starts Monday" : "Follow the standings";
     const left = d.matches.filter(m => m.score == null && !m.off).length;
-    return `${left ? `${left} ${left === 1 ? "match" : "matches"} to play` : d.round2 ? "All played, nice" : "All played. 3 more on Friday"}${me ? ` · ${me.points} pts · ${ordinal(me.rank)} of ${d.standings.length}` : ""}`;
+    return left ? `${left} ${left === 1 ? "match" : "matches"} to play` : d.round2 ? "All played, nice" : "All played. 3 more on Friday";
   }
   // The card on the Daily's results that opens the tournament; its line fills in once the standings are in.
   let tnCard = { at: 0, data: null };
@@ -3562,7 +3564,7 @@ ${statsTabs(stats, diff)}
     let hint;
     let action = "";
     if (done && r.capped) {
-      hint = `<strong class="dp-result is-lost${revealing ? " is-new" : ""}">Out of guesses. The secret was ${secret.toUpperCase()}.</strong> ${survival() ? (livesLeft() <= 0 ? (SURVIVAL_LIVES === 1 ? "Your run is over." : "Out of lives: your run is over.") : `You lost a life. ${livesLeft()} left. Next grid…`) : allSolved() ? "" : "Next grid…"}`;
+      hint = `<strong class="dp-result is-lost${revealing ? " is-new" : ""}">Out of guesses. The secret was ${secret.toUpperCase()}.</strong> ${survival() ? (livesLeft() <= 0 ? (survLives() === 1 ? "Your run is over." : "Out of lives: your run is over.") : `You lost a life. ${livesLeft()} left. Next grid…`) : allSolved() ? "" : "Next grid…"}`;
     } else if (done && r.lost) {
       hint = `<strong class="dp-result is-lost${revealing ? " is-new" : ""}">You struck out the secret, ${secret.toUpperCase()}.</strong> ${allSolved() ? "" : "Next grid…"}`;
     } else if (done && elim && !r.guesses.includes(secret)) {
@@ -4030,7 +4032,7 @@ ${statsTabs(stats, diff)}
           state.timeUp = true;
           track("survival-out", `${survivedCount()} grids`);
           stopClock();
-        } else track(`survival-life-${SURVIVAL_LIVES - livesLeft()}`);
+        } else track(`survival-life-${survLives() - livesLeft()}`);
         if (allSolved()) stopClock();
         advanceTimer = setTimeout(nextPuzzle, ADVANCE_MS + 1200);
       } else if (cap && r.guesses.length >= cap && firstDay()) {
@@ -4791,7 +4793,7 @@ ${statsTabs(stats, diff)}
   };
   const SPEED_RULE = `You have <b>3 minutes</b> to solve as many of this week's ${SPEED_GRIDS} grids as you can. Every grid has full feedback, like grid 1.</p>
       <p>Every guess costs <b>2 seconds</b>, right or wrong. The clock starts when you press Start.`;
-  const SURVIVAL_RULE = TEST_SITE ? `How many grids can you survive?</p>
+  const survivalRule = () => survLives() === 1 ? `How many grids can you survive?</p>
       <p>You have <b>one life</b>. Grids 1-3 give you <b>5 guesses</b>, grids 4-6 <b>4</b>, grids 7-9 <b>3</b>, and every grid after that just <b>2</b>. Miss one and the run is over. Your score is how many grids you solved.</p>
       <p>No clock, so take your time. You can leave anytime and pick up right where you left off.` : `How many grids can you survive?</p>
       <p>You have <b>3 lives</b> and <b>3 guesses</b> per grid. Miss a grid and you lose a life and move on to the next. Lose all 3 lives and the run is over. Your score is how many grids you solved.</p>
@@ -5008,7 +5010,7 @@ ${statsTabs(stats, diff)}
     const special = dailyLike() && !["full", "split", "counts"].includes(puzzles[current].mode) && !!WEEKLY_RULES[puzzles[current].mode];
     const rule = SET_GAMES.includes(game) ? WEEKLY_RULES[puzzles[current].kind]?.()
       : special ? WEEKLY_RULES[puzzles[current].mode]()
-      : game === "speed" ? (current === 0 ? (survival() ? SURVIVAL_RULE : SPEED_RULE) : null)
+      : game === "speed" ? (current === 0 ? (survival() ? survivalRule() : SPEED_RULE) : null)
       : game === "match" ? (current === 0 && !state.startedAt ? matchRule() : null) : RULES[puzzles[current].mode]?.();
     state.announced = state.announced || [];
     if (playMode !== "daily" || r.guesses.length || state.announced[current] || over()) return;
@@ -6289,7 +6291,7 @@ ${statsTabs(stats, diff)}
     ["Special grids", [["big", "Big grid (25 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows (3 grids)", "test"], ["arrowsabc", "Arrows + alphabet (1 grid)", "test"],
       ["typed", "Typing", "test"], ["colors", "Colors", "test"], ["flags", "Flags", "test"], ["oneletter", "One letter", "test"],
       ["auto", "Autopilot", "test"], ["choice", "Pick two", "test"], ["numbers", "Numbers (5-digit numbers)", "test"], ["wordthemes", "Hints: no colors, a hint at a time", "test"]]],
-    ["Weekly events", [["survival", `Survival (${SURVIVAL_GRIDS} grids, ${SURVIVAL_LIVES === 1 ? "1 life" : `${SURVIVAL_LIVES} lives`})`, "done"], ["speed", "Speed (3 minutes)", "test"], ["tourney", "Tournament (practice: you + 7 bots)", "test"]]]
+    ["Weekly events", [["survival", `Survival (${SURVIVAL_GRIDS} grids, ${survLives() === 1 ? "1 life" : `${survLives()} lives`})`, "done"], ["speed", "Speed (3 minutes)", "test"], ["tourney", "Tournament (practice: you + 7 bots)", "test"]]]
   ];
   const LAB_THEMES = ["spanish", "winter", "christmas", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday", "love"];
   const LAB_THEME_DONE = ["spanish", "winter"];
@@ -6988,7 +6990,7 @@ ${statsTabs(stats, diff)}
         const card = $("dpRuleCard");
         card.dataset.sure = "";
         delete card.dataset.tap;
-        card.innerHTML = `<div class="dp-rule-grid">Survival · ${SURVIVAL_GRIDS} grids</div><p>${SURVIVAL_RULE}</p>
+        card.innerHTML = `<div class="dp-rule-grid">Survival · ${SURVIVAL_GRIDS} grids</div><p>${survivalRule()}</p>
           <div class="dp-rule-foot dp-try-foot"><button type="button" class="dp-next" data-try-close>Got it</button></div>`;
         $("dpRule").hidden = false;
         card.scrollTop = 0;

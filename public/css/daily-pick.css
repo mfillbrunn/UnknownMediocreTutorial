@@ -3426,3 +3426,15 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-tni-go { display: block; width: 100%; margin: 14px 0 6px; }
 .dp-ach.is-light .dp-tni-card .t { fill: #d9d1c0; }
 .dp-ach.is-light .dp-tni-sub { color: #a8780b; }
+
+/* The tournament's match background (dark): spotlights over a night-blue arena. */
+#dailyPickScreen[data-bg="tournament"]:not(.dp-light) .dp-card.menu-center { border-color: rgba(150,190,255,.28) !important; background: radial-gradient(ellipse at 50% -12%, #22345c 0%, #131c33 55%, #0a0e1a 100%) !important; }
+#dailyPickScreen[data-bg="tournament"]:not(.dp-light) .dp-card.menu-center::before { inset: 0; filter: blur(5px); transform-origin: 50% 0; animation: tn-sway 9s ease-in-out infinite alternate;
+  background: conic-gradient(from 160deg at 18% -8%, rgba(170,205,255,.20) 0 15deg, transparent 15deg),
+              conic-gradient(from 185deg at 82% -8%, rgba(255,228,160,.17) 0 15deg, transparent 15deg); }
+#dailyPickScreen[data-bg="tournament"]:not(.dp-light) .dp-card.menu-center::after { inset: 0;
+  background: radial-gradient(ellipse 80% 22% at 50% 104%, rgba(255,213,74,.30), transparent 70%),
+    radial-gradient(circle, rgba(255,240,190,.55) 1px, transparent 1.8px) 12px 20px / 71px 83px,
+    radial-gradient(circle, rgba(190,215,255,.45) 1px, transparent 1.8px) 40px 55px / 97px 61px; }
+@keyframes tn-sway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+@media (prefers-reduced-motion: reduce) { #dailyPickScreen[data-bg="tournament"]:not(.dp-light) .dp-card.menu-center::before { animation: none; } }

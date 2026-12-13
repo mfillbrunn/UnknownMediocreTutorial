@@ -1,4 +1,4 @@
-// worker/tourney.js: the weekly Tournament (test site first).
+// worker/tourney.js: the weekly Tournament.
 //
 // One week, Monday to Sunday. Monday's draw takes everyone who finished
 // Sunday's Daily and at least one other Daily in the week before, and gives
@@ -17,13 +17,14 @@
 // player hasn't played any of their Friday matches. A match still one-sided
 // when the week ends is a win for the player who played it.
 //
-// The test site fills a small field with bots (they play at once), and has a
-// practice tournament per player (lab-<device>) whose days can be skipped.
+// Live and the test site run the same real week. Only the test site fills a small
+// field with bots (they play at once), and has a practice tournament per player
+// (lab-<device>) whose days can be skipped.
 //
 // Everything here works on the Durable Object's SQLite (sql.exec), so it can
 // be tested on its own (see scripts in the scratchpad / server tests).
 
-// Week (its Monday) -> tournament number. The test site only, for now.
+// Week (its Monday) -> tournament number.
 export const TOURNEY_WEEKS = { "2026-12-14": 1 };
 export const MATCH_MS = 5 * 60 * 1000;
 const CAPS = [5, 5, 9], PENALTY = 2; // per grid, like the Daily; a lost grid counts its limit + 2
@@ -62,7 +63,7 @@ export class Tourney {
   // ---- Which week, and which day of it ----------------------------------------
   isLab(week) { return week.startsWith("lab-"); }
   number(week) { return this.isLab(week) ? 0 : TOURNEY_WEEKS[week] || 0; }
-  weekOk(week) { return this.isLab(week) ? this.test : this.test && !!TOURNEY_WEEKS[week]; }
+  weekOk(week) { return this.isLab(week) ? this.test : !!TOURNEY_WEEKS[week]; } // (practice weeks: the test site only)
   // The week to show today: this week's, else the last one (its results).
   current() {
     const mon = mondayOf(this.today);
