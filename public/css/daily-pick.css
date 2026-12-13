@@ -3282,7 +3282,11 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 @media (prefers-reduced-motion: reduce) { .dp-wrong-x svg { animation-name: dp-fade-out-x; } @keyframes dp-fade-out-x { 0%, 70% { opacity: .32; } 100% { opacity: 0; } } }
 /* The welcome's picture opens with a small "How to play" note for a second. */
 .dp-wd-note { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity .3s ease; }
-.dp-wd-note span { padding: 6px 14px; border-radius: 999px; background: rgba(20,19,17,.88); border: 1px solid rgba(255,255,255,.18); color: #f2f1ef; font-size: 14px; font-weight: 800; letter-spacing: .03em; }
+.dp-wd-note span { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 999px; background: rgba(20,19,17,.9); border: 1px solid rgba(255,255,255,.22); color: #f2f1ef; font-size: 15px; font-weight: 800; letter-spacing: .03em; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+.dp-wd.is-intro { cursor: pointer; }
+.dp-wd.is-intro .dp-wd-note span { animation: dp-wd-nudge 1.8s ease-in-out infinite; }
+@keyframes dp-wd-nudge { 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .dp-wd.is-intro .dp-wd-note span { animation: none; } }
 .dp-wd .dp-wd-grid, .dp-wd .dp-wd-bar { transition: opacity .3s ease; }
 .dp-wd.is-intro .dp-wd-note { opacity: 1; }
 .dp-wd.is-intro .dp-wd-grid, .dp-wd.is-intro .dp-wd-bar { opacity: .35; }
