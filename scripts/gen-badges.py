@@ -316,7 +316,7 @@ def defs():
     for n, (_, rl, rd, dl, dd, gl, _o) in B.items():
         out.append(f'<linearGradient id="ub-{n}-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{rl}"></stop><stop offset="1" stop-color="{rd}"></stop></linearGradient>'
                    f'<radialGradient id="ub-{n}-d" cx=".5" cy=".35" r=".65"><stop offset="0" stop-color="{dl}"></stop><stop offset="1" stop-color="{dd}"></stop></radialGradient>'
-                   f'<radialGradient id="ub-{n}-g"><stop offset="0" stop-color="{gl}" stop-opacity=".5"></stop><stop offset="1" stop-color="{gl}" stop-opacity="0"></stop></radialGradient>')
+                   f'<radialGradient id="ub-{n}-g"><stop offset="0" stop-color="{gl}" stop-opacity="{.14 if n >= 3000 else .5}"></stop><stop offset="1" stop-color="{gl}" stop-opacity="0"></stop></radialGradient>')
     return "".join(out)
 def svg(n, num):
     icon, rl, rd, dl, dd, gl, out_ = B[n]
