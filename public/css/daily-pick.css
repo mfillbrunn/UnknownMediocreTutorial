@@ -3266,6 +3266,7 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 #dailyPickScreen.dp-light .dp-hint-slot b { color: #8a6410; }
 #dailyPickScreen .dp-theme-more[disabled] { opacity: .45; }
 .dp-wrong-x { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; pointer-events: none; color: #e5484d; }
-.dp-wrong-x svg { width: min(46vw, 210px); height: auto; filter: drop-shadow(0 6px 18px rgba(0,0,0,.45)); animation: dp-wrong-x .85s ease-out both; }
-@keyframes dp-wrong-x { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: 1; transform: scale(1.08); } 30% { transform: scale(1); } 72% { opacity: 1; } 100% { opacity: 0; transform: scale(1.04); } }
-@media (prefers-reduced-motion: reduce) { .dp-wrong-x svg { animation-duration: .9s; animation-name: dp-fade-out-x; } @keyframes dp-fade-out-x { 0%, 70% { opacity: 1; } 100% { opacity: 0; } } }
+.dp-wrong-x svg { width: min(92%, 380px); height: auto; animation: dp-wrong-x 1s ease-in-out both; }
+.dp-wrong-x path { stroke-width: 9; }
+@keyframes dp-wrong-x { 0% { opacity: 0; transform: scale(.94); } 25% { opacity: .32; transform: scale(1); } 65% { opacity: .32; } 100% { opacity: 0; transform: scale(1.02); } }
+@media (prefers-reduced-motion: reduce) { .dp-wrong-x svg { animation-name: dp-fade-out-x; } @keyframes dp-fade-out-x { 0%, 70% { opacity: .32; } 100% { opacity: 0; } } }

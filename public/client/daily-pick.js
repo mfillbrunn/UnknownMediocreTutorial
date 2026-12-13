@@ -3742,8 +3742,11 @@ ${statsTabs(stats, diff)}
     el.className = "dp-wrong-x";
     el.setAttribute("aria-hidden", "true");
     el.innerHTML = `<svg viewBox="0 0 100 100"><path d="M22 22 78 78M78 22 22 78" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"/></svg>`;
+    // Over the word grid itself.
+    const box = document.querySelector("#dailyPickScreen .dp-board")?.getBoundingClientRect();
+    if (box) Object.assign(el.style, { inset: "auto", left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
     ($("dailyPickScreen") || document.body).appendChild(el);
-    setTimeout(() => el.remove(), 900);
+    setTimeout(() => el.remove(), 1050);
   }
 
   // One row per puzzle: a white square per wrong guess, then the green one.
