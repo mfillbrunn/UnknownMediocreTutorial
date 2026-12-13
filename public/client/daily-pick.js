@@ -1218,7 +1218,7 @@
     { n: 20, name: "Inferno", how: "20-day streak" },
     { n: 30, name: "Lightning", how: "30-day streak" },
     { n: 50, name: "Game On", how: "50-day streak" },
-    { n: 75, name: "Gorilla", how: "75-day streak" },
+    { n: 75, name: "Harambe", how: "75-day streak" },
     { n: 100, name: "Crown", how: "100-day streak" }
   ];
   // The second set: total Dailies finished, no streak needed (id 1000 + days).
