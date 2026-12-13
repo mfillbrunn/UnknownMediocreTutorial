@@ -4313,6 +4313,7 @@ ${statsTabs(stats, diff)}
 
   async function open(which = game) {
     if (typeof which !== "string" || !GAMES[which]) which = "daily"; // e.g. a click event passed straight in
+    applyColors(); // a theme day starts at midnight: dark from then
     if (which === "speed" && (!speedUnlocked() || eventPaused())) which = "daily";
     if (which === "sunday" && !fridaySpecial(today())) which = "daily"; // only on the day
     if ((!WEEKLY_ENABLED && which === "weekly") || (!SPEED_ENABLED && which === "speed") || (!TWISTS_ENABLED && which === "twists") || (!MINI_ENABLED && which === "mini")) which = "daily";
@@ -4846,7 +4847,7 @@ ${statsTabs(stats, diff)}
         <div class="dp-wd-grid">${DEMO_WORDS.map(tile).join("")}</div>
         <div class="dp-wd-bar"><span class="dp-wd-row">${"<i></i>".repeat(5)}</span><span class="dp-wd-go">Guess</span></div>
         <span class="dp-wd-hand">${HAND_HTML}</span>
-        <div class="dp-wd-note"><span>How to play</span></div>
+        <div class="dp-wd-note"><span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>How to play</span></div>
       </div>
       <ol class="dp-welcome-steps">
         <li data-s="1">Tap a word <b>twice</b>, then press <b>Guess</b>.</li>
@@ -4858,11 +4859,18 @@ ${statsTabs(stats, diff)}
     let done = false;
     const timers = [];
     const close = () => { if (done) return; done = true; timers.forEach(clearTimeout); track("welcome-closed"); el.remove(); then(); };
-    el.addEventListener("click", event => { event.stopPropagation(); close(); });
+    let demo = null;
+    // A tap on the picture ("How to play") plays it; anywhere else closes the card.
+    el.addEventListener("click", event => {
+      event.stopPropagation();
+      if (event.target.closest(".dp-wd")) { if (demo?.play()) track("welcome-demo-play"); return; }
+      close();
+    });
     ($("dailyPickScreen") || document.body).appendChild(el);
-    welcomeDemo(el, timers, () => done);
+    demo = welcomeDemo(el, timers, () => done);
   }
-  // The demo's loop: the secret is TRACE.
+  // The demo: it waits under a "How to play" note, plays once when that's
+  // tapped, then waits again (tap to watch again). The secret is TRACE.
   function welcomeDemo(el, timers, stopped) {
     const box = el.querySelector(".dp-wd"), hand = el.querySelector(".dp-wd-hand"), row = el.querySelector(".dp-wd-row"), go = el.querySelector(".dp-wd-go");
     const word = w => el.querySelector(`.dp-wd-word[data-w="${w}"]`);
@@ -4871,25 +4879,33 @@ ${statsTabs(stats, diff)}
     const step = n => el.querySelectorAll(".dp-welcome-steps li").forEach(li => li.classList.toggle("is-now", +li.dataset.s === n));
     const at = target => { const b = box.getBoundingClientRect(), t = target.getBoundingClientRect(); hand.style.transform = `translate(${t.left - b.left + t.width / 2 - 4}px, ${t.top - b.top + t.height / 2 + 4}px)`; };
     const tap = () => { hand.classList.remove("is-tap"); void hand.offsetWidth; hand.classList.add("is-tap"); };
+    const waiting = () => { el.querySelectorAll(".dp-wd-word").forEach(w => w.className = "dp-wd-word"); row.innerHTML = "<i></i>".repeat(5); go.classList.remove("is-on"); hand.classList.add("is-rest"); box.classList.add("is-intro"); step(0); };
+    waiting();
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      show("crane"); word("crane").classList.add("is-guessed"); word("sloth").classList.add("is-struck"); hand.hidden = true; return;
+      hand.hidden = true;
+      return { play() { box.classList.remove("is-intro"); show("crane"); word("crane").classList.add("is-guessed"); word("sloth").classList.add("is-struck"); return true; } };
     }
-    // Each run opens with a small "How to play" note over the picture for a
-    // second, then the steps play (everything after it is a second later).
     const plan = [
-      [0, () => { el.querySelectorAll(".dp-wd-word").forEach(w => w.className = "dp-wd-word"); row.innerHTML = "<i></i>".repeat(5); go.classList.remove("is-on"); hand.classList.add("is-rest"); box.classList.add("is-intro"); step(0); }],
-      [1000, () => { box.classList.remove("is-intro"); step(1); }],
-      [1500, () => { hand.classList.remove("is-rest"); at(word("crane")); }],
-      [1900, tap], [2150, () => { tap(); word("crane").classList.add("is-picked"); go.classList.add("is-on"); }],
-      [2600, () => at(go)], [3000, () => { tap(); word("crane").className = "dp-wd-word is-guessed"; go.classList.remove("is-on"); show("crane"); step(2); }],
-      [4500, () => { step(3); at(word("sloth")); }], [4900, () => { tap(); word("sloth").classList.add("is-struck"); }],
-      [5300, () => at(word("mouse"))], [5700, () => { tap(); word("mouse").classList.add("is-struck"); }],
-      [6300, () => { step(4); at(word("trace")); }], [6700, tap], [6950, () => { tap(); word("trace").classList.add("is-picked"); go.classList.add("is-on"); }],
-      [7400, () => at(go)], [7800, () => { tap(); word("trace").className = "dp-wd-word is-solved"; go.classList.remove("is-on"); show("trace"); }],
-      [8300, () => hand.classList.add("is-rest")]
+      [0, () => { box.classList.remove("is-intro"); step(1); }],
+      [500, () => { hand.classList.remove("is-rest"); at(word("crane")); }],
+      [900, tap], [1150, () => { tap(); word("crane").classList.add("is-picked"); go.classList.add("is-on"); }],
+      [1600, () => at(go)], [2000, () => { tap(); word("crane").className = "dp-wd-word is-guessed"; go.classList.remove("is-on"); show("crane"); step(2); }],
+      [3500, () => { step(3); at(word("sloth")); }], [3900, () => { tap(); word("sloth").classList.add("is-struck"); }],
+      [4300, () => at(word("mouse"))], [4700, () => { tap(); word("mouse").classList.add("is-struck"); }],
+      [5300, () => { step(4); at(word("trace")); }], [5700, tap], [5950, () => { tap(); word("trace").classList.add("is-picked"); go.classList.add("is-on"); }],
+      [6400, () => at(go)], [6800, () => { tap(); word("trace").className = "dp-wd-word is-solved"; go.classList.remove("is-on"); show("trace"); }],
+      [7300, () => hand.classList.add("is-rest")],
+      [9000, () => { running = false; waiting(); }]
     ];
-    const run = () => { if (stopped()) return; plan.forEach(([ms, fn]) => timers.push(setTimeout(() => { if (!stopped()) fn(); }, ms))); timers.push(setTimeout(run, 10300)); };
-    requestAnimationFrame(run);
+    let running = false;
+    return {
+      play() {
+        if (running || stopped()) return false;
+        running = true;
+        plan.forEach(([ms, fn]) => timers.push(setTimeout(() => { if (!stopped()) fn(); }, ms)));
+        return true;
+      }
+    };
   }
 
   // A new player's first day: on grids 2 and 3, one bubble once they've
@@ -5439,11 +5455,17 @@ ${statsTabs(stats, diff)}
   }
 
   // ---- Settings (top of the How to play page) ---------------------------------
+  // A theme day (a Sunday special): the whole game is dark that day, even
+  // for players who chose Light (the themes' looks are made for dark).
+  const themeDayToday = () => { try { return !!dayThemes(today()); } catch (e) { return false; } };
+  const lightNow = () => !!settings.light && !themeDayToday();
   function applyColors() {
     $("dailyPickScreen")?.classList.toggle("dp-cb", !!settings.colorblind);
-    $("dailyPickScreen")?.classList.toggle("dp-light", !!settings.light);
+    $("dailyPickScreen")?.classList.toggle("dp-light", lightNow());
     // On its own page the whole page goes light too.
-    if ("unstruckStandalone" in document.body.dataset) document.body.classList.toggle("dp-light-page", !!settings.light);
+    if ("unstruckStandalone" in document.body.dataset) document.body.classList.toggle("dp-light-page", lightNow());
+    const note = $("dpThemeDayNote");
+    if (note) note.hidden = !(settings.light && themeDayToday());
     document.querySelectorAll("#dailyPickScreen [data-c]").forEach(el => { el.textContent = colorName(el.dataset.c); });
   }
 
@@ -5742,6 +5764,7 @@ ${statsTabs(stats, diff)}
             <label><input type="radio" name="dpTheme" value="light"><span>Light</span></label>
           </div>
         </div>
+        <p class="dp-setting-note" id="dpThemeDayNote" hidden>Today is a theme day, so everything is dark. Light comes back tomorrow.</p>
         <div class="dp-setting-group is-row">
           <div class="dp-setting-label">Colors</div>
           <div class="dp-seg" role="radiogroup" aria-label="Colors">
