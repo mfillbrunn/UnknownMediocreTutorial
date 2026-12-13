@@ -2308,19 +2308,17 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
   padding-top: 40px !important; border-color: rgba(255,120,170,.3) !important;
   background: linear-gradient(180deg, #2a1a2b, #1d141f) !important;
 }
-/* The confetti: its own layer behind the grid, drifting slowly and a little
-   (each color its own way), back and forth so it never jumps. */
+/* The confetti: its own layer behind the grid, falling slowly and steadily,
+   each color at its own speed (near ones faster), looping without a jump. */
 #dailyPickScreen[data-bg="spanish"]:not(.dp-light) .dp-card.menu-center::after { inset: -30px;
   background:
     radial-gradient(circle, rgba(255,79,139,.5) 1.6px, transparent 2.4px) 0 0 / 46px 46px,
     radial-gradient(circle, rgba(255,210,63,.45) 1.4px, transparent 2.2px) 23px 17px / 53px 53px,
     radial-gradient(circle, rgba(46,196,182,.45) 1.4px, transparent 2.2px) 11px 31px / 61px 61px;
-  animation: dp-fiesta-drift 14s ease-in-out infinite alternate; }
-@keyframes dp-fiesta-drift {
-  0% { background-position: 0 0, 23px 17px, 11px 31px; }
-  33% { background-position: 5px 6px, 18px 25px, 17px 36px; }
-  66% { background-position: -3px 13px, 27px 29px, 8px 44px; }
-  100% { background-position: 4px 18px, 20px 36px, 14px 49px; }
+  animation: dp-fiesta-fall 28s linear infinite; }
+@keyframes dp-fiesta-fall {
+  from { background-position: 0 0, 23px 17px, 11px 31px; }
+  to { background-position: 46px 184px, 23px 229px, 72px 275px; }
 }
 @media (prefers-reduced-motion: reduce) { #dailyPickScreen[data-bg="spanish"]:not(.dp-light) .dp-card.menu-center::after { animation: none; } }
 #dailyPickScreen[data-bg="spanish"]:not(.dp-light) .dp-card.menu-center::before { left: -6px; right: -6px; top: 0; height: 46px; z-index: 1;
