@@ -3170,11 +3170,11 @@ ${statsTabs(stats, diff)}
         : `<div class="dp-tn-note">${d.dayNo < 0 ? "The field is drawn on Monday." : "No one yet."}</div>`;
     } else if (tn.tab === "rules") {
       body = `<div class="dp-tn-rules">
-        <p><b>Monday:</b> everyone who played Sunday's Daily and at least one other Daily the week before gets <b>3 matches</b> against 3 other players.</p>
-        <p><b>A match:</b> 3 new grids, the same for you and your opponent (grid 1 full colors, grid 2 split, grid 3 counts, with the Daily's guess limits). You have <b>5 minutes</b> for all three. <b>Only guesses count, not time:</b> fewest guesses wins, and how fast you are doesn't matter as long as you finish within the 5 minutes. A grid you lose or don't finish in time counts its limit + 2. The clock keeps running if you leave.</p>
+        <p><b>Monday:</b> 3 matches against 3 other players.</p>
+        <p><b>A match</b> is like a Daily: 3 grids, the same for you and your opponent. You have <b>5 minutes</b> for all three, and only guesses count, not time, as long as you finish. A grid you lose or don't finish in time counts its limit + 2.</p>
         <p><b>Points:</b> a win is 2, a draw 1, a loss 0. Play your matches whenever you like during the week.</p>
-        <p><b>Friday:</b> 3 more matches for everyone who has played their first 3.</p>
-        <p><b>The winner:</b> most points on Sunday night (then most wins, then fewest guesses per match) gets the <b>Tournament winner</b> badge.</p></div>`;
+        <p><b>Friday:</b> 3 more matches for everyone.</p>
+        <p><b>Sunday</b> is the last day of the tournament. The winner gets a special tournament badge.</p></div>`;
     } else {
       const k = { 1: 0, 2: 0 };
       const list = d.matches.map(m => {
