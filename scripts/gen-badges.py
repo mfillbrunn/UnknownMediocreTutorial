@@ -245,6 +245,16 @@ def recolor(icon):
          "#ffd34d": "url(#ub-go)", "#f1b92e": "url(#ub-go)", "#e09a14": "#c98410"}
     for a, b in m.items(): icon = icon.replace(f'fill="{a}"', f'fill="{b}"')
     return icon
+def trophy():
+    # A gold cup with handles, a star on it, on a two-step base.
+    return ('<path d="M21 17 H13.5 C13.5 26 17 30.5 23 31.5" fill="none" stroke="#e09a14" stroke-width="3.4" stroke-linecap="round"></path>'
+            '<path d="M43 17 H50.5 C50.5 26 47 30.5 41 31.5" fill="none" stroke="#e09a14" stroke-width="3.4" stroke-linecap="round"></path>'
+            '<path d="M19.5 12.5 H44.5 V24 C44.5 32 39 37.5 32 37.5 C25 37.5 19.5 32 19.5 24 Z" fill="#ffd34d"></path>'
+            '<path d="M23 15.5 V24 C23 28.5 25 31.5 27.5 33" fill="none" stroke="#fff4b8" stroke-opacity=".75" stroke-width="2.2" stroke-linecap="round"></path>'
+            f'<polygon points="{star(32, 24.5, 6, 2.6, 5)}" fill="#fff4b8"></polygon>'
+            '<rect x="28.5" y="37" width="7" height="6.5" fill="#e09a14"></rect>'
+            '<rect x="23" y="43" width="18" height="4.5" rx="1.5" fill="#f1b92e"></rect>'
+            '<rect x="20" y="47" width="24" height="5" rx="2" fill="#e09a14"></rect>')
 def crown2():
     return crown().replace('<circle cx="22" cy="45.5" r="2.6" fill="#e8413a"></circle><circle cx="32" cy="45.5" r="2.6" fill="#3f9be6"></circle><circle cx="42" cy="45.5" r="2.6" fill="#36b25a"></circle>',
         '<path d="M32 41.5 L36 45.5 L32 49.5 L28 45.5 Z" fill="#d0303a"></path><path d="M32 41.5 L36 45.5 H28 Z" fill="#ff8a8a"></path><circle cx="21" cy="45.5" r="2" fill="#fff1b0"></circle><circle cx="43" cy="45.5" r="2" fill="#fff1b0"></circle>')
@@ -270,6 +280,8 @@ B = {
  1200: (owl(),          "#d6c29a", "#6e5630", "#5e4a2a", "#221a0c", "#e8d29a", True),
  2001: (clover(),       "#fff1b0", "#c9900f", "#2f7a3c", "#06260f", "#9dff8a", False),
  1365: (laurel(),       "#ffe9a8", "#b98a1a", "#6a2a9c", "#26083e", "#ffd870", True),
+ # Tournament winners (id 3000 + the tournament's number; the pill shows #n).
+ 3001: (trophy(),       "#ffe9a8", "#b98a1a", "#a4213a", "#3a0812", "#ffd870", False),
 }
 ICON_DEFS = (
  '<linearGradient id="ub-bz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a2a"></stop><stop offset="1" stop-color="#ff3d1f"></stop></linearGradient>'
@@ -309,6 +321,11 @@ def svg(n, num):
     if num:
         k = {1: .78, 2: .74, 5: .8, 10: .86, 50: 1.16, 75: 1.26, 100: 1.5}.get(n, .8 if out_ else .68)
         if n >= 1000: k = 1.12 if out_ else .84
+        if n >= 3000:  # a tournament's winner: the cup, and "#n" in the pill
+            o.append(f'<g transform="translate(32 {cy}) scale(.84) translate(-32 -32)">{icon}</g>')
+            o.append(f'<rect x="21" y="45.5" width="22" height="13" rx="6.5" fill="{dd}" stroke="url(#ub-{n}-r)" stroke-width="2"></rect>')
+            o.append(f'<text x="32" y="55.6" fill="#ffffff" text-anchor="middle" font-size="10.5" font-weight="800" font-family="system-ui, -apple-system, sans-serif">#{n % 1000}</text>')
+            return "".join(o)
         if n >= 2000:  # special badges: no number, the icon centered and big
             o[-1] = f'<circle cx="32" cy="32" r="18" fill="url(#ub-{n}-g)"></circle>'
             o.append(f'<g transform="translate(32 32) scale(1.05) translate(-32 -32)">{icon}</g>')
