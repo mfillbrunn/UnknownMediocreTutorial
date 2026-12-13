@@ -3024,3 +3024,9 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-sv-pick.dp-push-seen-btns button { padding: 9px 0; }
 #dpRemindSet .dp-push-seen { margin: 8px 0 4px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.05); }
 #dailyPickScreen.dp-light #dpRemindSet .dp-push-seen { background: #f4efe6; }
+/* The welcome's picture opens with a small "How to play" note for a second. */
+.dp-wd-note { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity .3s ease; }
+.dp-wd-note span { padding: 6px 14px; border-radius: 999px; background: rgba(20,19,17,.88); border: 1px solid rgba(255,255,255,.18); color: #f2f1ef; font-size: 14px; font-weight: 800; letter-spacing: .03em; }
+.dp-wd .dp-wd-grid, .dp-wd .dp-wd-bar { transition: opacity .3s ease; }
+.dp-wd.is-intro .dp-wd-note { opacity: 1; }
+.dp-wd.is-intro .dp-wd-grid, .dp-wd.is-intro .dp-wd-bar { opacity: .35; }
