@@ -3266,26 +3266,49 @@ ${statsTabs(stats, diff)}
     if (res && (res.ok || res.error)) { state.sent = true; save(); }
     if (res?.ok && !res.already) track(matchRun.standin ? "match-free-done" : "match-done", `${matchGrids().reduce((a, b) => a + b, 0)} guesses`);
   }
+  // A match's three grids as little tiles: green with the guesses, red when
+  // lost or not finished (it then counts its limit + 2, the number shown).
+  const matchTiles = list => (list || []).map((n, i) => `<span class="dp-me-t${n > GRID_CAPS[i] ? " is-out" : ""}">${n}</span>`).join("");
+  const ordinal = n => { const sfx = ["th", "st", "nd", "rd"], v = n % 100; return `${n}${sfx[(v - 20) % 10] || sfx[v] || sfx[0]}`; };
+  // A finished match: you against them, side by side, then how it went.
   function renderMatchSummary(root) {
     setTitle(0);
     const grids = matchGrids(), total = grids.reduce((a, b) => a + b, 0), run = matchRun;
+    const late = state.timeUp && !allSolved(), lost = grids.some((n, i) => n > GRID_CAPS[i]);
+    const side = (who, n, tiles, id = "") => `<div class="dp-me-side"${id ? ` id="${id}"` : ""}><span class="dp-me-who">${who}</span>
+      <b class="dp-me-n${n == null ? " is-wait" : ""}">${n ?? "?"}</b><span class="dp-me-l">guesses</span><span class="dp-me-ts">${tiles}</span></div>`;
     root.innerHTML = `<div class="dp-summary dp-match-end">
-      <div class="dp-score">
-        <div class="dp-score-main"><div><div class="dp-score-num">${total}</div><div class="dp-score-label">guesses</div></div></div>
-        <div class="dp-score-verdict ${allSolved() ? "is-good" : "is-over"}">${state.timeUp && !allSolved() ? "Time's up!" : "Match complete!"}</div>
-      </div>
-      <div class="dp-speed-cells">${grids.map((n, i) => { const r = state.rounds[i], ok = r.solved && !r.lost; return `<span class="dp-speed-cell${ok ? " is-solved" : " is-out"}">${ok ? n : `✗<em>${n}</em>`}<small>${i + 1}</small></span>`; }).join("")}</div>
-      <div class="dp-speed-note">Guesses per grid. A lost or unfinished grid counts its limit + 2.</div>
-      <div class="dp-match-vs" id="dpMatchVs">Sending your score…</div>
+      <div class="dp-me-head"><div class="dp-me-kind">${run?.standin ? "Free grid" : run?.lab ? "Practice match" : "Match"}</div>
+        <div class="dp-me-verdict" id="dpMeVerdict">${late ? "Time's up!" : "Match complete!"}</div></div>
+      <div class="dp-me-vs" id="dpMeVs">${side("You", total, matchTiles(grids))}<div class="dp-me-mid">vs</div>${side(tnEsc(run?.opp || "Opponent"), null, "", "dpMeOpp")}</div>
+      ${lost ? `<div class="dp-me-key"><i></i>Lost or not finished: counts its limit + 2</div>` : ""}
+      <div class="dp-me-note" id="dpMeNote">Sending your score…</div>
       <button type="button" class="dp-next dp-match-back" data-tourney-open="${tnEsc(run?.week || "")}">Back to the tournament</button>
       <button type="button" class="dp-link" data-game="daily">Back to today's Daily →</button>
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
     matchSubmit().then(() => tourneyFetch(run?.week)).then(d => {
-      const el = $("dpMatchVs");
-      if (!el || !run) return;
+      const note = $("dpMeNote"), verdict = $("dpMeVerdict"), opp = $("dpMeOpp");
+      if (!note || !run) return;
       const m = d?.matches?.find(x => x.id === run.id);
-      if (!m) { el.textContent = "Couldn't reach the tournament. Your score is saved here and goes when you're back online."; return; }
-      el.innerHTML = `${m.result && !m.standin ? `<b class="dp-tn-res is-${m.result}">${RESULT_WORD[m.result]}${m.points ? ` +${m.points}` : ""}</b> ` : ""}${matchLine(m, d)}`;
+      if (!m) { note.textContent = "Couldn't reach the tournament. Your score is saved here and goes in when you're back online."; return; }
+      if (m.oppScore != null && opp) {
+        const n = opp.querySelector(".dp-me-n");
+        n.textContent = m.oppScore; n.classList.remove("is-wait");
+        opp.querySelector(".dp-me-ts").innerHTML = matchTiles(m.oppGrids);
+      }
+      const them = tnEsc(m.opp?.name || "your opponent");
+      if (m.standin) {
+        verdict.textContent = "Free grid done";
+        note.innerHTML = `It counts for ${them} only, not for you.`;
+        return;
+      }
+      if (!m.result) { note.innerHTML = `Waiting for ${them} to play.<br>You'll see who won here and in the tournament.`; return; }
+      verdict.textContent = { win: "You won!", draw: "It's a draw", loss: "You lost" }[m.result];
+      verdict.classList.add(`is-${m.result}`);
+      const sides = document.querySelectorAll("#dpMeVs .dp-me-side");
+      if (m.result !== "draw") sides[m.result === "win" ? 0 : 1]?.classList.add("is-best");
+      const me = d.standings?.find(r => r.me);
+      note.innerHTML = `<b class="dp-me-pts is-${m.result}">+${m.points} ${m.points === 1 ? "point" : "points"}</b>${me ? ` · you're ${ordinal(me.rank)} of ${d.standings.length}` : ""}`;
     });
   }
 
