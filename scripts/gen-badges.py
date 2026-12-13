@@ -245,16 +245,25 @@ def recolor(icon):
          "#ffd34d": "url(#ub-go)", "#f1b92e": "url(#ub-go)", "#e09a14": "#c98410"}
     for a, b in m.items(): icon = icon.replace(f'fill="{a}"', f'fill="{b}"')
     return icon
-def trophy():
-    # A gold cup with handles, a star on it, on a two-step base.
-    return ('<path d="M21 17 H13.5 C13.5 26 17 30.5 23 31.5" fill="none" stroke="#e09a14" stroke-width="3.4" stroke-linecap="round"></path>'
-            '<path d="M43 17 H50.5 C50.5 26 47 30.5 41 31.5" fill="none" stroke="#e09a14" stroke-width="3.4" stroke-linecap="round"></path>'
-            '<path d="M19.5 12.5 H44.5 V24 C44.5 32 39 37.5 32 37.5 C25 37.5 19.5 32 19.5 24 Z" fill="#ffd34d"></path>'
-            '<path d="M23 15.5 V24 C23 28.5 25 31.5 27.5 33" fill="none" stroke="#fff4b8" stroke-opacity=".75" stroke-width="2.2" stroke-linecap="round"></path>'
-            f'<polygon points="{star(32, 24.5, 6, 2.6, 5)}" fill="#fff4b8"></polygon>'
-            '<rect x="28.5" y="37" width="7" height="6.5" fill="#e09a14"></rect>'
-            '<rect x="23" y="43" width="18" height="4.5" rx="1.5" fill="#f1b92e"></rect>'
-            '<rect x="20" y="47" width="24" height="5" rx="2" fill="#e09a14"></rect>')
+def struck4(mark="check"):
+    # The Unstruck logo: three tiles struck out by red lines, one left standing
+    # (gold here, for the week's winner). 2 x 2 tiles of 15, 4 apart, centered.
+    t, g, o = 15, 4, 15.0
+    pos = [(o, o), (o + t + g, o), (o, o + t + g), (o + t + g, o + t + g)]
+    out = ""
+    for i, (x, y) in enumerate(pos):
+        if i < 3:
+            out += f'<rect x="{x}" y="{y}" width="{t}" height="{t}" rx="4" fill="#5f5a52"></rect>'
+            out += f'<path d="M{x + 3} {y + t / 2} H{x + t - 3}" stroke="#ff5a5f" stroke-width="2.6" stroke-linecap="round" fill="none"></path>'
+        else:
+            out += f'<rect x="{x}" y="{y}" width="{t}" height="{t}" rx="4" fill="#ffd34d"></rect>'
+            out += f'<rect x="{x}" y="{y}" width="{t}" height="{t}" rx="4" fill="url(#ub-go)"></rect>'
+            cx, cy = x + t / 2, y + t / 2
+            if mark == "check":
+                out += f'<path d="M{cx - 4} {cy + .2} L{cx - 1} {cy + 3.2} L{cx + 4.4} {cy - 3}" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>'
+            else:
+                out += f'<polygon points="{star(cx, cy, 5.2, 2.2, 5)}" fill="#ffffff"></polygon>'
+    return out
 def crown2():
     return crown().replace('<circle cx="22" cy="45.5" r="2.6" fill="#e8413a"></circle><circle cx="32" cy="45.5" r="2.6" fill="#3f9be6"></circle><circle cx="42" cy="45.5" r="2.6" fill="#36b25a"></circle>',
         '<path d="M32 41.5 L36 45.5 L32 49.5 L28 45.5 Z" fill="#d0303a"></path><path d="M32 41.5 L36 45.5 H28 Z" fill="#ff8a8a"></path><circle cx="21" cy="45.5" r="2" fill="#fff1b0"></circle><circle cx="43" cy="45.5" r="2" fill="#fff1b0"></circle>')
@@ -281,7 +290,7 @@ B = {
  2001: (clover(),       "#fff1b0", "#c9900f", "#2f7a3c", "#06260f", "#9dff8a", False),
  1365: (laurel(),       "#ffe9a8", "#b98a1a", "#6a2a9c", "#26083e", "#ffd870", True),
  # Tournament winners (id 3000 + the tournament's number; the pill shows #n).
- 3001: (trophy(),       "#ffe9a8", "#b98a1a", "#a4213a", "#3a0812", "#ffd870", False),
+ 3001: (struck4(),       "#ffe9a8", "#b98a1a", "#34312d", "#0e0d0c", "#ffd870", False),
 }
 ICON_DEFS = (
  '<linearGradient id="ub-bz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a2a"></stop><stop offset="1" stop-color="#ff3d1f"></stop></linearGradient>'
