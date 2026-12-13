@@ -30,6 +30,14 @@ for line in open(os.path.join(SRC, "taxonomy.txt")):
     code, l1, l2 = [x.strip() for x in line.split("|")]
     tax[code] = (l1, l2)
 
+# Left out of the grid: too obscure (skip.txt), or not on the Daily's list.
+skip = set()
+for line in open(os.path.join(SRC, "skip.txt")):
+    if not line.startswith("#"):
+        skip |= set(line.split())
+daily = set(open(os.path.join(ROOT, "public/wordlists/daily-pick-words.txt")).read().split())
+left_out = 0
+
 themes, words, problems = {}, {}, []
 for path in sorted(glob.glob(os.path.join(SRC, "words-*.txt"))):
     for n, line in enumerate(open(path), 1):
@@ -51,6 +59,9 @@ for path in sorted(glob.glob(os.path.join(SRC, "words-*.txt"))):
         for t in own:
             if word in t.lower() or re.search(rf"\b{re.escape(word[:4])}", t.lower()) and len(word) > 4 and word[:4] not in ("prot", "fore"):
                 problems.append(f"{where} {word}: theme '{t}' gives it away")
+        if word in skip or word not in daily:
+            left_out += 1
+            continue
         l1, l2 = tax[code]
         chain = [(slug(l1), l1), (code, l2)]
         for t in own:
@@ -62,12 +73,12 @@ for path in sorted(glob.glob(os.path.join(SRC, "words-*.txt"))):
 wanted = set()
 for f in ("public/wordlists/daily-pick-words.txt",):
     wanted |= set(open(os.path.join(ROOT, f)).read().split())
-missing = sorted(wanted - set(words))
+missing = sorted(wanted - set(words) - skip)
 
 json.dump({"themes": themes, "words": dict(sorted(words.items()))}, open(OUT, "w"), separators=(",", ":"))
 
 size = Counter(t for ids in words.values() for t in ids)
-print(f"{len(words)} words, {len(themes)} themes -> {os.path.relpath(OUT, ROOT)}")
+print(f"{len(words)} words ({left_out} left out as obscure or not on the Daily's list), {len(themes)} themes -> {os.path.relpath(OUT, ROOT)}")
 print("themes per word:", dict(sorted(Counter(len(v) for v in words.values()).items())))
 print("daily words without themes:", len(missing), " ".join(missing[:40]))
 lvl3 = [t for t in themes if t.count("/") == 1]

@@ -3252,3 +3252,20 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-theme-pts small { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
 .dp-theme-pts b { font-size: 26px; font-weight: 900; color: var(--dp-near); }
 .dp-center:has(.dp-theme-acts) .dp-hint { font-size: 14px; }
+/* Themes: the hints in four fixed slots (the box never grows), and a red X for a wrong guess. */
+.dp-drop.is-hints { border: 0 !important; background: none !important; padding: 0 !important; }
+.dp-hints { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; align-self: stretch; }
+.dp-hint-slot { height: 64px; box-sizing: border-box; border-radius: 10px; border: 1.5px dashed rgba(236,228,214,.24); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 4px 5px; text-align: center; overflow: hidden; }
+.dp-hint-slot small { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .5; }
+.dp-hint-slot b { font-size: 13px; line-height: 1.15; font-weight: 800; color: var(--dp-near); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.dp-hint-slot.is-open { border-style: solid; border-color: rgba(207,163,58,.5); background: rgba(207,163,58,.13); }
+.dp-hint-slot.is-new b { animation: dp-say-pop .35s cubic-bezier(.3,1.4,.5,1); }
+.dp-hint-slot.is-none { visibility: hidden; }
+#dailyPickScreen.dp-light .dp-hint-slot { border-color: rgba(43,41,37,.22); }
+#dailyPickScreen.dp-light .dp-hint-slot.is-open { border-color: #d9b35a; background: #f6ebcd; }
+#dailyPickScreen.dp-light .dp-hint-slot b { color: #8a6410; }
+#dailyPickScreen .dp-theme-more[disabled] { opacity: .45; }
+.dp-wrong-x { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; pointer-events: none; color: #e5484d; }
+.dp-wrong-x svg { width: min(46vw, 210px); height: auto; filter: drop-shadow(0 6px 18px rgba(0,0,0,.45)); animation: dp-wrong-x .85s ease-out both; }
+@keyframes dp-wrong-x { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: 1; transform: scale(1.08); } 30% { transform: scale(1); } 72% { opacity: 1; } 100% { opacity: 0; transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .dp-wrong-x svg { animation-duration: .9s; animation-name: dp-fade-out-x; } @keyframes dp-fade-out-x { 0%, 70% { opacity: 1; } 100% { opacity: 0; } } }
