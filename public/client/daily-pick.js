@@ -5344,6 +5344,7 @@ ${statsTabs(stats, diff)}
         <div class="dp-wd-grid">${DEMO_WORDS.map(tile).join("")}</div>
         <div class="dp-wd-bar"><span class="dp-wd-row">${"<i></i>".repeat(5)}</span><span class="dp-wd-go">Guess</span></div>
         <span class="dp-wd-hand">${HAND_HTML}</span>
+        <div class="dp-wd-note"><span>How to play</span></div>
       </div>
       <ol class="dp-welcome-steps">
         <li data-s="1">Tap a word <b>twice</b>, then press <b>Guess</b>.</li>
@@ -5398,18 +5399,21 @@ ${statsTabs(stats, diff)}
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       show("crane"); word("crane").classList.add("is-guessed"); word("sloth").classList.add("is-struck"); hand.hidden = true; return;
     }
+    // Each run opens with a small "How to play" note over the picture for a
+    // second, then the steps play (everything after it is a second later).
     const plan = [
-      [0, () => { el.querySelectorAll(".dp-wd-word").forEach(w => w.className = "dp-wd-word"); row.innerHTML = "<i></i>".repeat(5); go.classList.remove("is-on"); hand.classList.add("is-rest"); step(1); }],
-      [500, () => { hand.classList.remove("is-rest"); at(word("crane")); }],
-      [900, tap], [1150, () => { tap(); word("crane").classList.add("is-picked"); go.classList.add("is-on"); }],
-      [1600, () => at(go)], [2000, () => { tap(); word("crane").className = "dp-wd-word is-guessed"; go.classList.remove("is-on"); show("crane"); step(2); }],
-      [3500, () => { step(3); at(word("sloth")); }], [3900, () => { tap(); word("sloth").classList.add("is-struck"); }],
-      [4300, () => at(word("mouse"))], [4700, () => { tap(); word("mouse").classList.add("is-struck"); }],
-      [5300, () => { step(4); at(word("trace")); }], [5700, tap], [5950, () => { tap(); word("trace").classList.add("is-picked"); go.classList.add("is-on"); }],
-      [6400, () => at(go)], [6800, () => { tap(); word("trace").className = "dp-wd-word is-solved"; go.classList.remove("is-on"); show("trace"); }],
-      [7300, () => hand.classList.add("is-rest")]
+      [0, () => { el.querySelectorAll(".dp-wd-word").forEach(w => w.className = "dp-wd-word"); row.innerHTML = "<i></i>".repeat(5); go.classList.remove("is-on"); hand.classList.add("is-rest"); box.classList.add("is-intro"); step(0); }],
+      [1000, () => { box.classList.remove("is-intro"); step(1); }],
+      [1500, () => { hand.classList.remove("is-rest"); at(word("crane")); }],
+      [1900, tap], [2150, () => { tap(); word("crane").classList.add("is-picked"); go.classList.add("is-on"); }],
+      [2600, () => at(go)], [3000, () => { tap(); word("crane").className = "dp-wd-word is-guessed"; go.classList.remove("is-on"); show("crane"); step(2); }],
+      [4500, () => { step(3); at(word("sloth")); }], [4900, () => { tap(); word("sloth").classList.add("is-struck"); }],
+      [5300, () => at(word("mouse"))], [5700, () => { tap(); word("mouse").classList.add("is-struck"); }],
+      [6300, () => { step(4); at(word("trace")); }], [6700, tap], [6950, () => { tap(); word("trace").classList.add("is-picked"); go.classList.add("is-on"); }],
+      [7400, () => at(go)], [7800, () => { tap(); word("trace").className = "dp-wd-word is-solved"; go.classList.remove("is-on"); show("trace"); }],
+      [8300, () => hand.classList.add("is-rest")]
     ];
-    const run = () => { if (stopped()) return; plan.forEach(([ms, fn]) => timers.push(setTimeout(() => { if (!stopped()) fn(); }, ms))); timers.push(setTimeout(run, 9300)); };
+    const run = () => { if (stopped()) return; plan.forEach(([ms, fn]) => timers.push(setTimeout(() => { if (!stopped()) fn(); }, ms))); timers.push(setTimeout(run, 10300)); };
     requestAnimationFrame(run);
   }
 

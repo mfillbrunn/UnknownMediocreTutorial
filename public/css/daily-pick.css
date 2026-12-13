@@ -3280,3 +3280,9 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-wrong-x path { stroke-width: 9; stroke-linecap: butt; }
 @keyframes dp-wrong-x { 0% { opacity: 0; transform: scale(.94); } 25% { opacity: .32; transform: scale(1); } 65% { opacity: .32; } 100% { opacity: 0; transform: scale(1.02); } }
 @media (prefers-reduced-motion: reduce) { .dp-wrong-x svg { animation-name: dp-fade-out-x; } @keyframes dp-fade-out-x { 0%, 70% { opacity: .32; } 100% { opacity: 0; } } }
+/* The welcome's picture opens with a small "How to play" note for a second. */
+.dp-wd-note { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity .3s ease; }
+.dp-wd-note span { padding: 6px 14px; border-radius: 999px; background: rgba(20,19,17,.88); border: 1px solid rgba(255,255,255,.18); color: #f2f1ef; font-size: 14px; font-weight: 800; letter-spacing: .03em; }
+.dp-wd .dp-wd-grid, .dp-wd .dp-wd-bar { transition: opacity .3s ease; }
+.dp-wd.is-intro .dp-wd-note { opacity: 1; }
+.dp-wd.is-intro .dp-wd-grid, .dp-wd.is-intro .dp-wd-bar { opacity: .35; }
