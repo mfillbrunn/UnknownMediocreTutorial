@@ -3171,10 +3171,9 @@ ${statsTabs(stats, diff)}
     } else if (tn.tab === "rules") {
       body = `<div class="dp-tn-rules">
         <p><b>Monday:</b> everyone who played Sunday's Daily and at least one other Daily the week before gets <b>3 matches</b> against 3 other players.</p>
-        <p><b>A match:</b> 3 new grids, the same for you and your opponent (grid 1 full colors, grid 2 split, grid 3 counts, with the Daily's guess limits). You have <b>5 minutes</b> for all three, and the clock keeps running if you leave. Fewest guesses wins. A grid you lose or don't finish counts its limit + 2.</p>
+        <p><b>A match:</b> 3 new grids, the same for you and your opponent (grid 1 full colors, grid 2 split, grid 3 counts, with the Daily's guess limits). You have <b>5 minutes</b> for all three. <b>Only guesses count, not time:</b> fewest guesses wins, and how fast you are doesn't matter as long as you finish within the 5 minutes. A grid you lose or don't finish in time counts its limit + 2. The clock keeps running if you leave.</p>
         <p><b>Points:</b> a win is 2, a draw 1, a loss 0. Play your matches whenever you like during the week.</p>
         <p><b>Friday:</b> 3 more matches for everyone who has played their first 3.</p>
-        <p><b>No-shows:</b> if your opponent opts out, or hasn't played a match by the end of Wednesday, someone else stands in. For them it's a free grid (no points); you still play for yours. Same on Sunday for a Friday match nobody has started. A match your opponent never plays is a win for you when the week ends.</p>
         <p><b>The winner:</b> most points on Sunday night (then most wins, then fewest guesses per match) gets the <b>Tournament winner</b> badge.</p></div>`;
     } else {
       const k = { 1: 0, 2: 0 };
@@ -3251,7 +3250,8 @@ ${statsTabs(stats, diff)}
   // The match card before grid 1 (its Start starts the 5 minutes).
   const matchRule = () => `${matchRun?.standin ? `A <b>free grid</b>: you're standing in for a player who left ${tnEsc(matchRun.opp)}'s match. It doesn't count for you, only for ${tnEsc(matchRun.opp)}.</p><p>`
     : `Your match against <b>${tnEsc(matchRun?.opp || "your opponent")}</b>.</p><p>`}Three grids, like the Daily: grid 1 full colors, grid 2 split, grid 3 counts, with the Daily's guess limits (5, 5, 9).</p>
-      <p>You have <b>5 minutes</b> for all three, and the clock keeps running if you leave. Fewest guesses wins; a grid you lose or don't finish counts its limit + 2.`;
+      <p>You have <b>5 minutes</b> for all three. <b>Only guesses count, not time:</b> fewest guesses wins, and how fast you are doesn't matter as long as you finish within the 5 minutes.</p>
+      <p>A grid you lose or don't finish in time counts its limit + 2. The clock keeps running if you leave.`;
   function matchBegin() {
     state.startedAt = Date.now();
     save();
