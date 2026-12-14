@@ -1226,6 +1226,8 @@
   // Tournaments won on this device (their numbers; the server says so after the week).
   const tourneyWins = () => { try { return JSON.parse(store.get(TOURNEY_WINS_KEY) || "[]"); } catch (e) { return []; } };
   const ALL_BADGES = [...(PLAY_BADGES_ON ? [...BADGES, ...PLAYED_BADGES] : BADGES), ...SPECIAL_BADGES];
+  // The tournament's badge is a surprise: on live only its winner sees it in the window (the test site always shows it).
+  const specialShown = () => SPECIAL_BADGES.filter(x => TEST_SITE || badgeEarned(x.n));
   const BADGE_KEY = "umt.unstruck.badges";
   const badgeSvg = (n, plain, cls = "") => BADGE_ART[n] ? `<svg class="dp-badge-svg ${cls}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${BADGE_ART[n][plain ? "plain" : "num"]}</svg>` : "";
   function badgeDefs() {
@@ -1344,7 +1346,7 @@
       ${nextBox(PLAYED_BADGES, true)}
       <div class="dp-ach-grid">${cells(PLAYED_BADGES)}</div>` : `<div class="dp-ach-sub">Current streak: <b>${st.current}</b> · Best: <b>${st.best}</b></div>
       ${nextBox(BADGES, false)}
-      <div class="dp-ach-grid">${cells(BADGES)}</div>${SPECIAL_BADGES.length ? `<div class="dp-ach-h is-second">Special</div><div class="dp-ach-grid">${cells(SPECIAL_BADGES)}</div>` : ""}`}
+      <div class="dp-ach-grid">${cells(BADGES)}</div>${specialShown().length ? `<div class="dp-ach-h is-second">Special</div><div class="dp-ach-grid">${cells(specialShown())}</div>` : ""}`}
       <p class="dp-ach-note">Open badges show next to your name on the leaderboard${b.pick ? ". Tap yours again to take it off" : ""}.</p>
     </div>`;
   }

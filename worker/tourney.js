@@ -283,8 +283,15 @@ export class Tourney {
   // Names for the table: the leaderboard name, a bot's own, or "Player AB12".
   names(devices, week) {
     const out = {};
+    // In small batches: the database takes at most 100 values in one query, and a big
+    // field would otherwise lose every name (all "Player XXXX", even your own).
     let named = [];
-    try { named = devices.length ? this.q(`SELECT device, name, badge FROM names WHERE device IN (${devices.map(() => "?").join(",")})`, ...devices) : []; } catch (e) { /* no names table */ }
+    try {
+      for (let i = 0; i < devices.length; i += 40) {
+        const part = devices.slice(i, i + 40);
+        named = named.concat(this.q(`SELECT device, name, badge FROM names WHERE device IN (${part.map(() => "?").join(",")})`, ...part));
+      }
+    } catch (e) { /* no names table */ }
     const by = Object.fromEntries(named.map(r => [r.device, r]));
     for (const d of devices) {
       const p = this.player(week, d);
