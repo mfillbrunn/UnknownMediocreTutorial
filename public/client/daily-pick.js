@@ -3108,17 +3108,17 @@ ${statsTabs(stats, diff)}
       return;
     }
     const title = d.lab ? "Practice tournament" : `Tournament #${d.number}`;
-    const sub = d.final ? "Final standings" : d.dayNo < 0 ? "Starts Monday" : `${d.dayName}${d.round2 ? " · Friday's matches are out · ends Sunday night" : " · 3 more matches on Friday"}`;
+    const sub = d.final ? "Final standings" : d.dayNo < 0 ? "Starts Monday" : "";
     const tabs = `<div class="dp-ach-tabs dp-tn-tabs" role="tablist">${[["matches", "Matches"], ["table", "Standings"], ["rules", "Rules"]].map(([k, l]) =>
       `<button type="button" role="tab" data-tn-tab="${k}" class="${tn.tab === k ? "is-on" : ""}">${l}</button>`).join("")}</div>`;
     let body = "";
     if (tn.tab === "table") {
       const rows = d.standings.map(r => `<div class="dp-tn-tr${r.me ? " is-me" : ""}${r.rank === 1 && d.final ? " is-top" : ""}"><span class="dp-tn-rk">${r.rank}</span>
         <span class="dp-tn-nm">${r.badge ? badgeSvg(r.badge, true, "dp-tn-bd") : ""}${tnEsc(r.name)}${r.me ? " <small>(you)</small>" : ""}</span>
-        <span class="dp-tn-pt"><b>${r.points}</b></span><span class="dp-tn-wdl">${r.wins}-${r.draws}-${r.losses}</span><span class="dp-tn-pl">${r.played}</span></div>`).join("");
+        <span class="dp-tn-pt"><b>${r.points}</b></span><span class="dp-tn-wdl">${r.wins}-${r.draws}-${r.losses}</span><span class="dp-tn-pl">${r.diff == null ? "–" : r.diff > 0 ? `+${r.diff}` : r.diff < 0 ? `−${-r.diff}` : "0"}</span></div>`).join("");
       body = d.standings.length ? `${d.final && d.winners.length ? `<div class="dp-tn-win">Winner: <b>${d.winners.map(tnEsc).join(" & ")}</b></div>` : ""}
-        <div class="dp-tn-table"><div class="dp-tn-tr is-head"><span>#</span><span>Player</span><span>Pts</span><span>W-D-L</span><span>Played</span></div>${rows}</div>
-        <p class="dp-tn-small">A win is 2 points, a draw 1. Ties go to more wins, then fewer guesses per match.${d.final ? "" : " Updates as matches are played."}</p>`
+        <div class="dp-tn-table"><div class="dp-tn-tr is-head"><span>#</span><span>Player</span><span>Pts</span><span>W-D-L</span><span>Diff</span></div>${rows}</div>
+        <p class="dp-tn-small">A win is 2 points, a draw 1. A tie goes to the better <b>Diff</b>: your guesses minus your opponents\', over the matches you\'ve both played (lower is better), then to more wins.${d.final ? "" : " Updates as matches are played."}</p>`
         : `<div class="dp-tn-note">${d.dayNo < 0 ? "The field is drawn on Monday." : "No one yet."}</div>`;
     } else if (tn.tab === "rules") {
       body = `<div class="dp-tn-rules">${tnRulesHtml()}</div>`;
@@ -3127,12 +3127,29 @@ ${statsTabs(stats, diff)}
       const list = d.matches.map(m => {
         const n = ++k[m.round];
         const can = m.score == null && !m.off && !d.final && d.dayNo >= 0;
+        const head = `${m.round === 2 ? "Friday" : "Monday"} · ${m.standin ? "Free grid" : `Match ${n}`}`;
+        const them = m.opp ? tnEsc(m.opp.name) : "your opponent";
+        const oppName = m.standin ? (m.opp ? them : "A player") : m.waiting ? "Opponent left" : them;
+        // The scores, big. "?" where one isn't known yet: yours before you play, theirs until you've both played.
+        const mine = m.score != null ? m.score : "?", theirs = m.score != null && m.oppScore != null ? m.oppScore : "?";
+        const best = m.standin || m.off ? "" : m.result === "win" ? "me" : m.result === "loss" ? "them" : "";
         const res = m.standin || m.off ? "" : m.result ? `<span class="dp-tn-res is-${m.result}">${RESULT_WORD[m.result]}<small>+${m.points}</small></span>` : "";
         const go = can ? `<button type="button" class="dp-next dp-tn-play" data-tn-play="${m.id}">${matchStarted(m) ? "Continue" : "Play"}</button>` : res;
-        return `<div class="dp-tn-m${m.result && !m.standin ? ` is-${m.result}` : ""}${m.standin ? " is-free" : ""}">
-          <div class="dp-tn-mw"><small>${m.round === 2 ? "Friday" : "Monday"} · ${m.standin ? "Free grid" : `Match ${n}`}</small>
-          <b>${m.standin ? `For ${m.opp ? tnEsc(m.opp.name) : "a player"}` : m.waiting ? "Opponent left" : `vs ${tnEsc(m.opp?.name)}`}</b><span>${matchLine(m, d)}</span></div>
-          <div class="dp-tn-mg">${go}</div></div>`;
+        // One short line for anything the scores don't say.
+        const note = m.off ? "Called off: nobody is left in it to play for."
+          : m.standin ? (m.score == null ? `A free grid: you stand in for a player who left. It counts for ${them} only.` : `A free grid. It counts for ${them} only, not for you.`)
+          : m.waiting ? "Your opponent left. A stand-in comes as soon as one is free."
+          : m.walkover ? `${them} never played: a win.`
+          : m.score == null ? (m.replaced ? `${them} is standing in for the player you were drawn against.` : m.oppPlayed ? `${them} has played.` : "")
+          : m.result == null ? `Waiting for ${them} to play.` : "";
+        return `<div class="dp-tn-m dp-tn-mc${m.result && !m.standin ? ` is-${m.result}` : ""}${m.standin ? " is-free" : ""}">
+          <div class="dp-tn-mh">${head}</div>
+          <div class="dp-tn-sc">
+            <div class="dp-tn-side${best === "them" ? " is-dim" : ""}"><span class="dp-tn-who">You</span><b class="dp-tn-n${mine === "?" ? " is-wait" : ""}${best === "me" ? " is-best" : ""}">${mine}</b></div>
+            <span class="dp-tn-vs">vs</span>
+            <div class="dp-tn-side${best === "me" ? " is-dim" : ""}"><span class="dp-tn-who">${oppName}</span><b class="dp-tn-n${theirs === "?" ? " is-wait" : ""}${best === "them" ? " is-best" : ""}">${theirs}</b></div>
+            <div class="dp-tn-rs">${go}</div></div>
+          ${note ? `<div class="dp-tn-mnote">${note}</div>` : ""}</div>`;
       }).join("");
       const me = d.standings.find(r => r.me);
       const note = d.status === "out" ? "You opted out. The matches you hadn't played went to other players."
@@ -3141,7 +3158,6 @@ ${statsTabs(stats, diff)}
           : "You're not in this one: the field was drawn on Monday from everyone who played Sunday's Daily and at least one other Daily the week before. You can still follow the standings.") : "";
       const won = d.final && me && me.rank === 1 && d.winners.length;
       body = `${won ? `<div class="dp-tn-won">You won ${d.lab ? "the practice tournament" : `Tournament #${d.number}`}! Your badge is waiting in Achievements. <button type="button" class="dp-link" data-tn-ach>Open Achievements</button></div>` : ""}
-        ${me ? `<div class="dp-tn-me">You: <b>${me.points}</b> ${me.points === 1 ? "point" : "points"} · place ${me.rank} of ${d.standings.length}</div>` : ""}
         ${note ? `<div class="dp-tn-note">${note}</div>` : ""}
         ${list}
         ${d.status === "in" && !d.round2 && !d.final ? `<p class="dp-tn-small">Play your 3 to get 3 more on Friday.</p>` : ""}
