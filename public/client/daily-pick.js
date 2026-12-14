@@ -3168,7 +3168,8 @@ ${statsTabs(stats, diff)}
     }
     const test = !TEST_SITE ? "" : d.lab ? `<div class="dp-tn-testbox">Test: <button type="button" class="dp-link" data-tn-lab="next">${d.final ? "(the week is over)" : `skip to ${["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "the end of the week"][Math.max(0, d.dayNo)]}`}</button> · <button type="button" class="dp-link" data-tn-lab="new">start over</button> · <button type="button" class="dp-link" data-tn-real>the real one</button></div>`
       : `<div class="dp-tn-testbox">Test: <button type="button" class="dp-link" data-tn-lab="new">practice tournament (you + 7 bots)</button>${!d.status && d.dayNo >= 0 && !d.final ? ` · <button type="button" class="dp-link" data-tn-join>join anyway</button>` : ""}</div>`;
-    el.innerHTML = shell(title, sub, `${tabs}${body}${test}`);
+    // The header and tabs stay put; only the part below them changes (and scrolls).
+    el.innerHTML = shell(title, sub, `${tabs}<div class="dp-tn-body">${body}${test}</div>`);
   }
   async function tourneyClick(event) {
     const el = $("dpTn"), t = event.target;
