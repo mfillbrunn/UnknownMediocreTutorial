@@ -1522,7 +1522,7 @@
     } catch (e) { boardCache[kind] = boardCache[kind]?.top ? boardCache[kind] : { error: true, kind, day: undefined }; }
   }
   // The Daily's results can switch to Speed's board (Speed's own results show only its board).
-  const boardPick = () => (game === "daily" ? `<div class="dp-lb-pick" role="tablist">${[["daily", "Daily"], ...(eventPaused() || tourneyNow() ? [] : [["speed", `${weekName()} (weekly)`]])].map(([k, l]) => `<button type="button" role="tab" data-board="${k}" class="${boardGame === k ? "is-on" : ""}">${l}</button>`).join("")}</div>` : "");
+  const boardPick = () => (game === "daily" && !eventPaused() && !tourneyNow() ? `<div class="dp-lb-pick" role="tablist">${[["daily", "Daily"], ...(eventPaused() || tourneyNow() ? [] : [["speed", `${weekName()} (weekly)`]])].map(([k, l]) => `<button type="button" role="tab" data-board="${k}" class="${boardGame === k ? "is-on" : ""}">${l}</button>`).join("")}</div>` : "");
   function boardRender() {
     const pane = document.querySelector('#dailyPickRoot [data-pane="board"]');
     if (!pane) return;
