@@ -3246,12 +3246,29 @@ ${statsTabs(stats, diff)}
       const list = d.matches.map(m => {
         const n = ++k[m.round];
         const can = m.score == null && !m.off && !d.final && d.dayNo >= 0;
+        const head = `${m.round === 2 ? "Friday" : "Monday"} · ${m.standin ? "Free grid" : `Match ${n}`}`;
+        const them = m.opp ? tnEsc(m.opp.name) : "your opponent";
+        const oppName = m.standin ? (m.opp ? them : "A player") : m.waiting ? "Opponent left" : them;
+        // The scores, big. "?" where one isn't known yet: yours before you play, theirs until you've both played.
+        const mine = m.score != null ? m.score : "?", theirs = m.score != null && m.oppScore != null ? m.oppScore : "?";
+        const best = m.standin || m.off ? "" : m.result === "win" ? "me" : m.result === "loss" ? "them" : "";
         const res = m.standin || m.off ? "" : m.result ? `<span class="dp-tn-res is-${m.result}">${RESULT_WORD[m.result]}<small>+${m.points}</small></span>` : "";
         const go = can ? `<button type="button" class="dp-next dp-tn-play" data-tn-play="${m.id}">${matchStarted(m) ? "Continue" : "Play"}</button>` : res;
-        return `<div class="dp-tn-m${m.result && !m.standin ? ` is-${m.result}` : ""}${m.standin ? " is-free" : ""}">
-          <div class="dp-tn-mw"><small>${m.round === 2 ? "Friday" : "Monday"} · ${m.standin ? "Free grid" : `Match ${n}`}</small>
-          <b>${m.standin ? `For ${m.opp ? tnEsc(m.opp.name) : "a player"}` : m.waiting ? "Opponent left" : `vs ${tnEsc(m.opp?.name)}`}</b><span>${matchLine(m, d)}</span></div>
-          <div class="dp-tn-mg">${go}</div></div>`;
+        // One short line for anything the scores don't say.
+        const note = m.off ? "Called off: nobody is left in it to play for."
+          : m.standin ? (m.score == null ? `A free grid: you stand in for a player who left. It counts for ${them} only.` : `A free grid. It counts for ${them} only, not for you.`)
+          : m.waiting ? "Your opponent left. A stand-in comes as soon as one is free."
+          : m.walkover ? `${them} never played: a win.`
+          : m.score == null ? (m.replaced ? `${them} is standing in for the player you were drawn against.` : m.oppPlayed ? `${them} has played.` : "")
+          : m.result == null ? `Waiting for ${them} to play.` : "";
+        return `<div class="dp-tn-m dp-tn-mc${m.result && !m.standin ? ` is-${m.result}` : ""}${m.standin ? " is-free" : ""}">
+          <div class="dp-tn-mh">${head}</div>
+          <div class="dp-tn-sc">
+            <div class="dp-tn-side${best === "them" ? " is-dim" : ""}"><span class="dp-tn-who">You</span><b class="dp-tn-n${mine === "?" ? " is-wait" : ""}${best === "me" ? " is-best" : ""}">${mine}</b></div>
+            <span class="dp-tn-vs">vs</span>
+            <div class="dp-tn-side${best === "me" ? " is-dim" : ""}"><span class="dp-tn-who">${oppName}</span><b class="dp-tn-n${theirs === "?" ? " is-wait" : ""}${best === "them" ? " is-best" : ""}">${theirs}</b></div>
+            <div class="dp-tn-rs">${go}</div></div>
+          ${note ? `<div class="dp-tn-mnote">${note}</div>` : ""}</div>`;
       }).join("");
       const me = d.standings.find(r => r.me);
       const note = d.status === "out" ? "You opted out. The matches you hadn't played went to other players."
