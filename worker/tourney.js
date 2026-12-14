@@ -255,7 +255,7 @@ export class Tourney {
     const players = this.players(week).filter(p => p.status === "in");
     const names = this.names(players.map(p => p.device), week);
     const rows = new Map(players.map(p => [p.device, { device: p.device, name: names[p.device].name, badge: names[p.device].badge, bot: !!p.bot,
-      points: 0, wins: 0, draws: 0, losses: 0, played: 0, guesses: 0 }]));
+      points: 0, wins: 0, draws: 0, losses: 0, played: 0, guesses: 0, diff: 0, compared: 0 }]));
     for (const m of this.matches(week)) {
       for (const s of ["a", "b"]) {
         const r = rows.get(m[s]);
@@ -263,12 +263,16 @@ export class Tourney {
         const o = this.other(s), theirs = m[`${o}_score`];
         r.played++; r.guesses += m[`${s}_score`];
         if (theirs == null) { if (final) { r.wins++; r.points += 2; } continue; }
+        // The guess difference: your guesses minus your opponent's, over matches you've both played (lower is better).
+        r.diff += m[`${s}_score`] - theirs; r.compared++;
         const res = this.result(m[`${s}_score`], theirs);
         if (res === "win") { r.wins++; r.points += 2; } else if (res === "draw") { r.draws++; r.points += 1; } else r.losses++;
       }
     }
-    const list = [...rows.values()].map(r => ({ ...r, avg: r.played ? r.guesses / r.played : null }));
-    const cmp = (x, y) => y.points - x.points || y.wins - x.wins || (x.avg ?? 99) - (y.avg ?? 99) || y.played - x.played;
+    const list = [...rows.values()].map(r => ({ ...r, avg: r.played ? r.guesses / r.played : null, diff: r.compared ? r.diff : null }));
+    // Points first. A tie goes to the better guess difference (guesses minus the opponents', not the
+    // total guesses), then to more wins, then to fewer guesses a match.
+    const cmp = (x, y) => y.points - x.points || (x.diff ?? 0) - (y.diff ?? 0) || y.wins - x.wins || (x.avg ?? 99) - (y.avg ?? 99);
     list.sort((x, y) => cmp(x, y) || x.name.localeCompare(y.name));
     list.forEach((r, i) => { r.rank = i && !cmp(list[i - 1], r) ? list[i - 1].rank : i + 1; });
     return list;
@@ -332,7 +336,7 @@ export class Tourney {
       on: true, week, number: this.number(week), lab: this.isLab(week), dayNo: d, dayName: d >= 0 && d < 7 ? DAY_NAMES[d] : "", final,
       status: me ? me.status : null, round2: d >= 4, matchMs: MATCH_MS, maxScore: MAX_SCORE,
       matches, standings: table.slice(0, 50).map(r => ({ rank: r.rank, name: r.name, badge: r.badge, bot: r.bot, points: r.points, wins: r.wins, draws: r.draws,
-        losses: r.losses, played: r.played, avg: r.avg, me: r.device === device })),
+        losses: r.losses, played: r.played, avg: r.avg, diff: r.diff, me: r.device === device })),
       winners: final ? table.filter(r => r.rank === 1 && r.played > 0 && !r.bot).map(r => r.name) : [],
       won: device ? this.wins(device).map(w => w.number).filter(Boolean) : [],
       unnamed: device && me ? !!this.names([device], week)[device].unnamed : false
