@@ -245,6 +245,25 @@ def recolor(icon):
          "#ffd34d": "url(#ub-go)", "#f1b92e": "url(#ub-go)", "#e09a14": "#c98410"}
     for a, b in m.items(): icon = icon.replace(f'fill="{a}"', f'fill="{b}"')
     return icon
+def struck4(mark="check"):
+    # The Unstruck logo: three tiles struck out by red lines, one left standing
+    # (gold here, for the week's winner). 2 x 2 tiles of 15, 4 apart, centered.
+    t, g, o = 15, 4, 15.0
+    pos = [(o, o), (o + t + g, o), (o, o + t + g), (o + t + g, o + t + g)]
+    out = ""
+    for i, (x, y) in enumerate(pos):
+        if i < 3:
+            out += f'<rect x="{x}" y="{y}" width="{t}" height="{t}" rx="4" fill="#5f5a52"></rect>'
+            out += f'<path d="M{x + 3} {y + t / 2} H{x + t - 3}" stroke="#ff5a5f" stroke-width="2.6" stroke-linecap="round" fill="none"></path>'
+        else:
+            out += f'<rect x="{x}" y="{y}" width="{t}" height="{t}" rx="4" fill="#ffd34d"></rect>'
+            out += f'<rect x="{x}" y="{y}" width="{t}" height="{t}" rx="4" fill="url(#ub-go)"></rect>'
+            cx, cy = x + t / 2, y + t / 2
+            if mark == "check":
+                out += f'<path d="M{cx - 4} {cy + .2} L{cx - 1} {cy + 3.2} L{cx + 4.4} {cy - 3}" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>'
+            else:
+                out += f'<polygon points="{star(cx, cy, 5.2, 2.2, 5)}" fill="#ffffff"></polygon>'
+    return out
 def crown2():
     return crown().replace('<circle cx="22" cy="45.5" r="2.6" fill="#e8413a"></circle><circle cx="32" cy="45.5" r="2.6" fill="#3f9be6"></circle><circle cx="42" cy="45.5" r="2.6" fill="#36b25a"></circle>',
         '<path d="M32 41.5 L36 45.5 L32 49.5 L28 45.5 Z" fill="#d0303a"></path><path d="M32 41.5 L36 45.5 H28 Z" fill="#ff8a8a"></path><circle cx="21" cy="45.5" r="2" fill="#fff1b0"></circle><circle cx="43" cy="45.5" r="2" fill="#fff1b0"></circle>')
@@ -270,6 +289,8 @@ B = {
  1200: (owl(),          "#d6c29a", "#6e5630", "#5e4a2a", "#221a0c", "#e8d29a", True),
  2001: (clover(),       "#fff1b0", "#c9900f", "#2f7a3c", "#06260f", "#9dff8a", False),
  1365: (laurel(),       "#ffe9a8", "#b98a1a", "#6a2a9c", "#26083e", "#ffd870", True),
+ # Tournament winners (id 3000 + the tournament's number; the pill shows #n).
+ 3001: (struck4(),       "#ffe9a8", "#b98a1a", "#34312d", "#0e0d0c", "#ffd870", False),
 }
 ICON_DEFS = (
  '<linearGradient id="ub-bz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a2a"></stop><stop offset="1" stop-color="#ff3d1f"></stop></linearGradient>'
@@ -295,7 +316,7 @@ def defs():
     for n, (_, rl, rd, dl, dd, gl, _o) in B.items():
         out.append(f'<linearGradient id="ub-{n}-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{rl}"></stop><stop offset="1" stop-color="{rd}"></stop></linearGradient>'
                    f'<radialGradient id="ub-{n}-d" cx=".5" cy=".35" r=".65"><stop offset="0" stop-color="{dl}"></stop><stop offset="1" stop-color="{dd}"></stop></radialGradient>'
-                   f'<radialGradient id="ub-{n}-g"><stop offset="0" stop-color="{gl}" stop-opacity=".5"></stop><stop offset="1" stop-color="{gl}" stop-opacity="0"></stop></radialGradient>')
+                   f'<radialGradient id="ub-{n}-g"><stop offset="0" stop-color="{gl}" stop-opacity="{.14 if n >= 3000 else .5}"></stop><stop offset="1" stop-color="{gl}" stop-opacity="0"></stop></radialGradient>')
     return "".join(out)
 def svg(n, num):
     icon, rl, rd, dl, dd, gl, out_ = B[n]
@@ -309,6 +330,11 @@ def svg(n, num):
     if num:
         k = {1: .78, 2: .74, 5: .8, 10: .86, 50: 1.16, 75: 1.26, 100: 1.5}.get(n, .8 if out_ else .68)
         if n >= 1000: k = 1.12 if out_ else .84
+        if n >= 3000:  # a tournament's winner: the cup, and "#n" in the pill
+            o.append(f'<g transform="translate(32 {cy}) scale(.84) translate(-32 -32)">{icon}</g>')
+            o.append(f'<rect x="21" y="45.5" width="22" height="13" rx="6.5" fill="{dd}" stroke="url(#ub-{n}-r)" stroke-width="2"></rect>')
+            o.append(f'<text x="32" y="55.6" fill="#ffffff" text-anchor="middle" font-size="10.5" font-weight="800" font-family="system-ui, -apple-system, sans-serif">#{n % 1000}</text>')
+            return "".join(o)
         if n >= 2000:  # special badges: no number, the icon centered and big
             o[-1] = f'<circle cx="32" cy="32" r="18" fill="url(#ub-{n}-g)"></circle>'
             o.append(f'<g transform="translate(32 32) scale(1.05) translate(-32 -32)">{icon}</g>')

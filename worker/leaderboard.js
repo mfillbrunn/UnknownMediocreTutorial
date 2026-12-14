@@ -13,6 +13,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { makeVapid, endpointOk, sendPush } from "./push.js";
+import { Tourney } from "./tourney.js";
 import { REMIND_PAUSE_AFTER, emailOk, tzOk, remindDue, remindFirst, sendEmail, confirmEmail, reminderEmail, remindPage } from "./reminders.js";
 
 const MAX_PER_IP_PER_DAY = 8;
@@ -48,7 +49,7 @@ export function easternWeek(offsetWeeks = 0) {
 const SPEED_GRIDS = 10;
 const SURVIVAL_FROM = "2026-12-07";
 const SURVIVAL_GRIDS = 25;
-const BADGES = [0, 1, 2, 5, 10, 20, 30, 50, 75, 100, 1005, 1010, 1020, 1030, 1050, 1075, 1100, 1200, 1365]; // 1000 + n: days played
+const BADGES = [0, 1, 2, 5, 10, 20, 30, 50, 75, 100, 1005, 1010, 1020, 1030, 1050, 1075, 1100, 1200, 1365, 3001]; // 1000 + n: days played; 3000 + n: won Tournament #n
 const TRANSFER_MS = 15 * 60 * 1000;
 const SPEED_MAX_MS = 3 * 60 * 1000 + 15000; // the 3 minutes, plus a little slack
 
@@ -636,10 +637,30 @@ export class Leaderboard extends DurableObject {
   setBadge(device, badge) {
     if (!BADGES.includes(badge)) return { error: "Bad badge." };
     if (badge && !this.sql.exec(`SELECT 1 FROM scores WHERE device = ? LIMIT 1`, device).toArray().length) return { error: "Finish a Daily first." };
+    // A Tournament winner's badge: only for its winner(s).
+    if (badge > 3000 && !this.tourney(true).wins(device).some(w => w.number === badge - 3000)) return { error: "Win the tournament first." };
     this.sql.exec(`INSERT INTO names (device, name, badge) VALUES (?, '', ?) ON CONFLICT(device) DO UPDATE SET badge = excluded.badge`, device, badge);
     this.boardName(device, { badge });
     this.sql.exec(`DELETE FROM names WHERE device = ? AND name = '' AND badge = 0`, device);
     return { ok: true, badge };
+  }
+
+  // ---- The weekly Tournament (worker/tourney.js) ----
+  tourney(testSite) { return new Tourney(this.sql, { testSite, today: easternDate() }); }
+  tourneyView(device, week, testSite) {
+    const t = this.tourney(testSite);
+    return t.view(week || t.current(), device);
+  }
+  tourneyAct({ device, action, week, id, grids }, testSite) {
+    const t = this.tourney(testSite);
+    week = typeof week === "string" && /^(\d{4}-\d{2}-\d{2}|lab-[a-z0-9]{16,40})$/.test(week) ? week : t.current();
+    if (week?.startsWith("lab-") && week !== `lab-${device}`) return { error: "Not yours." };
+    if (action === "start") return t.start(week, Number(id), device);
+    if (action === "score") return t.score(week, Number(id), device, grids);
+    if (action === "out") return t.optOut(week, device);
+    if (action === "join") return t.join(week, device);
+    if (action === "lab-new" || action === "lab-next") return t.lab(device, action.slice(4));
+    return { error: "Bad request." };
   }
 
   // Today's leaderboard, kept in memory: every score of the day read once
@@ -742,6 +763,12 @@ export async function handleApi(request, env) {
       return json(await (speed ? stub.speedBoard(day, who, /staging/.test(url.hostname)) : stub.board(day, who)));
     }
     // Reminder emails' links: confirm, and stop (also one-click POST from mail apps).
+    if (url.pathname === "/api/tourney" && request.method === "GET") {
+      const device = url.searchParams.get("device") || "", week = url.searchParams.get("week") || "";
+      if (week && !/^(\d{4}-\d{2}-\d{2}|lab-[a-z0-9]{16,40})$/.test(week)) return json({ error: "Bad week." }, 400);
+      if (week.startsWith("lab-") && week !== `lab-${device}`) return json({ error: "Not yours." }, 400);
+      return json(await stub.tourneyView(deviceOk(device) ? device : "", week, /staging/.test(url.hostname)));
+    }
     if (url.pathname === "/api/remind/confirm" || url.pathname === "/api/remind/stop") {
       const on = url.pathname.endsWith("confirm");
       const token = url.searchParams.get("t") || "";
@@ -811,6 +838,10 @@ export async function handleApi(request, env) {
       const name = typeof body.name === "string" ? body.name : "";
       if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(name)) return json({ error: "Bad request." }, 400);
       return json(await stub.event(body.device, name));
+    }
+    if (url.pathname === "/api/tourney") {
+      const res = await stub.tourneyAct(body, /staging/.test(url.hostname));
+      return json(res, res.error ? 400 : 200);
     }
     if (url.pathname === "/api/badge") {
       const res = await stub.setBadge(body.device, Number(body.badge));
