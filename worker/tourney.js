@@ -271,8 +271,8 @@ export class Tourney {
     }
     const list = [...rows.values()].map(r => ({ ...r, avg: r.played ? r.guesses / r.played : null, diff: r.compared ? r.diff : null }));
     // Points first. A tie goes to the better guess difference (guesses minus the opponents', not the
-    // total guesses), then to more wins, then to fewer guesses a match.
-    const cmp = (x, y) => y.points - x.points || (x.diff ?? 0) - (y.diff ?? 0) || y.wins - x.wins || (x.avg ?? 99) - (y.avg ?? 99);
+    // total guesses), then to more wins. Still level after that: they share the place.
+    const cmp = (x, y) => y.points - x.points || (x.diff ?? 0) - (y.diff ?? 0) || y.wins - x.wins;
     list.sort((x, y) => cmp(x, y) || x.name.localeCompare(y.name));
     list.forEach((r, i) => { r.rank = i && !cmp(list[i - 1], r) ? list[i - 1].rank : i + 1; });
     return list;
