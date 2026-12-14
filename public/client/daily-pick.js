@@ -3237,7 +3237,7 @@ ${statsTabs(stats, diff)}
         <span class="dp-tn-pt"><b>${r.points}</b></span><span class="dp-tn-wdl">${r.wins}-${r.draws}-${r.losses}</span><span class="dp-tn-pl">${r.diff == null ? "–" : r.diff > 0 ? `+${r.diff}` : r.diff < 0 ? `−${-r.diff}` : "0"}</span></div>`).join("");
       body = d.standings.length ? `${d.final && d.winners.length ? `<div class="dp-tn-win">Winner: <b>${d.winners.map(tnEsc).join(" & ")}</b></div>` : ""}
         <div class="dp-tn-table"><div class="dp-tn-tr is-head"><span>#</span><span>Player</span><span>Pts</span><span>W-D-L</span><span>Diff</span></div>${rows}</div>
-        <p class="dp-tn-small">A win is 2 points, a draw 1. A tie goes to the better <b>Diff</b>: your guesses minus your opponents\', over the matches you\'ve both played (lower is better).${d.final ? "" : " Updates as matches are played."}</p>`
+        <p class="dp-tn-small">A win is 2 points, a draw 1. A tie goes to the better <b>Diff</b>: your guesses minus your opponents\', over the matches you\'ve both played (lower is better), then to more wins.${d.final ? "" : " Updates as matches are played."}</p>`
         : `<div class="dp-tn-note">${d.dayNo < 0 ? "The field is drawn on Monday." : "No one yet."}</div>`;
     } else if (tn.tab === "rules") {
       body = `<div class="dp-tn-rules">${tnRulesHtml()}</div>`;
