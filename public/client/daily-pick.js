@@ -4003,6 +4003,7 @@ ${statsTabs(stats, diff)}
     if (!selected || r.solved) return;
     if (!coachCanGuess()) return;
     coachBeforeGuess();
+    if (game === "match" && !state.startedAt) matchBegin(); // (the 5 minutes can't be skipped: a first guess starts them)
     const coachGuess = !!coach;
     if (playMode === "daily" && totalGuesses() === 0) { track("started"); if (REF_VIA) track(`via-${REF_VIA}-play`); }
     if (state.adPuzzle) track("adpuzzle-guessed");
@@ -5015,7 +5016,8 @@ ${statsTabs(stats, diff)}
       : game === "speed" ? (current === 0 ? (survival() ? survivalRule() : SPEED_RULE) : null)
       : game === "match" ? (current === 0 && !state.startedAt ? matchRule() : null) : RULES[puzzles[current].mode]?.();
     state.announced = state.announced || [];
-    if (playMode !== "daily" || r.guesses.length || state.announced[current] || over()) return;
+    // A match's card shows until Start is pressed (its 5 minutes begin then, not before), even when they left with it up.
+    if (playMode !== "daily" || r.guesses.length || (state.announced[current] && !(game === "match" && !state.startedAt)) || over()) return;
     if (survival() && current > 0) { state.announced[current] = true; save(); return showBanner(); }
     if (game === "match" && (current > 0 || state.startedAt)) { state.announced[current] = true; save(); return showBanner(); }
     // Grids 2 and 3: a short tip the first time, the banner after that.
