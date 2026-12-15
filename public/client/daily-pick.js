@@ -3174,6 +3174,46 @@ ${statsTabs(stats, diff)}
     document.body.appendChild(el);
     track("tourney-intro");
   }
+  // The tournament's nudges (once a day at most, one request): "your matches are waiting"
+  // for a player in the field who hasn't played one (Monday to Wednesday: after that the spot
+  // goes to someone else), and "a spot opened up" for a player who just took one over.
+  const TN_NUDGE_KEY = "umt.unstruck.tourneyNudge";
+  async function maybeTourneyNudge() {
+    if (DEMO || !tourneyNow() || game !== "daily" || playMode !== "daily" || $("dpTnIntro") || $("dpTnNudge")) return;
+    if (store.get(TN_NUDGE_KEY) === today() || store.get(TN_INTRO_KEY) !== speedWeek(today())) return; // (the first visit has the big pop-up)
+    if (ruleOpen() || helpOpen() || introOpen() || $("dpTn") && !$("dpTn").hidden) return;
+    store.set(TN_NUDGE_KEY, today());
+    const week = speedWeek(today()), d = await tourneyFetch(week);
+    if (!d?.on || d.status !== "in" || d.final) return;
+    const left = d.matches.filter(m => m.score == null && !m.off).length;
+    const playedOwn = d.matches.some(m => !m.standin && m.score != null);
+    const lateKey = `umt.unstruck.tourneyLate.${week}`;
+    let head = "", text = "";
+    if (d.lateJoin && !store.get(lateKey)) {
+      store.set(lateKey, "1");
+      head = "A spot opened up!";
+      text = `You're in Tournament #${d.number}: you take over a player who left, with <b>${left} ${left === 1 ? "match" : "matches"}</b> to play. Win them for points.`;
+    } else if (!playedOwn && left && d.dayNo <= 2) {
+      head = "Your tournament matches are waiting!";
+      text = `You haven't played any of your ${left} matches yet. Play one ${d.dayNo === 2 ? "<b>today</b>" : "by the end of <b>Wednesday</b>"}, or your spot goes to another player.`;
+    } else return;
+    const el = document.createElement("div");
+    el.id = "dpTnNudge";
+    el.className = "dp-ach dp-tnintro";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-modal", "true");
+    el.classList.toggle("is-light", lightNow());
+    el.innerHTML = `<div class="dp-ach-card dp-tn-card dp-tni-card dp-tnn-card"><span class="dp-tn-cardart dp-tnn-art">${TN_MINI}</span>
+      <div class="dp-tni-h">${head}</div><p class="dp-tnn-text">${text}</p>
+      <button type="button" class="dp-next dp-tni-go" data-tnn-go>Play now</button>
+      <button type="button" class="dp-link" data-tnn-later>Later</button></div>`;
+    el.addEventListener("click", event => {
+      if (event.target.closest("[data-tnn-go]")) { el.remove(); track("tourney-nudge-go"); return openTourney(week, "matches"); }
+      if (event.target === el || event.target.closest("[data-tnn-later]")) el.remove();
+    });
+    document.body.appendChild(el);
+    track(d.lateJoin ? "tourney-late-pop" : "tourney-nudge");
+  }
   // ---- The Tournament: matches, standings, rules (a window over the game) ----
   const tnEsc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const tourneyPost = body => boardPost("tourney", { device: boardDevice(), ...body });
@@ -4778,7 +4818,6 @@ ${statsTabs(stats, diff)}
     current = firstUnsolved();
     selected = "";
     render();
-    if (which === "daily") setTimeout(maybeTourneyIntro, 1000);
     if (over()) return;
     maybeAnnounceRule();
     // Behind a new grid's rule card the flip would go unseen: it waits for "Got it".
@@ -5253,9 +5292,11 @@ ${statsTabs(stats, diff)}
       splashDone = true;
       openSplash();
       setTimeout(maybeTourneyIntro, 1200); // (on top of the start screen)
+      setTimeout(maybeTourneyNudge, 1400);
       bootDone();
       return;
     }
+    if (which === "daily") { setTimeout(maybeTourneyIntro, 1000); setTimeout(maybeTourneyNudge, 1200); } // (the Daily is done, or its start screen was passed)
     beginPlay();
     bootDone();
   }

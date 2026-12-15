@@ -3464,3 +3464,8 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-tn-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -6px; padding: 0 6px 4px; }
 /* The tournament's button on the end screen */
 .dp-end-tn { margin: 12px 0 2px; }
+/* The tournament's reminder pop-up */
+.dp-tnn-card { padding-top: 22px; }
+.dp-tnn-art { display: block; margin: 0 auto 8px; width: 64px; }
+.dp-tnn-art svg { width: 64px; height: 64px; }
+.dp-tnn-text { margin: 8px 4px 4px; font-size: 16px; line-height: 1.45; }
