@@ -107,11 +107,11 @@ async function adminLoggedIn(request, password) {
   return !!got && sameText(got.slice(ADMIN_COOKIE.length + 1), await adminToken(password));
 }
 // The admin tabs: "" (scores), "key" and "stats"; anything else is the scores.
-const adminView = v => (v === "key" || v === "survey" || v === "notify" || v === "bugs" ? v : v === "stats" ? "key" : "");
+const adminView = v => (v === "key" || v === "survey" || v === "notify" || v === "bugs" || v === "tourney" ? v : v === "stats" ? "key" : "");
 const adminHref = v => (adminView(v) ? `/admin?view=${adminView(v)}` : "/admin");
 function adminTabs(on, loggedIn) {
   const tab = (v, label) => `<a href="${adminHref(v)}" style="text-decoration:none;padding:6px 12px;border-radius:999px;${v === on ? "background:#f1ece2;color:#1b1a18" : "color:#f1ece2;border:1px solid #34312d"}">${label}</a>`;
-  return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px">${tab("key", "Key stats")}${tab("", "Scores")}${tab("survey", "Survey")}${tab("notify", "Notifications")}${tab("bugs", "Bugs")}${adminLoginBar(loggedIn, on)}</div>`;
+  return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px">${tab("key", "Key stats")}${tab("", "Scores")}${tab("survey", "Survey")}${tab("notify", "Notifications")}${tab("bugs", "Bugs")}${tab("tourney", "Tournament")}${adminLoginBar(loggedIn, on)}</div>`;
 }
 function adminLogin(status, message, back = "") {
   return page(status, "Admin log in", `${message ? `<p>${message}</p>` : ""}
@@ -163,6 +163,7 @@ async function admin(request, env) {
   if (url.searchParams.get("view") === "survey") return adminSurvey(stub, loggedIn);
   if (url.searchParams.get("view") === "notify") return adminNotify(stub, loggedIn);
   if (url.searchParams.get("view") === "bugs") return adminBugs(stub, loggedIn);
+  if (url.searchParams.get("view") === "tourney") return adminTourney(stub, loggedIn, /staging/.test(url.hostname));
   const days = [easternDate(), easternDate(-1), easternDate(-2)];
   const data = await stub.adminList(days);
   const weeks = [easternWeek(), easternWeek(-1)];
@@ -303,6 +304,35 @@ function adminLoginBar(loggedIn, back) {
   return loggedIn
     ? `<form method="post" action="/admin" style="margin:0 0 0 auto;display:flex;align-items:center;gap:8px"><input type="hidden" name="action" value="logout">${field}<span style="opacity:.6;font-size:13px">Logged in</span><button style="background:transparent;color:inherit;border:1px solid #34312d;border-radius:999px;padding:5px 10px;font:inherit;font-size:13px;font-weight:600">Log out</button></form>`
     : `<a href="/admin?view=login${back ? "&back=" + back : ""}" style="margin-left:auto;align-self:center;color:#f1ece2;font-size:13px">Log in</a>`;
+}
+
+// ---- /admin?view=tourney: the week's Tournament, in numbers --------------------
+async function adminTourney(stub, loggedIn, testSite) {
+  const T = await stub.tourneyAdmin(testSite);
+  const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : "–");
+  const short = d => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  const row = (label, value, note = "") => `<tr><td>${label}</td><td><b>${value}</b></td><td class="key">${note}</td></tr>`;
+  const body = !T ? `<p>No tournament this week.</p>` : !T.drawn ? `<p>Tournament #${T.number}: not drawn yet (the draw happens the first time anyone opens it on Monday).</p>` : `
+<h1>Tournament #${T.number} <span class="key">(week of ${short(T.week)})</span></h1>
+<table>
+${row("In the field", T.field, "drawn Monday: played Sunday's Daily and one other day the week before")}
+${row("Played at least one match", T.playedAny, `${pct(T.playedAny, T.field)} of the field`)}
+${row("Played all 3 Monday matches", T.playedAll1, pct(T.playedAll1, T.field))}
+${T.round2Matches ? row("Played all 3 Friday matches", T.playedAll2, "") : ""}
+${row("Opted out", T.optedOut, "")}
+${row("Dropped (no match by Wednesday)", T.idle, T.dayNo >= 3 ? "" : "checked from Thursday")}
+${row("Still in", T.stillIn, "")}
+${row("Matches", T.matches, `${T.matchesDone} done (both played)`)}
+${row("Matches played (scores sent)", T.plays, T.freeGrids ? `+ ${T.freeGrids} free grids by stand-ins` : "")}
+</table>
+<h2>Per day</h2>
+<table><tr><th>Day</th><th>Matches played</th><th>Players</th></tr>
+${T.perDay.map(d => `<tr><td>${short(d.day)}</td><td>${d.plays}</td><td>${d.players}</td></tr>`).join("") || `<tr><td colspan="3">None yet.</td></tr>`}
+</table>`;
+  return new Response(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unstruck tournament</title>
+<style>body{margin:0;padding:16px;background:#1b1a18;color:#f1ece2;font:15px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif}h1{font-size:20px}h2{font-size:16px;margin:20px 0 6px}
+table{border-collapse:collapse;width:100%;max-width:620px}td,th{padding:8px;border-bottom:1px solid #34312d;text-align:left;vertical-align:top}th{font-size:12px;opacity:.7}.key{opacity:.65;font-size:13px}</style></head><body>
+${adminTabs("tourney", loggedIn)}${body}</body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
 }
 
 // ---- /admin?view=key: a few key numbers (the last 7 days) -------------------

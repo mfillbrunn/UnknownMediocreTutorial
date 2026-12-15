@@ -655,6 +655,10 @@ export class Leaderboard extends DurableObject {
     const t = this.tourney(testSite);
     return t.view(week || t.current(), device);
   }
+  tourneyAdmin(testSite) {
+    const t = this.tourney(testSite);
+    return t.adminStats(t.current());
+  }
   tourneyAct({ device, action, week, id, grids }, testSite) {
     const t = this.tourney(testSite);
     week = typeof week === "string" && /^(\d{4}-\d{2}-\d{2}|lab-[a-z0-9]{16,40})$/.test(week) ? week : t.current();
