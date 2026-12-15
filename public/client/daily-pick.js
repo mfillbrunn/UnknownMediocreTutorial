@@ -2903,6 +2903,7 @@
         <circle cx="75" cy="75" r="66" class="es-ring" style="stroke:${tone};stroke-dasharray:${drawn} ${Math.round(C)};--len:${drawn}px;animation-delay:${t0 + 100}ms" transform="rotate(-90 75 75)"></circle></svg>
         <div><b class="es-pop" style="animation-delay:${t0 + 500}ms">${total}</b><span>guesses</span></div></div>
       <div class="dp-end-cards">${cards}</div>
+      <div id="dpEndTn"></div>
       ${(() => { const bz = bonusResult(state.date); return bz ? `<div class="dp-end-bonus es-rise" style="animation-delay:${t0 + 1150}ms"><span class="dp-end-bonus-tag">BONUS</span>${bonusLabel(bz.kind)} grid <b>${bz.n}</b> ${bz.kind === "typed" ? (bz.n === 1 ? "word" : "words") : bz.n === 1 ? "guess" : "guesses"} <small>(not in your score)</small></div>` : ""; })()}
       <div class="dp-end-foot es-rise" style="animation-delay:${t0 + 1250}ms">${timerOff() ? "<span></span>" : `<span>Total time <b>${formatTime(elapsed())}</b></span>`}<span>Streak <b>${computeStats().current}</b></span></div>
       <div class="dp-end-btns es-rise" style="animation-delay:${t0 + 1400}ms"><button type="button" class="dp-next dp-brag" data-end="share">${SHARE_LABEL}</button><button type="button" class="dp-next dp-end-close" data-end="close">See stats &amp; leaderboard</button></div>
@@ -2911,6 +2912,12 @@
       const b = event.target.closest("[data-end]");
       if (!b) return;
       if (b.dataset.end === "share") { track("end-share"); share(b); return; }
+      if (b.dataset.end === "tourney") {
+        track("end-tourney");
+        el.remove();
+        $("dailyPickScreen")?.classList.remove("has-end");
+        return openTourney(speedWeek(today()), "matches");
+      }
       if (tour?.onEnd) { tour = null; ["dpTourDim", "dpTourSay", "dpTourHand", "dpTourPointer"].forEach(id => $(id)?.remove()); }
       el.remove();
       $("dailyPickScreen")?.classList.remove("has-end");
@@ -2919,6 +2926,15 @@
     });
     // The results stay hidden underneath (no flash of them while this comes up).
     $("dailyPickScreen")?.classList.add("has-end");
+    // Tournament week: a button to the matches, for a player still in it with matches to play.
+    if (tourneyNow()) tourneyFetch(speedWeek(today())).then(d => {
+      const left = d?.on && d.status === "in" && !d.final ? d.matches.filter(m => m.score == null && !m.off).length : 0;
+      const slot = $("dpEndTn");
+      if (!slot || !left) return;
+      slot.innerHTML = `<button type="button" class="dp-tn-cardbtn dp-end-tn es-rise" data-end="tourney"><span class="dp-tn-cardart">${TN_MINI}</span>
+        <span class="dp-tn-cardtxt"><small>This week</small><b>Tournament #${d.number}</b><span>${left} ${left === 1 ? "match" : "matches"} to play</span></span><span class="dp-tn-cardgo">Play</span></button>`;
+      track("end-tourney-shown");
+    });
     ($("dailyPickScreen") || document.body).appendChild(el);
     track("end-shown");
     // From a player's second day: the daily reminder pop-up, on the end screen
