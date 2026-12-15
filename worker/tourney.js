@@ -343,6 +343,38 @@ export class Tourney {
     };
   }
 
+  // ---- The owner's numbers (admin: Tournament tab) ---------------------------------
+  // Read only: who's in the field, who has played, matches done, opt-outs, plays per day.
+  adminStats(week) {
+    if (!week || !this.weekOk(week)) return null;
+    const people = this.players(week).filter(p => !p.bot);
+    const humans = new Set(people.map(p => p.device));
+    const ms = this.q(`SELECT * FROM t_matches WHERE week = ?`, week);
+    const dayOf = at => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(at));
+    const plays = [];
+    for (const m of ms) for (const s of ["a", "b"]) {
+      if (!m[s] || m[`${s}_score`] == null || !humans.has(m[s])) continue;
+      plays.push({ device: m[s], day: dayOf(m[`${s}_at`]), round: m.round, counts: !!m[`${s}_pts`] });
+    }
+    const played = new Set(plays.map(x => x.device));
+    // Played every match of their own in a round (stand-in grids aside).
+    const allIn = round => people.filter(p => {
+      const own = ms.filter(m => m.round === round && !m.void && ((m.a === p.device && m.a_pts) || (m.b === p.device && m.b_pts)));
+      return own.length && own.every(m => (m.a === p.device ? m.a_score : m.b_score) != null);
+    }).length;
+    const days = [...new Set(plays.map(x => x.day))].sort();
+    return {
+      week, number: this.number(week), dayNo: this.dayNo(week), drawn: ms.length > 0,
+      field: people.length, stillIn: people.filter(p => p.status === "in").length,
+      optedOut: people.filter(p => p.status === "out").length, idle: people.filter(p => p.status === "idle").length,
+      playedAny: played.size, playedAll1: allIn(1), playedAll2: allIn(2),
+      matches: ms.filter(m => !m.void).length, matchesDone: ms.filter(m => !m.void && m.a_score != null && m.b_score != null).length,
+      round2Matches: ms.filter(m => !m.void && m.round === 2).length,
+      plays: plays.filter(x => x.counts).length, freeGrids: plays.filter(x => !x.counts).length,
+      perDay: days.map(day => ({ day, plays: plays.filter(x => x.day === day).length, players: new Set(plays.filter(x => x.day === day).map(x => x.device)).size }))
+    };
+  }
+
   // ---- What a player does ----------------------------------------------------------
   start(week, id, device) {
     if (!this.weekOk(week)) return { error: "No tournament this week." };
