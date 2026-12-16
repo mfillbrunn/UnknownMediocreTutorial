@@ -405,6 +405,9 @@ export class Tourney {
       matches: ms.filter(m => !m.void).length, matchesDone: ms.filter(m => !m.void && m.a_score != null && m.b_score != null).length,
       round2Matches: ms.filter(m => !m.void && m.round === 2).length,
       plays: plays.filter(x => x.counts).length, freeGrids: plays.filter(x => !x.counts).length,
+      // Still in, and not one of their own matches played (names: the admin shows them only when logged in).
+      notPlayed: (() => { const list = people.filter(p => p.status === "in" && !ms.some(m => (m.a === p.device && m.a_pts && m.a_score != null) || (m.b === p.device && m.b_pts && m.b_score != null)));
+        const names = this.names(list.map(p => p.device), week); return list.map(p => names[p.device].name).sort((x, y) => x.localeCompare(y)); })(),
       perDay: days.map(day => ({ day, plays: plays.filter(x => x.day === day).length, players: new Set(plays.filter(x => x.day === day).map(x => x.device)).size }))
     };
   }
