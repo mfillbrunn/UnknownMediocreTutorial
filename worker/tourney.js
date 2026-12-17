@@ -208,6 +208,42 @@ export class Tourney {
     this.run(`UPDATE t_matches SET ${seat} = ?, ${seat}_pts = 0, ${seat}_start = NULL WHERE week = ? AND id = ?`, sub, week, m.id);
     if (sub && this.isBot(week, sub)) this.botPlay(week, m.id, seat);
   }
+  // A removed player's spot goes to someone new who isn't in the field, in this order:
+  // finished the Daily yesterday and the day before but not today yet (they're due back);
+  // then yesterday and the day before (today too); then anyone who finished today.
+  // They take over the removed player's own matches not played yet, for points.
+  pickReplacement(week) {
+    if (this.isLab(week)) return null;
+    const t = this.today, y = addDays(t, -1), b = addDays(t, -2);
+    try {
+      return this.q(`SELECT s.device,
+          MAX(s.day = ?) AS y, MAX(s.day = ?) AS b, MAX(s.day = ?) AS t, COUNT(*) AS n, MIN(s.at) AS first
+        FROM scores s WHERE s.day >= ? AND s.day <= ?
+        AND NOT EXISTS (SELECT 1 FROM t_players p WHERE p.week = ? AND p.device = s.device)
+        GROUP BY s.device HAVING (y AND b) OR t
+        ORDER BY (y AND b AND NOT t) DESC, (y AND b) DESC, t DESC, n DESC, first LIMIT 1`, y, b, t, b, t, week)[0]?.device || null;
+    } catch (e) { return null; } // no scores table (a fresh test)
+  }
+  replace(week, device) {
+    if (this.meta(week)[`rep:${device}`]) return false;
+    const sub = this.pickReplacement(week);
+    if (!sub) return false;
+    this.run(`INSERT OR IGNORE INTO t_players (week, device, status) VALUES (?, ?, 'in')`, week, sub);
+    this.setMeta(week, `rep:${device}`, sub);
+    this.setMeta(week, `late:${sub}`, device);
+    // Their own seats not played yet, wherever they are now (still theirs, with a stand-in, or empty).
+    for (const m of this.q(`SELECT * FROM t_matches WHERE week = ? AND void = 0 AND ((a0 = ? AND a_score IS NULL) OR (b0 = ? AND b_score IS NULL))`, week, device, device)) {
+      const s = m.a0 === device && m.a_score == null ? "a" : "b";
+      this.run(`UPDATE t_matches SET ${s} = ?, ${s}_pts = 1, ${s}_start = NULL WHERE week = ? AND id = ?`, sub, week, m.id);
+    }
+    return true;
+  }
+  // A player leaves (opted out, or no match by Wednesday): a replacement if there is one;
+  // anything still in their name (stand-in grids, or every seat when nobody's free) goes to stand-ins.
+  remove(week, device) {
+    this.replace(week, device);
+    for (const m of this.matches(week, "a = ? OR b = ?", device, device)) this.release(week, m, this.seatOf(m, device));
+  }
   // Empty seats (no stand-in was free yet) get one when someone is.
   fill(week) {
     for (const m of this.matches(week, "a = '' OR b = ''")) {
@@ -231,7 +267,17 @@ export class Tourney {
       for (const p of this.players(week).filter(p => p.status === "in" && !p.bot)) {
         if (all.some(m => (m.a === p.device && m.a_score != null) || (m.b === p.device && m.b_score != null))) continue;
         this.run(`UPDATE t_players SET status = 'idle' WHERE week = ? AND device = ?`, week, p.device);
-        for (const m of this.matches(week, "a = ? OR b = ?", p.device, p.device)) this.release(week, m, this.seatOf(m, p.device));
+        this.remove(week, p.device);
+      }
+      // Players who opted out earlier (their seats went to stand-ins then): replaced too, if they can be.
+      for (const p of this.players(week).filter(p => p.status === "out" && !p.bot)) this.remove(week, p.device);
+    }
+    if (d >= 3 && d < 7 && meta.idle1 && meta[`sweep:${this.today}`] == null) {
+      // Once a day: a removed player whose spot hasn't moved yet (nobody was free, or they
+      // were removed before spots moved to new players) gets replaced if someone is free now.
+      this.setMeta(week, `sweep:${this.today}`, "1");
+      for (const p of this.players(week).filter(p => (p.status === "idle" || p.status === "out") && !p.bot)) {
+        if (!meta[`rep:${p.device}`]) this.remove(week, p.device);
       }
     }
     if (d >= 4 && !meta.r2) { this.setMeta(week, "r2", "1"); this.drawRound2(week); }
@@ -339,7 +385,8 @@ export class Tourney {
         losses: r.losses, played: r.played, avg: r.avg, diff: r.diff, me: r.device === device })),
       winners: final ? table.filter(r => r.rank === 1 && r.played > 0 && !r.bot).map(r => r.name) : [],
       won: device ? this.wins(device).map(w => w.number).filter(Boolean) : [],
-      unnamed: device && me ? !!this.names([device], week)[device].unnamed : false
+      unnamed: device && me ? !!this.names([device], week)[device].unnamed : false,
+      lateJoin: !!(device && me && this.meta(week)[`late:${device}`])
     };
   }
 
@@ -406,7 +453,7 @@ export class Tourney {
     if (!p) return { error: "You're not in this tournament." };
     if (p.status === "out") return { ok: true };
     this.run(`UPDATE t_players SET status = 'out' WHERE week = ? AND device = ?`, week, device);
-    for (const m of this.matches(week, "a = ? OR b = ?", device, device)) this.release(week, m, this.seatOf(m, device));
+    this.remove(week, device);
     return { ok: true };
   }
   // Test site: someone not in the field joins anyway, with 3 matches now.
