@@ -418,9 +418,14 @@ export class Tourney {
       matches: ms.filter(m => !m.void).length, matchesDone: ms.filter(m => !m.void && m.a_score != null && m.b_score != null).length,
       round2Matches: ms.filter(m => !m.void && m.round === 2).length,
       plays: plays.filter(x => x.counts).length, freeGrids: plays.filter(x => !x.counts).length,
-      // Still in, and not one of their own matches played (names: the admin shows them only when logged in).
-      notPlayed: (() => { const list = people.filter(p => p.status === "in" && !ms.some(m => (m.a === p.device && m.a_pts && m.a_score != null) || (m.b === p.device && m.b_pts && m.b_score != null)));
-        const names = this.names(list.map(p => p.device), week); return list.map(p => names[p.device].name).sort((x, y) => x.localeCompare(y)); })(),
+      // How far each player still in has got: matches played of their own (for points), by how many are left.
+      progress: (() => {
+        const mine = dev => ms.filter(m => !m.void && ((m.a === dev && m.a_pts) || (m.b === dev && m.b_pts)));
+        const list = people.filter(p => p.status === "in").map(p => { const own = mine(p.device); return { device: p.device, total: own.length, played: own.filter(m => (m.a === p.device ? m.a_score : m.b_score) != null).length }; }).filter(x => x.total);
+        const names = this.names(list.map(x => x.device), week), groups = {};
+        for (const x of list) (groups[`${x.played}/${x.total}`] ||= { played: x.played, total: x.total, names: [] }).names.push(names[x.device].name);
+        return Object.values(groups).map(g => ({ ...g, names: g.names.sort((u, v) => u.localeCompare(v)) })).sort((u, v) => (u.total - u.played) - (v.total - v.played) || v.total - u.total);
+      })(),
       perDay: days.map(day => ({ day, plays: plays.filter(x => x.day === day).length, players: new Set(plays.filter(x => x.day === day).map(x => x.device)).size }))
     };
   }
