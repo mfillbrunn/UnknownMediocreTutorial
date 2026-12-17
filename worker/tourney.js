@@ -208,15 +208,20 @@ export class Tourney {
     this.run(`UPDATE t_matches SET ${seat} = ?, ${seat}_pts = 0, ${seat}_start = NULL WHERE week = ? AND id = ?`, sub, week, m.id);
     if (sub && this.isBot(week, sub)) this.botPlay(week, m.id, seat);
   }
-  // A removed player's spot goes to someone new: a player who finished a Daily this
-  // week but isn't in the field (most days played this week first). They take over
-  // the removed player's own matches not played yet, for points, as a full player.
+  // A removed player's spot goes to someone new who isn't in the field, in this order:
+  // finished the Daily yesterday and the day before but not today yet (they're due back);
+  // then yesterday and the day before (today too); then anyone who finished today.
+  // They take over the removed player's own matches not played yet, for points.
   pickReplacement(week) {
     if (this.isLab(week)) return null;
+    const t = this.today, y = addDays(t, -1), b = addDays(t, -2);
     try {
-      return this.q(`SELECT s.device FROM scores s WHERE s.day >= ? AND s.day <= ?
+      return this.q(`SELECT s.device,
+          MAX(s.day = ?) AS y, MAX(s.day = ?) AS b, MAX(s.day = ?) AS t, COUNT(*) AS n, MIN(s.at) AS first
+        FROM scores s WHERE s.day >= ? AND s.day <= ?
         AND NOT EXISTS (SELECT 1 FROM t_players p WHERE p.week = ? AND p.device = s.device)
-        GROUP BY s.device ORDER BY COUNT(*) DESC, MIN(s.at) LIMIT 1`, week, this.today, week)[0]?.device || null;
+        GROUP BY s.device HAVING (y AND b) OR t
+        ORDER BY (y AND b AND NOT t) DESC, (y AND b) DESC, t DESC, n DESC, first LIMIT 1`, y, b, t, b, t, week)[0]?.device || null;
     } catch (e) { return null; } // no scores table (a fresh test)
   }
   replace(week, device) {
@@ -266,6 +271,14 @@ export class Tourney {
       }
       // Players who opted out earlier (their seats went to stand-ins then): replaced too, if they can be.
       for (const p of this.players(week).filter(p => p.status === "out" && !p.bot)) this.remove(week, p.device);
+    }
+    if (d >= 3 && d < 7 && meta.idle1 && meta[`sweep:${this.today}`] == null) {
+      // Once a day: a removed player whose spot hasn't moved yet (nobody was free, or they
+      // were removed before spots moved to new players) gets replaced if someone is free now.
+      this.setMeta(week, `sweep:${this.today}`, "1");
+      for (const p of this.players(week).filter(p => (p.status === "idle" || p.status === "out") && !p.bot)) {
+        if (!meta[`rep:${p.device}`]) this.remove(week, p.device);
+      }
     }
     if (d >= 4 && !meta.r2) { this.setMeta(week, "r2", "1"); this.drawRound2(week); }
     if (d >= 6 && !meta.idle2) {
