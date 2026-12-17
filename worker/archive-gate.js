@@ -325,8 +325,10 @@ ${row("Still in", T.stillIn, "")}
 ${row("Matches", T.matches, `${T.matchesDone} done (both played)`)}
 ${row("Matches played (scores sent)", T.plays, T.freeGrids ? `+ ${T.freeGrids} free grids by stand-ins` : "")}
 </table>
-<h2>Not played a match yet (${T.notPlayed.length})</h2>
-${loggedIn ? `<p>${T.notPlayed.map(n => String(n).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])).join(", ") || "Everyone has played."}</p>` : `<p class="key">Names show when you're logged in.</p>`}
+<h2>How many matches each player has played</h2>
+<table><tr><th>Played</th><th>Players</th></tr>
+${T.progress.map(g => `<tr><td>${g.played} of ${g.total}${g.total - g.played ? ` <span class="key">(${g.total - g.played} to go)</span>` : ""}</td><td><b>${g.names.length}</b>${loggedIn ? `<div class="key">${g.names.map(n => String(n).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])).join(", ")}</div>` : ""}</td></tr>`).join("") || `<tr><td colspan="2">None yet.</td></tr>`}
+</table>${loggedIn ? "" : `<p class="key">Names show when you're logged in.</p>`}
 <h2>Per day</h2>
 <table><tr><th>Day</th><th>Matches played</th><th>Players</th></tr>
 ${T.perDay.map(d => `<tr><td>${short(d.day)}</td><td>${d.plays}</td><td>${d.players}</td></tr>`).join("") || `<tr><td colspan="3">None yet.</td></tr>`}
