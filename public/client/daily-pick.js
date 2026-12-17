@@ -2580,7 +2580,49 @@
   const PUSH_ASK_KEY = "umt.unstruck.pushAsk";
   // Came from a reminder (its link carries ref=push, or ref=reminder from an email)?
   const REF_VIA = (() => { try { const r = new URLSearchParams(location.search).get("ref"); return r === "reminder" ? "email" : r === "push" ? "push" : ""; } catch (e) { return ""; } })();
-  const pushCan = () => { try { return PUSH_ON && !DEMO && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && (!isIOS() || IN_HOME_APP); } catch (e) { return false; } };
+  // ---- The Unstruck app (Android / iPhone): the same game inside an app, with
+  // its own daily reminder scheduled on the phone (no browser settings involved).
+  const IN_APP = (() => { try { return !!window.Capacitor?.isNativePlatform?.(); } catch (e) { return false; } })();
+  const APP_REMIND_KEY = "umt.unstruck.appRemind"; // { on, hour, minute }
+  const appRemind = () => { try { return JSON.parse(store.get(APP_REMIND_KEY)) || null; } catch (e) { return null; } };
+  const appNotes = () => window.Capacitor?.Plugins?.LocalNotifications;
+  // The next two weeks of reminders (not today once today's Daily is done, or its time has passed).
+  async function appRemindSchedule() {
+    const N = appNotes(), r = appRemind();
+    if (!IN_APP || !N) return;
+    try {
+      const ids = Array.from({ length: 14 }, (_, i) => ({ id: 100 + i }));
+      await N.cancel({ notifications: ids });
+      if (!r?.on) return;
+      const playedToday = (() => { try { return !!(JSON.parse(localStorage.getItem(HISTORY_KEY)) || {})[today()]; } catch (e) { return false; } })();
+      const list = [];
+      for (let i = 0; i < 14; i++) {
+        const at = new Date(); at.setDate(at.getDate() + i); at.setHours(r.hour ?? 9, r.minute ?? 0, 0, 0);
+        if (at <= new Date() || (i === 0 && playedToday)) continue;
+        const day = addDays(today(), i);
+        list.push({ id: 100 + i, title: `Unstruck #${puzzleNumber(day)} is ready`, body: "Three new grids. Keep your streak going!", schedule: { at, allowWhileIdle: true }, smallIcon: "ic_stat_unstruck" });
+      }
+      if (list.length) await N.schedule({ notifications: list });
+    } catch (e) { /* plugin missing or not allowed: nothing to do */ }
+  }
+  async function appRemindOn(say) {
+    const N = appNotes();
+    if (!N) return say("Reminders need the latest version of the app.");
+    try {
+      const perm = await N.requestPermissions();
+      if (perm.display !== "granted") { track("app-remind-denied"); return say("Notifications are off for Unstruck. Turn them on in your phone's Settings, then Apps, then Unstruck."); }
+      store.set(APP_REMIND_KEY, JSON.stringify({ on: true, hour: 9, minute: 0 }));
+      await appRemindSchedule();
+      track("app-remind-on");
+      say("You're set! A reminder comes each morning at 9.");
+      setTimeout(() => $("dpRemind")?.remove(), 2200);
+    } catch (e) { say("Couldn't turn them on. Try again in a moment."); }
+  }
+  if (IN_APP) { setTimeout(appRemindSchedule, 1500); document.addEventListener("visibilitychange", () => { if (!document.hidden) appRemindSchedule(); }); }
+  // On the website: the apps' store links (empty until they're published; the offer only shows with one).
+  const APP_LINKS = { android: "", ios: "" };
+  const appLink = () => (IN_APP ? "" : isIOS() ? APP_LINKS.ios : isAndroid() ? APP_LINKS.android : "");
+  const pushCan = () => { try { return PUSH_ON && !DEMO && !IN_APP && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && (!isIOS() || IN_HOME_APP); } catch (e) { return false; } };
   const pushIsOn = () => store.get(PUSH_KEY) === "on";
   // An iPhone in Safari: notifications come from the Home Screen icon, so the steps to get it.
   const pushIosSteps = () => PUSH_ON && !DEMO && isIOS() && !IN_HOME_APP && standalonePage() && !inAppBrowser();
@@ -2661,6 +2703,24 @@
   const EMAIL_BLURB = "A short email each morning when the new puzzle is ready. We only use your email for this reminder, nothing else.";
   function remindCard() {
     if (!REMIND_ON || DEMO || game !== "daily" || playMode !== "daily" || !over()) return "";
+    // In the app: its own reminder, one tap.
+    if (IN_APP) {
+      if (appRemind()?.on || store.get(PUSH_ASK_KEY) === "no") return "";
+      track("app-remind-shown");
+      return `<div class="dp-remind" id="dpRemind">
+      <div class="dp-remind-top"><div class="dp-remind-h">Want a daily reminder?</div><button type="button" class="dp-link dp-remind-no" data-remind-no>Not interested</button></div>
+      <p>A notification each morning at 9 when the new puzzle is ready. Skipped on days you've already played.</p>
+      <div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-app-remind>Turn on reminders</button></div>
+      <p class="dp-remind-msg" id="dpRemindMsg" aria-live="polite"></p></div>`;
+    }
+    // On the website, with the app out for this phone: the app is the easy way to get reminders.
+    if (appLink() && !pushIsOn() && store.get(PUSH_ASK_KEY) !== "no") {
+      track("app-offer-shown");
+      return `<div class="dp-remind" id="dpRemind">
+      <div class="dp-remind-top"><div class="dp-remind-h">Get the Unstruck app</div><button type="button" class="dp-link dp-remind-no" data-remind-no>Not now</button></div>
+      <p>Daily reminders that just work, with no browser settings. Your streak comes with you. You can always keep playing here too.</p>
+      <div class="dp-xfer-row"><a class="dp-next dp-xfer-btn dp-push-big" href="${appLink()}" target="_blank" rel="noopener" data-app-get>Get the app</a></div></div>`;
+    }
     if (pushIsOn() || emailIsOn() || store.get(PUSH_ASK_KEY) === "no") return "";
     track("remind-shown");
     const emailBtn = `<button type="button" class="dp-next dp-xfer-btn dp-remind-email" data-remind-email>Email reminder</button>`;
@@ -7185,6 +7245,11 @@ ${statsTabs(stats, diff)}
         const res = await pushTestSend();
         say(res.error || "Sent! It should show up in a few seconds (swipe down from the top to see it).");
         return;
+      }
+      if (event.target.closest?.("[data-app-get]")) { track(`app-get-${isIOS() ? "iphone" : "android"}`); return; }
+      if (IN_APP && event.target.closest?.("[data-app-remind]")) {
+        const box = event.target.closest(".dp-remind");
+        return appRemindOn(t => { const m = box?.querySelector(".dp-remind-msg"); if (m) m.textContent = t; });
       }
       const on = event.target.closest?.("[data-push-on]"), off = event.target.closest?.("[data-push-off]");
       if (!on && !off) return;

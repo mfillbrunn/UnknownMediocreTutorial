@@ -1,0 +1,12 @@
+{
+  "appId": "com.playunstruck.app",
+  "appName": "Unstruck",
+  "webDir": "www",
+  "server": {
+    "url": "https://playunstruck.com/",
+    "allowNavigation": ["playunstruck.com", "www.playunstruck.com", "play-staging.unstruck.workers.dev"]
+  },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_unstruck", "iconColor": "#4f9b5c" }
+  }
+}
