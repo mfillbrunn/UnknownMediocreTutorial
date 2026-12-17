@@ -359,6 +359,15 @@ export class Tourney {
     const devs = [...new Set(mine.flatMap(m => [m.a, m.b, m.a0, m.b0]).filter(Boolean))];
     const names = this.names(devs, week);
     const final = d >= 7;
+    // St Klause plays free grids for players who didn't play: one opponent shows his name, any
+    // other match of yours against him shows a made-up name, so it doesn't look like one player.
+    const skDev = this.meta(week).sk || "";
+    const fakeFor = new Set();
+    if (skDev && device) {
+      const vs = mine.filter(m => !m.void && (m.a === skDev || m.b === skDev));
+      vs.sort((x, y) => (x.a === skDev ? x.a_pts : x.b_pts) - (y.a === skDev ? y.a_pts : y.b_pts) || x.id - y.id).slice(1).forEach(m => fakeFor.add(m.id));
+    }
+    const fakeName = id => { let h = 2166136261; for (const c of `${week}:${id}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let out = ""; for (let i = 0; i < 4; i++) { out += A[(h >>> (i * 5)) & 31]; } return `Player ${out}`; };
     const matches = mine.map(m => {
       const s = this.seatOf(m, device), o = this.other(s);
       if (m.void && m[`${s}_score`] == null) return null;
@@ -368,7 +377,7 @@ export class Tourney {
       const res = m.void ? "off" : myScore != null && theirs != null ? this.result(myScore, theirs) : myScore != null && final && !standin ? "win" : null;
       return {
         id: m.id, round: m.round, seed: `${week}:${m.id}`, standin, off: !!m.void,
-        opp: opp ? names[opp] : null, oppPlayed: theirs != null,
+        opp: opp ? (fakeFor.has(m.id) && opp === skDev ? { name: fakeName(m.id), badge: 0 } : names[opp]) : null, oppPlayed: theirs != null,
         // (Replaced: the player drawn against you stepped out; a stand-in plays instead.)
         replaced: !standin && !m[`${o}_pts`] && !!m[`${o}0`] && m[`${o}0`] !== opp, waiting: !opp,
         score: myScore, grids: m[`${s}_grids`] ? m[`${s}_grids`].split(",").map(Number) : null,
@@ -388,6 +397,68 @@ export class Tourney {
       unnamed: device && me ? !!this.names([device], week)[device].unnamed : false,
       lateJoin: !!(device && me && this.meta(week)[`late:${device}`])
     };
+  }
+
+  // ---- The owner plays for the laggards (admin button) ---------------------------------
+  // Players still in with 0 or 1 matches played hand their unplayed matches to one player
+  // (St Klause): he plays them as free grids (no points for him), so their opponents get
+  // a result. A match where both sides are such players is called off. Undo puts it all back.
+  skFind(week, name = "St Klause") {
+    try {
+      const rows = this.q(`SELECT n.device FROM names n JOIN t_players p ON p.device = n.device AND p.week = ? WHERE lower(n.name) = lower(?)`, week, name);
+      return rows.length === 1 ? rows[0].device : null;
+    } catch (e) { return null; }
+  }
+  skPlan(week, name = "St Klause") {
+    const sk = this.skFind(week, name);
+    const meta = this.meta(week);
+    const ms = this.q(`SELECT * FROM t_matches WHERE week = ? AND void = 0`, week);
+    const lag = new Set(), zero = new Set();
+    for (const p of this.players(week).filter(p => p.status === "in" && !p.bot && p.device !== sk)) {
+      const own = ms.filter(m => (m.a === p.device && m.a_pts) || (m.b === p.device && m.b_pts));
+      const played = own.filter(m => (m.a === p.device ? m.a_score : m.b_score) != null).length;
+      if (played <= 1 && own.some(m => (m.a === p.device ? m.a_score : m.b_score) == null)) { lag.add(p.device); if (!played) zero.add(p.device); }
+    }
+    const moves = [], off = [];
+    for (const m of ms) {
+      const open = s => m[s] && m[`${s}_pts`] && m[`${s}_score`] == null && lag.has(m[s]);
+      const [oa, ob] = [open("a"), open("b")];
+      if (oa && ob) off.push(m.id);
+      else if (oa && m.b !== sk) moves.push({ id: m.id, seat: "a", from: m.a }); // (a match against him stays: he can't play both sides)
+      else if (ob && m.a !== sk) moves.push({ id: m.id, seat: "b", from: m.b });
+    }
+    return { sk, name, done: !!meta.skDone, players: lag.size, zero: [...zero], moves, off };
+  }
+  skAssign(week, name = "St Klause") {
+    const plan = this.skPlan(week, name);
+    if (!plan.sk) return { error: `Couldn't find exactly one player named "${name}" in the tournament.` };
+    if (plan.done) return { error: "Already done. Undo it first." };
+    this.setMeta(week, "sk", plan.sk);
+    for (const mv of plan.moves) {
+      this.setMeta(week, `skm:${mv.id}:${mv.seat}`, mv.from);
+      this.run(`UPDATE t_matches SET ${mv.seat} = ?, ${mv.seat}_pts = 0, ${mv.seat}_start = NULL WHERE week = ? AND id = ?`, plan.sk, week, mv.id);
+    }
+    for (const id of plan.off) { this.setMeta(week, `skv:${id}`, "1"); this.run(`UPDATE t_matches SET void = 1 WHERE week = ? AND id = ?`, week, id); }
+    // Their spots can't be handed to new players later: the matches are St Klause's now.
+    const lagList = [...new Set([...plan.moves.map(m => m.from)])];
+    for (const d of lagList) if (!this.meta(week)[`rep:${d}`]) this.setMeta(week, `rep:${d}`, "stklause");
+    // Players who played nothing are out (their matches are St Klause's); those with one played stay in.
+    for (const d of plan.zero) { this.setMeta(week, `skst:${d}`, "in"); this.run(`UPDATE t_players SET status = 'idle' WHERE week = ? AND device = ?`, week, d); }
+    this.setMeta(week, "skDone", `${plan.moves.length}`);
+    return { ok: true, moved: plan.moves.length, off: plan.off.length, players: plan.players };
+  }
+  skUndo(week) {
+    const meta = this.meta(week);
+    if (!meta.skDone) return { error: "Nothing to undo." };
+    for (const [k, from] of Object.entries(meta)) {
+      const mm = /^skm:(\d+):([ab])$/.exec(k);
+      if (mm) { this.run(`UPDATE t_matches SET ${mm[2]} = ?, ${mm[2]}_pts = 1 WHERE week = ? AND id = ?`, from, week, Number(mm[1])); this.run(`DELETE FROM t_meta WHERE week = ? AND k = ?`, week, k); if (meta[`rep:${from}`] === "stklause") this.run(`DELETE FROM t_meta WHERE week = ? AND k = ?`, week, `rep:${from}`); }
+      const vv = /^skv:(\d+)$/.exec(k);
+      if (vv) { this.run(`UPDATE t_matches SET void = 0 WHERE week = ? AND id = ?`, week, Number(vv[1])); this.run(`DELETE FROM t_meta WHERE week = ? AND k = ?`, week, k); }
+    }
+    for (const [k, v] of Object.entries(meta)) { const z = /^skst:(.+)$/.exec(k); if (z) { this.run(`UPDATE t_players SET status = ? WHERE week = ? AND device = ?`, v, week, z[1]); this.run(`DELETE FROM t_meta WHERE week = ? AND k = ?`, week, k); } }
+    for (const k of ["skDone", "sk"]) this.run(`DELETE FROM t_meta WHERE week = ? AND k = ?`, week, k);
+    return { ok: true };
   }
 
   // ---- The owner's numbers (admin: Tournament tab) ---------------------------------
