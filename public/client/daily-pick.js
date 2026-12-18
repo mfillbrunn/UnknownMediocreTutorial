@@ -3361,7 +3361,7 @@ ${statsTabs(stats, diff)}
       const k = { 1: 0, 2: 0 };
       const list = d.matches.map(m => {
         const n = ++k[m.round];
-        const can = m.score == null && !m.off && !d.final && d.dayNo >= 0;
+        const can = m.score == null && !m.off && !m.result && !m.forfeit && !d.final && d.dayNo >= 0;
         const head = `${m.round === 2 ? "Friday" : "Monday"} · ${m.standin ? "Free grid" : `Match ${n}`}`;
         const them = m.opp ? tnEsc(m.opp.name) : "your opponent";
         const oppName = m.standin ? (m.opp ? them : "A player") : m.waiting ? "Opponent left" : them;
@@ -3374,7 +3374,8 @@ ${statsTabs(stats, diff)}
         const note = m.off ? "Called off: nobody is left in it to play for."
           : m.standin ? (m.score == null ? `A free grid: you stand in for a player who left. It counts for ${them} only.` : `A free grid. It counts for ${them} only, not for you.`)
           : m.waiting ? "Your opponent left. A stand-in comes as soon as one is free."
-          : m.walkover ? `${them} never played: a win.`
+          : m.forfeit ? "Not played in time: counts as a loss."
+          : m.walkover ? `${them} didn't play: a win.`
           : m.score == null ? (m.replaced ? `${them} is standing in for the player you were drawn against.` : m.oppPlayed ? `${them} has played.` : "")
           : m.result == null ? `Waiting for ${them} to play.` : "";
         return `<div class="dp-tn-m dp-tn-mc${m.result && !m.standin ? ` is-${m.result}` : ""}${m.standin ? " is-free" : ""}">

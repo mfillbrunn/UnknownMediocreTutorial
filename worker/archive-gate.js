@@ -150,8 +150,8 @@ async function admin(request, env) {
       return Response.redirect(`${url.origin}/admin?view=bugs`, 303);
     }
     // Tournament tab: St Klause plays the unplayed matches of players with 0 or 1 played (or undo).
-    if (form.get("action") === "tourney-sk") {
-      const res = await stub.tourneyAdminDo(String(form.get("do")), /staging/.test(url.hostname));
+    if (form.get("action") === "tourney-sk" || form.get("action") === "tourney-ff") {
+      const res = await stub.tourneyAdminDo((form.get("action") === "tourney-ff" ? "ff-" : "") + String(form.get("do")), /staging/.test(url.hostname));
       return Response.redirect(`${url.origin}/admin?view=tourney&sk=${res.error ? encodeURIComponent(res.error) : "ok"}`, 303);
     }
     if (form.get("action") === "report") {
@@ -336,6 +336,10 @@ ${skMsg ? `<p><b>${skMsg === "ok" ? "Done." : String(skMsg).replace(/</g, "&lt;"
 <p class="key">${SK.players} players still in have played 0 or 1 matches; ${SK.moves.length} of their matches wait to be played${SK.off.length ? ` (and ${SK.off.length} where both sides are such players would be called off)` : ""}. ${SK.sk ? `All of them would go to <b>${String(SK.name).replace(/</g, "&lt;")}</b> as free grids (no points for him). Each opponent sees his name once; any further match against him shows a made-up name.` : `Couldn't find exactly one tournament player named "${String(SK.name).replace(/</g, "&lt;")}".`}</p>
 ${SK.done ? `<form method="post" action="/admin"><input type="hidden" name="action" value="tourney-sk"><input type="hidden" name="do" value="undo"><button style="font:inherit;padding:8px 14px;border-radius:8px">Undo (give them back)</button></form>`
   : SK.sk && (SK.moves.length || SK.off.length) ? `<form method="post" action="/admin" onsubmit="return confirm('Give these ${SK.moves.length} matches to ${String(SK.name).replace(/'/g, "")}?')"><input type="hidden" name="action" value="tourney-sk"><input type="hidden" name="do" value="assign"><button style="font:inherit;font-weight:700;padding:8px 14px;border-radius:8px;background:#f1ece2;color:#1b1a18;border:0">Give them to ${String(SK.name).replace(/</g, "&lt;")}</button></form>` : ""}` : ""}
+${SK?.ff ? `<h2>Close out round 1</h2>
+<p class="key">Players still in with 0 or 1 matches played are kicked out (${SK.ff.kick.length}). A player with 2 played loses the match they haven't played (${SK.ff.lose}). A match where one side played and the other didn't is a win for the side that played, and a match nobody played (both sides owe it: ${SK.ff.off}) is a loss for both. ${SK.ff.seats} places get decided this way.</p>
+${SK.ff.done ? `<form method="post" action="/admin"><input type="hidden" name="action" value="tourney-ff"><input type="hidden" name="do" value="undo"><button style="font:inherit;padding:8px 14px;border-radius:8px">Undo (back to how it was)</button></form>`
+  : SK.ff.seats || SK.ff.off || SK.ff.kick.length ? `<form method="post" action="/admin" onsubmit="return confirm('Kick out ${SK.ff.kick.length} players and decide ${SK.ff.seats} matches?')"><input type="hidden" name="action" value="tourney-ff"><input type="hidden" name="do" value="assign"><button style="font:inherit;font-weight:700;padding:8px 14px;border-radius:8px;background:#f1ece2;color:#1b1a18;border:0">Close out round 1</button></form>` : ""}` : ""}
 <h2>How many matches each player has played</h2>
 <table><tr><th>Played</th><th>Players</th></tr>
 ${T.progress.map(g => `<tr><td>${g.played} of ${g.total}${g.total - g.played ? ` <span class="key">(${g.total - g.played} to go)</span>` : ""}</td><td><b>${g.names.length}</b>${loggedIn ? `<div class="key">${g.names.map(n => String(n).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])).join(", ")}</div>` : ""}</td></tr>`).join("") || `<tr><td colspan="2">None yet.</td></tr>`}
