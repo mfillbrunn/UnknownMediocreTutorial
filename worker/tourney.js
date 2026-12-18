@@ -160,11 +160,35 @@ export class Tourney {
     this.draw(week, 1, this.players(week).filter(p => p.status === "in").map(p => p.device));
   }
   // Friday's field: still in, and every one of their own first matches played.
-  drawRound2(week) {
+  // Friday's field: still in, with at least 2 of their own Monday matches played.
+  r1Played(week, device, r1 = this.matches(week, "round = 1")) {
+    return r1.filter(m => (m.a === device && m.a_pts && m.a_score != null) || (m.b === device && m.b_pts && m.b_score != null)).length;
+  }
+  r2Field(week) {
     const r1 = this.matches(week, "round = 1");
-    const ok = this.players(week).filter(p => p.status === "in" && r1.some(m => this.seatOf(m, p.device) && m[`${this.seatOf(m, p.device)}_pts`])
-      && r1.every(m => { const s = this.seatOf(m, p.device); return !s || !m[`${s}_pts`] || m[`${s}_score`] != null; }));
-    this.draw(week, 2, ok.map(p => p.device));
+    return this.players(week).filter(p => p.status === "in" && (p.bot || this.r1Played(week, p.device, r1) >= 2)).map(p => p.device);
+  }
+  drawRound2(week) { this.draw(week, 2, this.r2Field(week)); }
+  // Friday's matches were drawn before the field rule changed: players now in it without Friday
+  // matches get them. Nothing started yet: a fresh draw. Otherwise: matches among the new ones
+  // (or, for just one, against the Friday players with the fewest matches).
+  r2Fix(week) {
+    const field = this.r2Field(week);
+    const r2 = this.matches(week, "round = 2");
+    const has = new Set(r2.flatMap(m => [m.a_pts ? m.a : null, m.b_pts ? m.b : null]).filter(Boolean));
+    const fresh = field.filter(d => !has.has(d));
+    if (!fresh.length) return 0;
+    if (!r2.some(m => m.a_score != null || m.b_score != null || m.a_start || m.b_start)) {
+      this.run(`DELETE FROM t_matches WHERE week = ? AND round = 2`, week);
+      this.drawRound2(week);
+      return fresh.length;
+    }
+    if (fresh.length >= 2) { this.draw(week, 2, fresh); return fresh.length; }
+    const d = fresh[0], load = x => r2.filter(m => m.a === x || m.b === x).length;
+    const faced = new Set(this.q(`SELECT a0, b0 FROM t_matches WHERE week = ? AND (a0 = ? OR b0 = ?)`, week, d, d).flatMap(m => [m.a0, m.b0]));
+    const opps = this.shuffle([...has].filter(x => x !== d && !faced.has(x))).sort((x, y) => load(x) - load(y)).slice(0, 3);
+    for (const o of opps) this.addMatch(week, 2, d, o);
+    return 1;
   }
   seatOf(m, device) { return m.a === device ? "a" : m.b === device ? "b" : null; }
   other(s) { return s === "a" ? "b" : "a"; }
@@ -280,6 +304,13 @@ export class Tourney {
         if (!meta[`rep:${p.device}`]) this.remove(week, p.device);
       }
     }
+    if (d >= 4 && !meta.r1close) {
+      // Monday's round is over: every match still open is decided (whoever played wins; nobody
+      // played: a loss for both), and players with 0 or 1 played are out.
+      this.setMeta(week, "r1close", "1");
+      if (!meta.ffDone) this.ffApply(week);
+      if (meta.r2) this.r2Fix(week);
+    }
     if (d >= 4 && !meta.r2) { this.setMeta(week, "r2", "1"); this.drawRound2(week); }
     if (d >= 6 && !meta.idle2) {
       // Friday's matches: a player with none of them played by the end of Saturday gives them up.
@@ -303,6 +334,8 @@ export class Tourney {
     const rows = new Map(players.map(p => [p.device, { device: p.device, name: names[p.device].name, badge: names[p.device].badge, bot: !!p.bot,
       points: 0, wins: 0, draws: 0, losses: 0, played: 0, guesses: 0, diff: 0, compared: 0 }]));
     const meta = this.meta(week), ff = (m, s) => !!meta[`ff:${m.id}:${s}`];
+    // A round that's over: whoever played a match wins it; a side that didn't play loses it.
+    const dn = this.dayNo(week), over = m => (m.round === 1 ? dn >= 4 : final);
     for (const m of this.matches(week)) {
       for (const s of ["a", "b"]) {
         const r = rows.get(m[s]);
@@ -312,11 +345,12 @@ export class Tourney {
         if (m[`${s}_score`] == null) {
           if (ff(m, s)) r.losses++;
           else if (ff(m, o)) { r.wins++; r.points += 2; }
+          else if (over(m)) r.losses++; // (played or not on the other side: not playing it is a loss)
           continue;
         }
         const theirs = m[`${o}_score`];
         r.played++; r.guesses += m[`${s}_score`];
-        if (theirs == null) { if (final || ff(m, o)) { r.wins++; r.points += 2; } continue; }
+        if (theirs == null) { if (final || ff(m, o) || over(m)) { r.wins++; r.points += 2; } continue; }
         // The guess difference: your guesses minus your opponent's, over matches you've both played (lower is better).
         r.diff += m[`${s}_score`] - theirs; r.compared++;
         const res = this.result(m[`${s}_score`], theirs);
@@ -383,9 +417,11 @@ export class Tourney {
       const standin = !m[`${s}_pts`];
       // A stand-in plays for the player still in (the other seat).
       const forf = !!meta0[`ff:${m.id}:${s}`], oForf = !!meta0[`ff:${m.id}:${o}`];
-      const res = m.void ? "off" : forf && !standin ? "loss" : oForf && !standin ? "win" : myScore != null && theirs != null ? this.result(myScore, theirs) : myScore != null && final && !standin ? "win" : null;
+      const over = m.round === 1 ? d >= 4 : final;
+      const res = m.void ? "off" : forf && !standin ? "loss" : oForf && !standin ? "win" : myScore != null && theirs != null ? this.result(myScore, theirs)
+        : myScore != null && over && !standin ? "win" : myScore == null && over && !standin ? "loss" : null;
       return {
-        id: m.id, round: m.round, seed: `${week}:${m.id}`, standin, off: !!m.void, forfeit: forf && !standin,
+        id: m.id, round: m.round, seed: `${week}:${m.id}`, standin, off: !!m.void, forfeit: (forf || (myScore == null && (m.round === 1 ? d >= 4 : final))) && !standin, closed: m.round === 1 && d >= 4,
         opp: opp ? (fakeFor.has(m.id) && opp === skDev ? { name: fakeName(m.id), badge: 0 } : names[opp]) : null, oppPlayed: theirs != null,
         // (Replaced: the player drawn against you stepped out; a stand-in plays instead.)
         replaced: !standin && !m[`${o}_pts`] && !!m[`${o}0`] && m[`${o}0`] !== opp, waiting: !opp,
@@ -574,6 +610,7 @@ export class Tourney {
     if (m[`${s}_score`] != null) return { ok: true, already: true };
     const mm = this.meta(week);
     if (mm[`ff:${id}:${s}`] || mm[`ff:${id}:${this.other(s)}`]) return { error: "This match is already decided." };
+    if (m.round === 1 && this.dayNo(week) >= 4) return { error: "Monday's round is over." };
     if (!Array.isArray(grids) || grids.length !== CAPS.length || !grids.every((n, i) => Number.isInteger(n) && n >= 1 && n <= CAPS[i] + PENALTY)) return { error: "Bad score." };
     const total = grids.reduce((x, y) => x + y, 0);
     this.run(`UPDATE t_matches SET ${s}_score = ?, ${s}_grids = ?, ${s}_at = ?, ${s}_start = COALESCE(${s}_start, ?) WHERE week = ? AND id = ?`,
