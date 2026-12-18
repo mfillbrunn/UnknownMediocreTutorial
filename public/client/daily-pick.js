@@ -3344,7 +3344,10 @@ ${statsTabs(stats, diff)}
     }
     const title = d.lab ? "Practice tournament" : `Tournament #${d.number}`;
     const sub = d.final ? "Final standings" : d.dayNo < 0 ? "Starts Monday" : "";
-    const tabs = `<div class="dp-ach-tabs dp-tn-tabs" role="tablist">${[["matches", "Matches"], ["table", "Standings"], ["rules", "Rules"]].map(([k, l]) =>
+    // Once Friday's matches are out, Monday's move to a tab of their own.
+    const split = d.matches.some(m => m.round === 2) && d.matches.some(m => m.round === 1);
+    if (tn.tab === "mon" && !split) tn.tab = "matches";
+    const tabs = `<div class="dp-ach-tabs dp-tn-tabs" role="tablist">${(split ? [["matches", "Friday"], ["mon", "Monday"]] : [["matches", "Matches"]]).concat([["table", "Standings"], ["rules", "Rules"]]).map(([k, l]) =>
       `<button type="button" role="tab" data-tn-tab="${k}" class="${tn.tab === k ? "is-on" : ""}">${l}</button>`).join("")}</div>`;
     let body = "";
     if (tn.tab === "table") {
@@ -3361,6 +3364,7 @@ ${statsTabs(stats, diff)}
       const k = { 1: 0, 2: 0 };
       const list = d.matches.map(m => {
         const n = ++k[m.round];
+        if (split && (m.round === 1) !== (tn.tab === "mon")) return "";
         const can = m.score == null && !m.off && !m.result && !m.forfeit && !m.closed && !d.final && d.dayNo >= 0;
         const head = `${m.round === 2 ? "Friday" : "Monday"} · ${m.standin ? "Free grid" : `Match ${n}`}`;
         const them = m.opp ? tnEsc(m.opp.name) : "your opponent";
@@ -3389,6 +3393,7 @@ ${statsTabs(stats, diff)}
       }).join("");
       const me = d.standings.find(r => r.me);
       const note = d.status === "out" ? "You opted out. The matches you hadn't played went to other players."
+        : d.status === "idle" && d.outMonday ? "You didn't play all your Monday matches, so you're out of Friday's round."
         : d.status === "idle" ? "You didn't play a match by Wednesday, so your matches went to other players."
         : !d.status ? (d.dayNo < 0 ? "The field is drawn on Monday: everyone who played Sunday's Daily and at least one other Daily the week before."
           : "You're not in this one: the field was drawn on Monday from everyone who played Sunday's Daily and at least one other Daily the week before. You can still follow the standings.") : "";
@@ -3396,7 +3401,7 @@ ${statsTabs(stats, diff)}
       body = `${won ? `<div class="dp-tn-won">You won ${d.lab ? "the practice tournament" : `Tournament #${d.number}`}! Your badge is waiting in Achievements. <button type="button" class="dp-link" data-tn-ach>Open Achievements</button></div>` : ""}
         ${note ? `<div class="dp-tn-note">${note}</div>` : ""}
         ${list}
-        ${d.status === "in" && !d.round2 && !d.final ? `<p class="dp-tn-small">Play at least 2 to get 3 more on Friday.</p>` : ""}
+        ${d.status === "in" && !d.round2 && !d.final ? `<p class="dp-tn-small">Play all 3 to get 3 more on Friday.</p>` : ""}
         ${d.unnamed && d.status === "in" && !d.final ? `<form class="dp-tn-name" data-tn-name><label for="dpTnName">Add a name so your opponents know who they're playing:</label><span><input id="dpTnName" maxlength="16" autocomplete="nickname" placeholder="Your name"><button type="submit" class="dp-next">Save</button></span><small id="dpTnNameMsg"></small></form>` : ""}
         ${d.status === "in" && !d.final ? (tn.confirmOut ? `<div class="dp-tn-sure"><p>Opt out of this tournament? The matches you haven't played go to other players, and you can't come back in this week.</p>
           <button type="button" class="dp-next dp-tn-out-yes" data-tn-out-yes>Yes, opt out</button> <button type="button" class="dp-link" data-tn-out-no>Keep playing</button></div>`
