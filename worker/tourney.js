@@ -159,7 +159,7 @@ export class Tourney {
     }
     this.draw(week, 1, this.players(week).filter(p => p.status === "in").map(p => p.device));
   }
-  // Friday's field: still in, with every one of their own Monday matches played (3, or all they had).
+  // Friday's field: still in, with at least 2 of their own Monday matches played (or all, if they had fewer).
   r1Played(week, device, r1 = this.matches(week, "round = 1")) {
     return r1.filter(m => (m.a === device && m.a_pts && m.a_score != null) || (m.b === device && m.b_pts && m.b_score != null)).length;
   }
@@ -169,9 +169,9 @@ export class Tourney {
   }
   r1Full(week, device, r1 = this.matches(week, "round = 1")) {
     const own = r1.filter(m => (m.a === device && m.a_pts) || (m.b === device && m.b_pts)).length;
-    return own > 0 && this.r1Played(week, device, r1) >= Math.min(3, own);
+    return own > 0 && this.r1Played(week, device, r1) >= Math.min(2, own);
   }
-  // Friday: players who didn't play all their Monday matches are out, and their Friday matches go
+  // Friday: players with fewer than 2 Monday matches played are out, and their Friday matches go
   // again. Nothing on Friday started yet: a fresh draw. Otherwise a Friday match they've played
   // stands; one their opponent has played or started gets a stand-in (it counts for the opponent);
   // one nobody has touched is off, and the opponents who lost one are paired up again.
