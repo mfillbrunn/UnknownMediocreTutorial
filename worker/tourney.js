@@ -159,7 +159,7 @@ export class Tourney {
     }
     this.draw(week, 1, this.players(week).filter(p => p.status === "in").map(p => p.device));
   }
-  // Friday's field: still in, with at least 2 of their own Monday matches played (or all, if they had fewer).
+  // Friday's field: still in, with at least 2 of their own Monday matches played (late replacements too).
   r1Played(week, device, r1 = this.matches(week, "round = 1")) {
     return r1.filter(m => (m.a === device && m.a_pts && m.a_score != null) || (m.b === device && m.b_pts && m.b_score != null)).length;
   }
@@ -169,7 +169,7 @@ export class Tourney {
   }
   r1Full(week, device, r1 = this.matches(week, "round = 1")) {
     const own = r1.filter(m => (m.a === device && m.a_pts) || (m.b === device && m.b_pts)).length;
-    return own > 0 && this.r1Played(week, device, r1) >= Math.min(2, own);
+    return own > 0 && this.r1Played(week, device, r1) >= 2;
   }
   // Friday: players with fewer than 2 Monday matches played are out, and their Friday matches go
   // again. Nothing on Friday started yet: a fresh draw. Otherwise a Friday match they've played
@@ -359,7 +359,8 @@ export class Tourney {
       if (!meta.ffDone) this.ffApply(week);
       if (meta.r2) this.r2Fix(week);
     }
-    if (d >= 4 && !meta.r2strict) { this.setMeta(week, "r2strict", "1"); this.r2Strict(week); }
+    // (r2strict2: run again once the rule became a strict 2, late replacements included.)
+    if (d >= 4 && !meta.r2strict2) { this.setMeta(week, "r2strict2", "1"); this.r2Strict(week); }
     if (d >= 4 && !meta.r2) { this.setMeta(week, "r2", "1"); this.drawRound2(week); }
     if (d >= 6 && !meta.idle2) {
       // Friday's matches: a player with none of them played by the end of Saturday gives them up.
