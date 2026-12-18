@@ -302,13 +302,21 @@ export class Tourney {
     const names = this.names(players.map(p => p.device), week);
     const rows = new Map(players.map(p => [p.device, { device: p.device, name: names[p.device].name, badge: names[p.device].badge, bot: !!p.bot,
       points: 0, wins: 0, draws: 0, losses: 0, played: 0, guesses: 0, diff: 0, compared: 0 }]));
+    const meta = this.meta(week), ff = (m, s) => !!meta[`ff:${m.id}:${s}`];
     for (const m of this.matches(week)) {
       for (const s of ["a", "b"]) {
         const r = rows.get(m[s]);
-        if (!r || !m[`${s}_pts`] || m[`${s}_score`] == null) continue;
-        const o = this.other(s), theirs = m[`${o}_score`];
+        if (!r || !m[`${s}_pts`]) continue;
+        const o = this.other(s);
+        // A match closed out by the owner: the side that didn't play loses, the other wins.
+        if (m[`${s}_score`] == null) {
+          if (ff(m, s)) r.losses++;
+          else if (ff(m, o)) { r.wins++; r.points += 2; }
+          continue;
+        }
+        const theirs = m[`${o}_score`];
         r.played++; r.guesses += m[`${s}_score`];
-        if (theirs == null) { if (final) { r.wins++; r.points += 2; } continue; }
+        if (theirs == null) { if (final || ff(m, o)) { r.wins++; r.points += 2; } continue; }
         // The guess difference: your guesses minus your opponent's, over matches you've both played (lower is better).
         r.diff += m[`${s}_score`] - theirs; r.compared++;
         const res = this.result(m[`${s}_score`], theirs);
@@ -361,7 +369,7 @@ export class Tourney {
     const final = d >= 7;
     // St Klause plays free grids for players who didn't play: one opponent shows his name, any
     // other match of yours against him shows a made-up name, so it doesn't look like one player.
-    const skDev = this.meta(week).sk || "";
+    const meta0 = this.meta(week), skDev = meta0.sk || "";
     const fakeFor = new Set();
     if (skDev && device) {
       const vs = mine.filter(m => !m.void && (m.a === skDev || m.b === skDev));
@@ -374,9 +382,10 @@ export class Tourney {
       const myScore = m[`${s}_score`], theirs = m[`${o}_score`], opp = m[o];
       const standin = !m[`${s}_pts`];
       // A stand-in plays for the player still in (the other seat).
-      const res = m.void ? "off" : myScore != null && theirs != null ? this.result(myScore, theirs) : myScore != null && final && !standin ? "win" : null;
+      const forf = !!meta0[`ff:${m.id}:${s}`], oForf = !!meta0[`ff:${m.id}:${o}`];
+      const res = m.void ? "off" : forf && !standin ? "loss" : oForf && !standin ? "win" : myScore != null && theirs != null ? this.result(myScore, theirs) : myScore != null && final && !standin ? "win" : null;
       return {
-        id: m.id, round: m.round, seed: `${week}:${m.id}`, standin, off: !!m.void,
+        id: m.id, round: m.round, seed: `${week}:${m.id}`, standin, off: !!m.void, forfeit: forf && !standin,
         opp: opp ? (fakeFor.has(m.id) && opp === skDev ? { name: fakeName(m.id), badge: 0 } : names[opp]) : null, oppPlayed: theirs != null,
         // (Replaced: the player drawn against you stepped out; a stand-in plays instead.)
         replaced: !standin && !m[`${o}_pts`] && !!m[`${o}0`] && m[`${o}0`] !== opp, waiting: !opp,
@@ -397,6 +406,52 @@ export class Tourney {
       unnamed: device && me ? !!this.names([device], week)[device].unnamed : false,
       lateJoin: !!(device && me && this.meta(week)[`late:${device}`])
     };
+  }
+
+  // ---- Closing out round 1 (admin button) ------------------------------------------
+  // Players with 0 or 1 matches played are out. A player with 2 loses the match they haven't
+  // played. Whoever played the other side of a match nobody played wins it (also when the
+  // opponent hasn't played it yet). A match nobody played (both sides owe it) is a loss for both.
+  ffPlan(week) {
+    const meta = this.meta(week);
+    const ms = this.q(`SELECT * FROM t_matches WHERE week = ? AND void = 0 AND round = 1`, week);
+    const seatsOf = new Map(), kick = [], lose = [];
+    for (const p of this.players(week).filter(p => p.status === "in" && !p.bot)) {
+      const own = ms.filter(m => (m.a === p.device && m.a_pts) || (m.b === p.device && m.b_pts)).map(m => ({ m, s: m.a === p.device ? "a" : "b" }));
+      const open = own.filter(x => x.m[`${x.s}_score`] == null);
+      if (!open.length) continue;
+      (own.length - open.length <= 1 ? kick : lose).push(p.device);
+      seatsOf.set(p.device, open);
+    }
+    const seats = [], both = new Set();
+    const held = new Set([...seatsOf.values()].flat().map(x => `${x.m.id}:${x.s}`));
+    for (const [dev, open] of seatsOf) for (const { m, s } of open) {
+      seats.push({ id: m.id, seat: s, dev });
+      if (held.has(`${m.id}:${this.other(s)}`)) both.add(m.id);
+    }
+    return { done: !!meta.ffDone, kick, lose: lose.length, seats: seats.length, off: both.size, _seats: seats, _off: [] };
+  }
+  ffApply(week) {
+    const plan = this.ffPlan(week);
+    if (plan.done) return { error: "Already done. Undo it first." };
+    for (const x of plan._seats) this.setMeta(week, `ff:${x.id}:${x.seat}`, x.dev);
+    for (const id of plan._off) { this.setMeta(week, `ffv:${id}`, "1"); this.run(`UPDATE t_matches SET void = 1 WHERE week = ? AND id = ?`, week, id); }
+    for (const d of plan.kick) { this.setMeta(week, `ffst:${d}`, "in"); this.setMeta(week, `rep:${d}`, this.meta(week)[`rep:${d}`] || "kicked"); this.run(`UPDATE t_players SET status = 'idle' WHERE week = ? AND device = ?`, week, d); }
+    this.setMeta(week, "ffDone", `${plan.seats}`);
+    return { ok: true, kicked: plan.kick.length, lost: plan.lose, decided: plan.seats, bothLose: plan.off };
+  }
+  ffUndo(week) {
+    const meta = this.meta(week);
+    if (!meta.ffDone) return { error: "Nothing to undo." };
+    for (const [k, v] of Object.entries(meta)) {
+      if (/^ff:\d+:[ab]$/.test(k)) this.run(`DELETE FROM t_meta WHERE week = ? AND k = ?`, week, k);
+      const vv = /^ffv:(\d+)$/.exec(k);
+      if (vv) { this.run(`UPDATE t_matches SET void = 0 WHERE week = ? AND id = ?`, week, Number(vv[1])); this.run(`DELETE FROM t_meta WHERE week = ? AND k = ?`, week, k); }
+      const z = /^ffst:(.+)$/.exec(k);
+      if (z) { this.run(`UPDATE t_players SET status = ? WHERE week = ? AND device = ?`, v, week, z[1]); this.run(`DELETE FROM t_meta WHERE week = ? AND k IN (?, ?)`, week, k, `rep:${z[1]}`); }
+    }
+    this.run(`DELETE FROM t_meta WHERE week = ? AND k = 'ffDone'`, week);
+    return { ok: true };
   }
 
   // ---- The owner plays for the laggards (admin button) ---------------------------------
@@ -517,6 +572,8 @@ export class Tourney {
     const m = this.match(week, id), s = m && !m.void && this.seatOf(m, device);
     if (!s) return { error: "That isn't your match." };
     if (m[`${s}_score`] != null) return { ok: true, already: true };
+    const mm = this.meta(week);
+    if (mm[`ff:${id}:${s}`] || mm[`ff:${id}:${this.other(s)}`]) return { error: "This match is already decided." };
     if (!Array.isArray(grids) || grids.length !== CAPS.length || !grids.every((n, i) => Number.isInteger(n) && n >= 1 && n <= CAPS[i] + PENALTY)) return { error: "Bad score." };
     const total = grids.reduce((x, y) => x + y, 0);
     this.run(`UPDATE t_matches SET ${s}_score = ?, ${s}_grids = ?, ${s}_at = ?, ${s}_start = COALESCE(${s}_start, ?) WHERE week = ? AND id = ?`,

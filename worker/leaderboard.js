@@ -655,11 +655,14 @@ export class Leaderboard extends DurableObject {
     const t = this.tourney(testSite), week = t.current();
     if (!week || !t.weekOk(week)) return { error: "No tournament this week." };
     t.step(week);
-    return action === "assign" ? t.skAssign(week) : action === "undo" ? t.skUndo(week) : { error: "Bad request." };
+    return action === "assign" ? t.skAssign(week) : action === "undo" ? t.skUndo(week)
+      : action === "ff-assign" ? t.ffApply(week) : action === "ff-undo" ? t.ffUndo(week) : { error: "Bad request." };
   }
   tourneyPlan(testSite) {
     const t = this.tourney(testSite), week = t.current();
-    return week && t.weekOk(week) ? t.skPlan(week) : null;
+    if (!week || !t.weekOk(week)) return null;
+    const { _seats, _off, ...ff } = t.ffPlan(week);
+    return { ...t.skPlan(week), ff };
   }
   tourneyAdmin(testSite) {
     const t = this.tourney(testSite);
