@@ -3274,10 +3274,10 @@ ${statsTabs(stats, diff)}
     open("match");
   }
   // The match card before grid 1 (its Start starts the 5 minutes).
-  const matchRule = () => `${matchRun?.standin ? `A <b>free grid</b>: you're standing in for a player who left ${tnEsc(matchRun.opp)}'s match. It doesn't count for you, only for ${tnEsc(matchRun.opp)}.</p><p>`
-    : `Your match against <b>${tnEsc(matchRun?.opp || "your opponent")}</b>.</p><p>`}Three grids, like the Daily: grid 1 full colors, grid 2 split, grid 3 counts, with the Daily's guess limits (5, 5, 9).</p>
-      <p>You have <b>5 minutes</b> for all three. <b>Only guesses count, not time:</b> fewest guesses wins, and how fast you are doesn't matter as long as you finish within the 5 minutes.</p>
-      <p>A grid you lose or don't finish in time counts its limit + 2. The clock keeps running if you leave.`;
+  // Players know the rules by now: just a big "Are you ready?" and who it's against.
+  const matchRule = () => `<span class="dp-tn-ready">Are you ready?</span></p><p class="dp-tn-ready-sub">${matchRun?.standin
+    ? `A free grid for ${tnEsc(matchRun.opp)}'s match. It counts for them only.`
+    : `vs <b>${tnEsc(matchRun?.opp || "your opponent")}</b> · 5 minutes`}`;
   function matchBegin() {
     state.startedAt = Date.now();
     save();
@@ -4633,7 +4633,7 @@ ${statsTabs(stats, diff)}
     $("dpRuleCard").dataset.sure = SET_GAMES.includes(game) || special ? "1" : "";
     $("dpRuleCard").innerHTML = `<div class="dp-rule-grid">${game === "speed" ? (survival() ? `Survival · ${SURVIVAL_GRIDS} grids` : `Speed · ${SPEED_GRIDS} grids`) : game === "match" ? `${matchRun?.lab ? "Practice tournament" : `Tournament #${matchRun?.number || 1}`} · ${matchRun?.standin ? "Free grid" : "Match"}` : game === "sunday" ? `Friday special · Grid 4 · ${gridLabel(current)}` : `${SET_GAMES.includes(game) ? `Experimental · ${gridLabel(current)} · ` : ""}Grid ${current + 1} of ${puzzles.length}${special ? ` · ${KIND_INFO[puzzles[current].mode]?.label || ""} · new` : themeSuffix()}`}</div>
       <p>${rule}</p>
-      <div class="dp-rule-foot"><button id="dpRuleClose" class="dp-next" type="button">${game === "speed" || game === "match" ? "Start" : "Got it"}</button></div>`;
+      <div class="dp-rule-foot"><button id="dpRuleClose" class="dp-next" type="button">${game === "match" ? "Start the clock" : game === "speed" ? "Start" : "Got it"}</button></div>`;
     $("dpRule").hidden = false;
     $("dpRuleClose").focus({ preventScroll: true });
     $("dpRuleCard").scrollTop = 0; // long cards start at the top
