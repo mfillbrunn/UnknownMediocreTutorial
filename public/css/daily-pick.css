@@ -3469,3 +3469,6 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-tnn-art { display: block; margin: 0 auto 8px; width: 64px; }
 .dp-tnn-art svg { width: 64px; height: 64px; }
 .dp-tnn-text { margin: 8px 4px 4px; font-size: 16px; line-height: 1.45; }
+/* A tournament match's start card: just "Are you ready?" */
+.dp-tn-ready { display: block; font-size: 2rem; font-weight: 800; line-height: 1.15; text-align: center; margin: .4em 0 .1em; }
+.dp-tn-ready-sub { text-align: center; opacity: .8; }
