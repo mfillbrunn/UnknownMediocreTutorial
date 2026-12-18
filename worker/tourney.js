@@ -159,14 +159,62 @@ export class Tourney {
     }
     this.draw(week, 1, this.players(week).filter(p => p.status === "in").map(p => p.device));
   }
-  // Friday's field: still in, and every one of their own first matches played.
-  // Friday's field: still in, with at least 2 of their own Monday matches played.
+  // Friday's field: still in, with at least 2 of their own Monday matches played (or all, if they had fewer).
   r1Played(week, device, r1 = this.matches(week, "round = 1")) {
     return r1.filter(m => (m.a === device && m.a_pts && m.a_score != null) || (m.b === device && m.b_pts && m.b_score != null)).length;
   }
   r2Field(week) {
     const r1 = this.matches(week, "round = 1");
-    return this.players(week).filter(p => p.status === "in" && (p.bot || this.r1Played(week, p.device, r1) >= 2)).map(p => p.device);
+    return this.players(week).filter(p => p.status === "in" && (p.bot || this.r1Full(week, p.device, r1))).map(p => p.device);
+  }
+  r1Full(week, device, r1 = this.matches(week, "round = 1")) {
+    const own = r1.filter(m => (m.a === device && m.a_pts) || (m.b === device && m.b_pts)).length;
+    return own > 0 && this.r1Played(week, device, r1) >= Math.min(2, own);
+  }
+  // Friday: players with fewer than 2 Monday matches played are out, and their Friday matches go
+  // again. Nothing on Friday started yet: a fresh draw. Otherwise a Friday match they've played
+  // stands; one their opponent has played or started gets a stand-in (it counts for the opponent);
+  // one nobody has touched is off, and the opponents who lost one are paired up again.
+  r2Strict(week) {
+    const r1 = this.matches(week, "round = 1"), meta = this.meta(week), out = [];
+    for (const p of this.players(week).filter(p => p.status === "in" && !p.bot)) {
+      if (this.r1Full(week, p.device, r1)) continue;
+      out.push(p.device);
+      this.setMeta(week, `kick2:${p.device}`, "1");
+      this.setMeta(week, `rep:${p.device}`, meta[`rep:${p.device}`] || "kicked"); // (no newcomer takes the spot)
+      this.run(`UPDATE t_players SET status = 'idle' WHERE week = ? AND device = ?`, week, p.device);
+    }
+    if (!meta.r2) return out.length;
+    const r2 = this.matches(week, "round = 2");
+    const touched = m => m.a_score != null || m.b_score != null || m.a_start || m.b_start;
+    if (!r2.some(touched)) {
+      this.run(`DELETE FROM t_matches WHERE week = ? AND round = 2`, week);
+      this.drawRound2(week);
+      return out.length;
+    }
+    const gone = new Set(out), need = [];
+    for (const m0 of r2) for (const s of ["a", "b"]) {
+      const m = this.match(week, m0.id);
+      if (m.void || !gone.has(m[s]) || m[`${s}_score`] != null) continue;
+      const o = this.other(s), keep = m[`${o}_pts`] ? m[o] : null;
+      if (keep && !gone.has(keep) && m[`${o}_score`] == null && !m[`${o}_start`]) {
+        this.run(`UPDATE t_matches SET void = 1 WHERE week = ? AND id = ?`, week, m.id);
+        need.push(keep);
+      } else this.release(week, m, s);
+    }
+    const faced = new Set(this.matches(week).flatMap(m => [`${m.a0}|${m.b0}`, `${m.b0}|${m.a0}`]));
+    const pool = this.shuffle(need);
+    while (pool.length) {
+      const x = pool.shift();
+      let j = pool.findIndex(y => y !== x && !faced.has(`${x}|${y}`));
+      if (j < 0) j = pool.findIndex(y => y !== x);
+      if (j < 0) { this.addMatch(week, 2, x, "", 0); continue; } // (a stand-in plays it; it counts for them)
+      const y = pool.splice(j, 1)[0];
+      faced.add(`${x}|${y}`); faced.add(`${y}|${x}`);
+      this.addMatch(week, 2, x, y);
+    }
+    this.fill(week);
+    return out.length;
   }
   drawRound2(week) { this.draw(week, 2, this.r2Field(week)); }
   // Friday's matches were drawn before the field rule changed: players now in it without Friday
@@ -311,6 +359,7 @@ export class Tourney {
       if (!meta.ffDone) this.ffApply(week);
       if (meta.r2) this.r2Fix(week);
     }
+    if (d >= 4 && !meta.r2strict) { this.setMeta(week, "r2strict", "1"); this.r2Strict(week); }
     if (d >= 4 && !meta.r2) { this.setMeta(week, "r2", "1"); this.drawRound2(week); }
     if (d >= 6 && !meta.idle2) {
       // Friday's matches: a player with none of them played by the end of Saturday gives them up.
@@ -440,7 +489,9 @@ export class Tourney {
       winners: final ? table.filter(r => r.rank === 1 && r.played > 0 && !r.bot).map(r => r.name) : [],
       won: device ? this.wins(device).map(w => w.number).filter(Boolean) : [],
       unnamed: device && me ? !!this.names([device], week)[device].unnamed : false,
-      lateJoin: !!(device && me && this.meta(week)[`late:${device}`])
+      lateJoin: !!(device && me && meta0[`late:${device}`]),
+      // Out because not all of their Monday matches were played.
+      outMonday: !!(device && me && me.status === "idle" && (meta0[`kick2:${device}`] || meta0[`ffst:${device}`]))
     };
   }
 
