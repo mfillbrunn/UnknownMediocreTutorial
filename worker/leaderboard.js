@@ -49,6 +49,9 @@ export function easternWeek(offsetWeeks = 0) {
 const SPEED_GRIDS = 10;
 const SURVIVAL_FROM = "2026-12-07";
 const SURVIVAL_GRIDS = 25;
+// From CLIMB_FROM the weekly is Climb: 6 growing grids (6 to 26 words), no clock; fewest total guesses wins.
+const CLIMB_FROM = "2026-12-21";
+const CLIMB_SIZES = [6, 10, 14, 18, 22, 26];
 const BADGES = [0, 1, 2, 5, 10, 20, 30, 50, 75, 100, 1005, 1010, 1020, 1030, 1050, 1075, 1100, 1200, 1365, 2001, 3001]; // 1000 + n: days played; 2001: Lucky; 3000 + n: won Tournament #n
 const TRANSFER_MS = 15 * 60 * 1000;
 const SPEED_MAX_MS = 3 * 60 * 1000 + 15000; // the 3 minutes, plus a little slack
@@ -168,10 +171,12 @@ export class Leaderboard extends DurableObject {
   submitSpeed({ week, device, solved, guesses, timeMs }, ip, testSite = false) {
     if (week !== easternWeek() && week !== easternWeek(-1)) return { error: "That week isn't open." };
     // From SURVIVAL_FROM the weekly is Survival: up to 25 grids, 3 guesses each, 3 lives, no clock.
-    const surv = week >= SURVIVAL_FROM || testSite, grids = surv ? SURVIVAL_GRIDS : SPEED_GRIDS;
-    if (!Number.isInteger(solved) || solved < 0 || solved > grids) return { error: "Bad score." };
-    if (!Number.isInteger(guesses) || guesses < solved || guesses > (surv ? SURVIVAL_GRIDS * 3 : SPEED_GRIDS * 16)) return { error: "Bad score." };
-    if (!Number.isInteger(timeMs) || timeMs < solved * 3000 || timeMs > (surv ? 2 * 60 * 60 * 1000 : SPEED_MAX_MS)) return { error: "Bad time." };
+    const climb = week >= CLIMB_FROM;
+    const surv = !climb && (week >= SURVIVAL_FROM || testSite), grids = climb ? CLIMB_SIZES.length : surv ? SURVIVAL_GRIDS : SPEED_GRIDS;
+    if (!Number.isInteger(solved) || solved < 0 || solved > grids || (climb && solved !== grids)) return { error: "Bad score." };
+    const most = climb ? CLIMB_SIZES.reduce((a, b) => a + b, 0) : surv ? SURVIVAL_GRIDS * 3 : SPEED_GRIDS * 16;
+    if (!Number.isInteger(guesses) || guesses < solved || guesses > most) return { error: "Bad score." };
+    if (!Number.isInteger(timeMs) || timeMs < solved * 3000 || timeMs > (surv || climb ? 2 * 60 * 60 * 1000 : SPEED_MAX_MS)) return { error: "Bad time." };
     const have = this.sql.exec(`SELECT 1 FROM speed WHERE week = ? AND device = ?`, week, device).toArray();
     if (have.length) return { ok: true, already: true };
     const fromIp = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ip = ?`, week, ip).one().n;
@@ -186,19 +191,22 @@ export class Leaderboard extends DurableObject {
 
   speedBoard(week, device, testSite = false) {
     // Survival: ranked on grids survived alone; equal scores share a place.
-    const surv = week >= SURVIVAL_FROM || testSite;
-    const order = surv ? `s.solved DESC, s.at` : `s.solved DESC, s.guesses, s.time_ms, s.at`;
+    // Climb: ranked on total guesses alone (fewer is better); equal scores share a place.
+    const climb = week >= CLIMB_FROM;
+    const surv = !climb && (week >= SURVIVAL_FROM || testSite);
+    const order = climb ? `s.guesses, s.at` : surv ? `s.solved DESC, s.at` : `s.solved DESC, s.guesses, s.time_ms, s.at`;
     const rows = this.sql.exec(`SELECT s.device, s.solved, s.guesses, s.time_ms AS timeMs, n.name, n.badge FROM speed s
       LEFT JOIN names n ON n.device = s.device WHERE s.week = ? AND s.ranked = 1 ORDER BY ${order} LIMIT ?`, week, TOP).toArray();
     const total = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ranked = 1`, week).one().n;
     const strip = (r, rank) => ({ rank, name: r.name || "", badge: r.badge || 0, solved: r.solved, guesses: r.guesses, timeMs: r.timeMs, me: r.device === device });
-    const top = rows.map((r, i) => strip(r, surv ? rows.findIndex(x => x.solved === r.solved) + 1 : i + 1));
+    const top = rows.map((r, i) => strip(r, climb ? rows.findIndex(x => x.guesses === r.guesses) + 1 : surv ? rows.findIndex(x => x.solved === r.solved) + 1 : i + 1));
     let me = top.find(r => r.me) || null;
     if (!me && device) {
       const mine = this.sql.exec(`SELECT s.device, s.solved, s.guesses, s.time_ms AS timeMs, s.at, n.name, n.badge FROM speed s
         LEFT JOIN names n ON n.device = s.device WHERE s.week = ? AND s.device = ?`, week, device).toArray()[0];
       if (mine) {
-        const ahead = surv ? this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ranked = 1 AND solved > ?`, week, mine.solved).one().n
+        const ahead = climb ? this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ranked = 1 AND guesses < ?`, week, mine.guesses).one().n
+          : surv ? this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ranked = 1 AND solved > ?`, week, mine.solved).one().n
           : this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ranked = 1 AND (solved > ? OR (solved = ? AND (guesses < ? OR (guesses = ? AND (time_ms < ? OR (time_ms = ? AND at < ?))))))`,
           week, mine.solved, mine.solved, mine.guesses, mine.guesses, mine.timeMs, mine.timeMs, mine.at).one().n;
         me = strip(mine, ahead + 1);

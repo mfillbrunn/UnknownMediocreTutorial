@@ -3472,3 +3472,5 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 /* A tournament match's start card: just "Are you ready?" */
 .dp-tn-ready { display: block; font-size: 2rem; font-weight: 800; line-height: 1.15; text-align: center; margin: .4em 0 .1em; }
 .dp-tn-ready-sub { text-align: center; opacity: .8; }
+/* Climb's results: one big number (total guesses), centered */
+.dp-score-main.is-one { grid-template-columns: 1fr; text-align: center; }
