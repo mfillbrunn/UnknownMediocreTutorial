@@ -174,8 +174,9 @@ export class Leaderboard extends DurableObject {
     const climb = week >= CLIMB_FROM;
     const surv = !climb && (week >= SURVIVAL_FROM || testSite), grids = climb ? CLIMB_SIZES.length : surv ? SURVIVAL_GRIDS : SPEED_GRIDS;
     if (!Number.isInteger(solved) || solved < 0 || solved > grids || (climb && solved !== grids)) return { error: "Bad score." };
-    const most = climb ? CLIMB_SIZES.reduce((a, b) => a + b, 0) : surv ? SURVIVAL_GRIDS * 3 : SPEED_GRIDS * 16;
-    if (!Number.isInteger(guesses) || guesses < solved || guesses > most) return { error: "Bad score." };
+    const most = climb ? CLIMB_SIZES.slice(1).reduce((a, b) => a + b, 0) : surv ? SURVIVAL_GRIDS * 3 : SPEED_GRIDS * 16;
+    // (Climb's first grid is a warm-up and isn't counted.)
+    if (!Number.isInteger(guesses) || guesses < solved - (climb ? 1 : 0) || guesses > most) return { error: "Bad score." };
     if (!Number.isInteger(timeMs) || timeMs < solved * 3000 || timeMs > (surv || climb ? 2 * 60 * 60 * 1000 : SPEED_MAX_MS)) return { error: "Bad time." };
     const have = this.sql.exec(`SELECT 1 FROM speed WHERE week = ? AND device = ?`, week, device).toArray();
     if (have.length) return { ok: true, already: true };

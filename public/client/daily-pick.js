@@ -1712,7 +1712,8 @@
   // A player's first 3 days: the guess limits don't bite yet (they play on).
   const firstDay = () => game === "daily" && Object.keys(loadHistory()).filter(d => d < state.date).length < 3;
   const capLine = (i = current) => (capOf(i) ? `Max guesses: ${capOf(i)}` : "");
-  const totalGuesses = () => state.rounds.reduce((sum, r) => sum + gridScore(r), 0);
+  // (Climb's first grid, 2 words, is a warm-up: its guesses don't count.)
+  const totalGuesses = () => state.rounds.reduce((sum, r, i) => sum + (i === 0 && climb() ? 0 : gridScore(r)), 0);
   // A grid's name: Grid 2, or its kind (Flags, Autopilot, ...).
   const gridLabel = i => (puzzles[i]?.kind && KIND_INFO[puzzles[i].kind] ? KIND_INFO[puzzles[i].kind].label : `Grid ${i + 1}`);
 
@@ -3187,7 +3188,7 @@ ${statsTabs(stats, diff)}
 
   // Climb's results: total guesses, and each grid's (by its size).
   function renderClimbSummary(root) {
-    const cells = state.rounds.map((r, i) => `<span class="dp-speed-cell is-solved">${r.guesses.length}<small>${CLIMB_SIZES[i]}</small></span>`).join("");
+    const cells = state.rounds.map((r, i) => `<span class="dp-speed-cell${i ? " is-solved" : ""}">${r.guesses.length}<small>${CLIMB_SIZES[i]}</small></span>`).join("");
     root.innerHTML = `<div class="dp-summary">
       <div class="dp-score">
         <div class="dp-score-main is-one">
@@ -3196,7 +3197,7 @@ ${statsTabs(stats, diff)}
         <div class="dp-score-verdict is-good">You climbed all ${CLIMB_SIZES.length}!</div>
       </div>
       <div class="dp-speed-cells">${cells}</div>
-      <div class="dp-speed-note">Guesses for each grid. The small number is its size in words.</div>
+      <div class="dp-speed-note">Guesses for each grid. The small number is its size in words. The 2-word warm-up doesn't count.</div>
       <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button></div>
       ${boardOn() ? `<div class="dp-pane dp-pane-board dp-speed-board" data-pane="board"></div>` : ""}
       <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
@@ -3584,6 +3585,7 @@ ${statsTabs(stats, diff)}
     $("dailyPickScreen")?.classList.remove("is-results");
     clearInterval(countdownTimer);
     setTitle(current + 1);
+    climbWarmup();
     const puzzle = puzzles[current];
     const { answer: secret, words, mode, kind } = puzzle;
     const pics = PIC_KINDS.includes(kind);
@@ -4175,6 +4177,13 @@ ${statsTabs(stats, diff)}
     typedMsg = "";
   }
 
+  // Climb's 2-word warm-up: both words are the secret, so whichever is picked first is right.
+  // (The pick is saved as the guess, so the grid shows the same after a reload.)
+  function climbWarmup(pick) {
+    if (!climb() || !puzzles?.[0]) return;
+    const first = state.rounds[0]?.guesses[0];
+    if (first || (pick && current === 0)) puzzles[0].answer = first || pick;
+  }
   function guessSelected() {
     const r = round();
     // "Type a word": only a typed word is a guess (never a picked card).
@@ -4186,6 +4195,7 @@ ${statsTabs(stats, diff)}
     const coachGuess = !!coach;
     if (playMode === "daily" && totalGuesses() === 0) { track("started"); if (REF_VIA) track(`via-${REF_VIA}-play`); }
     if (state.adPuzzle) track("adpuzzle-guessed");
+    climbWarmup(selected);
     r.guesses.push(selected);
     if (selected === puzzles[current].answer) {
       luckyCheck(r);
@@ -4302,7 +4312,7 @@ ${statsTabs(stats, diff)}
       return [
         `Unstruck Climb #${G().number(state.date)}`,
         `${totalGuesses()} guesses`,
-        state.rounds.map((r, i) => `${CLIMB_SIZES[i]} words: ${"⬜".repeat(Math.max(0, r.guesses.length - 1))}${green} ${r.guesses.length}`).join("\n"),
+        state.rounds.slice(1).map((r, i) => `${CLIMB_SIZES[i + 1]} words: ${"⬜".repeat(Math.max(0, r.guesses.length - 1))}${green} ${r.guesses.length}`).join("\n"),
         link
       ].join("\n");
     }
@@ -4984,10 +4994,10 @@ ${statsTabs(stats, diff)}
   const SPEED_RULE = `You have <b>3 minutes</b> to solve as many of this week's ${SPEED_GRIDS} grids as you can. Every grid has full feedback, like grid 1.</p>
       <p>Every guess costs <b>2 seconds</b>, right or wrong. The clock starts when you press Start.`;
   const CLIMB_RULE = `${CLIMB_SIZES.length} grids that grow: <b>${CLIMB_SIZES[0]} words</b>, then ${CLIMB_SIZES.slice(1, -1).join(", ")} and <b>${CLIMB_SIZES[CLIMB_SIZES.length - 1]}</b>.</p>
-      <p>The first grid has <b>full colors</b>. From the second on, the feedback goes like the Daily's grids, over and over: <b>full colors</b>, <b>split colors</b>, <b>counts only</b>, then again.</p>
+      <p>The first grid is a 2-word warm-up: <b>both words are right</b>, and it doesn't count. From the second on, the feedback goes like the Daily's grids, over and over: <b>full colors</b>, <b>split colors</b>, <b>counts only</b>, then again.</p>
       <p>No clock and no guess limit. Your score is your <b>total guesses</b>: fewer is better. You can leave anytime and pick up where you left off.`;
   // Climb's start card: no rules (they're behind the Rules button in the events table).
-  const CLIMB_START = `<span class="dp-tn-ready">Are you ready?</span></p><p class="dp-tn-ready-sub">${CLIMB_SIZES.length} grids, from ${CLIMB_SIZES[0]} to ${CLIMB_SIZES[CLIMB_SIZES.length - 1]} words`;
+  const CLIMB_START = `<span class="dp-tn-ready">Are you ready?</span></p><p class="dp-tn-ready-sub">A ${CLIMB_SIZES[0]}-word warm-up, then ${CLIMB_SIZES.length - 1} grids from ${CLIMB_SIZES[1]} to ${CLIMB_SIZES[CLIMB_SIZES.length - 1]} words`;
   const survivalRule = () => survLives() === 1 ? `How many grids can you survive?</p>
       <p>You have <b>one life</b>. Grids 1-3 give you <b>5 guesses</b>, grids 4-6 <b>4</b>, grids 7-9 <b>3</b>, and every grid after that just <b>2</b>. Miss one and the run is over. Your score is how many grids you solved.</p>
       <p>No clock, so take your time. You can leave anytime and pick up right where you left off.` : `How many grids can you survive?</p>
