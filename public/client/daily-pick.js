@@ -4984,6 +4984,8 @@ ${statsTabs(stats, diff)}
   const CLIMB_RULE = `${CLIMB_SIZES.length} grids that grow: <b>${CLIMB_SIZES[0]} words</b>, then ${CLIMB_SIZES.slice(1, -1).join(", ")} and <b>${CLIMB_SIZES[CLIMB_SIZES.length - 1]}</b>.</p>
       <p>The feedback goes like the Daily's grids, over and over: <b>full colors</b>, <b>split colors</b>, <b>counts only</b>, then again.</p>
       <p>No clock and no guess limit. Your score is your <b>total guesses</b>: fewer is better. You can leave anytime and pick up where you left off.`;
+  // Climb's start card: no rules (they're behind the Rules button in the events table).
+  const CLIMB_START = `<span class="dp-tn-ready">Are you ready?</span></p><p class="dp-tn-ready-sub">${CLIMB_SIZES.length} grids, from ${CLIMB_SIZES[0]} to ${CLIMB_SIZES[CLIMB_SIZES.length - 1]} words`;
   const survivalRule = () => survLives() === 1 ? `How many grids can you survive?</p>
       <p>You have <b>one life</b>. Grids 1-3 give you <b>5 guesses</b>, grids 4-6 <b>4</b>, grids 7-9 <b>3</b>, and every grid after that just <b>2</b>. Miss one and the run is over. Your score is how many grids you solved.</p>
       <p>No clock, so take your time. You can leave anytime and pick up right where you left off.` : `How many grids can you survive?</p>
@@ -5201,7 +5203,7 @@ ${statsTabs(stats, diff)}
     const special = dailyLike() && !["full", "split", "counts"].includes(puzzles[current].mode) && !!WEEKLY_RULES[puzzles[current].mode];
     const rule = SET_GAMES.includes(game) ? WEEKLY_RULES[puzzles[current].kind]?.()
       : special ? WEEKLY_RULES[puzzles[current].mode]()
-      : game === "speed" ? (current === 0 ? (climb() ? CLIMB_RULE : survival() ? survivalRule() : SPEED_RULE) : null)
+      : game === "speed" ? (current === 0 ? (climb() ? CLIMB_START : survival() ? survivalRule() : SPEED_RULE) : null)
       : game === "match" ? (current === 0 && !state.startedAt ? matchRule() : null) : RULES[puzzles[current].mode]?.();
     state.announced = state.announced || [];
     // A match's card shows until Start is pressed (its 5 minutes begin then, not before), even when they left with it up.
