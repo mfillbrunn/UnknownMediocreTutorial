@@ -298,6 +298,8 @@ export class Tourney {
   }
   replace(week, device) {
     if (this.meta(week)[`rep:${device}`]) return false;
+    // From Friday on, Monday's round is closed: a newcomer couldn't play 2 Monday matches, so nobody new comes in.
+    if (this.dayNo(week) >= 4) return false;
     const sub = this.pickReplacement(week);
     if (!sub) return false;
     this.run(`INSERT OR IGNORE INTO t_players (week, device, status) VALUES (?, ?, 'in')`, week, sub);
@@ -359,8 +361,8 @@ export class Tourney {
       if (!meta.ffDone) this.ffApply(week);
       if (meta.r2) this.r2Fix(week);
     }
-    // (r2strict2: run again once the rule became a strict 2, late replacements included.)
-    if (d >= 4 && !meta.r2strict2) { this.setMeta(week, "r2strict2", "1"); this.r2Strict(week); }
+    // (r2strict3: run again, for newcomers the daily sweep brought in on Friday or Saturday.)
+    if (d >= 4 && !meta.r2strict3) { this.setMeta(week, "r2strict3", "1"); this.r2Strict(week); }
     if (d >= 4 && !meta.r2) { this.setMeta(week, "r2", "1"); this.drawRound2(week); }
     if (d >= 6 && !meta.idle2) {
       // Friday's matches: a player with none of them played by the end of Saturday gives them up.
