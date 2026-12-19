@@ -49,9 +49,9 @@ export function easternWeek(offsetWeeks = 0) {
 const SPEED_GRIDS = 10;
 const SURVIVAL_FROM = "2026-12-07";
 const SURVIVAL_GRIDS = 25;
-// From CLIMB_FROM the weekly is Climb: 6 growing grids (6 to 26 words), no clock; fewest total guesses wins.
+// From CLIMB_FROM the weekly is Climb: 7 growing grids (6 to 30 words), no clock; fewest total guesses wins.
 const CLIMB_FROM = "2026-12-21";
-const CLIMB_SIZES = [6, 10, 14, 18, 22, 26];
+const CLIMB_SIZES = [6, 10, 14, 18, 22, 26, 30];
 const BADGES = [0, 1, 2, 5, 10, 20, 30, 50, 75, 100, 1005, 1010, 1020, 1030, 1050, 1075, 1100, 1200, 1365, 2001, 3001]; // 1000 + n: days played; 2001: Lucky; 3000 + n: won Tournament #n
 const TRANSFER_MS = 15 * 60 * 1000;
 const SPEED_MAX_MS = 3 * 60 * 1000 + 15000; // the 3 minutes, plus a little slack

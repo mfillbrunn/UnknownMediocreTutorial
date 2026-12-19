@@ -137,11 +137,11 @@
   // The Tournament (test site first): a week of 1-on-1 matches, each 3 new
   // grids in 5 minutes, fewest guesses wins (the server side: worker/tourney.js).
   const TOURNEY_WEEKS = { "2026-12-14": 1 };
-  // From CLIMB_FROM the weekly event is Climb: 6 grids that grow (6, 10, 14, 18, 22, 26 words),
+  // From CLIMB_FROM the weekly event is Climb: 7 grids that grow (6, 10, 14, 18, 22, 26, 30 words),
   // the feedback cycling grid 1, 2, 3 (full colors, split, counts). No clock, no guess limit;
   // the score is the total guesses (fewer is better).
   const CLIMB_FROM = "2026-12-21";
-  const CLIMB_SIZES = [6, 10, 14, 18, 22, 26];
+  const CLIMB_SIZES = [6, 10, 14, 18, 22, 26, 30];
   const MATCH_MS = 5 * 60 * 1000;
   const TOURNEY_WINS_KEY = "umt.unstruck.tourneyWins";
   const LAB_MONDAY = "2026-12-14"; // a practice tournament's grids count from this Monday
