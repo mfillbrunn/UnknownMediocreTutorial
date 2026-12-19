@@ -137,11 +137,13 @@
   // The Tournament (test site first): a week of 1-on-1 matches, each 3 new
   // grids in 5 minutes, fewest guesses wins (the server side: worker/tourney.js).
   const TOURNEY_WEEKS = { "2026-12-14": 1 };
-  // From CLIMB_FROM the weekly event is Climb: 7 grids that grow (6, 10, 14, 18, 22, 26, 30 words),
-  // the feedback cycling grid 1, 2, 3 (full colors, split, counts). No clock, no guess limit;
+  // From CLIMB_FROM the weekly event is Climb: 8 grids that grow (2, 6, 10, ... 30 words). The 2-word
+  // grid has full colors; from the 6-word one the feedback cycles grid 1, 2, 3 (full colors, split,
+  // counts), so the 30-word grid is full colors too. No clock, no guess limit;
   // the score is the total guesses (fewer is better).
   const CLIMB_FROM = "2026-12-21";
-  const CLIMB_SIZES = [6, 10, 14, 18, 22, 26, 30];
+  const CLIMB_SIZES = [2, 6, 10, 14, 18, 22, 26, 30];
+  const climbLevel = i => (i === 0 ? 0 : (i - 1) % 3);
   const MATCH_MS = 5 * 60 * 1000;
   const TOURNEY_WINS_KEY = "umt.unstruck.tourneyWins";
   const LAB_MONDAY = "2026-12-14"; // a practice tournament's grids count from this Monday
@@ -755,7 +757,7 @@
       const seed = `unstruck-climb-1:${date}${labRun ? `:lab-${labRun.seed}` : ""}:${i + 1}`;
       const puzzle = buildPuzzle(pool, seed, taken, pickRecipe(mulberry32(hash(`${seed}:recipe`))), n);
       puzzle.words.forEach(w => taken.add(w));
-      return { ...puzzle, ...LEVELS[i % 3] };
+      return { ...puzzle, ...LEVELS[climbLevel(i)] };
     });
     if (isSurvival(date)) return Array.from({ length: SURVIVAL_GRIDS }, (_, i) => {
       const seed = `unstruck-survival-1:${date}${labRun ? `:lab-${labRun.seed}` : ""}:${i + 1}`;
@@ -4982,7 +4984,7 @@ ${statsTabs(stats, diff)}
   const SPEED_RULE = `You have <b>3 minutes</b> to solve as many of this week's ${SPEED_GRIDS} grids as you can. Every grid has full feedback, like grid 1.</p>
       <p>Every guess costs <b>2 seconds</b>, right or wrong. The clock starts when you press Start.`;
   const CLIMB_RULE = `${CLIMB_SIZES.length} grids that grow: <b>${CLIMB_SIZES[0]} words</b>, then ${CLIMB_SIZES.slice(1, -1).join(", ")} and <b>${CLIMB_SIZES[CLIMB_SIZES.length - 1]}</b>.</p>
-      <p>The feedback goes like the Daily's grids, over and over: <b>full colors</b>, <b>split colors</b>, <b>counts only</b>, then again.</p>
+      <p>The first grid has <b>full colors</b>. From the second on, the feedback goes like the Daily's grids, over and over: <b>full colors</b>, <b>split colors</b>, <b>counts only</b>, then again.</p>
       <p>No clock and no guess limit. Your score is your <b>total guesses</b>: fewer is better. You can leave anytime and pick up where you left off.`;
   // Climb's start card: no rules (they're behind the Rules button in the events table).
   const CLIMB_START = `<span class="dp-tn-ready">Are you ready?</span></p><p class="dp-tn-ready-sub">${CLIMB_SIZES.length} grids, from ${CLIMB_SIZES[0]} to ${CLIMB_SIZES[CLIMB_SIZES.length - 1]} words`;
