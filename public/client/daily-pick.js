@@ -1143,7 +1143,9 @@
   const KEY_EVENTS = new Set(["splash-play", "finished", "shared", "arrive-friend"]);
   // Our own database (it has a daily limit) keeps only what the admin pages
   // show: the survey and the daily reminder's yes / no.
-  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-)/;
+  // (The first-day steps too, for the admin's funnel by source: Play, the tutorial, the first
+  // guess of their own, grids 1 and 2. Once per browser a day.)
+  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|solved-grid-[12]$)/;
   const eventsSent = new Set();
   function track(name, title) {
     if (DEMO) return;
@@ -4230,6 +4232,7 @@ ${statsTabs(stats, diff)}
     coachBeforeGuess();
     if (game === "match" && !state.startedAt) matchBegin(); // (the 5 minutes can't be skipped: a first guess starts them)
     const coachGuess = !!coach;
+    if (playMode === "daily" && game === "daily" && !coachGuess) track("own-guess"); // (a guess of their own, not one the tutorial walks them through)
     if (playMode === "daily" && totalGuesses() === 0) { track("started"); if (REF_VIA) track(`via-${REF_VIA}-play`); }
     if (state.adPuzzle) track("adpuzzle-guessed");
     climbWarmup(selected);
