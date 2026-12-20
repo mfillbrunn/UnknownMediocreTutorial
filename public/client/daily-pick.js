@@ -1145,7 +1145,7 @@
   // show: the survey and the daily reminder's yes / no.
   // (The first-day steps too, for the admin's funnel by source: Play, the tutorial, the first
   // guess of their own, grids 1 and 2. Once per browser a day.)
-  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|solved-grid-[12]$)/;
+  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|solved-grid-[12]$|onb-|clue-|simple-)/;
   const eventsSent = new Set();
   function track(name, title) {
     if (DEMO) return;
@@ -2755,7 +2755,7 @@
       ${!pushOffer() ? `<p>${EMAIL_BLURB}</p>${EMAIL_FORM}`
         : `<p>${PUSH_BLURB}</p>
       ${pushCan() && pushDenied() ? `<p>${pushBlocked()}</p><div class="dp-xfer-row">${emailBtn}</div>` : pushCan() ? `<div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-push-on>Turn on notifications</button>${emailBtn}</div>`
-        : `<p>On iPhone, they come from the Home Screen icon:</p>${iosSteps()}<div class="dp-xfer-row">${emailBtn}</div>`}`}
+        : `<p>${EMAIL_BLURB}</p>${EMAIL_FORM}<details class="dp-remind-more"><summary>Or a notification instead (from the Home Screen icon)</summary>${iosSteps()}</details>`}`}
       <p class="dp-remind-msg" id="dpRemindMsg" aria-live="polite"></p>
     </div>`;
   }
@@ -3046,6 +3046,29 @@
     }
   }
 
+  // The simple start's first results: solved, the three grids, can you beat it tomorrow,
+  // and a reminder. Nothing else pops up. "View stats" opens the usual results.
+  let simpleFull = false;
+  function renderSimpleFirst(root) {
+    const lost = state.rounds.some(r => r.lost);
+    const remind = remindCard();
+    const cells = state.rounds.map((r, i) => `<div class="dp-sf-grid${r.lost ? " is-lost" : ""}"><span>Grid ${i + 1}</span><b>${r.lost ? "✗" : r.guesses.length}</b><small>${r.lost ? "out of guesses" : r.guesses.length === 1 ? "guess" : "guesses"}</small><i>${r.lost ? "" : "✓"}</i></div>`).join("");
+    root.innerHTML = `<div class="dp-summary dp-sf">
+      <div class="dp-sf-trophy" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"/></svg></div>
+      <h2 class="dp-sf-title">${lost ? "You finished all 3 grids!" : "You solved all 3 grids!"}</h2>
+      <div class="dp-sf-sub">First daily challenge completed.</div>
+      <div class="dp-sf-grids">${cells}</div>
+      <div class="dp-sf-next">
+        <div class="dp-sf-beat">Can you beat ${totalGuesses()} guesses tomorrow?</div>
+        <div class="dp-sf-small">A new puzzle every day.</div>
+        ${remind ? `<button type="button" class="dp-next dp-sf-remind" data-sf-remind>Remind me tomorrow</button><div class="dp-sf-remindbox" id="dpSfRemind" hidden>${remind}</div>` : ""}
+        ${pastDays().length ? `<button type="button" class="dp-sf-another" data-past>Play another puzzle</button>` : ""}
+        <div class="dp-sf-links"><button type="button" class="dp-link" id="dpBrag">Share result</button><button type="button" class="dp-link" data-sf-stats>View stats</button></div>
+      </div>
+      <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
+    track("simple-results");
+    if (playMode === "daily") { setMoveHash(); boardSubmit(); }
+  }
     function renderSummary(root) {
     $("dailyPickScreen")?.classList.add("is-results");
     if (game === "daily" && playMode === "daily" && !DEMO) setTimeout(maybeWinnerNews, 1800);
@@ -3055,6 +3078,7 @@
     if (game === "archive") return renderArchiveSummary(root);
     if (game === "bonus") return renderBonusSummary(root);
     // Just finished (not a reload of a finished day): the end screen first.
+    if (simpleFirst() && !simpleFull) { recordDay(); setTitle(0); return renderSimpleFirst(root); }
     const justDone = END_SCREEN_ON && game === "daily" && playMode === "daily" && !DEMO && !loadHistory()[state.date];
     recordDay();
     setTitle(0);
@@ -3106,7 +3130,7 @@ ${statsTabs(stats, diff)}
     // Test site: the surprise bonus grid 4 comes first (once a day), then the end screen.
     if (justDone && bonusDue()) setTimeout(bonusIntro, 350);
     else if (justDone || (endAfterBonus && game === "daily")) { endAfterBonus = false; endScreen(); } // the tour and pop-ups wait until it's closed
-    else if (game === "daily") { maybeStartTour(); if (!tour) setTimeout(afterResults, 1800); }
+    else if (game === "daily" && !simpleFirst()) { maybeStartTour(); if (!tour) setTimeout(afterResults, 1800); } // (the simple start's first day: no tour, no pop-ups)
     if (game === "daily" && playMode === "daily") setMoveHash(); else clearMoveHash();
     // Finished before the leaderboard existed (or offline then): send it now.
     if (game === "daily" && playMode === "daily") boardSubmit();
@@ -3332,6 +3356,7 @@ ${statsTabs(stats, diff)}
   async function maybeWinnerNews() {
     const t = today();
     if (t < WINNER_NEWS.from || t > WINNER_NEWS.to || store.get(WINNER_NEWS_KEY) === WINNER_NEWS.week) return;
+    if (Object.keys(loadHistory()).length <= 1) return; // (not on a player's first day: they've no idea what the tournament was)
     if (game !== "daily" || playMode !== "daily" || !over() || $("dpWinNews") || $("dpSurvey") || $("dpTnIntro") || $("dpTnNudge") || ruleOpen() || helpOpen()) return;
     store.set(WINNER_NEWS_KEY, WINNER_NEWS.week);
     const d = await tourneyFetch(WINNER_NEWS.week);
@@ -3809,7 +3834,8 @@ ${statsTabs(stats, diff)}
     const xMode = settings.input === "xbtn" && !elim;
     // Tap and ✕-button modes both pick a word, then press Guess.
     const tapping = (settings.input === "tap" || xMode) && !elim;
-    const dropText = elim ? "<b>Tap</b> to cross out"
+    const simpleStart = simpleFirst() && current === 0 && !r.guesses.length;
+    const dropText = simpleStart ? "<b>One of these 16 words is the secret.</b><br>Pick any word to make your first guess." : elim ? "<b>Tap</b> to cross out"
       : xMode ? "<b>Tap ✕</b> to cross a word out<br><b>Tap the word</b> to pick it, then press <b>Guess</b>"
       : tapping ? (r.guesses.length || settings.firstPick !== "single" ? "<b>Tap</b> once to cross out, <b>twice</b> to pick,<br>then press <b>Guess</b>" : "<b>Tap</b> a word to pick your first guess,<br>then press <b>Guess</b>")
         : settings.input === "hold" ? "<b>Tap</b> to cross out<br><b>Hold</b> a word to guess it"
@@ -3836,7 +3862,7 @@ ${statsTabs(stats, diff)}
     if (!done && r.graced) hint = `<span class="dp-grace">Normally that was your last guess (max ${capOf() || GRID_CAPS[current]}). It's one of your first 3 days, so keep going! From day 4, the limit counts.</span>`;
     if (lastOne && !tapping) hint = `<span class="dp-last-warn">Last guess!</span>`;
     const sideGuess = tapping && !done
-      ? `<button type="button" class="dp-next dp-side-guess${lastOne ? " is-last" : ""}" id="dpGuess"${selected ? "" : " disabled"}>${lastOne ? "Last guess!" : "Guess"}</button>` : "";
+      ? `<button type="button" class="dp-next dp-side-guess${lastOne ? " is-last" : ""}" id="dpGuess"${selected ? "" : " disabled"}>${lastOne ? "Last guess!" : simpleStart && selected ? `Guess ${pickName}` : "Guess"}</button>` : "";
     const typeForm = `<form class="dp-type" id="dpTypeForm" autocomplete="off"><input id="dpTypeInput" class="dp-type-input" size="5" maxlength="5" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Type a word" aria-label="Type a five-letter word" value="${typedDraft.toUpperCase()}"><button type="submit" class="dp-next dp-type-go">Guess</button></form>`;
     const hintSlots = themesKind ? `<div class="dp-hints">${[0, 1, 2, 3].map(i => {
       const h = (puzzle.themeList || [])[i];
@@ -4299,6 +4325,7 @@ ${statsTabs(stats, diff)}
     if (coachGuess) coachAfterGuess();
     if (tip) tipAfterGuess();
     maybeGuessTip();
+    if (simpleFirst() && current === 0 && r.guesses.length === 1 && !r.solved && !$("dpClue")) setTimeout(() => clueCard(r.guesses[0], puzzles[0].answer), 900);
   }
 
   // Themes: each hint's text shrinks until it fits its box (no word split,
@@ -5474,6 +5501,17 @@ ${statsTabs(stats, diff)}
   // Off the start screen: the tutorial for newcomers, else the clock and the
   // grid's banner (or its rule, the first time).
   function beginPlay() {
+    if (game === "daily" && playMode === "daily" && !introSeen() && onboardGroup() === "simple") {
+      // The simple start: no rules, no tips. Grid 1 says what to do in its guess spot.
+      try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch (e) { /* private mode */ }
+      state.announced = state.announced || [];
+      state.announced[0] = true;
+      ruleSeen("full");
+      save();
+      startClock();
+      render();
+      return;
+    }
     if (dailyLike() && !introSeen()) {
       // New players learn on the real puzzle: tips on grid 1 as they play
       // (no practice round; it's only in How to play).
@@ -6035,6 +6073,54 @@ ${statsTabs(stats, diff)}
   // A new player's first day: on grids 2 and 3, one bubble once they've
   // picked their first word there, on what's different.
   const NEW_TIPS_KEY = "umt.unstruck.newTipsDay";
+  // ---- New-player test: "simple" start (half of brand-new players) -------------------
+  // No welcome, rules or tutorial: grid 1 straight away, one tap picks the first word, and
+  // the colors are explained after that first guess ("A clue!"). Their first results are a
+  // short page (solved, can you beat it tomorrow, remind me). The other half: as before.
+  // Test site: ?onboard=simple or ?onboard=classic picks the group (for a new browser).
+  const ONB_KEY = "umt.unstruck.onboard";
+  const ONB_PARAM = (() => { try { const v = new URLSearchParams(location.search).get("onboard"); return v === "simple" || v === "classic" ? v : ""; } catch (e) { return ""; } })();
+  function onboardGroup() {
+    let g = store.get(ONB_KEY);
+    if (g) return g;
+    if (DEMO || Object.keys(loadHistory()).length || introSeen()) return "classic"; // (not a brand-new player: unchanged, not counted)
+    g = (TEST_SITE && ONB_PARAM) || (Math.random() < 0.5 ? "simple" : "classic");
+    store.set(ONB_KEY, g);
+    track(`onb-${g}`);
+    if (g === "simple") { settings.firstPick = "single"; saveSettings(); } // (a grid's first word: one tap picks it)
+    return g;
+  }
+  // The simple start's first game (the Daily, before or just after it's finished).
+  const simpleFirst = () => game === "daily" && playMode === "daily" && !DEMO && store.get(ONB_KEY) === "simple"
+    && Object.keys(loadHistory()).filter(d => d !== state?.date).length === 0;
+  // After the first guess on grid 1: what the colors said, in plain words.
+  function clueCard(guess, answer) {
+    const fb = feedback(guess, answer), up = c => c.toUpperCase();
+    const list = a => a.length <= 1 ? a.join("") : `${a.slice(0, -1).join(", ")} or ${a[a.length - 1]}`;
+    const and = a => a.length <= 1 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`;
+    const green = [...guess].filter((c, i) => fb[i] === "correct").map(up);
+    const yellow = [...new Set([...guess].filter((c, i) => fb[i] === "present").map(up))];
+    const gray = [...new Set([...guess].filter((c, i) => fb[i] === "absent" && !green.includes(up(c)) && !yellow.includes(up(c))).map(up))];
+    const lines = [];
+    if (green.length) lines.push(`The secret word has ${and(green)} in the same ${green.length === 1 ? "spot" : "spots"}.`);
+    if (yellow.length) lines.push(`The secret word contains ${and(yellow)}, but not in ${yellow.length === 1 ? "that position" : "those positions"}.`);
+    if (gray.length) lines.push(`It doesn't contain ${list(gray)}.`);
+    const el = document.createElement("div");
+    el.className = "dp-ach dp-clue";
+    el.id = "dpClue";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-modal", "true");
+    el.classList.toggle("is-light", lightNow());
+    el.innerHTML = `<div class="dp-ach-card dp-clue-card">
+      <div class="dp-clue-tiles">${[...guess].map((c, i) => `<i class="is-${fb[i]}">${up(c)}</i>`).join("")}</div>
+      <div class="dp-clue-h">A clue!</div>
+      <p>${lines.join(" ")}</p>
+      ${gray.length ? `<p>Words containing ${list(gray)} can be eliminated. <b>Tap a word once</b> to cross it out, <b>twice</b> to pick it.</p>` : `<p><b>Tap a word once</b> to cross it out, <b>twice</b> to pick it.</p>`}
+      <button type="button" class="dp-next" data-clue-ok>Got it</button></div>`;
+    el.addEventListener("click", event => { if (event.target === el || event.target.closest("[data-clue-ok]")) { el.remove(); track("clue-ok"); } });
+    document.body.appendChild(el);
+    track("clue-shown");
+  }
   // (grid 2: a small "same as before" at its start, with the hand; grids 2
   // and 3: what's different, after the first guess)
   function newTipsDay() {
@@ -7250,6 +7336,8 @@ ${statsTabs(stats, diff)}
       const past = event.target.closest?.("[data-past-day]");
       if (past) { track("past-play"); return playArchive(past.dataset.pastDay); }
       if (event.target.closest?.("[data-past]")) return openPast();
+      if (event.target.closest?.("[data-sf-remind]")) { const box = $("dpSfRemind"); if (box) { box.hidden = false; event.target.closest("[data-sf-remind]").hidden = true; track("simple-remind"); } return; }
+      if (event.target.closest?.("[data-sf-stats]")) { simpleFull = true; track("simple-stats"); render(); return; }
       const button = event.target.closest?.("[data-practice]");
       if (!button) return;
       if (button.dataset.practice === "start") startPractice();
