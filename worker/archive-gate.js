@@ -359,6 +359,7 @@ ${adminTabs("tourney", loggedIn)}${body}</body></html>`, { headers: { "Content-T
 // the game uses (with a daily limit), so this reads one week, once per 10 minutes.
 async function adminKey(stub, loggedIn) {
   const K = await stub.keyStats();
+  const RT = await stub.retentionStats();
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : "–");
   const short = d => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -390,6 +391,33 @@ ${adminTabs("key", loggedIn)}
 ${days.map(d => `<tr><td>${esc(short(d.day))}</td><td>${d.players}</td><td>${d.newPlayers}</td><td>${Math.max(0, d.players - d.newPlayers)}</td><td>${d.finished}</td><td>${d.backNextDay == null ? "–" : `${d.backNextDay} (${pct(d.backNextDay, d.newPlayers)})`}</td></tr>`).join("")}
 </table></div>
 <p class="muted">Players: opened the game or finished that day. Returning: not their first day. New back next day: of that day's new players, how many came back the day after.</p>
+<h2>Retention</h2>
+<p class="muted">The last 30 days (New York days), ${esc(short(RT.from))} to ${esc(short(RT.to))}. A day counts once the day after it is over. Back: opened the game or finished. Updated every 30 minutes.</p>
+<div class="wrap"><table><tr><th></th><th>Players</th><th>Back</th></tr>
+${[["New players who finished their first game: back the next day", RT.d1Finishers],
+  ["New players who didn't finish: back the next day", RT.d1NonFinishers, "dim"],
+  ["Said they enjoyed it (survey): back the next day", RT.d1Enjoyed],
+  ["Said they didn't enjoy it: back the next day", RT.d1NotEnjoyed, "dim"],
+  ["New players back at least once in their first 7 days", RT.week],
+  ["All new players: back the next day (D1)", RT.d1All, "sum"],
+  ["All new players: back on day 7 (D7)", RT.d7All, "sum"]].map(([l, r, c]) => `<tr${c ? ` class="${c}"` : ""}><td>${l}</td><td>${r.n}</td><td>${r.yes} (${pct(r.yes, r.n)})</td></tr>`).join("")}
+</table></div>
+<h2>D1 and D7 by where players came from</h2>
+<div class="wrap"><table><tr><th>Source</th><th>New</th><th>D1</th><th>D7</th></tr>
+${RT.sources.length ? RT.sources.map(x => `<tr><td>${x.source ? esc(x.source) : "No ad (shares, search, direct)"}</td><td>${x.n1}</td><td>${pct(x.d1, x.n1)}</td><td>${x.n7 ? `${pct(x.d7, x.n7)} <span class="muted">of ${x.n7}</span>` : "–"}</td></tr>`).join("") : `<tr><td class="muted" colspan="4">No new players yet.</td></tr>`}
+</table></div>
+<p class="muted">Source: the ad link (utm_content) of their first visit. D1: back the next day. D7: back on day 7 (only players whose day 7 is over).</p>
+<h2>Regular players (finished at least once in 30 days)</h2>
+<div class="tiles">
+  <div class="tile"><b>${RT.days.players}</b><span>players</span></div>
+  <div class="tile"><b>${pct(RT.reminders.yes, RT.reminders.n)}</b><span>have a reminder on (${RT.reminders.yes})</span></div>
+  <div class="tile"><b>${RT.days.avg.toFixed(1)}</b><span>days played, average</span></div>
+  <div class="tile"><b>${RT.days.median}</b><span>days played, median</span></div>
+</div>
+<div class="wrap"><table><tr><th>Days played (of 30)</th><th>Players</th><th></th></tr>
+${RT.days.buckets.map(b => `<tr><td>${b.lo === b.hi ? b.lo : `${b.lo}-${b.hi}`}</td><td>${b.n}</td><td>${pct(b.n, RT.days.players)}</td></tr>`).join("")}
+</table></div>
+<p class="muted">Days played: days they finished the Daily. Reminder: phone notifications or email turned on now.</p>
 <h2>Ads</h2>
 <div class="wrap"><table><tr><th>Ad</th><th>Visitors</th><th>Pressed Play</th><th>Finished</th></tr>
 ${ad.length ? ad.map(a => adRow(esc(a.ad), a)).join("") + adRow("All ads", adAll, "sum") : `<tr><td class="muted" colspan="4">No ad visitors this week.</td></tr>`}

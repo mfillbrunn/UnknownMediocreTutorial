@@ -550,6 +550,66 @@ export class Leaderboard extends DurableObject {
 
   // The admin Key stats (and the weekly email): the last 7 days, worked out
   // from a week of visits and scores, kept for 10 minutes.
+  // Retention, the last 30 days (New York days): who comes back, and how often players play.
+  // One read of ~5 weeks of rows, kept for 30 minutes (the admin shares the game's database).
+  retentionStats() {
+    if (this.rs && Date.now() - this.rs.at < 30 * 60 * 1000) return this.rs.data;
+    const today = easternDate();
+    const add = (d, n) => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+    const from = add(today, -38), start = add(today, -30);
+    const visits = this.sql.exec(`SELECT day, device, ad FROM visits WHERE day >= ?`, from).toArray();
+    const scores = this.sql.exec(`SELECT day, device FROM scores WHERE day >= ?`, from).toArray();
+    const active = new Map(); // device -> the days they opened the game or finished
+    for (const r of [...visits, ...scores]) { if (!active.has(r.device)) active.set(r.device, new Set()); active.get(r.device).add(r.day); }
+    const on = (dev, day) => !!active.get(dev)?.has(day);
+    const finished = new Set(scores.map(r => `${r.day}|${r.device}`));
+    const adOn = new Map(visits.map(r => [`${r.day}|${r.device}`, r.ad || ""]));
+    // New players whose first day is in the window and over (a day only counts once the day after it has ended).
+    const people = this.sql.exec(`SELECT device, first_day AS day FROM people WHERE first_day >= ? AND first_day < ?`, start, today).toArray();
+    const ended = (day, n) => add(day, n) < today;
+    const rate = (list, test) => ({ n: list.length, yes: list.filter(test).length });
+    const d1 = p => on(p.device, add(p.day, 1)), d7 = p => on(p.device, add(p.day, 7));
+    const pool1 = people.filter(p => ended(p.day, 1)), pool7 = people.filter(p => ended(p.day, 7));
+    const fin1 = pool1.filter(p => finished.has(`${p.day}|${p.device}`));
+    // The survey's first question (a face tap): enjoyed it or not, and back the next day?
+    let enj = [];
+    try {
+      enj = this.sql.exec(`SELECT day, name, device FROM events WHERE day >= ? AND day < ? AND name IN ('survey-enjoyyes-new', 'survey-enjoyno-new', 'survey-enjoyyes-regular', 'survey-enjoyno-regular')`, start, today).toArray()
+        .filter(r => ended(r.day, 1));
+    } catch (e) { /* no events yet */ }
+    const enjYes = enj.filter(r => r.name.includes("enjoyyes")), enjNo = enj.filter(r => r.name.includes("enjoyno"));
+    // By source: the ad link of their first visit (none: shares, search, typed in).
+    const src = {};
+    for (const p of pool1) {
+      const k = adOn.get(`${p.day}|${p.device}`) || "";
+      const t = src[k] ||= { source: k, n1: 0, d1: 0, n7: 0, d7: 0 };
+      t.n1++; if (d1(p)) t.d1++;
+      if (ended(p.day, 7)) { t.n7++; if (d7(p)) t.d7++; }
+    }
+    // Players who finished at least once in the 30 days: reminders on, and days played.
+    const recent = scores.filter(r => r.day >= add(today, -29));
+    const daysPer = {};
+    for (const r of recent) daysPer[r.device] = (daysPer[r.device] || 0) + 1;
+    const devs = Object.keys(daysPer);
+    const remind = new Set();
+    try { for (const r of this.sql.exec(`SELECT device FROM pushes WHERE status = 'active' UNION SELECT device FROM reminders WHERE status = 'active'`).toArray()) remind.add(r.device); } catch (e) { /* no tables yet */ }
+    const counts = Object.values(daysPer).sort((a, b) => a - b);
+    const buckets = [[1, 1], [2, 3], [4, 7], [8, 14], [15, 29], [30, 30]].map(([lo, hi]) => ({ lo, hi, n: counts.filter(c => c >= lo && c <= hi).length }));
+    const data = {
+      from: start, to: add(today, -1),
+      d1Finishers: rate(fin1, d1),
+      d1NonFinishers: rate(pool1.filter(p => !finished.has(`${p.day}|${p.device}`)), d1),
+      d1Enjoyed: rate(enjYes, r => on(r.device, add(r.day, 1))),
+      d1NotEnjoyed: rate(enjNo, r => on(r.device, add(r.day, 1))),
+      week: rate(pool7, p => [1, 2, 3, 4, 5, 6, 7].some(k => on(p.device, add(p.day, k)))),
+      d1All: rate(pool1, d1), d7All: rate(pool7, d7),
+      sources: Object.values(src).sort((a, b) => b.n1 - a.n1),
+      reminders: { n: devs.length, yes: devs.filter(d => remind.has(d)).length },
+      days: { players: devs.length, buckets, avg: counts.length ? counts.reduce((a, b) => a + b, 0) / counts.length : 0, median: counts.length ? counts[Math.floor((counts.length - 1) / 2)] : 0 }
+    };
+    this.rs = { at: Date.now(), data };
+    return data;
+  }
   keyStats() {
     if (this.ks && Date.now() - this.ks.at < 10 * 60 * 1000) return this.ks.data;
     const days = [];
