@@ -628,16 +628,21 @@ export class Tourney {
       if (!m[s] || m[`${s}_score`] == null || !humans.has(m[s])) continue;
       plays.push({ device: m[s], day: dayOf(m[`${s}_at`]), round: m.round, counts: !!m[`${s}_pts`] });
     }
-    const played = new Set(plays.map(x => x.device));
-    // Played every match of their own in a round (stand-in grids aside).
-    const allIn = round => people.filter(p => {
-      const own = ms.filter(m => m.round === round && !m.void && ((m.a === p.device && m.a_pts) || (m.b === p.device && m.b_pts)));
-      return own.length && own.every(m => (m.a === p.device ? m.a_score : m.b_score) != null);
-    }).length;
+    // Played a match of their own (free grids as a stand-in don't count).
+    const played = new Set(plays.filter(x => x.counts).map(x => x.device));
+    // Played 3 matches of their own in a round (a player who left keeps only the ones they played,
+    // so "every match they still hold" would count them too: count the matches played instead).
+    const allIn = round => people.filter(p => ms.filter(m => m.round === round && !m.void
+      && ((m.a === p.device && m.a_pts && m.a_score != null) || (m.b === p.device && m.b_pts && m.b_score != null))).length >= 3).length;
+    const meta = this.meta(week);
+    const late = people.filter(p => meta[`late:${p.device}`]).length;
+    // Out: no match by Wednesday, or taken out later (fewer than 2 Monday matches, the close-out, St Klause).
+    const idle = people.filter(p => p.status === "idle");
+    const removedLater = idle.filter(p => meta[`kick2:${p.device}`] || meta[`ffst:${p.device}`] || meta[`skst:${p.device}`]).length;
     const days = [...new Set(plays.map(x => x.day))].sort();
     return {
       week, number: this.number(week), dayNo: this.dayNo(week), drawn: ms.length > 0,
-      field: people.length, stillIn: people.filter(p => p.status === "in").length,
+      field: people.length - late, late, idleLater: removedLater, stillIn: people.filter(p => p.status === "in").length,
       optedOut: people.filter(p => p.status === "out").length, idle: people.filter(p => p.status === "idle").length,
       playedAny: played.size, playedAll1: allIn(1), playedAll2: allIn(2),
       matches: ms.filter(m => !m.void).length, matchesDone: ms.filter(m => !m.void && m.a_score != null && m.b_score != null).length,
@@ -651,7 +656,7 @@ export class Tourney {
         for (const x of list) (groups[`${x.played}/${x.total}`] ||= { played: x.played, total: x.total, names: [] }).names.push(names[x.device].name);
         return Object.values(groups).map(g => ({ ...g, names: g.names.sort((u, v) => u.localeCompare(v)) })).sort((u, v) => (u.total - u.played) - (v.total - v.played) || v.total - u.total);
       })(),
-      perDay: days.map(day => ({ day, plays: plays.filter(x => x.day === day).length, players: new Set(plays.filter(x => x.day === day).map(x => x.device)).size }))
+      perDay: days.map(day => { const own = plays.filter(x => x.day === day && x.counts); return { day, plays: own.length, free: plays.filter(x => x.day === day && !x.counts).length, players: new Set(own.map(x => x.device)).size }; })
     };
   }
 

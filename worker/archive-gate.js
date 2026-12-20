@@ -178,9 +178,12 @@ async function admin(request, env) {
   // Old rows kept the raw address; tag those the same way as new ones.
   const net = async ip => (await netTag(ip)).slice(0, 6);
   // Which browsers and networks show up on more than one score (any day).
-  const all = [...Object.values(data).flat(), ...Object.values(speed).flat()];
-  const nets = {};
-  for (const r of all) { r.net = await net(r.ip); nets[r.net] = (nets[r.net] || 0) + 1; }
+  // (Different browsers, not scores: one person playing two days is one browser.)
+  const daily = Object.values(data).flat(), weekly = Object.values(speed).flat();
+  const netDevs = {};
+  for (const r of daily) { r.net = await net(r.ip); (netDevs[r.net] ||= new Set()).add(r.device); }
+  for (const r of weekly) r.net = await net(r.ip);
+  const nets = Object.fromEntries(Object.entries(netDevs).map(([k, v]) => [k, v.size]));
   let html = "";
   for (const day of days) {
     const rows = data[day];
@@ -194,8 +197,8 @@ async function admin(request, env) {
     });
     html += "</table>";
   }
-  // Speed: this week and last; most grids, then fewest guesses.
-  html += `<h1 style="margin-top:30px">Speed: this week and last</h1>`;
+  // The weekly event (Speed, Survival, Climb): this week and last, in that week's board order.
+  html += `<h1 style="margin-top:30px">Weekly event: this week and last</h1>`;
   for (const week of weeks) {
     const rows = speed[week];
     html += `<h2>Week of ${week} <small>${rows.length} runs</small></h2><table><tr><th>#</th><th>Name</th><th>Grids solved</th><th>Guesses</th><th>Time</th><th>Browser</th><th>Network</th><th>Sent (ET)</th><th></th></tr>`;
@@ -213,7 +216,7 @@ async function admin(request, env) {
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:5px 6px;border-bottom:1px solid #34312d;text-align:left;white-space:nowrap}th{opacity:.6;font-weight:600}
 tr.fast td{background:rgba(229,72,77,.18)}tr.off td{opacity:.55}.tag{font-size:11px;background:#57524b;padding:1px 5px;border-radius:4px}code{font-size:12px}code.dup{background:#e8b83a;color:#1c1b19;padding:1px 4px;border-radius:4px}button{background:#e5484d;color:#fff;border:0;border-radius:6px;padding:4px 8px}
 .key{opacity:.7;font-size:13px}.wrap{overflow-x:auto}</style></head><body>${adminTabs("", loggedIn)}<h1>Unstruck leaderboard: last 3 days</h1>
-<p class="key">Red rows: under 5 seconds per guess. A yellow network tag: that network sent more than one score in these 3 days (one person on several browsers, or a shared home or office network). Browser is the same 6 letters every day for the same browser. Not ranked: a new browser on a network that sent a score in the 30 minutes before (kept off the public board automatically). For Speed, red means under 6 seconds per solved grid.</p>
+<p class="key">Red rows: under 5 seconds per guess. A yellow network tag: Daily scores from more than one browser came from that network in these 3 days (one person on several browsers, or a shared home or office network). Browser is the same 6 letters every day for the same browser. Not ranked: a new browser on a network that sent a score in the 30 minutes before, or a day with a lost grid after a player's first 3 days (kept off the public board automatically). For Speed, red means under 6 seconds per solved grid.</p>
 <div class="wrap">${html}</div></body></html>`;
   return new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
 }
@@ -250,10 +253,10 @@ async function adminBugs(stub, loggedIn) {
 .txt{white-space:pre-wrap;margin:6px 0;font-size:15px}.info{font-size:12px;opacity:.6;word-break:break-word}button{font:inherit;font-size:12px;color:inherit;background:#34312d;border:0;border-radius:6px;padding:3px 10px;cursor:pointer}</style></head><body>${adminTabs("bugs", loggedIn)}<h1>Bug reports</h1>`;
   const html = body => new Response(head + body + `</body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
   if (!loggedIn) return html(`<p>Players' reports are only shown when you're logged in.</p>`);
-  const rows = await stub.adminBugs();
+  const rows = await stub.adminBugs(), BC = await stub.adminBugCounts();
   const open = rows.filter(r => !r.done).length;
   const when = at => new Date(at).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  return html(`<p class="muted">${rows.length} reports, ${open} not marked fixed. Newest first. Times are New York.</p>` + (rows.map(r => `<div class="q${r.done ? " done" : ""}">
+  return html(`<p class="muted">${BC.n} reports, ${BC.open} not marked fixed.${BC.n > rows.length ? ` Showing the newest ${rows.length}.` : ""} Newest first. Times are New York.</p>` + (rows.map(r => `<div class="q${r.done ? " done" : ""}">
     <div class="muted">${when(r.at)} · ${esc(BUG_KINDS[r.kind] || r.kind)} · ${r.played} days played<span class="tag">${esc(r.device)}</span>${r.done ? `<span class="tag">fixed</span>` : ""}</div>
     <div class="txt">${esc(r.text)}</div>
     ${r.contact ? `<div>Contact: <b>${esc(r.contact)}</b></div>` : ""}
@@ -274,7 +277,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:6px;borde
   const avg = (list, k) => { const v = list.map(r => r.data[k]).filter(x => typeof x === "number" && x > 0); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) + ` <span class="muted">(${v.length})</span>` : "–"; };
   const count = (list, k, v) => list.filter(r => r.data[k] === v).length;
   const wants = list => { const c = {}; list.forEach(r => (r.data.want || []).forEach(w => { c[w] = (c[w] || 0) + 1; })); return Object.entries(c).sort((a, b) => b[1] - a[1]).map(([w, n]) => `${esc(w)} <b>${n}</b>`).join(" · ") || "–"; };
-  const C = await stub.adminSurveyCounts();
+  const C = await stub.adminSurveyCounts(), surveyTotal = await stub.adminSurveyTotal();
   const c = (k, f) => C[k]?.[f] || 0;
   // Who saw it, said no, said yes then left, or sent answers (browsers, all time).
   let html = `<h2>Who answered</h2><div class="wrap"><table><tr><th></th><th>Asked</th><th>Enjoyed it: yes / not really</th><th>One tap: yes / maybe / no</th><th>Said no</th><th>Said yes</th><th>Left it (Not now)</th><th>Sent answers</th></tr>` +
@@ -285,12 +288,12 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:6px;borde
   const times = list => ["1-3", "4-10", "10+"].map(v => `${v}: <b>${count(list, "times", v)}</b>`).join(" · ");
   html += `<tr><td>Says they've played</td><td>–</td><td>${times(groups.regular)}</td></tr>`;
   html += `<tr><td>Picked (what would bring them back / make it better)</td><td>${wants(groups.new)}</td><td>${wants(groups.regular)}</td></tr></table></div>`;
-  html += `<p class="muted">Ratings are 1–5. New players are asked after their first day; regulars after their 4th day.</p>`;
+  html += `<p class="muted">Ratings are 1–5. New players are asked after their first day; regulars after their 4th day.${surveyTotal > 500 ? ` Counted from the newest 500 of ${surveyTotal} saved answers.` : ""}</p>`;
   html += `<h2>Survival</h2><p>Enjoyed it: <b>${avg(groups.survival, "fun")}</b> · ${groups.survival.length} answers (asked once, after a player's first run)</p>` +
     (groups.survival.filter(r => r.data.wish).map(r => `<div class="q"><div class="muted">${esc(r.day)} · ${r.played} days played<span class="tag">${esc(r.device)}</span></div>${esc(r.data.wish)}</div>`).join("") || "");
   // Every answer, with how much that player has played (now, not just when they answered).
   const since = d => d ? Math.round((Date.parse(r0day) - Date.parse(d)) / 86400000) + 1 : "–";
-  const r0day = new Date().toISOString().slice(0, 10);
+  const r0day = easternDate();
   const n = v => (typeof v === "number" ? v : "–");
   html += `<h2>Each answer</h2><div class="wrap"><table><tr><th>Answered</th><th>Who</th><th>Days played</th><th>Days since first seen</th><th>Enjoyed?</th><th>Back tomorrow?</th><th>Says played</th><th>Enjoy</th><th>Hard</th><th>Come back</th><th>Picked</th><th>Wish / why not</th></tr>` +
     rows.filter(r => Object.keys(r.data).some(k => !["days", "first", "enjoyed", "next"].includes(k))).map(r => `<tr><td>${esc(r.day)}</td><td>${r.kind === "new" ? "New" : r.kind === "survival" ? "Survival" : "Regular"}<span class="tag">${esc(r.device)}</span></td><td>${r.played ?? r.data.days ?? "–"}${r.played != null && r.data.days != null && r.played !== r.data.days ? ` <span class="muted">(${r.data.days} then)</span>` : ""}</td><td>${since(r.data.first)}</td><td>${r.data.enjoyed === "yes" ? "Yes" : r.data.enjoyed === "no" ? "<b>Not really</b>" : "–"}</td><td>${{ yes: "Yes", maybe: "Maybe", no: "<b>No</b>" }[r.data.next] || "–"}</td><td>${esc(r.data.times || "–")}</td><td>${n(r.data.fun)}</td><td>${n(r.data.hard)}</td><td>${n(r.data.again)}</td><td>${esc((r.data.want || []).join(", ")) || "–"}</td><td>${esc(r.data.wish || "")}${r.data.whynot ? `${r.data.wish ? "<br>" : ""}<span class="muted">Why not:</span> ${esc(r.data.whynot)}` : ""}</td></tr>`).join("") + `</table></div>
@@ -322,11 +325,12 @@ async function adminTourney(stub, loggedIn, testSite, skMsg = "") {
 <h1>Tournament #${T.number} <span class="key">(week of ${short(T.week)})</span></h1>
 <table>
 ${row("In the field", T.field, "drawn Monday: played Sunday's Daily and one other day the week before")}
-${row("Played at least one match", T.playedAny, `${pct(T.playedAny, T.field)} of the field`)}
-${row("Played all 3 Monday matches", T.playedAll1, pct(T.playedAll1, T.field))}
+${T.late ? row("Late replacements", T.late, "took over a removed player's spot after Monday") : ""}
+${row("Played at least one match", T.playedAny, `${pct(T.playedAny, T.field + (T.late || 0))} of everyone in it (free grids as a stand-in don't count)`)}
+${row("Played all 3 Monday matches", T.playedAll1, pct(T.playedAll1, T.field + (T.late || 0)))}
 ${T.round2Matches ? row("Played all 3 Friday matches", T.playedAll2, "") : ""}
 ${row("Opted out", T.optedOut, "")}
-${row("Dropped (no match by Wednesday)", T.idle, T.dayNo >= 3 ? "" : "checked from Thursday")}
+${row("Out (taken out of the tournament)", T.idle, T.dayNo >= 3 ? `${T.idle - (T.idleLater || 0)} no match by Wednesday, ${T.idleLater || 0} removed later (fewer than 2 Monday matches, close-out, St Klause)` : "checked from Thursday")}
 ${row("Still in", T.stillIn, "")}
 ${row("Matches", T.matches, `${T.matchesDone} done (both played)`)}
 ${row("Matches played (scores sent)", T.plays, T.freeGrids ? `+ ${T.freeGrids} free grids by stand-ins` : "")}
@@ -345,8 +349,8 @@ ${SK.ff.done ? `<form method="post" action="/admin"><input type="hidden" name="a
 ${T.progress.map(g => `<tr><td>${g.played} of ${g.total}${g.total - g.played ? ` <span class="key">(${g.total - g.played} to go)</span>` : ""}</td><td><b>${g.names.length}</b>${loggedIn ? `<div class="key">${g.names.map(n => String(n).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])).join(", ")}</div>` : ""}</td></tr>`).join("") || `<tr><td colspan="2">None yet.</td></tr>`}
 </table>${loggedIn ? "" : `<p class="key">Names show when you're logged in.</p>`}
 <h2>Per day</h2>
-<table><tr><th>Day</th><th>Matches played</th><th>Players</th></tr>
-${T.perDay.map(d => `<tr><td>${short(d.day)}</td><td>${d.plays}</td><td>${d.players}</td></tr>`).join("") || `<tr><td colspan="3">None yet.</td></tr>`}
+<table><tr><th>Day</th><th>Matches played</th><th>Players</th><th>Free grids</th></tr>
+${T.perDay.map(d => `<tr><td>${short(d.day)}</td><td>${d.plays}</td><td>${d.players}</td><td>${d.free || 0}</td></tr>`).join("") || `<tr><td colspan="4">None yet.</td></tr>`}
 </table>`;
   return new Response(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unstruck tournament</title>
 <style>body{margin:0;padding:16px;background:#1b1a18;color:#f1ece2;font:15px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif}h1{font-size:20px}h2{font-size:16px;margin:20px 0 6px}
@@ -379,7 +383,7 @@ ${adminTabs("key", loggedIn)}
 <h1>Key stats</h1>
 <p class="muted">The last 7 days (New York days), ${esc(short(K.from))} to ${esc(short(K.to))}. Updated every 10 minutes.</p>
 <div class="tiles">
-  <div class="tile"><b>${K.everyone}</b><span>players ever</span></div>
+  <div class="tile"><b>${K.everyone}</b><span>players ever (browsers that opened the game)</span></div>
   <div class="tile"><b>${K.weekPlayers}</b><span>players this week</span></div>
   <div class="tile"><b>${sum("newPlayers")}</b><span>new this week</span></div>
   <div class="tile"><b>${K.multiDay}</b><span>finished on 2+ days this week</span></div>
@@ -444,7 +448,7 @@ async function weeklyReport(env) {
   const to = (env.REPORT_EMAIL || "").trim();
   if (!to || !env.SEND_EMAIL) return { error: "REPORT_EMAIL isn't set (or the email binding is missing)." };
   const stub = env.LEADERBOARD.get(env.LEADERBOARD.idFromName("global"));
-  const K = await stub.keyStats();
+  const K = await stub.keyStats(-1); // (the 7 days to yesterday: sent Monday morning, that's Monday to Sunday)
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : "–");
   const short = d => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -455,7 +459,7 @@ async function weeklyReport(env) {
   const subject = `Unstruck week to ${short(K.to)}: ${K.weekPlayers} players, ${sum("newPlayers")} new`;
   const html = `<!doctype html><html><body style="margin:0;padding:20px;font:15px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#222;background:#f6f3ee">
 <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:20px 22px">
-<h1 style="font-size:20px;margin:0 0 2px">Unstruck: the last 7 days</h1>
+<h1 style="font-size:20px;margin:0 0 2px">Unstruck: last week</h1>
 <div style="color:#777;font-size:13px;margin-bottom:14px">${short(K.from)} to ${short(K.to)} (New York days).</div>
 <table style="border-collapse:collapse">
 ${row("Players ever", K.everyone)}
