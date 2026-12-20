@@ -526,6 +526,13 @@ export class Leaderboard extends DurableObject {
     this.sql.exec(`DELETE FROM bugs WHERE at < ?`, Date.now() - 365 * 86400000);
     return { ok: true };
   }
+  adminBugCounts() {
+    this.bugTable();
+    return this.sql.exec(`SELECT COUNT(*) AS n, COALESCE(SUM(done = 0), 0) AS open FROM bugs`).one();
+  }
+  adminSurveyTotal() {
+    try { return this.sql.exec(`SELECT COUNT(*) AS n FROM surveys`).one().n; } catch (e) { return 0; }
+  }
   adminBugs() {
     this.bugTable();
     const played = d => this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE device = ?`, d).one().n;
@@ -614,10 +621,14 @@ export class Leaderboard extends DurableObject {
     this.rs = { at: Date.now(), data };
     return data;
   }
-  keyStats() {
-    if (this.ks && Date.now() - this.ks.at < 10 * 60 * 1000) return this.ks.data;
+  // The 7 days ending today (or, with end = -1, ending yesterday: the weekly email's Monday to Sunday).
+  keyStats(end = 0) {
+    this.ksBy ||= {};
+    const hit = this.ksBy[end];
+    if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.data;
     const days = [];
-    for (let i = 6; i >= 0; i--) days.push(easternDate(-i));
+    for (let i = 6; i >= 0; i--) days.push(easternDate(end - i));
+    const today = easternDate();
     const from = days[0], to = days[6];
     const visits = this.sql.exec(`SELECT day, device, played, ad FROM visits WHERE day >= ? AND day <= ?`, from, to).toArray();
     const scores = this.sql.exec(`SELECT day, device FROM scores WHERE day >= ? AND day <= ?`, from, to).toArray();
@@ -627,7 +638,8 @@ export class Leaderboard extends DurableObject {
     const perDay = days.map(day => {
       const devs = new Set([...visits.filter(r => r.day === day), ...scores.filter(r => r.day === day)].map(r => r.device));
       const fresh = this.sql.exec(`SELECT device FROM people WHERE first_day = ?`, day).toArray().map(r => r.device);
-      const back = day < to ? fresh.filter(d => here.has(`${next(day)}|${d}`)).length : null;
+      // (Only once the next day is over: until then they haven't had all of it to come back.)
+      const back = next(day) < today && next(day) <= to ? fresh.filter(d => here.has(`${next(day)}|${d}`)).length : null;
       return { day, players: devs.size, newPlayers: fresh.length, played: visits.filter(r => r.day === day && r.played).length,
         finished: scores.filter(r => r.day === day).length, backNextDay: back };
     });
@@ -642,6 +654,7 @@ export class Leaderboard extends DurableObject {
     try {
       for (const r of this.sql.exec(`SELECT kind, data FROM surveys WHERE kind IN ('new', 'regular')`).toArray()) {
         const d = JSON.parse(r.data), t = sv[r.kind];
+        if (!Object.keys(d).some(k => k !== "days" && k !== "first")) continue; // (empty, as on the Survey tab)
         t.n++;
         if (d.enjoyed === "yes") t.enjoyYes++; else if (d.enjoyed === "no") t.enjoyNo++;
         if (d.next && d.next in t) t[d.next]++;
@@ -666,7 +679,7 @@ export class Leaderboard extends DurableObject {
       pushOn: this.sql.exec(`SELECT COUNT(*) AS n FROM pushes WHERE status = 'active'`).one().n,
       emailOn: this.sql.exec(`SELECT COUNT(*) AS n FROM reminders WHERE status = 'active'`).one().n
     };
-    this.ks = { at: Date.now(), data };
+    this.ksBy[end] = { at: Date.now(), data };
     return data;
   }
 
@@ -682,7 +695,7 @@ export class Leaderboard extends DurableObject {
     const out = {};
     for (const week of weeks) {
       out[week] = this.sql.exec(`SELECT s.device, s.solved, s.guesses, s.time_ms AS timeMs, s.ip, s.at, s.ranked, n.name FROM speed s
-        LEFT JOIN names n ON n.device = s.device WHERE s.week = ? ORDER BY s.solved DESC, s.guesses, s.time_ms, s.at`, week).toArray();
+        LEFT JOIN names n ON n.device = s.device WHERE s.week = ? ORDER BY ${week >= CLIMB_FROM ? "s.guesses, s.at" : week >= SURVIVAL_FROM ? "s.solved DESC, s.at" : "s.solved DESC, s.guesses, s.time_ms, s.at"}`, week).toArray();
     }
     return out;
   }
