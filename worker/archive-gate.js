@@ -364,6 +364,7 @@ ${adminTabs("tourney", loggedIn)}${body}</body></html>`, { headers: { "Content-T
 async function adminKey(stub, loggedIn) {
   const K = await stub.keyStats();
   const RT = await stub.retentionStats();
+  const FN = await stub.funnelStats();
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : "–");
   const short = d => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -395,6 +396,18 @@ ${adminTabs("key", loggedIn)}
 ${days.map(d => `<tr><td>${esc(short(d.day))}</td><td>${d.players}</td><td>${d.newPlayers}</td><td>${Math.max(0, d.players - d.newPlayers)}</td><td>${d.finished}</td><td>${d.backNextDay == null ? "–" : `${d.backNextDay} (${pct(d.backNextDay, d.newPlayers)})`}</td></tr>`).join("")}
 </table></div>
 <p class="muted">Players: opened the game or finished that day. Returning: not their first day. New back next day: of that day's new players, how many came back the day after.</p>
+<h2>First-day funnel by source</h2>
+<p class="muted">New players on their first day, by the ad link of their first visit (none: shares, search, direct). Each step: how many got that far, and the share of everyone who opened it. Days that are over only. Updated every 30 minutes.</p>
+${(() => {
+  const name = x => (x.source === "*" ? "<b>All sources</b>" : x.source ? esc(x.source) : "No ad");
+  const cell = (n, of) => `${n}<br><span class="muted">${pct(n, of)}</span>`;
+  const steps = [["opened", "Opened landing page"], ["play", "Pressed Play"], ["tutStart", "Started tutorial"], ["tutEnd", "Completed or skipped tutorial"], ["own", "Made first guess independently"], ["g1", "Solved grid 1"], ["g2", "Solved grid 2"], ["finished", "Finished all three grids"]];
+  const table = (rows, keys) => `<div class="wrap"><table><tr><th>Step</th>${rows.map(x => `<th>${name(x)}</th>`).join("")}</tr>${steps.filter(([k]) => keys.includes(k)).map(([k, l]) => `<tr><td>${l}</td>${rows.map(x => `<td>${cell(x[k], x.opened)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+  return `<h3 style="font-size:14px;margin:14px 0 6px">Every step: new players since ${esc(short(FN.from))}</h3>
+${FN.recent[0].opened ? table(FN.recent, steps.map(([k]) => k)) : `<p class="muted">The tutorial, own-guess and grid steps are saved from ${esc(short(FN.from))}: the first full day shows here tomorrow.</p>`}
+<h3 style="font-size:14px;margin:14px 0 6px">All time (since ${esc(short(FN.first))}): the steps saved from the start</h3>
+${table(FN.allTime, ["opened", "play", "finished"])}`;
+})()}
 <h2>Retention</h2>
 <p class="muted">The last 30 days (New York days), ${esc(short(RT.from))} to ${esc(short(RT.to))}. A day counts once the day after it is over. Back: opened the game or finished. Updated every 30 minutes.</p>
 <div class="wrap"><table><tr><th></th><th>Players</th><th>Back</th></tr>

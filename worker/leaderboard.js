@@ -557,6 +557,38 @@ export class Leaderboard extends DurableObject {
 
   // The admin Key stats (and the weekly email): the last 7 days, worked out
   // from a week of visits and scores, kept for 10 minutes.
+  // New players' first day, step by step, by where they came from (the ad link of their first
+  // visit). Opened, pressed Play and finished go back to the start; the tutorial, a guess of their
+  // own and grids 1 and 2 are saved from FUNNEL_FROM. Kept for 30 minutes.
+  funnelStats() {
+    if (this.fn && Date.now() - this.fn.at < 30 * 60 * 1000) return this.fn.data;
+    const FUNNEL_FROM = "2026-12-20";
+    const today = easternDate();
+    const people = this.sql.exec(`SELECT p.device, p.first_day AS day, COALESCE(v.played, 0) AS played, COALESCE(v.ad, '') AS ad,
+        EXISTS (SELECT 1 FROM scores s WHERE s.day = p.first_day AND s.device = p.device) AS done
+      FROM people p LEFT JOIN visits v ON v.day = p.first_day AND v.device = p.device WHERE p.first_day < ?`, today).toArray(); // (today's still going)
+    const ev = new Set();
+    try {
+      for (const r of this.sql.exec(`SELECT day, name, device FROM events WHERE day >= ? AND day < ? AND (name IN ('splash-play', 'tutorial-start', 'tutorial-done', 'own-guess', 'solved-grid-1', 'solved-grid-2') OR name LIKE 'tutorial-skip-%')`, FUNNEL_FROM, today).toArray())
+        ev.add(`${r.day}|${r.device}|${r.name.startsWith("tutorial-skip-") ? "tutorial-done" : r.name}`);
+    } catch (e) { /* no events yet */ }
+    const has = (p, name) => ev.has(`${p.day}|${p.device}|${name}`);
+    const steps = (list, full) => {
+      const out = { opened: list.length, play: list.filter(p => p.played || has(p, "splash-play")).length, finished: list.filter(p => p.done).length };
+      if (full) Object.assign(out, { tutStart: list.filter(p => has(p, "tutorial-start")).length, tutEnd: list.filter(p => has(p, "tutorial-done")).length,
+        own: list.filter(p => has(p, "own-guess")).length, g1: list.filter(p => has(p, "solved-grid-1")).length, g2: list.filter(p => has(p, "solved-grid-2")).length });
+      return out;
+    };
+    const bySource = (list, full) => {
+      const groups = {};
+      for (const p of list) (groups[p.ad] ||= []).push(p);
+      return [{ source: "*", ...steps(list, full) }, ...Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([k, v]) => ({ source: k, ...steps(v, full) }))];
+    };
+    const data = { from: FUNNEL_FROM, first: people.reduce((m, p) => (p.day < m ? p.day : m), today), to: today,
+      allTime: bySource(people, false), recent: bySource(people.filter(p => p.day >= FUNNEL_FROM), true) };
+    this.fn = { at: Date.now(), data };
+    return data;
+  }
   // Retention, the last 30 days (New York days): who comes back, and how often players play.
   // One read of ~5 weeks of rows, kept for 30 minutes (the admin shares the game's database).
   retentionStats() {
