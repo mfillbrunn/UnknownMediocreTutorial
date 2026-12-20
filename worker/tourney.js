@@ -26,6 +26,8 @@
 
 // Week (its Monday) -> tournament number.
 export const TOURNEY_WEEKS = { "2026-12-14": 1 };
+// A week's winner set by the owner (by name on the board), instead of whoever tops the table.
+const TOURNEY_WINNER_NAMES = { "2026-12-14": "dane" };
 export const MATCH_MS = 5 * 60 * 1000;
 const CAPS = [5, 5, 9], PENALTY = 2; // per grid, like the Daily; a lost grid counts its limit + 2
 const MAX_SCORE = CAPS.reduce((a, c) => a + c + PENALTY, 0);
@@ -420,8 +422,15 @@ export class Tourney {
   finish(week) {
     // (A practice win on the test site gives badge #1 too, so it can be seen there.)
     const n = this.number(week) || (this.isLab(week) ? 1 : 0);
-    const top = this.standings(week, true).filter(r => r.rank === 1 && r.played > 0 && !r.bot);
+    const table = this.standings(week, true), pick = TOURNEY_WINNER_NAMES[week];
+    const named = pick ? table.filter(r => !r.bot && r.name.trim().toLowerCase() === pick) : [];
+    const top = named.length ? named : table.filter(r => r.rank === 1 && r.played > 0 && !r.bot);
     for (const r of top) this.run(`INSERT OR IGNORE INTO t_winners (week, device, number) VALUES (?, ?, ?)`, week, r.device, n);
+  }
+  // The week's winners as given out (finish), else whoever tops the table.
+  winnerNames(week, table = this.standings(week, true)) {
+    const devs = this.q(`SELECT device FROM t_winners WHERE week = ?`, week).map(r => r.device);
+    return devs.length ? Object.values(this.names(devs, week)).map(n => n.name) : table.filter(r => r.rank === 1 && r.played > 0 && !r.bot).map(r => r.name);
   }
   wins(device) { return this.q(`SELECT week, number FROM t_winners WHERE device = ?`, device); }
   // Names for the table: the leaderboard name, a bot's own, or "Player AB12".
@@ -489,7 +498,7 @@ export class Tourney {
       status: me ? me.status : null, round2: d >= 4, matchMs: MATCH_MS, maxScore: MAX_SCORE,
       matches, standings: table.slice(0, 50).map(r => ({ rank: r.rank, name: r.name, badge: r.badge, bot: r.bot, points: r.points, wins: r.wins, draws: r.draws,
         losses: r.losses, played: r.played, avg: r.avg, diff: r.diff, me: r.device === device })),
-      winners: final ? table.filter(r => r.rank === 1 && r.played > 0 && !r.bot).map(r => r.name) : [],
+      winners: final ? this.winnerNames(week, table) : [],
       won: device ? this.wins(device).map(w => w.number).filter(Boolean) : [],
       unnamed: device && me ? !!this.names([device], week)[device].unnamed : false,
       lateJoin: !!(device && me && meta0[`late:${device}`]),

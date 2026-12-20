@@ -2868,6 +2868,7 @@
 
     function renderSummary(root) {
     $("dailyPickScreen")?.classList.add("is-results");
+    if (game === "daily" && playMode === "daily" && !DEMO) setTimeout(maybeWinnerNews, 1800);
     if (playMode === "practice") return renderPracticeSummary(root);
     if (game === "speed") return renderSpeedSummary(root);
     if (game === "match") return renderMatchSummary(root);
@@ -3142,6 +3143,35 @@ ${statsTabs(stats, diff)}
     });
     document.body.appendChild(el);
     track(d.lateJoin ? "tourney-late-pop" : "tourney-nudge");
+  }
+  // The week after a tournament: once, on the Daily's results, who won it. The fetch also
+  // hands the winner their badge (the trophy lights up), so it reaches them without opening the window.
+  const WINNER_NEWS = { week: "2026-12-14", from: "2026-12-21", to: "2026-12-27", name: "Dane", number: 1 };
+  const WINNER_NEWS_KEY = "umt.unstruck.winnerNews";
+  async function maybeWinnerNews() {
+    const t = today();
+    if (t < WINNER_NEWS.from || t > WINNER_NEWS.to || store.get(WINNER_NEWS_KEY) === WINNER_NEWS.week) return;
+    if (game !== "daily" || playMode !== "daily" || !over() || $("dpWinNews") || $("dpSurvey") || $("dpTnIntro") || $("dpTnNudge") || ruleOpen() || helpOpen()) return;
+    store.set(WINNER_NEWS_KEY, WINNER_NEWS.week);
+    const d = await tourneyFetch(WINNER_NEWS.week);
+    const me = !!(d?.won || []).includes(WINNER_NEWS.number) || tourneyWins().includes(WINNER_NEWS.number);
+    const el = document.createElement("div");
+    el.id = "dpWinNews";
+    el.className = "dp-ach dp-tnintro";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-modal", "true");
+    el.classList.toggle("is-light", lightNow());
+    el.innerHTML = `<div class="dp-ach-card dp-tn-card dp-tni-card dp-tnn-card"><span class="dp-tn-cardart dp-tnn-art">${TN_MINI}</span>
+      <div class="dp-tni-h">${me ? `You won Tournament #${WINNER_NEWS.number}!` : `${tnEsc(WINNER_NEWS.name)} won Tournament #${WINNER_NEWS.number}!`}</div>
+      <p class="dp-tnn-text">${me ? "Congratulations, champion! Your tournament winner badge is waiting in Achievements." : `Congratulations to <b>${tnEsc(WINNER_NEWS.name)}</b>, the first Unstruck tournament champion. Thanks to everyone who played!`}</p>
+      <button type="button" class="dp-next dp-tni-go" data-wn-go>${me ? "See my badge" : "See the final standings"}</button>
+      <button type="button" class="dp-link" data-wn-close>Close</button></div>`;
+    el.addEventListener("click", event => {
+      if (event.target.closest("[data-wn-go]")) { el.remove(); track(me ? "winner-news-badge" : "winner-news-table"); return me ? openAchievements() : openTourney(WINNER_NEWS.week, "table"); }
+      if (event.target === el || event.target.closest("[data-wn-close]")) el.remove();
+    });
+    document.body.appendChild(el);
+    track(me ? "winner-news-mine" : "winner-news");
   }
   // ---- The Tournament: matches, standings, rules (a window over the game) ----
   const tnEsc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
