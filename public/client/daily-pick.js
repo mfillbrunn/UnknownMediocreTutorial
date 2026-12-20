@@ -643,12 +643,19 @@
       groom happy heart honey jewel laugh lilac lover loves match mates music notes pairs peach pearl petal poems poets rings roses share sighs smile songs
       spark sweet swoon toast treat truly trust tulip unity waltz` }
   };
-  const THEME_PLAN = { "2026-12-06": "winter", "2026-12-20": "christmas", "2027-02-14": "love" };
+  const THEME_PLAN = { "2026-12-06": "winter", "2026-12-20": "christmas", "2026-12-27": "christmas", "2027-02-14": "love" };
+  // Whole theme weeks: every day from..to (not just the Sunday) has the theme.
+  const THEME_SPANS = [{ from: "2026-12-20", to: "2026-12-27", key: "christmas" }];
+  const isSunday = date => new Date(`${date}T12:00:00Z`).getUTCDay() === 0;
+  // What a themed day is called: a Sunday special, or (a weekday in a theme week) a holiday special.
+  const themeDayName = date => (date && !isSunday(date) ? "Holiday special" : "Sunday special");
   const THEME_TURNS_FROM = "2026-12-13";
   const THEME_TURNS = ["spanish", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday"];
   // Grid by grid ([grid 1, grid 2, grid 3]): a Sunday's themes, else null.
   function dayThemes(date) {
-    if (!date || date < THEME_FROM || new Date(`${date}T12:00:00Z`).getUTCDay() !== 0) return null;
+    const span = date && THEME_SPANS.find(x => date >= x.from && date <= x.to);
+    if (span) { const t = themeOf(span.key, date); return t ? [t, t, t] : null; }
+    if (!date || date < THEME_FROM || !isSunday(date)) return null;
     let key = THEME_PLAN[date];
     if (!key) {
       if (date < THEME_TURNS_FROM) return null;
@@ -4300,7 +4307,7 @@ ${statsTabs(stats, diff)}
   function tomorrowTease() {
     if (game !== "daily" || playMode !== "daily" || DEMO || !state) return "";
     const t = dayThemes(addDays(state.date, 1)), fri = fridaySpecial(addDays(state.date, 1));
-    return t ? `<div class="dp-next-theme">Tomorrow: <b>Sunday special</b>, ${themesLine(t)} grids</div>`
+    return t ? `<div class="dp-next-theme">Tomorrow: <b>${themeDayName(addDays(state.date, 1))}</b>, ${themesLine(t)} grids</div>`
       : fri ? `<div class="dp-next-theme">Tomorrow: <b>Friday special</b>, a bonus grid 4 (${fri.label})</div>` : "";
   }
   // The Sunday themes of the day being played (Daily or a past one), if any.
@@ -4348,7 +4355,7 @@ ${statsTabs(stats, diff)}
     const streak = computeStats().current;
     const unit = G().unit;
     return [
-      `${G().title} #${G().number(state.date)}${dayThemes_() ? ` · Sunday special: ${themesLine(dayThemes_())}` : ""}${game === "archive" ? " (from the archive)" : ""}`,
+      `${G().title} #${G().number(state.date)}${dayThemes_() ? ` · ${themeDayName(state.date)}: ${themesLine(dayThemes_())}` : ""}${game === "archive" ? " (from the archive)" : ""}`,
       ...rows,
       ...(() => { const bz = game === "daily" ? bonusResult(state.date) : null; return bz ? [`Bonus ${bonusLabel(bz.kind).toLowerCase()}: ${"⬜".repeat(Math.max(0, bz.n - 1))}${green} ${bz.n}`] : []; })(),
       `Total: ${verdict}`,
@@ -4856,7 +4863,7 @@ ${statsTabs(stats, diff)}
     const day = new Date(`${DEMO && game === "daily" ? today() : state.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
     y += 62; text(`#${G().number(state.date)} · ${day}`, W / 2, y, 38, muted, 500);
     const theme = dayThemes_();
-    if (theme) { y += 64; text(`Sunday special · ${themesLine(theme)}`, W / 2, y, 36, gold, 700); }
+    if (theme) { y += 64; text(`${themeDayName(state?.date)} · ${themesLine(theme)}`, W / 2, y, 36, gold, 700); }
     // The score.
     const diff = totalGuesses() - G().par;
     y += theme ? 230 : 250; text(String(totalGuesses()), W / 2, y, 230, ink, 900);
