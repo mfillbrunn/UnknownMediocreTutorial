@@ -632,8 +632,12 @@
       spark sweet swoon toast treat truly trust tulip unity waltz` }
   };
   const THEME_PLAN = { "2026-12-06": "winter", "2026-12-20": "christmas", "2026-12-27": "christmas", "2027-02-14": "love" };
-  // Whole theme weeks: every day from..to (not just the Sunday) has the theme.
-  const THEME_SPANS = [{ from: "2026-12-20", to: "2026-12-27", key: "christmas" }];
+  // Themes are Sunday's (words and background). A theme week: the days around it get the
+  // theme's background on the end screen and the results only (not on the grids or words).
+  const THEME_RESULTS = [{ from: "2026-12-21", to: "2026-12-26", key: "christmas" }];
+  const resultsTheme = date => (date && THEME_RESULTS.find(x => date >= x.from && date <= x.to)?.key) || null;
+  // Days that keep a theme's words with no theme shown (Dec 21 was played with the Christmas words).
+  const THEME_WORDS_ONLY = { "2026-12-21": "christmas" };
   const isSunday = date => new Date(`${date}T12:00:00Z`).getUTCDay() === 0;
   // What a themed day is called: a Sunday special, or (a weekday in a theme week) a holiday special.
   const themeDayName = date => (date && !isSunday(date) ? "Holiday special" : "Sunday special");
@@ -641,8 +645,6 @@
   const THEME_TURNS = ["spanish", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday", "numbers"];
   // Grid by grid ([grid 1, grid 2, grid 3]): a Sunday's themes, else null.
   function dayThemes(date) {
-    const span = date && THEME_SPANS.find(x => date >= x.from && date <= x.to);
-    if (span) { const t = themeOf(span.key, date); return t ? [t, t, t] : null; }
     if (!date || date < THEME_FROM || !isSunday(date)) return null;
     let key = THEME_PLAN[date];
     if (!key) {
@@ -702,17 +704,18 @@
   const EXTRA_WORDS = "bands banks beads bears beers bells belts bikes bills birds blogs boats bones books boots boxes bucks bulbs buses cakes camps cards carts cases cells chats chefs chips clubs coats coins cooks cords crabs crops cubes dates decks desks diets docks dolls doors drums ducks dunes edges exams facts farms feeds films fires flags flats flies foods forks forms frogs fuels games gates gears gifts girls goals goats goods hands heads heels herbs hikes hills holes homes hooks hopes horns hours icons ideas items jeans jokes jumps kings kites knees lakes lamps lanes lines lions lists loads loans locks loops lungs malls masks meals meats menus miles minds mines moods moons nails names necks nests notes pages pains pairs pants parks parts pears pills pipes plans poems pools posts pumps rails rains rides rings roads rocks roles roofs rooms roots ropes roses ruins rules sails sales salts sands scars seats seeds shoes shops shots signs sinks sites sizes skies slots socks songs soups spots stars suits tales tanks tapes tasks taxes teams tents tests texts tiles tires toads tools trees trips tubes twins units views vines votes wages walks walls waves wells winds wines wings wives woods words yards years zones".split(" ");
   function buildDay(pool, date) {
     const themes = dayThemes(date);
+    const wordsOnly = THEME_WORDS_ONLY[date] ? themeOf(THEME_WORDS_ONLY[date], date) : null;
     const clean = words => [...new Set(words.filter(w => /^[a-z0-9]{5}$/.test(w)))].sort();
     const normal = clean(date >= EXTRA_FROM ? [...pool, ...EXTRA_WORDS] : pool);
     // Every word on the day's three grids is different, not just the answers.
     const taken = new Set();
     return Array.from({ length: PUZZLE_COUNT }, (_, i) => {
       const theme = themes?.[i];
-      const list = theme ? clean(theme.list) : normal;
+      const list = theme ? clean(theme.list) : wordsOnly ? clean(wordsOnly.list) : normal;
       const level = Math.min(i, LEVELS.length - 1);
       const seed = `griddle-4:${date}${DAY_RESEEDS[date] ? `:r${DAY_RESEEDS[date]}` : ""}:${i + 1}`;
       const recipe = pickRecipe(mulberry32(hash(`${seed}:recipe`)));
-      const letters = i < 2 && !themes && (LETTERS_PREVIEW || (date >= LETTERS_FROM && mulberry32(hash(`${seed}:letters`))() < LETTERS_ODDS));
+      const letters = i < 2 && !themes && !wordsOnly && (LETTERS_PREVIEW || (date >= LETTERS_FROM && mulberry32(hash(`${seed}:letters`))() < LETTERS_ODDS));
       const puzzle = letters ? buildLetterGrid(list, seed, taken, LEVELS[level].mode)
         : buildPuzzle(list, seed, taken, recipe, date >= BIG_GRID_FROM ? BIG_GRID : WORD_COUNT);
       puzzle.words.forEach(w => taken.add(w));
@@ -1803,7 +1806,7 @@
     // A themed grid shows its background; so do the results of a day themed
     // all one way (like all-Winter Dec 6).
     const dayBg = () => { const keys = [...new Set((puzzles || []).map(p => p.theme?.key))]; return keys.length === 1 ? keys[0] : null; };
-    const bg = game === "match" ? "tournament" : !dailyLike() || playMode === "practice" ? null : grid ? puzzles?.[grid - 1]?.theme?.key : game === "daily" && over() ? dayBg() : null;
+    const bg = game === "match" ? "tournament" : !dailyLike() || playMode === "practice" ? null : grid ? puzzles?.[grid - 1]?.theme?.key : game === "daily" && over() ? dayBg() || resultsTheme(state?.date) : null;
     const screen = $("dailyPickScreen");
     if (screen && THEME_BACKGROUNDS.includes(bg)) screen.dataset.bg = bg;
     else if (screen) delete screen.dataset.bg;
