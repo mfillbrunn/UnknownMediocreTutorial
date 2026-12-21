@@ -142,6 +142,9 @@
   // counts), so the 30-word grid is full colors too. No clock, no guess limit;
   // the score is the total guesses (fewer is better).
   const CLIMB_FROM = "2026-12-21";
+  // Climb's name, week by week (the week of Dec 21: "TINY").
+  const CLIMB_NAMES = { "2026-12-21": "TINY" };
+  const climbName = (week = speedWeek(today())) => CLIMB_NAMES[week] || "Climb";
   const CLIMB_SIZES = [2, 6, 10, 14, 18, 22, 26, 30];
   const climbLevel = i => (i === 0 ? 0 : (i - 1) % 3);
   const MATCH_MS = 5 * 60 * 1000;
@@ -154,8 +157,8 @@
   const isClimb = week => (labRun ? labRun.event === "climb" : !!week && week >= CLIMB_FROM && !TOURNEY_WEEKS[week]);
   const isSurvival = week => (labRun ? labRun.event === "survival" : !!week && !isClimb(week) && (week >= SURVIVAL_FROM || TEST_SITE)); // the test site has Survival already
   // The weekly event's name this week (or for a given week).
-  const weekName = (week = speedWeek(today())) => (labRun ? ({ survival: "Survival", climb: "Climb" }[labRun.event] || "Speed") : TOURNEY_WEEKS[week] ? "Tournament"
-    : isClimb(week) ? "Climb" : isSurvival(week) || eventPaused(week) ? "Survival" : "Speed");
+  const weekName = (week = speedWeek(today())) => (labRun ? ({ survival: "Survival", climb: climbName(week) }[labRun.event] || "Speed") : TOURNEY_WEEKS[week] ? "Tournament"
+    : isClimb(week) ? climbName(week) : isSurvival(week) || eventPaused(week) ? "Survival" : "Speed");
   const tourneyNow = () => !!TOURNEY_WEEKS[speedWeek(today())];
   // Sunday Dec 6: no weekly event ("preparing"); Survival #1 starts Monday Dec 7.
   // (The test site keeps Survival playable.)
@@ -328,7 +331,7 @@
     speed: {
       // Weekly: one set of grids from Monday to Sunday, numbered from #1.
       get storeKey() { return labRun ? "unstruck-lab.speed" : "umt.unstruck.speed.w1"; }, get historyKey() { return labRun ? "unstruck-lab.speedHistory" : "umt.unstruck.speedHistoryW"; }, par: 0, step: 7,
-      period: () => speedWeek(today()), number: speedNumber, get title() { return `Unstruck ${weekName() === "Survival" || weekName() === "Climb" ? weekName() : "Speed"}`; }, unit: "week", scoreLabel: "grids solved",
+      period: () => speedWeek(today()), number: speedNumber, get title() { return `Unstruck ${weekName() === "Survival" || isClimb(speedWeek(today())) ? weekName() : "Speed"}`; }, unit: "week", scoreLabel: "grids solved",
       next: () => msUntilNextSpeed(), get nextLabel() { return `Next ${weekName(addDays(speedWeek(today()), 7))} in`; }
     },
     // A Tournament match: 3 grids, 5 minutes, saved per match (and played once).
@@ -4396,7 +4399,7 @@ ${statsTabs(stats, diff)}
     if (climb()) {
       const green = settings.colorblind ? "🟧" : "🟩";
       return [
-        `Unstruck Climb #${G().number(state.date)}`,
+        `Unstruck ${climbName(state.date)} #${G().number(state.date)}`,
         `${totalGuesses()} guesses`,
         state.rounds.slice(1).map((r, i) => `${CLIMB_SIZES[i + 1]} words: ${"⬜".repeat(Math.max(0, r.guesses.length - 1))}${green} ${r.guesses.length}`).join("\n"),
         link
@@ -4908,7 +4911,7 @@ ${statsTabs(stats, diff)}
     const kind = bonus && TRY_KINDS[bonus.kind] ? `<button type="button" class="dp-evt-try" data-try="${bonus.kind}">${name} <small>(try me)</small></button>` : name;
     const rows = `
       ${tourneyNow() ? ""
-        : row(!sped && !eventPaused() && store.get(EVENT_SEEN_KEY) !== speedWeek(today()) ? " is-fresh" : "", "Weekly event:", eventPaused() ? `<span>${weekName()} <span class="dp-evt-soon">(tomorrow)</span></span>` : `${weekName()}${sped ? play("speed", weekName() === "Climb" ? `${sped.guesses} guesses` : `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play")}`)}
+        : row(!sped && !eventPaused() && store.get(EVENT_SEEN_KEY) !== speedWeek(today()) ? " is-fresh" : "", "Weekly event:", eventPaused() ? `<span>${weekName()} <span class="dp-evt-soon">(tomorrow)</span></span>` : `${weekName()}${sped ? play("speed", isClimb(speedWeek(today())) ? `${sped.guesses} guesses` : `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play")}`)}
       ${!tourneyNow() && TOURNEY_WEEKS[addDays(speedWeek(today()), 7)] ? row("", "Starting Monday:", `Tournament ${play("", "About").replace('data-game=""', "data-tourney-open")}`) : ""}
       ${themes ? row(sun === t ? " is-today" : "", "Sunday theme:", themesLine(themes)) : ""}
       ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday special 4th grid", fri !== t ? kind
@@ -5325,7 +5328,7 @@ ${statsTabs(stats, diff)}
     save();
     stopClock();
     $("dpRuleCard").dataset.sure = SET_GAMES.includes(game) || special ? "1" : "";
-    $("dpRuleCard").innerHTML = `<div class="dp-rule-grid">${game === "speed" ? (climb() ? "Climb" : survival() ? `Survival · ${SURVIVAL_GRIDS} grids` : `Speed · ${SPEED_GRIDS} grids`) : game === "match" ? `${matchRun?.lab ? "Practice tournament" : `Tournament #${matchRun?.number || 1}`} · ${matchRun?.standin ? "Free grid" : "Match"}` : game === "sunday" ? `Friday special · Grid 4 · ${gridLabel(current)}` : `${SET_GAMES.includes(game) ? `Experimental · ${gridLabel(current)} · ` : ""}Grid ${current + 1} of ${puzzles.length}${special ? ` · ${KIND_INFO[puzzles[current].mode]?.label || ""} · new` : themeSuffix()}`}</div>
+    $("dpRuleCard").innerHTML = `<div class="dp-rule-grid">${game === "speed" ? (climb() ? climbName(state.date) : survival() ? `Survival · ${SURVIVAL_GRIDS} grids` : `Speed · ${SPEED_GRIDS} grids`) : game === "match" ? `${matchRun?.lab ? "Practice tournament" : `Tournament #${matchRun?.number || 1}`} · ${matchRun?.standin ? "Free grid" : "Match"}` : game === "sunday" ? `Friday special · Grid 4 · ${gridLabel(current)}` : `${SET_GAMES.includes(game) ? `Experimental · ${gridLabel(current)} · ` : ""}Grid ${current + 1} of ${puzzles.length}${special ? ` · ${KIND_INFO[puzzles[current].mode]?.label || ""} · new` : themeSuffix()}`}</div>
       <p>${rule}</p>
       <div class="dp-rule-foot"><button id="dpRuleClose" class="dp-next" type="button">${game === "match" ? "Start the clock" : game === "speed" ? "Start" : "Got it"}</button></div>`;
     $("dpRule").hidden = false;
@@ -7539,8 +7542,8 @@ ${statsTabs(stats, diff)}
         const card = $("dpRuleCard");
         card.dataset.sure = "";
         delete card.dataset.tap;
-        const climbing = weekName() === "Climb";
-        card.innerHTML = `<div class="dp-rule-grid">${climbing ? "Climb" : `Survival · ${SURVIVAL_GRIDS} grids`}</div><p>${climbing ? CLIMB_RULE : survivalRule()}</p>
+        const climbing = isClimb(speedWeek(today()));
+        card.innerHTML = `<div class="dp-rule-grid">${climbing ? climbName() : `Survival · ${SURVIVAL_GRIDS} grids`}</div><p>${climbing ? CLIMB_RULE : survivalRule()}</p>
           <div class="dp-rule-foot dp-try-foot"><button type="button" class="dp-next" data-try-close>Got it</button></div>`;
         $("dpRule").hidden = false;
         card.scrollTop = 0;
