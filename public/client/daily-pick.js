@@ -1262,12 +1262,13 @@
   const PLAY_BADGES_ON = TEST_SITE; // Play rewards: on the test site only for now
   // Special badges (test site for now): Lucky, for solving a grid on a 1-in-3 guess or luckier.
   const LUCKY = 2001, LUCKY_KEY = "umt.unstruck.lucky";
-  const SPECIAL_BADGES = [...(TEST_SITE ? [{ n: LUCKY, name: "Lucky", how: "Solve a grid with a 1-in-3 guess" }] : []), { n: 3001, name: "Tournament winner #1", how: "Win Tournament #1" }];
+  const SPECIAL_BADGES = [{ n: LUCKY, name: "Lucky", how: "Solve a grid with a 1-in-3 guess" }, { n: 3001, name: "Tournament winner #1", how: "Win Tournament #1" }];
   // Tournaments won on this device (their numbers; the server says so after the week).
   const tourneyWins = () => { try { return JSON.parse(store.get(TOURNEY_WINS_KEY) || "[]"); } catch (e) { return []; } };
   const ALL_BADGES = [...(PLAY_BADGES_ON ? [...BADGES, ...PLAYED_BADGES] : BADGES), ...SPECIAL_BADGES];
   // The tournament's badge is a surprise: on live only its winner sees it in the window (the test site always shows it).
-  const specialShown = () => SPECIAL_BADGES.filter(x => TEST_SITE || badgeEarned(x.n));
+  // (Lucky only once it's earned; the test site shows the tournament badges locked too.)
+  const specialShown = () => SPECIAL_BADGES.filter(x => badgeEarned(x.n) || (TEST_SITE && x.n > 3000));
   const BADGE_KEY = "umt.unstruck.badges";
   const badgeSvg = (n, plain, cls = "") => BADGE_ART[n] ? `<svg class="dp-badge-svg ${cls}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${BADGE_ART[n][plain ? "plain" : "num"]}</svg>` : "";
   function badgeDefs() {
@@ -2155,7 +2156,7 @@
   // the feedback this grid shows (test site for now).
   function luckyCheck(r) {
     const p = puzzles[current];
-    if (!TEST_SITE || playMode !== "daily" || game !== "daily" || p.kind) return;
+    if (playMode !== "daily" || game !== "daily" || p.kind) return;
     // (A first-guess win counts too: the luckiest of all, 1 in every word on the grid.)
     const prior = r.guesses.slice(0, -1);
     const key = (g, w) => { const f = feedback(g, w); return p.mode === "counts" ? `${f.filter(x => x === "correct").length},${f.filter(x => x === "present").length}` : p.mode === "split" ? f.map(x => (x === "absent" ? 0 : 1)).join("") : f.join(); };
@@ -2958,6 +2959,14 @@
     return diff <= -3 ? "Incredible!" : diff === -2 ? "Impressive!" : diff === -1 ? "Great job!" : diff === 0 ? "Nicely done!"
       : diff === 1 ? "Not bad!" : diff === 2 ? "Tough one!" : "Phew!";
   }
+  // The end screen's weekly event button (when there's one this week, not played yet).
+  function endWeekly(t0) {
+    if (tourneyNow() || eventPaused()) return "";
+    let done = null;
+    try { done = (JSON.parse(localStorage.getItem(GAMES.speed.historyKey)) || {})[GAMES.speed.period()]; } catch (e) { /* none */ }
+    if (done) return "";
+    return `<button type="button" class="dp-tn-cardbtn dp-end-tn dp-end-weekly es-rise" data-end="weekly" style="animation-delay:${t0 + 1200}ms"><span class="dp-tn-cardtxt"><small>Weekly event</small><b>${weekName()}</b><span>New this week</span></span><span class="dp-tn-cardgo">Play</span></button>`;
+  }
   function endScreen() {
     const par = G().par, total = totalGuesses(), diff = total - par;
     const term = golfTerm(diff).toUpperCase();
@@ -2998,6 +3007,7 @@
         <div><b class="es-pop" style="animation-delay:${t0 + 500}ms">${total}</b><span>guesses</span></div></div>
       <div class="dp-end-cards${bz ? " is-four" : ""}">${cards}</div>
       <div id="dpEndTn"></div>
+      ${endWeekly(t0)}
       <div class="dp-end-btns es-rise" style="animation-delay:${t0 + 1400}ms"><button type="button" class="dp-next dp-brag" data-end="share">${SHARE_LABEL}</button><button type="button" class="dp-next dp-end-close" data-end="close">See stats &amp; leaderboard</button></div>
       ${REMIND_ON && !IN_APP && !pushIsOn() && !emailIsOn() && store.get(PUSH_ASK_KEY) !== "no" ? `<div class="dp-remind dp-end-remind es-rise" id="dpEndRemind" style="animation-delay:${t0 + 1300}ms"><div class="dp-remind-h">Want a reminder to come back?</div><p>A short email each morning when the new puzzle is ready.</p>${EMAIL_FORM}<p class="dp-remind-msg" aria-live="polite"></p></div>` : ""}
     </div>`;
@@ -3006,6 +3016,12 @@
       const b = event.target.closest("[data-end]");
       if (!b) return;
       if (b.dataset.end === "share") { track("end-share"); share(b); return; }
+      if (b.dataset.end === "weekly") {
+        track("end-weekly");
+        el.remove();
+        $("dailyPickScreen")?.classList.remove("has-end");
+        return open("speed");
+      }
       if (b.dataset.end === "tourney") {
         track("end-tourney");
         el.remove();

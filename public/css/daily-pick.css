@@ -3521,3 +3521,6 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-end-again { display: block; margin: 0 auto 6px; font-size: 14px; opacity: .8; }
 .dp-test-onb { flex-wrap: wrap; gap: 4px 12px; font-size: 13px; opacity: .85; }
 .dp-test-restore { position: fixed; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 95; font: 600 12px/1 system-ui, sans-serif; padding: 7px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(30,28,26,.85); color: #f1ece2; }
+/* No highlight glow around the weekly event or the tournament card. */
+.dp-tn-cardbtn.is-fresh, .dp-evt-row.is-fresh { animation: none; box-shadow: none; }
+.dp-end-weekly .dp-tn-cardtxt { padding-left: 4px; }
