@@ -3358,5 +3358,5 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 
 /* No highlight glow around the weekly event or the tournament card. */
 .dp-tn-cardbtn.is-fresh, .dp-evt-row.is-fresh { animation: none; box-shadow: none; }
-.dp-end-weekly .dp-tn-cardtxt { padding-left: 4px; }
+.dp-end-evt { margin-top: 2px; }
 .dp-end-again { display: block; margin: 0 auto 6px; font-size: 14px; opacity: .8; }

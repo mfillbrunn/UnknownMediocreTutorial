@@ -2828,7 +2828,8 @@
     let done = null;
     try { done = (JSON.parse(localStorage.getItem(GAMES.speed.historyKey)) || {})[GAMES.speed.period()]; } catch (e) { /* none */ }
     if (done) return "";
-    return `<button type="button" class="dp-tn-cardbtn dp-end-tn dp-end-weekly es-rise" data-end="weekly" style="animation-delay:${t0 + 1200}ms"><span class="dp-tn-cardtxt"><small>Weekly event</small><b>${weekName()}</b><span>New this week</span></span><span class="dp-tn-cardgo">Play</span></button>`;
+    // (The same row as on the results: "Weekly event: Climb  Rules  Play".)
+    return `<div class="dp-evt dp-end-evt es-rise" style="animation-delay:${t0 + 1200}ms"><div class="dp-evt-row"><span class="dp-evt-k">Weekly event:</span><span class="dp-evt-v">${weekName()}<button type="button" class="dp-evt-go" data-end="weekly">Play</button></span></div></div>`;
   }
   function endScreen() {
     const par = G().par, total = totalGuesses(), diff = total - par;
@@ -2876,6 +2877,14 @@
     </div>`;
     el.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) { track("end-remind-submit"); remindSubmit(event); } });
     el.addEventListener("click", event => {
+      // The weekly Rules: the end screen steps aside while the card is up, and comes back after.
+      if (event.target.closest("[data-week-rules]")) {
+        el.hidden = true;
+        $("dailyPickScreen")?.classList.remove("has-end");
+        const back = new MutationObserver(() => { if ($("dpRule")?.hidden) { back.disconnect(); if (el.isConnected) { el.hidden = false; $("dailyPickScreen")?.classList.add("has-end"); } } });
+        setTimeout(() => $("dpRule") && back.observe($("dpRule"), { attributes: true, attributeFilter: ["hidden"] }), 0);
+        return; // (the game screen's own handler opens the rules)
+      }
       const b = event.target.closest("[data-end]");
       if (!b) return;
       if (b.dataset.end === "share") { track("end-share"); share(b); return; }
@@ -2894,6 +2903,7 @@
       if (tour?.onEnd) { tour = null; ["dpTourDim", "dpTourSay", "dpTourHand", "dpTourPointer"].forEach(id => $(id)?.remove()); }
       el.remove();
       $("dailyPickScreen")?.classList.remove("has-end");
+      if (game === "daily" && playMode === "daily" && !DEMO) setTimeout(maybeWinnerNews, 900); // (held while the end screen was up)
       maybeStartTour();
       if (!tour) setTimeout(afterResults, 900);
     });
@@ -3219,7 +3229,7 @@ ${statsTabs(stats, diff)}
   async function maybeWinnerNews() {
     const t = today();
     if (t < WINNER_NEWS.from || t > WINNER_NEWS.to || store.get(WINNER_NEWS_KEY) === WINNER_NEWS.week) return;
-    if (game !== "daily" || playMode !== "daily" || !over() || $("dpWinNews") || $("dpSurvey") || $("dpTnIntro") || $("dpTnNudge") || ruleOpen() || helpOpen()) return;
+    if (game !== "daily" || playMode !== "daily" || !over() || $("dpEnd") || $("dpWinNews") || $("dpSurvey") || $("dpTnIntro") || $("dpTnNudge") || ruleOpen() || helpOpen()) return;
     store.set(WINNER_NEWS_KEY, WINNER_NEWS.week);
     const d = await tourneyFetch(WINNER_NEWS.week);
     const me = !!(d?.won || []).includes(WINNER_NEWS.number) || tourneyWins().includes(WINNER_NEWS.number);
@@ -4023,7 +4033,7 @@ ${statsTabs(stats, diff)}
       // the grid before.
       r.solvedAt = Math.round(elapsed());
       if (allSolved()) stopClock();
-      advanceTimer = setTimeout(nextPuzzle, game === "speed" ? SPEED_ADVANCE_MS : ADVANCE_MS);
+      advanceTimer = setTimeout(nextPuzzle, game === "speed" && !climb() ? SPEED_ADVANCE_MS : ADVANCE_MS); // (Climb: the Daily's pace)
     } else {
       if (!r.struck.includes(selected) && puzzles[current].words.includes(selected)) r.struck.push(selected);
       // Out of guesses: the grid is lost, and the secret is shown.
@@ -4388,7 +4398,7 @@ ${statsTabs(stats, diff)}
     const kind = bonus && TRY_KINDS[bonus.kind] ? `<button type="button" class="dp-evt-try" data-try="${bonus.kind}">${name} <small>(try me)</small></button>` : name;
     const rows = `
       ${tourneyNow() ? ""
-        : row(!sped && !eventPaused() && store.get(EVENT_SEEN_KEY) !== speedWeek(today()) ? " is-fresh" : "", "Weekly event:", eventPaused() ? `<span>${weekName()} <span class="dp-evt-soon">(tomorrow)</span></span>` : `${weekName()}${weekName() === "Survival" || weekName() === "Climb" ? ` <button type="button" class="dp-evt-rules" data-week-rules>Rules</button>` : ""}${sped ? play("speed", weekName() === "Climb" ? `${sped.guesses} guesses` : `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play")}`)}
+        : row(!sped && !eventPaused() && store.get(EVENT_SEEN_KEY) !== speedWeek(today()) ? " is-fresh" : "", "Weekly event:", eventPaused() ? `<span>${weekName()} <span class="dp-evt-soon">(tomorrow)</span></span>` : `${weekName()}${sped ? play("speed", weekName() === "Climb" ? `${sped.guesses} guesses` : `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play")}`)}
       ${!tourneyNow() && TOURNEY_WEEKS[addDays(speedWeek(today()), 7)] ? row("", "Starting Monday:", `Tournament ${play("", "About").replace('data-game=""', "data-tourney-open")}`) : ""}
       ${themes ? row(sun === t ? " is-today" : "", "Sunday theme:", themesLine(themes)) : ""}
       ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday special 4th grid", fri !== t ? kind
@@ -4563,7 +4573,7 @@ ${statsTabs(stats, diff)}
       <p>The first grid is a 2-word warm-up: <b>both words are right</b>, and it doesn't count. From the second on, the feedback goes like the Daily's grids, over and over: <b>full colors</b>, <b>split colors</b>, <b>counts only</b>, then again.</p>
       <p>No clock and no guess limit. Your score is your <b>total guesses</b>: fewer is better. You can leave anytime and pick up where you left off.`;
   // Climb's start card: no rules (they're behind the Rules button in the events table).
-  const CLIMB_START = `<span class="dp-tn-ready">Are you ready?</span></p><p class="dp-tn-ready-sub">A ${CLIMB_SIZES[0]}-word warm-up, then ${CLIMB_SIZES.length - 1} grids from ${CLIMB_SIZES[1]} to ${CLIMB_SIZES[CLIMB_SIZES.length - 1]} words`;
+  const CLIMB_START = `<span class="dp-tn-ready">Are you ready?</span></p><p class="dp-tn-ready-sub">These are going to get bigger! Take all the time you need, no timer for this one. You can leave any time and come back where you left off.`;
   const survivalRule = () => survLives() === 1 ? `How many grids can you survive?</p>
       <p>You have <b>one life</b>. Grids 1-3 give you <b>5 guesses</b>, grids 4-6 <b>4</b>, grids 7-9 <b>3</b>, and every grid after that just <b>2</b>. Miss one and the run is over. Your score is how many grids you solved.</p>
       <p>No clock, so take your time. You can leave anytime and pick up right where you left off.` : `How many grids can you survive?</p>
@@ -4805,7 +4815,7 @@ ${statsTabs(stats, diff)}
     save();
     stopClock();
     $("dpRuleCard").dataset.sure = SET_GAMES.includes(game) || special ? "1" : "";
-    $("dpRuleCard").innerHTML = `<div class="dp-rule-grid">${game === "speed" ? (climb() ? `Climb · ${CLIMB_SIZES.length} grids` : survival() ? `Survival · ${SURVIVAL_GRIDS} grids` : `Speed · ${SPEED_GRIDS} grids`) : game === "match" ? `${matchRun?.lab ? "Practice tournament" : `Tournament #${matchRun?.number || 1}`} · ${matchRun?.standin ? "Free grid" : "Match"}` : game === "sunday" ? `Friday special · Grid 4 · ${gridLabel(current)}` : `${SET_GAMES.includes(game) ? `Experimental · ${gridLabel(current)} · ` : ""}Grid ${current + 1} of ${puzzles.length}${special ? ` · ${KIND_INFO[puzzles[current].mode]?.label || ""} · new` : themeSuffix()}`}</div>
+    $("dpRuleCard").innerHTML = `<div class="dp-rule-grid">${game === "speed" ? (climb() ? "Climb" : survival() ? `Survival · ${SURVIVAL_GRIDS} grids` : `Speed · ${SPEED_GRIDS} grids`) : game === "match" ? `${matchRun?.lab ? "Practice tournament" : `Tournament #${matchRun?.number || 1}`} · ${matchRun?.standin ? "Free grid" : "Match"}` : game === "sunday" ? `Friday special · Grid 4 · ${gridLabel(current)}` : `${SET_GAMES.includes(game) ? `Experimental · ${gridLabel(current)} · ` : ""}Grid ${current + 1} of ${puzzles.length}${special ? ` · ${KIND_INFO[puzzles[current].mode]?.label || ""} · new` : themeSuffix()}`}</div>
       <p>${rule}</p>
       <div class="dp-rule-foot"><button id="dpRuleClose" class="dp-next" type="button">${game === "match" ? "Start the clock" : game === "speed" ? "Start" : "Got it"}</button></div>`;
     $("dpRule").hidden = false;
@@ -6524,7 +6534,7 @@ ${statsTabs(stats, diff)}
         card.dataset.sure = "";
         delete card.dataset.tap;
         const climbing = weekName() === "Climb";
-        card.innerHTML = `<div class="dp-rule-grid">${climbing ? `Climb · ${CLIMB_SIZES.length} grids` : `Survival · ${SURVIVAL_GRIDS} grids`}</div><p>${climbing ? CLIMB_RULE : survivalRule()}</p>
+        card.innerHTML = `<div class="dp-rule-grid">${climbing ? "Climb" : `Survival · ${SURVIVAL_GRIDS} grids`}</div><p>${climbing ? CLIMB_RULE : survivalRule()}</p>
           <div class="dp-rule-foot dp-try-foot"><button type="button" class="dp-next" data-try-close>Got it</button></div>`;
         $("dpRule").hidden = false;
         card.scrollTop = 0;
