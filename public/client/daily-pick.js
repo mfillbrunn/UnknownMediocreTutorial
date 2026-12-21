@@ -2965,7 +2965,8 @@
     let done = null;
     try { done = (JSON.parse(localStorage.getItem(GAMES.speed.historyKey)) || {})[GAMES.speed.period()]; } catch (e) { /* none */ }
     if (done) return "";
-    return `<button type="button" class="dp-tn-cardbtn dp-end-tn dp-end-weekly es-rise" data-end="weekly" style="animation-delay:${t0 + 1200}ms"><span class="dp-tn-cardtxt"><small>Weekly event</small><b>${weekName()}</b><span>New this week</span></span><span class="dp-tn-cardgo">Play</span></button>`;
+    // (The same row as on the results: "Weekly event: Climb  Rules  Play".)
+    return `<div class="dp-evt dp-end-evt es-rise" style="animation-delay:${t0 + 1200}ms"><div class="dp-evt-row"><span class="dp-evt-k">Weekly event:</span><span class="dp-evt-v">${weekName()}${weekName() === "Survival" || weekName() === "Climb" ? ` <button type="button" class="dp-evt-rules" data-week-rules>Rules</button>` : ""}<button type="button" class="dp-evt-go" data-end="weekly">Play</button></span></div></div>`;
   }
   function endScreen() {
     const par = G().par, total = totalGuesses(), diff = total - par;
@@ -3013,6 +3014,14 @@
     </div>`;
     el.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) { track("end-remind-submit"); remindSubmit(event); } });
     el.addEventListener("click", event => {
+      // The weekly Rules: the end screen steps aside while the card is up, and comes back after.
+      if (event.target.closest("[data-week-rules]")) {
+        el.hidden = true;
+        $("dailyPickScreen")?.classList.remove("has-end");
+        const back = new MutationObserver(() => { if ($("dpRule")?.hidden) { back.disconnect(); if (el.isConnected) { el.hidden = false; $("dailyPickScreen")?.classList.add("has-end"); } } });
+        setTimeout(() => $("dpRule") && back.observe($("dpRule"), { attributes: true, attributeFilter: ["hidden"] }), 0);
+        return; // (the game screen's own handler opens the rules)
+      }
       const b = event.target.closest("[data-end]");
       if (!b) return;
       if (b.dataset.end === "share") { track("end-share"); share(b); return; }
@@ -3031,6 +3040,7 @@
       if (tour?.onEnd) { tour = null; ["dpTourDim", "dpTourSay", "dpTourHand", "dpTourPointer"].forEach(id => $(id)?.remove()); }
       el.remove();
       $("dailyPickScreen")?.classList.remove("has-end");
+      if (game === "daily" && playMode === "daily" && !DEMO) setTimeout(maybeWinnerNews, 900); // (held while the end screen was up)
       maybeStartTour();
       if (!tour) setTimeout(afterResults, 900);
     });
@@ -3359,7 +3369,7 @@ ${statsTabs(stats, diff)}
     const t = today();
     if (t < WINNER_NEWS.from || t > WINNER_NEWS.to || store.get(WINNER_NEWS_KEY) === WINNER_NEWS.week) return;
     if (Object.keys(loadHistory()).length <= 1) return; // (not on a player's first day: they've no idea what the tournament was)
-    if (game !== "daily" || playMode !== "daily" || !over() || $("dpWinNews") || $("dpSurvey") || $("dpTnIntro") || $("dpTnNudge") || ruleOpen() || helpOpen()) return;
+    if (game !== "daily" || playMode !== "daily" || !over() || $("dpEnd") || $("dpWinNews") || $("dpSurvey") || $("dpTnIntro") || $("dpTnNudge") || ruleOpen() || helpOpen()) return;
     store.set(WINNER_NEWS_KEY, WINNER_NEWS.week);
     const d = await tourneyFetch(WINNER_NEWS.week);
     const me = !!(d?.won || []).includes(WINNER_NEWS.number) || tourneyWins().includes(WINNER_NEWS.number);

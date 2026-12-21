@@ -3523,4 +3523,4 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-test-restore { position: fixed; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 95; font: 600 12px/1 system-ui, sans-serif; padding: 7px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(30,28,26,.85); color: #f1ece2; }
 /* No highlight glow around the weekly event or the tournament card. */
 .dp-tn-cardbtn.is-fresh, .dp-evt-row.is-fresh { animation: none; box-shadow: none; }
-.dp-end-weekly .dp-tn-cardtxt { padding-left: 4px; }
+.dp-end-evt { margin-top: 2px; }
