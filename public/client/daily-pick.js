@@ -2964,19 +2964,23 @@
     const words = term.split(" ");
     const longest = Math.max(...words.map(w => w.length));
     const room = Math.min(346, window.innerWidth - 44);
-    const size = Math.min(46, Math.floor((room - (longest - 1) * 6) / longest));
+    const size = Math.min(38, Math.floor((room - (longest - 1) * 6) / longest)); // (smaller tiles: the buttons stay in view)
     let k = 0;
     const tiles = words.map(w => `<div class="dp-end-row">${[...w].map(ch => `<span class="dp-end-tile es-tile${diff === 0 ? " is-par" : ""}" style="animation-delay:${150 + 90 * k++}ms;width:${size}px;height:${Math.round(size * 1.13)}px;font-size:${Math.round(size * .56)}px;background:${tone}">${ch}</span>`).join("")}</div>`).join("");
     const t0 = 150 + 90 * k + 250;
     const lost = state.rounds.map((r, i) => (r.lost ? i + 1 : 0)).filter(Boolean);
     const sub = `${diff < 0 ? `${-diff} under par ${par}` : diff === 0 ? `Even with par ${par}` : `${diff} over par ${par}`}${lost.length ? ` · grid ${lost.join(" and ")} ran out of guesses` : ""}`;
     const C = 2 * Math.PI * 66, drawn = Math.round(C * (diff <= 0 ? 1 : Math.max(.25, par / total)));
-    const times = gridTimes();
     const rules = { full: "Full colors", split: "Split colors", counts: "Counts only" };
+    // The three grids, and a bonus grid 4 (the surprise one, or Friday's) as a fourth box once played.
+    let fri = null;
+    try { fri = (JSON.parse(store.get(GAMES.sunday.historyKey) || "{}"))[state.date] || null; } catch (e) { /* none */ }
+    const bz = bonusResult(state.date) || (fri ? { kind: fridaySpecial(state.date)?.kind || "", n: fri.score } : null);
     const cards = state.rounds.map((r, i) => `<div class="dp-end-card es-rise${r.lost ? " is-lost" : ""}" style="animation-delay:${t0 + 800 + 120 * i}ms">
         <span class="dp-end-cname">${gridLabel(i).toUpperCase()}</span><b>${gridScore(r)}</b>
-        <span class="dp-end-cnote">${r.lost ? "Out of guesses (+2)" : rules[puzzles[i].mode] || ""}</span>
-        ${timerOff() ? "" : `<span class="dp-end-ctime">${CLOCK_ICON}${times[i] != null ? formatTime(times[i]) : "–"}</span>`}</div>`).join("");
+        <span class="dp-end-cnote">${r.lost ? "Out of guesses (+2)" : rules[puzzles[i].mode] || ""}</span></div>`).join("")
+      + (bz ? `<div class="dp-end-card is-bonus es-rise" style="animation-delay:${t0 + 1160}ms"><span class="dp-end-cname">BONUS</span><b>${bz.n}</b>
+        <span class="dp-end-cnote">${bz.kind ? bonusLabel(bz.kind) : "Grid 4"}</span></div>` : "");
     const el = document.createElement("div");
     el.id = "dpEnd";
     el.className = "dp-end";
@@ -2985,18 +2989,16 @@
     el.innerHTML = `<div class="dp-end-in">
       <div class="dp-end-head"><span><b>UNSTRUCK</b> #${G().number(state.date)}</span><span>${new Date(`${state.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</span></div>
       ${Object.keys(loadHistory()).length === 1 && !lost.length ? `<div class="dp-end-trophy">${trophySvg("dp-trophy dp-trophy-end")}</div>` : ""}
-      <div class="dp-end-cheer es-rise" style="animation-delay:40ms">${endCheer(diff, lost.length)}</div>
+      <div class="dp-end-cheer es-rise" style="animation-delay:40ms">${endCheer(diff, lost.length)} <span class="dp-end-streak">· ${computeStats().current}-day streak</span></div>
       <div class="dp-end-tiles">${tiles}</div>
       <div class="dp-end-sub es-rise" style="animation-delay:${t0}ms">${sub}</div>
       <div class="dp-end-ring"><svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="66" class="dp-end-track"></circle>
         <circle cx="75" cy="75" r="66" class="es-ring" style="stroke:${tone};stroke-dasharray:${drawn} ${Math.round(C)};--len:${drawn}px;animation-delay:${t0 + 100}ms" transform="rotate(-90 75 75)"></circle></svg>
         <div><b class="es-pop" style="animation-delay:${t0 + 500}ms">${total}</b><span>guesses</span></div></div>
-      <div class="dp-end-cards">${cards}</div>
+      <div class="dp-end-cards${bz ? " is-four" : ""}">${cards}</div>
       <div id="dpEndTn"></div>
-      ${REMIND_ON && !IN_APP && !pushIsOn() && !emailIsOn() && store.get(PUSH_ASK_KEY) !== "no" ? `<div class="dp-remind dp-end-remind es-rise" id="dpEndRemind" style="animation-delay:${t0 + 1300}ms"><div class="dp-remind-h">Want a reminder to come back?</div><p>A short email each morning when the new puzzle is ready.</p>${EMAIL_FORM}<p class="dp-remind-msg" aria-live="polite"></p></div>` : ""}
-      ${(() => { const bz = bonusResult(state.date); return bz ? `<div class="dp-end-bonus es-rise" style="animation-delay:${t0 + 1150}ms"><span class="dp-end-bonus-tag">BONUS</span>${bonusLabel(bz.kind)} grid <b>${bz.n}</b> ${bz.kind === "typed" ? (bz.n === 1 ? "word" : "words") : bz.n === 1 ? "guess" : "guesses"} <small>(not in your score)</small></div>` : ""; })()}
-      <div class="dp-end-foot es-rise" style="animation-delay:${t0 + 1250}ms">${timerOff() ? "<span></span>" : `<span>Total time <b>${formatTime(elapsed())}</b></span>`}<span>Streak <b>${computeStats().current}</b></span></div>
       <div class="dp-end-btns es-rise" style="animation-delay:${t0 + 1400}ms"><button type="button" class="dp-next dp-brag" data-end="share">${SHARE_LABEL}</button><button type="button" class="dp-next dp-end-close" data-end="close">See stats &amp; leaderboard</button></div>
+      ${REMIND_ON && !IN_APP && !pushIsOn() && !emailIsOn() && store.get(PUSH_ASK_KEY) !== "no" ? `<div class="dp-remind dp-end-remind es-rise" id="dpEndRemind" style="animation-delay:${t0 + 1300}ms"><div class="dp-remind-h">Want a reminder to come back?</div><p>A short email each morning when the new puzzle is ready.</p>${EMAIL_FORM}<p class="dp-remind-msg" aria-live="polite"></p></div>` : ""}
     </div>`;
     el.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) { track("end-remind-submit"); remindSubmit(event); } });
     el.addEventListener("click", event => {
