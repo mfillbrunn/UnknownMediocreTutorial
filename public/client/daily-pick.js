@@ -1451,6 +1451,7 @@
   // domain's email routing; players only ever see this address). It's put
   // together here rather than written out, so it's not in the page's text.
   const CONTACT_MAIL = ["hello", "playunstruck.com"].join("@");
+  const CONTACT_NOBUG = `Questions or ideas? <a href="mailto:${CONTACT_MAIL}?subject=Unstruck" data-contact>${CONTACT_MAIL}</a>`; // (the Daily's results: Report a bug sits in the link row)
   const CONTACT_HTML = `Questions or ideas? <a href="mailto:${CONTACT_MAIL}?subject=Unstruck" data-contact>${CONTACT_MAIL}</a>${TEST_SITE ? `<br><button type="button" class="dp-link dp-bug-link" data-bug>Report a bug</button>` : ""}`;
   // ---- "Report a bug" (at the bottom): a short form; reports go to the admin Bugs tab ----
   const BUG_KINDS = [["broken", "Something didn't work"], ["wrong", "Wrong answer or clue"], ["looks", "Looks off"], ["other", "Other"]];
@@ -3118,7 +3119,6 @@
     // The score and Share come first, so sharing never needs a scroll.
     const themes = dayThemes_();
     root.innerHTML = `<div class="dp-summary">
-      ${END_SCREEN_ON && game === "daily" && playMode === "daily" && !DEMO ? `<button type="button" class="dp-link dp-end-again" data-end-again>← Back to the end screen</button>` : ""}
 
       <div class="dp-score">
         <div class="dp-score-main">
@@ -3138,10 +3138,10 @@ ${statsTabs(stats, diff)}
       ${accountsOn() && game === "daily" && !acct.user ? `<div class="dp-acct-nudge">Keep your streak on any device: <button type="button" class="dp-link" data-acct-open>make a free account</button></div>` : ""}
       ${homeHint()}
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}
-      ${game === "daily" ? `<div class="dp-link-row">${DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : pastDays().length && !practiceUp ? `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games</button>` : ""}<button type="button" class="dp-link dp-past-link" data-share-image>Share as image</button></div>` : ""}
+      ${game === "daily" ? `<div class="dp-link-row">${DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : pastDays().length && !practiceUp ? `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games</button>` : ""}<button type="button" class="dp-link dp-past-link" data-bug>Report a bug</button></div>` : ""}
       ${TEST_SITE ? `<div class="dp-link-row">${LAB_PAGE ? `<button type="button" class="dp-link" data-lab-open>Test lab</button>` : ""}${game === "daily" ? `<button type="button" class="dp-link" data-test-survey="new">Test: new-player survey</button><button type="button" class="dp-link" data-test-survey="regular">Test: regular survey</button>` : ""}</div>
       <div class="dp-link-row dp-test-onb">Test as a new player: <button type="button" class="dp-link" data-test-onb="card">A card</button><button type="button" class="dp-link" data-test-onb="tips">B tips</button><button type="button" class="dp-link" data-test-onb="new">C new</button>${testBackup() ? `<button type="button" class="dp-link" data-test-restore>Restore my data</button>` : ""}</div>` : ""}
-      <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
+      <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${game === "daily" ? CONTACT_NOBUG : CONTACT_HTML}</div></div>`;
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
     if (game === "daily") dayAvgLoad();
