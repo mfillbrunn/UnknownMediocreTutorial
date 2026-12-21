@@ -1295,7 +1295,8 @@
   }
   const badgeEarned = (n, st = dailyStreaks()) => (n > 3000 ? tourneyWins().includes(n - 3000) : n === LUCKY ? !!store.get(LUCKY_KEY) : n >= 1000 ? st.played >= n - 1000 : n === 1 ? st.played >= 1 : st.best >= n);
   // Earned but not opened yet.
-  const badgesWaiting = () => { const st = dailyStreaks(), b = badgeStore(); return ALL_BADGES.filter(x => badgeEarned(x.n, st) && !b.open.includes(x.n)); };
+  // (Tournament badges don't count here: they don't make the trophy button blink.)
+  const badgesWaiting = () => { const st = dailyStreaks(), b = badgeStore(); return ALL_BADGES.filter(x => x.n < 3000 && badgeEarned(x.n, st) && !b.open.includes(x.n)); };
   function badgeButtonUpdate() {
     const btn = $("dpTrophyBtn");
     if (!btn) return;
@@ -3085,6 +3086,7 @@
     // The score and Share come first, so sharing never needs a scroll.
     const themes = dayThemes_();
     root.innerHTML = `<div class="dp-summary">
+      ${END_SCREEN_ON && game === "daily" && playMode === "daily" && !DEMO ? `<button type="button" class="dp-link dp-end-again" data-end-again>← Back to the end screen</button>` : ""}
 
       <div class="dp-score">
         <div class="dp-score-main">
@@ -3105,7 +3107,8 @@ ${statsTabs(stats, diff)}
       ${homeHint()}
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}
       ${game === "daily" ? `<div class="dp-link-row">${DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : pastDays().length && !practiceUp ? `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games</button>` : ""}<button type="button" class="dp-link dp-past-link" data-share-image>Share as image</button></div>` : ""}
-      ${TEST_SITE ? `<div class="dp-link-row">${LAB_PAGE ? `<button type="button" class="dp-link" data-lab-open>Test lab</button>` : ""}${game === "daily" ? `<button type="button" class="dp-link" data-test-survey="new">Test: new-player survey</button><button type="button" class="dp-link" data-test-survey="regular">Test: regular survey</button>` : ""}</div>` : ""}
+      ${TEST_SITE ? `<div class="dp-link-row">${LAB_PAGE ? `<button type="button" class="dp-link" data-lab-open>Test lab</button>` : ""}${game === "daily" ? `<button type="button" class="dp-link" data-test-survey="new">Test: new-player survey</button><button type="button" class="dp-link" data-test-survey="regular">Test: regular survey</button>` : ""}</div>
+      <div class="dp-link-row dp-test-onb">Test as a new player: <button type="button" class="dp-link" data-test-onb="card">A card</button><button type="button" class="dp-link" data-test-onb="tips">B tips</button><button type="button" class="dp-link" data-test-onb="new">C new</button>${testBackup() ? `<button type="button" class="dp-link" data-test-restore>Restore my data</button>` : ""}</div>` : ""}
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
@@ -6070,6 +6073,38 @@ ${statsTabs(stats, diff)}
   // A new player's first day: on grids 2 and 3, one bubble once they've
   // picked their first word there, on what's different.
   const NEW_TIPS_KEY = "umt.unstruck.newTipsDay";
+  // Test site: play as a brand-new player in group A, B or C. This browser's game data is put
+  // aside first (same browser id), and "Restore my data" puts it back.
+  const TEST_BACKUP_KEY = "unstruck-test.backup"; // (not umt.*: never synced)
+  const testBackup = () => { try { return !!localStorage.getItem(TEST_BACKUP_KEY); } catch (e) { return false; } };
+  function testAsNewPlayer(group) {
+    try {
+      const keep = ["umt.unstruck.device"]; // (settings too go back to the defaults a new player has)
+      const keys = Object.keys(localStorage).filter(k => k.startsWith("umt.") && !keep.includes(k));
+      if (!testBackup()) localStorage.setItem(TEST_BACKUP_KEY, JSON.stringify(Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)]))));
+      keys.forEach(k => localStorage.removeItem(k));
+      ["unstruck-lab.speed"].forEach(k => localStorage.removeItem(k));
+    } catch (e) { return; }
+    location.href = `${location.pathname}?onboard=${group}`;
+  }
+  // While testing as a new player: a small button in the corner to put my data back.
+  if (TEST_SITE && testBackup()) setTimeout(() => {
+    if (document.getElementById("dpTestRestore")) return;
+    const b = document.createElement("button");
+    b.id = "dpTestRestore"; b.type = "button"; b.className = "dp-test-restore"; b.textContent = "Test: restore my data";
+    b.addEventListener("click", () => testRestore());
+    document.body.appendChild(b);
+  }, 800);
+  function testRestore() {
+    try {
+      const data = JSON.parse(localStorage.getItem(TEST_BACKUP_KEY) || "null");
+      if (!data) return;
+      Object.keys(localStorage).filter(k => k.startsWith("umt.") && k !== "umt.unstruck.device").forEach(k => localStorage.removeItem(k));
+      for (const [k, v] of Object.entries(data)) localStorage.setItem(k, v);
+      localStorage.removeItem(TEST_BACKUP_KEY);
+    } catch (e) { return; }
+    location.href = location.pathname;
+  }
   // ---- New-player test: three ways in (a third of brand-new players each) ---------------
   // A "card": the opening rules card, then they play (no tips).
   // B "tips": no opening card, the tips on grid 1 as they play.
@@ -7448,6 +7483,10 @@ ${statsTabs(stats, diff)}
       if (event.target.closest?.("[data-next-theme]")) { const r = round(); r.themesShown = Math.max(1, r.themesShown || 1) + 1; track("theme-next"); save(); return render(); }
       const labGo = TEST_SITE && event.target.closest?.("[data-lab-go]");
       if (labGo) return labStart(labGo.dataset.labGo, labGo.dataset.labTheme || labTheme);
+      if (event.target.closest?.("[data-end-again]")) { track("end-again"); return endScreen(); }
+      const testOnb = TEST_SITE && event.target.closest?.("[data-test-onb]");
+      if (testOnb) return testAsNewPlayer(testOnb.dataset.testOnb);
+      if (TEST_SITE && event.target.closest?.("[data-test-restore]")) return testRestore();
       const testSurvey = TEST_SITE && event.target.closest?.("[data-test-survey]");
       if (testSurvey) { $("dpSurvey")?.remove(); return surveyPop(testSurvey.dataset.testSurvey); }
       if (TEST_SITE && event.target.closest?.("[data-test-reset]")) {
