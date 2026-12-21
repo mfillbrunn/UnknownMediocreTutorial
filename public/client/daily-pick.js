@@ -3007,8 +3007,8 @@
         <div><b class="es-pop" style="animation-delay:${t0 + 500}ms">${total}</b><span>guesses</span></div></div>
       <div class="dp-end-cards${bz ? " is-four" : ""}">${cards}</div>
       <div id="dpEndTn"></div>
-      ${endWeekly(t0)}
       <div class="dp-end-btns es-rise" style="animation-delay:${t0 + 1400}ms"><button type="button" class="dp-next dp-brag" data-end="share">${SHARE_LABEL}</button><button type="button" class="dp-next dp-end-close" data-end="close">See stats &amp; leaderboard</button></div>
+      ${endWeekly(t0)}
       ${REMIND_ON && !IN_APP && !pushIsOn() && !emailIsOn() && store.get(PUSH_ASK_KEY) !== "no" ? `<div class="dp-remind dp-end-remind es-rise" id="dpEndRemind" style="animation-delay:${t0 + 1300}ms"><div class="dp-remind-h">Want a reminder to come back?</div><p>A short email each morning when the new puzzle is ready.</p>${EMAIL_FORM}<p class="dp-remind-msg" aria-live="polite"></p></div>` : ""}
     </div>`;
     el.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) { track("end-remind-submit"); remindSubmit(event); } });
