@@ -1966,6 +1966,8 @@
   let tour = null; // { i, steps }
 
   function maybeStartTour() {
+    return; // (Off: the first results just show the end screen, with an email reminder on it.)
+    // eslint-disable-next-line no-unreachable
     if (game !== "daily" || playMode !== "daily" || tour) return;
     // Only on a player's first finished day.
     if (Object.keys(loadHistory()).length !== 1) return;
@@ -2879,6 +2881,7 @@
       track("remind-signup");
       ntTrack("email");
       if (box?.id === "dpRemindSet") { remindSettings(); return; }
+      if (box?.id === "dpEndRemind") { box.innerHTML = res.already ? "You're already getting reminders. See you tomorrow!" : "<b>Almost there!</b> We sent you an email: tap the link in it to turn reminders on."; }
       const card = $("dpRemind");
       if (card) card.outerHTML = res.already ? `<div class="dp-remind is-done">You're already getting reminders. See you tomorrow!</div>` : `<div class="dp-remind is-done"><b>Almost there!</b> We sent you an email: tap the link in it to turn on your reminder.</div>`;
     } catch (e) { msg("Couldn't reach the server. Try again in a bit."); }
@@ -2990,10 +2993,12 @@
         <div><b class="es-pop" style="animation-delay:${t0 + 500}ms">${total}</b><span>guesses</span></div></div>
       <div class="dp-end-cards">${cards}</div>
       <div id="dpEndTn"></div>
+      ${REMIND_ON && !IN_APP && !pushIsOn() && !emailIsOn() && store.get(PUSH_ASK_KEY) !== "no" ? `<div class="dp-remind dp-end-remind es-rise" id="dpEndRemind" style="animation-delay:${t0 + 1300}ms"><div class="dp-remind-h">Want a reminder to come back?</div><p>A short email each morning when the new puzzle is ready.</p>${EMAIL_FORM}<p class="dp-remind-msg" aria-live="polite"></p></div>` : ""}
       ${(() => { const bz = bonusResult(state.date); return bz ? `<div class="dp-end-bonus es-rise" style="animation-delay:${t0 + 1150}ms"><span class="dp-end-bonus-tag">BONUS</span>${bonusLabel(bz.kind)} grid <b>${bz.n}</b> ${bz.kind === "typed" ? (bz.n === 1 ? "word" : "words") : bz.n === 1 ? "guess" : "guesses"} <small>(not in your score)</small></div>` : ""; })()}
       <div class="dp-end-foot es-rise" style="animation-delay:${t0 + 1250}ms">${timerOff() ? "<span></span>" : `<span>Total time <b>${formatTime(elapsed())}</b></span>`}<span>Streak <b>${computeStats().current}</b></span></div>
       <div class="dp-end-btns es-rise" style="animation-delay:${t0 + 1400}ms"><button type="button" class="dp-next dp-brag" data-end="share">${SHARE_LABEL}</button><button type="button" class="dp-next dp-end-close" data-end="close">See stats &amp; leaderboard</button></div>
     </div>`;
+    el.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) { track("end-remind-submit"); remindSubmit(event); } });
     el.addEventListener("click", event => {
       const b = event.target.closest("[data-end]");
       if (!b) return;
@@ -3033,7 +3038,7 @@
       bragByRank({ el, release: () => { if (released) return; released = true; el.classList.remove("is-held"); afterIn(); } });
     } else afterIn();
     // A player's first day: two quick bubbles here once it has played in.
-    if (Object.keys(loadHistory()).length === 1 && !store.get(END_TOUR_KEY)) {
+    if (false && Object.keys(loadHistory()).length === 1 && !store.get(END_TOUR_KEY)) { // (off: no bubbles on the end screen)
       store.set(END_TOUR_KEY, "1");
       setTimeout(() => {
         if (!$("dpEnd") || tour) return;
@@ -5501,7 +5506,14 @@ ${statsTabs(stats, diff)}
   // Off the start screen: the tutorial for newcomers, else the clock and the
   // grid's banner (or its rule, the first time).
   function beginPlay() {
-    if (game === "daily" && playMode === "daily" && !introSeen() && onboardGroup() === "simple") {
+    const onb = game === "daily" && playMode === "daily" && !introSeen() ? onboardGroup() : "";
+    if (onb === "card") {
+      // A: the opening card, then play (no tips).
+      try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch (e) { /* private mode */ }
+      track("tutorial-start");
+      return welcomeCard(() => { track("tutorial-done"); startClock(); maybeAnnounceRule(); });
+    }
+    if (onb === "new") {
       // The simple start: no rules, no tips. Grid 1 says what to do in its guess spot.
       try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch (e) { /* private mode */ }
       state.announced = state.announced || [];
@@ -5961,7 +5973,8 @@ ${statsTabs(stats, diff)}
     $("dailyPickScreen").classList.add("is-coaching", "is-live");
     render();
     // The welcome is for brand-new players only (not someone who's played before).
-    if (Object.keys(loadHistory()).length) coachShow();
+    // (Test group B "tips": no opening card, straight to the tips.)
+    if (Object.keys(loadHistory()).length || store.get(ONB_KEY) === "tips") coachShow();
     else welcomeCard(() => { if (coach?.live) coachShow(); });
   }
   // A new player's first moment: one card in the middle, then the tips.
@@ -6073,25 +6086,27 @@ ${statsTabs(stats, diff)}
   // A new player's first day: on grids 2 and 3, one bubble once they've
   // picked their first word there, on what's different.
   const NEW_TIPS_KEY = "umt.unstruck.newTipsDay";
-  // ---- New-player test: "simple" start (half of brand-new players) -------------------
-  // No welcome, rules or tutorial: grid 1 straight away, one tap picks the first word, and
-  // the colors are explained after that first guess ("A clue!"). Their first results are a
-  // short page (solved, can you beat it tomorrow, remind me). The other half: as before.
-  // Test site: ?onboard=simple or ?onboard=classic picks the group (for a new browser).
+  // ---- New-player test: three ways in (a third of brand-new players each) ---------------
+  // A "card": the opening rules card, then they play (no tips).
+  // B "tips": no opening card, the tips on grid 1 as they play.
+  // C "new": the new tutorial (grid 1 straight away, one tap picks the first word, "A clue!"
+  //   after the first guess, a short first results page).
+  // Test site: ?onboard=card, tips or new picks the group (for a new browser).
   const ONB_KEY = "umt.unstruck.onboard";
-  const ONB_PARAM = (() => { try { const v = new URLSearchParams(location.search).get("onboard"); return v === "simple" || v === "classic" ? v : ""; } catch (e) { return ""; } })();
+  const ONB_GROUPS = ["card", "tips", "new"];
+  const ONB_PARAM = (() => { try { const v = new URLSearchParams(location.search).get("onboard"); return ONB_GROUPS.includes(v) ? v : ""; } catch (e) { return ""; } })();
   function onboardGroup() {
     let g = store.get(ONB_KEY);
-    if (g) return g;
-    if (DEMO || Object.keys(loadHistory()).length || introSeen()) return "classic"; // (not a brand-new player: unchanged, not counted)
-    g = (TEST_SITE && ONB_PARAM) || (Math.random() < 0.5 ? "simple" : "classic");
+    if (ONB_GROUPS.includes(g)) return g;
+    if (DEMO || Object.keys(loadHistory()).length || introSeen()) return ""; // (not a brand-new player: unchanged, not counted)
+    g = (TEST_SITE && ONB_PARAM) || ONB_GROUPS[Math.floor(Math.random() * ONB_GROUPS.length)];
     store.set(ONB_KEY, g);
     track(`onb-${g}`);
-    if (g === "simple") { settings.firstPick = "single"; saveSettings(); } // (a grid's first word: one tap picks it)
+    if (g === "new") { settings.firstPick = "single"; saveSettings(); } // (a grid's first word: one tap picks it)
     return g;
   }
-  // The simple start's first game (the Daily, before or just after it's finished).
-  const simpleFirst = () => game === "daily" && playMode === "daily" && !DEMO && store.get(ONB_KEY) === "simple"
+  // The new tutorial's first game (the Daily, before or just after it's finished).
+  const simpleFirst = () => game === "daily" && playMode === "daily" && !DEMO && store.get(ONB_KEY) === "new"
     && Object.keys(loadHistory()).filter(d => d !== state?.date).length === 0;
   // After the first guess on grid 1: what the colors said, in plain words.
   function clueCard(guess, answer) {
