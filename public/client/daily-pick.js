@@ -1245,12 +1245,14 @@
   ];
   const PLAY_BADGES_ON = TEST_SITE; // Play rewards: on the test site only for now
   // Special badges: Tournament winner (earned by winning the week's tournament; the server says so).
-  const SPECIAL_BADGES = [{ n: 3001, name: "Tournament winner #1", how: "Win Tournament #1" }];
+  const LUCKY = 2001, LUCKY_KEY = "umt.unstruck.lucky";
+  const SPECIAL_BADGES = [{ n: LUCKY, name: "Lucky", how: "Solve a grid with a 1-in-3 guess" }, { n: 3001, name: "Tournament winner #1", how: "Win Tournament #1" }];
   // Tournaments won on this device (their numbers; the server says so after the week).
   const tourneyWins = () => { try { return JSON.parse(store.get(TOURNEY_WINS_KEY) || "[]"); } catch (e) { return []; } };
   const ALL_BADGES = [...(PLAY_BADGES_ON ? [...BADGES, ...PLAYED_BADGES] : BADGES), ...SPECIAL_BADGES];
   // The tournament's badge is a surprise: on live only its winner sees it in the window (the test site always shows it).
-  const specialShown = () => SPECIAL_BADGES.filter(x => TEST_SITE || badgeEarned(x.n));
+  // (Lucky only once it's earned; the test site shows the tournament badges locked too.)
+  const specialShown = () => SPECIAL_BADGES.filter(x => badgeEarned(x.n) || (TEST_SITE && x.n > 3000));
   const BADGE_KEY = "umt.unstruck.badges";
   const badgeSvg = (n, plain, cls = "") => BADGE_ART[n] ? `<svg class="dp-badge-svg ${cls}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${BADGE_ART[n][plain ? "plain" : "num"]}</svg>` : "";
   function badgeDefs() {
@@ -1276,9 +1278,10 @@
     const current = last && dayIndex(today()) - dayIndex(last) <= 2 ? run : 0;
     return { played: dates.length, best, current };
   }
-  const badgeEarned = (n, st = dailyStreaks()) => (n > 3000 ? tourneyWins().includes(n - 3000) : n >= 1000 ? st.played >= n - 1000 : n === 1 ? st.played >= 1 : st.best >= n);
+  const badgeEarned = (n, st = dailyStreaks()) => (n > 3000 ? tourneyWins().includes(n - 3000) : n === LUCKY ? !!store.get(LUCKY_KEY) : n >= 1000 ? st.played >= n - 1000 : n === 1 ? st.played >= 1 : st.best >= n);
   // Earned but not opened yet.
-  const badgesWaiting = () => { const st = dailyStreaks(), b = badgeStore(); return ALL_BADGES.filter(x => badgeEarned(x.n, st) && !b.open.includes(x.n)); };
+  // (Tournament badges don't count here: they don't make the trophy button blink.)
+  const badgesWaiting = () => { const st = dailyStreaks(), b = badgeStore(); return ALL_BADGES.filter(x => x.n < 3000 && badgeEarned(x.n, st) && !b.open.includes(x.n)); };
   function badgeButtonUpdate() {
     const btn = $("dpTrophyBtn");
     if (!btn) return;
@@ -1930,6 +1933,8 @@
   let tour = null; // { i, steps }
 
   function maybeStartTour() {
+    return; // (Off: the first results just show the end screen, with an email reminder on it.)
+    // eslint-disable-next-line no-unreachable
     if (game !== "daily" || playMode !== "daily" || tour) return;
     // Only on a player's first finished day.
     if (Object.keys(loadHistory()).length !== 1) return;
@@ -2076,6 +2081,46 @@
   // The first time a player beats par (counted from Dec 7): a well done and
   // an offer to share. Then the survey, if it's due.
   const UNDER_PAR_KEY = "umt.unstruck.underParShown";
+  function luckyCheck(r) {
+    const p = puzzles[current];
+    if (playMode !== "daily" || game !== "daily" || p.kind) return;
+    // (A first-guess win counts too: the luckiest of all, 1 in every word on the grid.)
+    const prior = r.guesses.slice(0, -1);
+    const key = (g, w) => { const f = feedback(g, w); return p.mode === "counts" ? `${f.filter(x => x === "correct").length},${f.filter(x => x === "present").length}` : p.mode === "split" ? f.map(x => (x === "absent" ? 0 : 1)).join("") : f.join(); };
+    const left = p.words.filter(w => !prior.includes(w) && prior.every(g => key(g, w) === key(g, p.answer))).length;
+    if (left < 2) return;
+    luckyFloat(r.guesses[r.guesses.length - 1]);
+    if (left < 3) return;
+    track("lucky", `1 in ${left}`);
+    if (!store.get(LUCKY_KEY)) setTimeout(() => luckyPop(left), 900);
+  }
+  // A green "Lucky!" that floats up from the winning word.
+  function luckyFloat(word) {
+    const card = document.querySelector(`#dailyPickRoot .dp-word[data-word="${word}"]`);
+    if (!card) return;
+    const b = card.getBoundingClientRect();
+    const el = document.createElement("div");
+    el.className = "dp-lucky-float";
+    el.textContent = "Lucky!";
+    el.style.left = `${b.left + b.width / 2}px`;
+    el.style.top = `${b.top}px`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+  }
+  function luckyPop(left) {
+    const first = !store.get(LUCKY_KEY);
+    if (first) store.set(LUCKY_KEY, today());
+    badgeDefs();
+    const el = document.createElement("div");
+    el.className = first ? "dp-survey" : "dp-lucky-toast";
+    el.innerHTML = first ? `<div class="dp-sv-card dp-sv-ask dp-lucky-card" role="dialog" aria-label="Lucky"><span class="dp-lucky-art">${badgeSvg(LUCKY)}</span>
+        <div class="dp-sv-h">Lucky!</div><p class="dp-sv-thanks">That was a 1-in-${left} guess. You earned the <b>Lucky</b> badge!</p>
+        <div class="dp-sv-pick"><button type="button" class="is-on" data-lucky-ok>Nice!</button></div></div>`
+      : `<span class="dp-lucky-mini">${badgeSvg(LUCKY)}</span><b>Lucky!</b> 1 in ${left}`;
+    ($("dailyPickScreen") || document.body).appendChild(el);
+    if (first) { el.addEventListener("click", e => { if (e.target.closest("[data-lucky-ok]") || e.target === el) { el.remove(); badgeButtonUpdate(); } }); badgeButtonUpdate(); }
+    else setTimeout(() => el.remove(), 2200);
+  }
   function afterResults() {
     if (DEMO || game !== "daily" || playMode !== "daily" || !over() || $("dpSurvey") || $("dpReward") || $("dpUnderPar") || $("dpPushPop") || tour) return;
     // From a player's second day: the daily notification, offered once.
@@ -2701,6 +2746,7 @@
       track("remind-signup");
       ntTrack("email");
       if (box?.id === "dpRemindSet") { remindSettings(); return; }
+      if (box?.id === "dpEndRemind") { box.innerHTML = res.already ? "You're already getting reminders. See you tomorrow!" : "<b>Almost there!</b> We sent you an email: tap the link in it to turn reminders on."; }
       const card = $("dpRemind");
       if (card) card.outerHTML = res.already ? `<div class="dp-remind is-done">You're already getting reminders. See you tomorrow!</div>` : `<div class="dp-remind is-done"><b>Almost there!</b> We sent you an email: tap the link in it to turn on your reminder.</div>`;
     } catch (e) { msg("Couldn't reach the server. Try again in a bit."); }
@@ -2776,6 +2822,14 @@
     return diff <= -3 ? "Incredible!" : diff === -2 ? "Impressive!" : diff === -1 ? "Great job!" : diff === 0 ? "Nicely done!"
       : diff === 1 ? "Not bad!" : diff === 2 ? "Tough one!" : "Phew!";
   }
+  // The end screen's weekly event button (when there's one this week, not played yet).
+  function endWeekly(t0) {
+    if (tourneyNow() || eventPaused()) return "";
+    let done = null;
+    try { done = (JSON.parse(localStorage.getItem(GAMES.speed.historyKey)) || {})[GAMES.speed.period()]; } catch (e) { /* none */ }
+    if (done) return "";
+    return `<button type="button" class="dp-tn-cardbtn dp-end-tn dp-end-weekly es-rise" data-end="weekly" style="animation-delay:${t0 + 1200}ms"><span class="dp-tn-cardtxt"><small>Weekly event</small><b>${weekName()}</b><span>New this week</span></span><span class="dp-tn-cardgo">Play</span></button>`;
+  }
   function endScreen() {
     const par = G().par, total = totalGuesses(), diff = total - par;
     const term = golfTerm(diff).toUpperCase();
@@ -2783,19 +2837,23 @@
     const words = term.split(" ");
     const longest = Math.max(...words.map(w => w.length));
     const room = Math.min(346, window.innerWidth - 44);
-    const size = Math.min(46, Math.floor((room - (longest - 1) * 6) / longest));
+    const size = Math.min(38, Math.floor((room - (longest - 1) * 6) / longest)); // (smaller tiles: the buttons stay in view)
     let k = 0;
     const tiles = words.map(w => `<div class="dp-end-row">${[...w].map(ch => `<span class="dp-end-tile es-tile${diff === 0 ? " is-par" : ""}" style="animation-delay:${150 + 90 * k++}ms;width:${size}px;height:${Math.round(size * 1.13)}px;font-size:${Math.round(size * .56)}px;background:${tone}">${ch}</span>`).join("")}</div>`).join("");
     const t0 = 150 + 90 * k + 250;
     const lost = state.rounds.map((r, i) => (r.lost ? i + 1 : 0)).filter(Boolean);
     const sub = `${diff < 0 ? `${-diff} under par ${par}` : diff === 0 ? `Even with par ${par}` : `${diff} over par ${par}`}${lost.length ? ` · grid ${lost.join(" and ")} ran out of guesses` : ""}`;
     const C = 2 * Math.PI * 66, drawn = Math.round(C * (diff <= 0 ? 1 : Math.max(.25, par / total)));
-    const times = gridTimes();
     const rules = { full: "Full colors", split: "Split colors", counts: "Counts only" };
+    // The three grids, and a bonus grid 4 (the surprise one, or Friday's) as a fourth box once played.
+    let fri = null;
+    try { fri = (JSON.parse(store.get(GAMES.sunday.historyKey) || "{}"))[state.date] || null; } catch (e) { /* none */ }
+    const bz = bonusResult(state.date) || (fri ? { kind: fridaySpecial(state.date)?.kind || "", n: fri.score } : null);
     const cards = state.rounds.map((r, i) => `<div class="dp-end-card es-rise${r.lost ? " is-lost" : ""}" style="animation-delay:${t0 + 800 + 120 * i}ms">
         <span class="dp-end-cname">${gridLabel(i).toUpperCase()}</span><b>${gridScore(r)}</b>
-        <span class="dp-end-cnote">${r.lost ? "Out of guesses (+2)" : rules[puzzles[i].mode] || ""}</span>
-        <span class="dp-end-ctime">${CLOCK_ICON}${times[i] != null ? formatTime(times[i]) : "–"}</span></div>`).join("");
+        <span class="dp-end-cnote">${r.lost ? "Out of guesses (+2)" : rules[puzzles[i].mode] || ""}</span></div>`).join("")
+      + (bz ? `<div class="dp-end-card is-bonus es-rise" style="animation-delay:${t0 + 1160}ms"><span class="dp-end-cname">BONUS</span><b>${bz.n}</b>
+        <span class="dp-end-cnote">${bz.kind ? bonusLabel(bz.kind) : "Grid 4"}</span></div>` : "");
     const el = document.createElement("div");
     el.id = "dpEnd";
     el.className = "dp-end";
@@ -2804,22 +2862,29 @@
     el.innerHTML = `<div class="dp-end-in">
       <div class="dp-end-head"><span><b>UNSTRUCK</b> #${G().number(state.date)}</span><span>${new Date(`${state.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</span></div>
       ${Object.keys(loadHistory()).length === 1 && !lost.length ? `<div class="dp-end-trophy">${trophySvg("dp-trophy dp-trophy-end")}</div>` : ""}
-      <div class="dp-end-cheer es-rise" style="animation-delay:40ms">${endCheer(diff, lost.length)}</div>
+      <div class="dp-end-cheer es-rise" style="animation-delay:40ms">${endCheer(diff, lost.length)} <span class="dp-end-streak">· ${computeStats().current}-day streak</span></div>
       <div class="dp-end-tiles">${tiles}</div>
       <div class="dp-end-sub es-rise" style="animation-delay:${t0}ms">${sub}</div>
       <div class="dp-end-ring"><svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="66" class="dp-end-track"></circle>
         <circle cx="75" cy="75" r="66" class="es-ring" style="stroke:${tone};stroke-dasharray:${drawn} ${Math.round(C)};--len:${drawn}px;animation-delay:${t0 + 100}ms" transform="rotate(-90 75 75)"></circle></svg>
         <div><b class="es-pop" style="animation-delay:${t0 + 500}ms">${total}</b><span>guesses</span></div></div>
-      <div class="dp-end-cards">${cards}</div>
+      <div class="dp-end-cards${bz ? " is-four" : ""}">${cards}</div>
       <div id="dpEndTn"></div>
-      ${(() => { const bz = bonusResult(state.date); return bz ? `<div class="dp-end-bonus es-rise" style="animation-delay:${t0 + 1150}ms"><span class="dp-end-bonus-tag">BONUS</span>${bonusLabel(bz.kind)} grid <b>${bz.n}</b> ${bz.kind === "typed" ? (bz.n === 1 ? "word" : "words") : bz.n === 1 ? "guess" : "guesses"} <small>(not in your score)</small></div>` : ""; })()}
-      <div class="dp-end-foot es-rise" style="animation-delay:${t0 + 1250}ms"><span>Total time <b>${formatTime(elapsed())}</b></span><span>Streak <b>${computeStats().current}</b></span></div>
       <div class="dp-end-btns es-rise" style="animation-delay:${t0 + 1400}ms"><button type="button" class="dp-next dp-brag" data-end="share">${SHARE_LABEL}</button><button type="button" class="dp-next dp-end-close" data-end="close">See stats &amp; leaderboard</button></div>
+      ${endWeekly(t0)}
+      ${REMIND_ON && !pushIsOn() && !emailIsOn() && store.get(PUSH_ASK_KEY) !== "no" ? `<div class="dp-remind dp-end-remind es-rise" id="dpEndRemind" style="animation-delay:${t0 + 1300}ms"><div class="dp-remind-h">Want a reminder to come back?</div><p>A short email each morning when the new puzzle is ready.</p>${EMAIL_FORM}<p class="dp-remind-msg" aria-live="polite"></p></div>` : ""}
     </div>`;
+    el.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) { track("end-remind-submit"); remindSubmit(event); } });
     el.addEventListener("click", event => {
       const b = event.target.closest("[data-end]");
       if (!b) return;
       if (b.dataset.end === "share") { track("end-share"); share(b); return; }
+      if (b.dataset.end === "weekly") {
+        track("end-weekly");
+        el.remove();
+        $("dailyPickScreen")?.classList.remove("has-end");
+        return open("speed");
+      }
       if (b.dataset.end === "tourney") {
         track("end-tourney");
         el.remove();
@@ -2855,7 +2920,7 @@
       bragByRank({ el, release: () => { if (released) return; released = true; el.classList.remove("is-held"); afterIn(); } });
     } else afterIn();
     // A player's first day: two quick bubbles here once it has played in.
-    if (Object.keys(loadHistory()).length === 1 && !store.get(END_TOUR_KEY)) {
+    if (false && Object.keys(loadHistory()).length === 1 && !store.get(END_TOUR_KEY)) { // (off: no bubbles on the end screen)
       store.set(END_TOUR_KEY, "1");
       setTimeout(() => {
         if (!$("dpEnd") || tour) return;
@@ -2900,6 +2965,7 @@
     // The score and Share come first, so sharing never needs a scroll.
     const themes = dayThemes_();
     root.innerHTML = `<div class="dp-summary">
+      ${END_SCREEN_ON && game === "daily" && playMode === "daily" && !DEMO ? `<button type="button" class="dp-link dp-end-again" data-end-again>← Back to the end screen</button>` : ""}
 
       <div class="dp-score">
         <div class="dp-score-main">
@@ -3950,6 +4016,7 @@ ${statsTabs(stats, diff)}
     climbWarmup(selected);
     r.guesses.push(selected);
     if (selected === puzzles[current].answer) {
+      luckyCheck(r);
       r.solved = true;
       if (playMode === "daily") track(`solved-grid-${current + 1}`);
       // The clock when this grid was solved: its own time is the gap since
@@ -6425,6 +6492,7 @@ ${statsTabs(stats, diff)}
       if (event.target.closest?.('.dp-evt [data-game="speed"], [data-week-rules], .dp-evt [data-tourney-open]')) store.set(EVENT_SEEN_KEY, speedWeek(today()));
       const tnOpen = event.target.closest?.("[data-tourney-open]");
       if (tnOpen) return openTourney(tnOpen.dataset.tourneyOpen || (matchRun && game === "match" ? matchRun.week : null));
+      if (event.target.closest?.("[data-end-again]")) { track("end-again"); return endScreen(); }
       const tab = event.target.closest?.("[data-game]");
       if (tab) {
         if (tab.dataset.game !== game || playMode === "practice") open(tab.dataset.game);
