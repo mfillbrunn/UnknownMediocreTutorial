@@ -2226,6 +2226,15 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 .dp-think.is-tail-right .dp-think-dot.is-2 { left: calc(100% + 22px); margin-top: 4px; }
 /* A small reminder bubble (grid 2's "same as before"). */
 #dpTipSay.dp-coach-say.is-small { padding: 9px 14px 6px; font-size: clamp(13.5px, 4vw, 15.5px); border-radius: 22px; }
+/* Group C's tutorial: the same thought bubble (taps go through it), a smaller one for a
+   short nudge, and the Guess button glowing once their first word is picked. */
+#dpTutSay.dp-coach-say { font-size: clamp(14.5px, 4.3vw, 17px); padding: 12px 16px 8px; }
+#dpTutSay.dp-coach-say.is-small { padding: 9px 14px 6px; font-size: clamp(13.5px, 4vw, 15.5px); border-radius: 22px; }
+#dpTutSay .dp-say-head { margin-bottom: 5px; }
+#dpTutSay .dp-say-tiles { white-space: nowrap; }
+#dailyPickScreen .dp-side-guess.is-tut:not(:disabled) { animation: dp-tut-glow 1.6s ease-in-out infinite; }
+@keyframes dp-tut-glow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--dp-hit) 0%, transparent); } 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--dp-hit) 55%, transparent); } }
+@media (prefers-reduced-motion: reduce) { #dailyPickScreen .dp-side-guess.is-tut { animation: none; } }
 .dp-think .dp-say-sub { display: block; margin-top: 6px; font-size: .86em; opacity: .85; }
 
 /* A new player's welcome card (before the first tip). */
@@ -3476,34 +3485,5 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-score-main.is-one { grid-template-columns: 1fr; text-align: center; }
 
 /* ---- New-player test: the simple start ---- */
-.dp-clue { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10,9,8,.55); }
-.dp-clue-card { max-width: 360px; text-align: center; padding: 22px 20px 18px; }
-.dp-clue-card p { margin: 8px 0; line-height: 1.45; }
-.dp-clue-card .dp-next { margin-top: 10px; min-width: 140px; }
-.dp-clue-h { font-size: 22px; font-weight: 800; margin: 12px 0 4px; }
-.dp-clue-tiles { display: flex; justify-content: center; gap: 5px; }
-.dp-clue-tiles i { width: 38px; height: 38px; border-radius: 8px; display: grid; place-items: center; font: 800 19px/1 inherit; font-style: normal; color: #fff; background: var(--dp-miss, #5a5650); }
-.dp-clue-tiles i.is-correct { background: var(--dp-hit, #4f9b5c); }
-.dp-clue-tiles i.is-present { background: var(--dp-near, #d9a63a); }
-.dp-sf { text-align: center; }
-.dp-sf-head { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; opacity: .65; margin-top: 6px; }
-.dp-sf-trophy { color: #e3b341; margin: 10px 0 2px; }
-.dp-sf-title { font-size: 28px; line-height: 1.15; margin: 4px 0 6px; }
-.dp-sf-sub { opacity: .75; margin-bottom: 16px; }
-.dp-sf-grids { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 18px; }
-.dp-sf-grid { border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.dp-sf-grid span { font-size: 13px; opacity: .7; }
-.dp-sf-grid b { font-size: 28px; line-height: 1.1; }
-.dp-sf-grid small { font-size: 12px; opacity: .65; }
-.dp-sf-grid i { font-style: normal; color: var(--dp-hit, #4f9b5c); font-weight: 800; min-height: 1em; }
-.dp-sf-grid.is-lost b { color: #e5787a; }
-.dp-sf-next { border-top: 1px solid rgba(255,255,255,.1); padding-top: 16px; }
-.dp-sf-beat { font-size: 21px; font-weight: 800; line-height: 1.25; }
-.dp-sf-small { opacity: .7; margin: 4px 0 14px; }
-.dp-sf-remind { width: 100%; background: #2a7a5a !important; color: #fff !important; }
-.dp-sf-remindbox { text-align: left; margin-top: 10px; }
-.dp-sf-another { width: 100%; margin-top: 10px; padding: 13px; border-radius: 12px; border: 1px solid rgba(255,255,255,.16); background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
-.dp-sf-links { display: flex; justify-content: center; gap: 18px; margin: 14px 0 6px; }
-.dp-sf-links .dp-link { font-size: 14px; opacity: .8; }
 .dp-remind-more { margin-top: 10px; font-size: 14px; }
 .dp-remind-more summary { cursor: pointer; opacity: .8; }

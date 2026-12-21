@@ -3051,29 +3051,6 @@
     }
   }
 
-  // The simple start's first results: solved, the three grids, can you beat it tomorrow,
-  // and a reminder. Nothing else pops up. "View stats" opens the usual results.
-  let simpleFull = false;
-  function renderSimpleFirst(root) {
-    const lost = state.rounds.some(r => r.lost);
-    const remind = remindCard();
-    const cells = state.rounds.map((r, i) => `<div class="dp-sf-grid${r.lost ? " is-lost" : ""}"><span>Grid ${i + 1}</span><b>${r.lost ? "✗" : r.guesses.length}</b><small>${r.lost ? "out of guesses" : r.guesses.length === 1 ? "guess" : "guesses"}</small><i>${r.lost ? "" : "✓"}</i></div>`).join("");
-    root.innerHTML = `<div class="dp-summary dp-sf">
-      <div class="dp-sf-trophy" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"/></svg></div>
-      <h2 class="dp-sf-title">${lost ? "You finished all 3 grids!" : "You solved all 3 grids!"}</h2>
-      <div class="dp-sf-sub">First daily challenge completed.</div>
-      <div class="dp-sf-grids">${cells}</div>
-      <div class="dp-sf-next">
-        <div class="dp-sf-beat">Can you beat ${totalGuesses()} guesses tomorrow?</div>
-        <div class="dp-sf-small">A new puzzle every day.</div>
-        ${remind ? `<button type="button" class="dp-next dp-sf-remind" data-sf-remind>Remind me tomorrow</button><div class="dp-sf-remindbox" id="dpSfRemind" hidden>${remind}</div>` : ""}
-        ${pastDays().length ? `<button type="button" class="dp-sf-another" data-past>Play another puzzle</button>` : ""}
-        <div class="dp-sf-links"><button type="button" class="dp-link" id="dpBrag">Share result</button><button type="button" class="dp-link" data-sf-stats>View stats</button></div>
-      </div>
-      <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
-    track("simple-results");
-    if (playMode === "daily") { setMoveHash(); boardSubmit(); }
-  }
     function renderSummary(root) {
     $("dailyPickScreen")?.classList.add("is-results");
     if (game === "daily" && playMode === "daily" && !DEMO) setTimeout(maybeWinnerNews, 1800);
@@ -3083,7 +3060,6 @@
     if (game === "archive") return renderArchiveSummary(root);
     if (game === "bonus") return renderBonusSummary(root);
     // Just finished (not a reload of a finished day): the end screen first.
-    if (simpleFirst() && !simpleFull) { recordDay(); setTitle(0); return renderSimpleFirst(root); }
     const justDone = END_SCREEN_ON && game === "daily" && playMode === "daily" && !DEMO && !loadHistory()[state.date];
     recordDay();
     setTitle(0);
@@ -3839,8 +3815,9 @@ ${statsTabs(stats, diff)}
     const xMode = settings.input === "xbtn" && !elim;
     // Tap and ✕-button modes both pick a word, then press Guess.
     const tapping = (settings.input === "tap" || xMode) && !elim;
-    const simpleStart = simpleFirst() && current === 0 && !r.guesses.length;
-    const dropText = simpleStart ? "<b>One of these 16 words is the secret.</b><br>Pick any word to make your first guess." : elim ? "<b>Tap</b> to cross out"
+    // (group C's first day: a grid's first guess is one tap, said the same way on every grid)
+    const simpleStart = simpleFirst() && !r.guesses.length && !elim && settings.input === "tap" && settings.firstPick === "single";
+    const dropText = simpleStart ? (selected ? "Now tap <b>Guess</b>.<br>Or tap another word." : current === 0 ? "<b>One of these 16 words is the secret.</b><br>Tap any word to guess it." : "Tap any word to guess it.") : elim ? "<b>Tap</b> to cross out"
       : xMode ? "<b>Tap ✕</b> to cross a word out<br><b>Tap the word</b> to pick it, then press <b>Guess</b>"
       : tapping ? (r.guesses.length || settings.firstPick !== "single" ? "<b>Tap</b> once to cross out, <b>twice</b> to pick,<br>then press <b>Guess</b>" : "<b>Tap</b> a word to pick your first guess,<br>then press <b>Guess</b>")
         : settings.input === "hold" ? "<b>Tap</b> to cross out<br><b>Hold</b> a word to guess it"
@@ -3863,11 +3840,11 @@ ${statsTabs(stats, diff)}
     const guessButton = "";
     const pickName = !selected ? "" : pics ? name(selected) : paints ? paintRow(selected, "dp-paints dp-paints-inline") : selected.toUpperCase();
     // One guess left before the grid's limit: the Guess button says so.
-    const lastOne = !done && !!capOf() && r.guesses.length === capOf() - 1;
-    if (!done && r.graced) hint = `<span class="dp-grace">Normally that was your last guess (max ${capOf() || GRID_CAPS[current]}). It's one of your first 3 days, so keep going! From day 4, the limit counts.</span>`;
+    const lastOne = !done && !!capOf() && r.guesses.length === capOf() - 1 && !simpleFirst(); // (group C's first day: no limit talk)
+    if (!done && r.graced && !simpleFirst()) hint = `<span class="dp-grace">Normally that was your last guess (max ${capOf() || GRID_CAPS[current]}). It's one of your first 3 days, so keep going! From day 4, the limit counts.</span>`;
     if (lastOne && !tapping) hint = `<span class="dp-last-warn">Last guess!</span>`;
     const sideGuess = tapping && !done
-      ? `<button type="button" class="dp-next dp-side-guess${lastOne ? " is-last" : ""}" id="dpGuess"${selected ? "" : " disabled"}>${lastOne ? "Last guess!" : simpleStart && selected ? `Guess ${pickName}` : "Guess"}</button>` : "";
+      ? `<button type="button" class="dp-next dp-side-guess${lastOne ? " is-last" : ""}${simpleStart && selected ? " is-tut" : ""}" id="dpGuess"${selected ? "" : " disabled"}>${lastOne ? "Last guess!" : simpleStart && selected ? `Guess ${pickName}` : "Guess"}</button>` : "";
     const typeForm = `<form class="dp-type" id="dpTypeForm" autocomplete="off"><input id="dpTypeInput" class="dp-type-input" size="5" maxlength="5" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Type a word" aria-label="Type a five-letter word" value="${typedDraft.toUpperCase()}"><button type="submit" class="dp-next dp-type-go">Guess</button></form>`;
     const hintSlots = themesKind ? `<div class="dp-hints">${[0, 1, 2, 3].map(i => {
       const h = (puzzle.themeList || [])[i];
@@ -3889,6 +3866,7 @@ ${statsTabs(stats, diff)}
     if (themesKind) requestAnimationFrame(fitHints);
     requestAnimationFrame(kbdFit);
     if (coach) requestAnimationFrame(coachShow);
+    if (tutMsg) requestAnimationFrame(tutShow);
     // Arrows with the alphabet: A to Z under the cards, to read the arrows by.
     const abcStrip = puzzle.abc ? `<div class="dp-abc" aria-hidden="true">${["abcdefghijklm", "nopqrstuvwxyz"].map(row => `<div class="dp-abc-row">${[...row].map(c => `<span>${c.toUpperCase()}</span>`).join("")}</div>`).join("")}</div>` : "";
     root.innerHTML = `<div class="dp-board is-diamond${puzzle.abc ? " has-abc" : ""}${full ? " is-full" : ""}${huge ? " is-huge" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>${abcStrip}
@@ -4093,6 +4071,7 @@ ${statsTabs(stats, diff)}
     const r = round();
     if (r.solved || r.guesses.includes(word)) return;
     if (tip && tip.stage !== "pick") tipHide();
+    if (tutMsg?.drop) tutHide();
     if (coach && !coachAllows(word)) return;
     if (ELIM_KINDS.includes(puzzles[current].kind) || puzzles[current].kind === "typed") {
       // No picking here: a tap strikes a word out, or brings it back.
@@ -4151,6 +4130,7 @@ ${statsTabs(stats, diff)}
     render();
     toggled = null;
     if (coach) coachAfterTap(word);
+    tutAfterTap(word);
     if (state.adPuzzle && selected) track("adpuzzle-picked");
     // Grid 3's example: gone once it's crossed out (or any other word is).
     if (tip?.stage === "pick" && round().struck.includes(word)) tipClear();
@@ -4330,7 +4310,7 @@ ${statsTabs(stats, diff)}
     if (coachGuess) coachAfterGuess();
     if (tip) tipAfterGuess();
     maybeGuessTip();
-    if (simpleFirst() && current === 0 && r.guesses.length === 1 && !r.solved && !$("dpClue")) setTimeout(() => clueCard(r.guesses[0], puzzles[0].answer), 900);
+    tutAfterGuess();
   }
 
   // Themes: each hint's text shrinks until it fits its box (no word split,
@@ -5298,7 +5278,7 @@ ${statsTabs(stats, diff)}
     if (dailyLike() && !special && ["split", "counts"].includes(puzzles[current].mode)) {
       state.announced[current] = true;
       save();
-      return ruleSeen(puzzles[current].mode) ? showBanner() : tipStart(puzzles[current].mode);
+      return ruleSeen(puzzles[current].mode) ? showBanner() : simpleFirst() ? tutGridStart(puzzles[current].mode) : tipStart(puzzles[current].mode);
     }
     // The Daily: a banner, or the full rule the first time it comes up.
     if (dailyLike() && (special ? newRuleSeen(puzzles[current].mode) : !rule || ruleSeen(puzzles[current].mode))) {
@@ -5514,12 +5494,14 @@ ${statsTabs(stats, diff)}
       return welcomeCard(() => { track("tutorial-done"); startClock(); maybeAnnounceRule(); });
     }
     if (onb === "new") {
-      // The simple start: no rules, no tips. Grid 1 says what to do in its guess spot.
+      // C: no rules up front. Grid 1 says what to do in its guess spot; the rest comes
+      // as they play (tutStart and the tut* functions).
       try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch (e) { /* private mode */ }
       state.announced = state.announced || [];
       state.announced[0] = true;
       ruleSeen("full");
       save();
+      tutStart();
       startClock();
       render();
       return;
@@ -6089,8 +6071,8 @@ ${statsTabs(stats, diff)}
   // ---- New-player test: three ways in (a third of brand-new players each) ---------------
   // A "card": the opening rules card, then they play (no tips).
   // B "tips": no opening card, the tips on grid 1 as they play.
-  // C "new": the new tutorial (grid 1 straight away, one tap picks the first word, "A clue!"
-  //   after the first guess, a short first results page).
+  // C "new": the new tutorial (grid 1 straight away, one tap picks the first word, then
+  //   short bubbles as they play: see tutStart). The same end screen as everyone.
   // Test site: ?onboard=card, tips or new picks the group (for a new browser).
   const ONB_KEY = "umt.unstruck.onboard";
   const ONB_GROUPS = ["card", "tips", "new"];
@@ -6108,33 +6090,179 @@ ${statsTabs(stats, diff)}
   // The new tutorial's first game (the Daily, before or just after it's finished).
   const simpleFirst = () => game === "daily" && playMode === "daily" && !DEMO && store.get(ONB_KEY) === "new"
     && Object.keys(loadHistory()).filter(d => d !== state?.date).length === 0;
-  // After the first guess on grid 1: what the colors said, in plain words.
-  function clueCard(guess, answer) {
-    const fb = feedback(guess, answer), up = c => c.toUpperCase();
-    const list = a => a.length <= 1 ? a.join("") : `${a.slice(0, -1).join(", ")} or ${a[a.length - 1]}`;
-    const and = a => a.length <= 1 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`;
-    const green = [...guess].filter((c, i) => fb[i] === "correct").map(up);
-    const yellow = [...new Set([...guess].filter((c, i) => fb[i] === "present").map(up))];
-    const gray = [...new Set([...guess].filter((c, i) => fb[i] === "absent" && !green.includes(up(c)) && !yellow.includes(up(c))).map(up))];
-    const lines = [];
-    if (green.length) lines.push(`The secret word has ${and(green)} in the same ${green.length === 1 ? "spot" : "spots"}.`);
-    if (yellow.length) lines.push(`The secret word contains ${and(yellow)}, but not in ${yellow.length === 1 ? "that position" : "those positions"}.`);
-    if (gray.length) lines.push(`It doesn't contain ${list(gray)}.`);
-    const el = document.createElement("div");
-    el.className = "dp-ach dp-clue";
-    el.id = "dpClue";
-    el.setAttribute("role", "dialog");
-    el.setAttribute("aria-modal", "true");
-    el.classList.toggle("is-light", lightNow());
-    el.innerHTML = `<div class="dp-ach-card dp-clue-card">
-      <div class="dp-clue-tiles">${[...guess].map((c, i) => `<i class="is-${fb[i]}">${up(c)}</i>`).join("")}</div>
-      <div class="dp-clue-h">A clue!</div>
-      <p>${lines.join(" ")}</p>
-      ${gray.length ? `<p>Words containing ${list(gray)} can be eliminated. <b>Tap a word once</b> to cross it out, <b>twice</b> to pick it.</p>` : `<p><b>Tap a word once</b> to cross it out, <b>twice</b> to pick it.</p>`}
-      <button type="button" class="dp-next" data-clue-ok>Got it</button></div>`;
-    el.addEventListener("click", event => { if (event.target === el || event.target.closest("[data-clue-ok]")) { el.remove(); track("clue-ok"); } });
-    document.body.appendChild(el);
+  // ---- C: the new tutorial ---------------------------------------------------------------
+  // Learn by playing. Grid 1 comes straight up; its guess spot says what to do, and one
+  // tap picks the first word. After that, one short bubble at the moment it matters, never
+  // in the way of a tap (taps go through it):
+  //   1. after the first guess: what its colors say, and a word they rule out, with the
+  //      hand on it ("tap it once to cross it out")
+  //   2. once a word's crossed out: tap a word twice to pick the next guess
+  //   3. a word picked: "Now tap Guess", the hand on it
+  // Grids 2 and 3 get one line each as they start, and grid 3 a counting tip after its
+  // first guess. "tutorial-start" when grid 1 starts, "tutorial-done" when it's solved.
+  let tutc = null;   // grid 1's guidance: { step: "pick" | "clue" | "more" | "go", crossed, ex, last, shown }
+  let tutMsg = null; // the bubble up now: { text, hand (a function: what the hand points at), small, drop (any tap sends it off), at }
+  let tutTaught = false; // crossing out explained (a grid 1 solved in one guess leaves it for grid 2)
+  function tutStart() {
+    tutc = { step: "pick", crossed: false, shown: 0 };
+    track("tutorial-start");
+  }
+  function tutEnd() {
+    if (!tutc) return;
+    tutc = null;
+    tutHide();
+    track("tutorial-done");
+  }
+  function tutSay(text, opts = {}) {
+    tutMsg = { text, ...opts, at: Date.now() };
+    tutShow();
+  }
+  function tutHide() {
+    tutMsg = null;
+    $("dpTutSay")?.remove();
+    $("dpTutHand")?.remove();
+  }
+  // Draws the bubble (and the hand), clear of the guess's feedback and the Guess button.
+  function tutShow() {
+    if (!tutMsg || !$("dailyPickRoot")?.querySelector(".dp-board")) return;
+    const screen = $("dailyPickScreen");
+    let say = $("dpTutSay");
+    if (!say) { say = document.createElement("div"); say.id = "dpTutSay"; say.className = "dp-coach-say dp-think is-passive"; screen.appendChild(say); }
+    const html = `<span class="dp-say-text">${clk(tutMsg.text)}</span><i class="dp-think-dot is-1"></i><i class="dp-think-dot is-2"></i>`;
+    if (say.dataset.html !== html) { say.innerHTML = html; say.dataset.html = html; say.classList.remove("is-pop"); void say.offsetWidth; say.classList.add("is-pop"); }
+    say.classList.toggle("is-small", !!tutMsg.small);
+    const target = tutMsg.hand?.() || null;
+    const tb = target?.getBoundingClientRect();
+    let hand = $("dpTutHand"), handBox = null;
+    if (tb?.width) {
+      if (!hand) { hand = document.createElement("div"); hand.id = "dpTutHand"; hand.className = "dp-coach-hand"; hand.innerHTML = HAND_HTML; screen.appendChild(hand); }
+      const x = tb.left + tb.width / 2, y = tb.top + tb.height * (target.id === "dpGuess" ? .6 : .62);
+      hand.style.left = `${x}px`;
+      hand.style.top = `${y}px`;
+      handBox = { left: x - 24, right: x + 46, top: y - 6, bottom: y + 72 };
+    } else hand?.remove();
+    const drop = $("dpDrop");
+    placeThink(say, target || drop, handBox ? [{ b: handBox, weight: 12 }] : [], [drop, drop, $("dpGuess"), document.querySelector("#dailyPickRoot .dp-key-row")], [...document.querySelectorAll("#dailyPickRoot .dp-word")]);
+  }
+  // What a guess's colors say, in a few words, with the letters as little tiles.
+  function tutColors(g, f) {
+    const by = kind => [...new Set([...g].filter((c, i) => f[i] === kind))];
+    const green = by("correct"), yellow = by("present").filter(c => !green.includes(c));
+    const gray = by("absent").filter(c => !green.includes(c) && !yellow.includes(c));
+    const tiles = (a, kind) => `<span class="dp-say-tiles">${a.map(c => tile(c, kind)).join("")}</span>`;
+    const one = a => a.length === 1;
+    return [
+      green.length && `${tiles(green, "correct")} ${one(green) ? "is in the right spot" : "are in the right spots"}.`,
+      yellow.length && `${tiles(yellow, "present")} ${one(yellow) ? "is in the word, but in another spot" : "are in the word, but in other spots"}.`,
+      gray.length && `${tiles(gray, "absent")} ${one(gray) ? "is" : "are"} not in the word.`
+    ].filter(Boolean).join(" ");
+  }
+  // A word the guess rules out, and why in a few words (a gray letter first: the easiest to see).
+  function tutExample(g, f) {
+    const r = round(), p = puzzles[current];
+    const open = p.words.filter(w => !r.guesses.includes(w) && !r.struck.includes(w) && fbKey(g, w) !== f.join());
+    for (const kind of ["absent", "correct", "present"]) {
+      for (const w of open) {
+        const why = whyOut(w, g, f, kind);
+        if (!why) continue;
+        const L = tile(why.letter, kind);
+        const text = kind === "absent" ? `${up(w)} has ${L}, so it's out.`
+          : kind === "correct" ? `${up(w)} has no ${L} in that spot, so it's out.`
+          : w.includes(why.letter) ? `${up(w)} has ${L} in that same spot, so it's out.`
+          : `${up(w)} has no ${L}, so it's out.`;
+        return { w, text };
+      }
+    }
+    return open[0] ? { w: open[0], text: `${up(open[0])} doesn't match the colors, so it's out.` } : null;
+  }
+  // Grid 1, after a guess (not solved): the colors, then one word to cross out.
+  function tutClue() {
+    const r = round(), p = puzzles[current];
+    const g = r.guesses[r.guesses.length - 1], f = feedback(g, p.answer);
+    const ex = tutExample(g, f);
+    tutc.step = "clue";
+    tutc.ex = ex?.w || "";
+    tutc.last = "";
+    tutc.shown++;
+    tutTaught = true;
     track("clue-shown");
+    tutClueSay(`<span class="dp-say-head"><b>A clue!</b> ${tutColors(g, f)}</span>${ex ? `${ex.text} <b>Tap it once</b> to cross it out.` : "Cross out words that can't be it: <b>tap once</b>."}`);
+  }
+  function tutClueSay(text) {
+    tutc.clue = text;
+    const ex = tutc.ex;
+    tutSay(text, { hand: () => ex && !round().struck.includes(ex) ? wordEl(ex) : null });
+  }
+  // What grid 1's bubble says now, after a tap.
+  function tutStep() {
+    if (!tutc) return;
+    if (tutc.step === "go") return tutSay("Now tap <b>Guess</b>.", { hand: () => $("dpGuess"), small: true });
+    if (tutc.last) {
+      // A word crossed out that could still be it: most likely they meant to pick it.
+      return tutSay(`<b>One tap crosses a word out.</b><br>Tap ${up(tutc.last)} again to pick it.`, { hand: () => wordEl(tutc?.last), small: true });
+    }
+    if (tutc.step === "more") return tutSay("<b>Nice!</b> Cross out any others that can't be it.<br>Then tap a word <b>twice</b> to pick your next guess.");
+    if (tutc.step === "clue" && tutc.clue) return tutClueSay(tutc.clue);
+  }
+  function tutAfterTap(word) {
+    if (!tutc || !simpleFirst() || current !== 0 || !["clue", "more", "go"].includes(tutc.step)) return;
+    const r = round(), p = puzzles[current];
+    const fits = !r.guesses.some(g => fbKey(g, word) !== fbKey(g, p.answer));
+    tutc.last = "";
+    if (selected) tutc.step = "go";
+    else if (r.struck.includes(word)) {
+      if (fits) tutc.last = word;
+      else {
+        if (!tutc.crossed) track("clue-crossed");
+        // (the "Nice!" once; after that, the bubble gets out of the way)
+        if (tutc.step === "more") return tutHide();
+        tutc.crossed = true;
+        tutc.step = "more";
+      }
+    } else if (tutc.step === "go") tutc.step = tutc.crossed ? "more" : "clue";
+    tutStep();
+  }
+  function tutAfterGuess() {
+    if (!simpleFirst()) return;
+    const r = round(), grid = current;
+    tutHide();
+    if (grid === 0 && tutc) {
+      if (r.solved) return tutEnd();
+      // The first clue (and again after the second guess if nothing's been crossed out yet).
+      if (r.guesses.length === 1 || (!tutc.crossed && tutc.shown < 2)) {
+        tutc.step = "wait";
+        const n = r.guesses.length;
+        setTimeout(() => { if (tutc && current === 0 && round().guesses.length === n && !round().solved) tutClue(); }, 900);
+      } else tutc.step = "own";
+      return;
+    }
+    if (r.solved || r.guesses.length !== 1) return;
+    const mode = puzzles[grid].mode;
+    setTimeout(() => {
+      if (current !== grid || round().guesses.length !== 1 || round().solved) return;
+      if (mode === "counts") {
+        // Grid 3: how to use the counts, on a word this guess rules out.
+        const ex = countsExample();
+        if (!ex) return;
+        const [c, n] = fbCounts(ex.guess, puzzles[grid].answer);
+        const letters = k => `<b>${k}</b> ${k === 1 ? "letter" : "letters"}`;
+        tutSay(ex.shares !== ex.secretShares
+          ? `${up(ex.guess)} got ${countChip(c, "correct")} ${countChip(n, "present")}, so the secret shares ${letters(ex.secretShares)} with it. ${up(ex.word)} shares ${ex.shares}, so it's out: <b>tap it once</b>.`
+          : `If ${up(ex.word)} were the secret, ${up(ex.guess)} would show ${countChip(ex.shows[0], "correct")} ${countChip(ex.shows[1], "present")}. It doesn't, so it's out: <b>tap it once</b>.`,
+        { hand: () => round().struck.includes(ex.word) ? null : wordEl(ex.word), drop: true });
+      } else if (!tutTaught) {
+        tutTaught = true;
+        tutSay("Now <b>tap once</b> to cross out words that can't be it.<br>Tap a word <b>twice</b> to pick it.", { drop: true });
+      }
+    }, 900);
+  }
+  // Grids 2 and 3, as they start: what's different, in one line (play goes on underneath;
+  // any tap sends it off).
+  function tutGridStart(mode) {
+    const text = mode === "split"
+      ? `<b>Grid 2:</b> ${splitTile("a")} means the letter is in the word, but not whether it's in the right spot.`
+      : `<b>Grid 3:</b> no colors, just counts: ${countChip(2, "correct")} letters in the right spot, ${countChip(1, "present")} in the wrong spot.`;
+    setTimeout(() => { if (simpleFirst() && puzzles[current]?.mode === mode && !round().guesses.length) tutSay(text, { drop: true }); }, 700);
   }
   // (grid 2: a small "same as before" at its start, with the hand; grids 2
   // and 3: what's different, after the first guess)
@@ -6301,6 +6429,7 @@ ${statsTabs(stats, diff)}
   function coachScreenTap(event) {
     // (not the tap that just closed a card and brought the tip up)
     if (tip && $("dpTipSay") && !event.target.closest?.(".dp-word") && Date.now() - (tip.at || 0) > 400) tipHide();
+    if (tutMsg?.drop && !event.target.closest?.(".dp-word") && Date.now() - tutMsg.at > 400) tutHide();
     if (!coach) return;
     if (event.target.closest?.("#dpCoachSkip")) { event.stopPropagation(); track(`tutorial-skip-${coach.phase}`, `skipped at: ${coach.phase}`); adTrack("tutorial-skip"); const live = coach.live; coachEnd(false); if (!live) endPractice(); return; }
   }
@@ -6537,6 +6666,7 @@ ${statsTabs(stats, diff)}
     requestAnimationFrame(run);
   }
   function tipClear() {
+    tutHide();
     $("dpTipSay")?.remove();
     $("dpTipHand")?.remove();
     tip = null;
@@ -7351,8 +7481,6 @@ ${statsTabs(stats, diff)}
       const past = event.target.closest?.("[data-past-day]");
       if (past) { track("past-play"); return playArchive(past.dataset.pastDay); }
       if (event.target.closest?.("[data-past]")) return openPast();
-      if (event.target.closest?.("[data-sf-remind]")) { const box = $("dpSfRemind"); if (box) { box.hidden = false; event.target.closest("[data-sf-remind]").hidden = true; track("simple-remind"); } return; }
-      if (event.target.closest?.("[data-sf-stats]")) { simpleFull = true; track("simple-stats"); render(); return; }
       const button = event.target.closest?.("[data-practice]");
       if (!button) return;
       if (button.dataset.practice === "start") startPractice();
@@ -7378,7 +7506,7 @@ ${statsTabs(stats, diff)}
     $("dpTutorialBtn")?.addEventListener("click", () => { closeHelp(); startCoach(); });
     // The coach: Skip, and a tap anywhere moves past a message.
     document.addEventListener("click", coachScreenTap, true);
-    window.addEventListener("resize", () => { if (coach) coachShow(); if (tip && $("dpTipSay")) tipShow(); });
+    window.addEventListener("resize", () => { if (coach) coachShow(); if (tip && $("dpTipSay")) tipShow(); if (tutMsg) tutShow(); });
     $("dailyPickScreen").addEventListener("click", event => {
       if (!tour) return;
       if (event.target.closest?.("#dpTourSkip")) { event.stopPropagation(); if (tour) tour.later = []; tourEnd(); return; }
