@@ -3507,3 +3507,28 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-sf-links .dp-link { font-size: 14px; opacity: .8; }
 .dp-remind-more { margin-top: 10px; font-size: 14px; }
 .dp-remind-more summary { cursor: pointer; opacity: .8; }
+
+/* End screen, tighter: less empty space so the buttons aren't pushed down; a bonus grid 4 as a fourth box. */
+.dp-end-in { gap: 14px; padding-top: max(16px, env(safe-area-inset-top)); }
+.dp-end-tiles { padding-top: 4px; gap: 5px; }
+.dp-end-sub { margin-top: -6px; }
+.dp-end-cheer { margin: 2px 0 -6px; }
+.dp-end-streak { font-weight: 600; opacity: .75; white-space: nowrap; }
+.dp-end-trophy { margin: -8px 0 -16px; } .dp-end-trophy .dp-trophy-end { width: 92px; height: 74px; }
+.dp-end-ring, .dp-end-ring svg { width: 120px; height: 120px; }
+.dp-end-ring b { font-size: 46px; }
+.dp-end-cards.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.dp-end-cards.is-four .dp-end-card { padding: 12px 4px 10px; }
+.dp-end-cards.is-four .dp-end-card b { font-size: 28px; }
+.dp-end-cards.is-four .dp-end-cname { font-size: 11px; }
+.dp-end-cards.is-four .dp-end-cnote { font-size: 11px; }
+.dp-end-card.is-bonus { border-color: rgba(242,198,77,.45); }
+.dp-end-card.is-bonus .dp-end-cname { color: #f2c64d; }
+.dp-end-btns { margin-top: 4px; }
+/* (the buttons right under the grid boxes; the optional email box below them) */
+.dp-end-in { gap: 12px; }
+.dp-end-ring, .dp-end-ring svg { width: 104px; height: 104px; }
+.dp-end-ring b { font-size: 40px; }
+.dp-end-card { padding: 10px 6px 9px; }
+.dp-end-card b { font-size: 28px; }
+.dp-end-remind { margin-top: 6px; }
