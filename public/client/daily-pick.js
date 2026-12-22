@@ -4016,6 +4016,11 @@ ${statsTabs(stats, diff)}
     const themePanel = `${hintNow}${hintSlots}`;
     const typedDraftHtml = `<div class="dp-type-row"><div class="dp-type-draft" id="dpTypeDraft">${typedDraftTiles()}</div>${typed ? typedButton(puzzle, r) : ""}</div>`;
     void typeForm;
+    // The words typed so far with their colors, in a box of their own (always there, one
+    // size, so nothing moves; past 8 words it scrolls, and opens at the newest).
+    const typedLog = !typed ? "" : `<div class="dp-typed-log${r.guesses.length > 6 ? " is-many" : ""}" id="dpTypedLog">${r.guesses.length ? r.guesses.map(w =>
+      `<span class="dp-typed-word${w === lastGuess ? " is-last" : ""}${revealing && w === lastGuess ? " is-new" : ""}">${shownResult(w).map((f, i) => `<i class="is-${f}" style="--i:${i}">${w[i].toUpperCase()}</i>`).join("")}</span>`).join("") : "<small>Your words and their colors show up here</small>"}</div>`;
+    if (typed) requestAnimationFrame(() => { const log = $("dpTypedLog"); if (log) log.scrollTop = log.scrollHeight; });
     const inMiddle = themesKind ? themePanel : typed ? (done ? (lastGuess ? tiles(lastGuess) : "").replace('class="dp-row', 'class="dp-row dp-drop-row') || `<b class="dp-type-solved">${secret.toUpperCase()}</b>` : typedDraftHtml)
       : guessButton || (lastGuess && wordCards ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : `<span class="dp-drop-text">${clk(dropText)}</span>`);
     // With 16 words the third row is free, so the spot takes all of it.
@@ -4030,7 +4035,7 @@ ${statsTabs(stats, diff)}
     // Arrows with the alphabet: A to Z under the cards, to read the arrows by.
     const abcStrip = puzzle.abc ? `<div class="dp-abc" aria-hidden="true">${["abcdefghijklm", "nopqrstuvwxyz"].map(row => `<div class="dp-abc-row">${[...row].map(c => `<span>${c.toUpperCase()}</span>`).join("")}</div>`).join("")}</div>` : "";
     root.innerHTML = `<div class="dp-board is-diamond${puzzle.slice ? " is-slice" : puzzle.throws ? " is-throw" : ""}${puzzle.abc ? " has-abc" : ""}${full ? " is-full" : ""}${huge ? " is-huge" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>${abcStrip}
-      <div class="dp-center">${typed ? `<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards && !themesKind ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${themesKind ? "" : tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div>${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div>` : `<div class="dp-key">${key}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
+      <div class="dp-center">${typed ? `${typedLog}<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards && !themesKind ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${themesKind ? "" : tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div>${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div>` : `<div class="dp-key">${key}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
   }
 
   // ---- Tap to cross out, drag to the middle to guess ------------------------

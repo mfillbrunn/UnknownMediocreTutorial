@@ -3647,3 +3647,18 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-fall-panel .dp-sv-pick { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
 .dp-fall-panel .dp-sv-pick button { flex: 0 0 auto; min-height: 44px; padding: 0 24px; }
 .dp-fall-panel p { line-height: 1.45; margin: 8px 0; }
+
+/* The typing grid: the words typed so far, with their colors. */
+.dp-typed-log { --w: min(19px, 4.4vw); --h: calc(var(--w) * 2 + 28px); --t: var(--w); display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 6px 10px; box-sizing: border-box; width: 100%; height: var(--h); padding: 5px 4px; border-radius: 12px; border: 1.5px solid rgba(236,228,214,.18); background: rgba(0,0,0,.22); overflow-y: auto; }
+.dp-typed-log.is-many { --t: calc((var(--h) - 23px) / 3); gap: 5px 10px; align-content: flex-start; }
+.dp-typed-log small { font-size: 13px; opacity: .6; align-self: center; }
+.dp-typed-word { display: flex; gap: 2px; border-radius: 6px; }
+.dp-typed-word i { width: var(--t); height: var(--t); display: grid; place-items: center; border-radius: 4px; font-style: normal; font-weight: 900; font-size: calc(var(--t) * .62); line-height: 1; color: #fff; background: #5f5b55; }
+.dp-typed-word i.is-correct { background: var(--dp-hit); }
+.dp-typed-word i.is-present { background: var(--dp-near); }
+.dp-typed-word.is-last { outline: 1.5px solid rgba(236,228,214,.6); outline-offset: 1px; }
+.dp-typed-word.is-new i { animation: dp-fall-tile .3s ease-out calc(var(--i) * 80ms) both; }
+#dailyPickScreen.dp-light .dp-typed-log { background: #fffdf8; border-color: #ddd4c3; }
+#dailyPickScreen.dp-light .dp-typed-word i:not(.is-correct):not(.is-present) { background: #8b857b; }
+#dailyPickScreen.dp-light .dp-typed-word.is-last { outline-color: rgba(43,41,37,.4); }
+@media (prefers-reduced-motion: reduce) { .dp-typed-word.is-new i { animation: none; } }
