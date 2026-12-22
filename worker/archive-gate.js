@@ -365,6 +365,7 @@ async function adminKey(stub, loggedIn) {
   const K = await stub.keyStats();
   const RT = await stub.retentionStats();
   const FN = await stub.funnelStats();
+  const BV = await stub.bonusVotes();
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : "–");
   const short = d => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -396,6 +397,11 @@ ${adminTabs("key", loggedIn)}
 ${days.map(d => `<tr><td>${esc(short(d.day))}</td><td>${d.players}</td><td>${d.newPlayers}</td><td>${Math.max(0, d.players - d.newPlayers)}</td><td>${d.finished}</td><td>${d.backNextDay == null ? "–" : `${d.backNextDay} (${pct(d.backNextDay, d.newPlayers)})`}</td></tr>`).join("")}
 </table></div>
 <p class="muted">Players: opened the game or finished that day. Returning: not their first day. New back next day: of that day's new players, how many came back the day after.</p>
+<h2>Bonus grids: liked or not</h2>
+<div class="wrap"><table><tr><th>Grid</th><th>Like</th><th>Don't like</th><th>Liked</th></tr>
+${Object.keys(BV).length ? Object.entries(BV).map(([k, v]) => `<tr><td>${esc({ typed: "Typing", numbers: "Numbers", flags: "Flags", hints: "Hints", arrows: "Arrows" }[k] || k)}</td><td>${v.like}</td><td>${v.nolike}</td><td>${pct(v.like, v.like + v.nolike)}</td></tr>`).join("") : `<tr><td class="muted" colspan="4">No answers yet.</td></tr>`}
+</table></div>
+<p class="muted">Asked after a bonus grid is solved. One answer per browser a day. All time.</p>
 <h2>First-day funnel by source</h2>
 <p class="muted">New players on their first day, by the ad link of their first visit (none: shares, search, direct). Each step: how many got that far, and the share of everyone who opened it. Days that are over only. Updated every 30 minutes.</p>
 ${(() => {

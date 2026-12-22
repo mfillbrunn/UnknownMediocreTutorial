@@ -892,15 +892,17 @@
 
   // ---- The surprise bonus grid 4 (test site) ---------------------------------
   // After grid 3: a siren, then one more grid where you type words instead of
-  // picking. Each typed word crosses out every card that doesn't fit; it's
+  // picking (never a word on the board). Cross off the cards that don't fit, by
+  // hand or with the "Auto cross off" button; it's
   // solved once only the secret is left. Every grid is picked so that exactly
   // one everyday word (not on the board) leaves only the secret: that word is
   // shown the next day.
   const BONUS4_ON = true;
   const BONUS_SEEN_KEY = "umt.unstruck.bonusSeen2"; // the days it came up (JSON list)
-  // The surprise grid takes turns, a day each: Arrows (with the alphabet), then Typing.
-  // (Live: Arrows every day; the test site takes turns with Typing.)
-  const bonusKindOf = date => (!TEST_SITE || Math.abs(dayIndex(date) - dayIndex("2026-12-10")) % 2 === 0 ? "arrows" : "typed");
+  // Set days have a set grid (Christmas: numbers, hints, typing). Otherwise Arrows (with
+  // the alphabet); the test site takes turns with Typing.
+  const BONUS_SCHEDULE = { "2026-12-24": "numbers", "2026-12-25": "hints", "2026-12-26": "typed" };
+  const bonusKindOf = date => BONUS_SCHEDULE[date] || (!TEST_SITE || Math.abs(dayIndex(date) - dayIndex("2026-12-10")) % 2 === 0 ? "arrows" : "typed");
   const BONUS_SOLVERS = ("about above actor acute adult after again agent agree ahead alarm album alert alive allow alone along alter angel anger angle angry apart apple apply arena argue arise array aside asset audio avoid award aware badly baker basic beach began begin being below bench birth black blade blame blank blast blend blind block blood board boost brain brand brave bread break brick brief bring broad brown brush build built bunch burst buyer cabin cable candy cargo carry catch cause chain chair chalk charm chart chase cheap check chest chief child china chose civil claim class clean clear climb clock close cloud coach coast could count court cover craft crane crash crazy cream crime crisp crowd crown crust curve cycle daily dance death delay depth dirty doubt dough dozen draft drain drama drawn dream dress drink drive drove early earth eight empty enjoy enter entry equal error event every exact exist extra faith false fancy fault feast field fifth fifty fight final first flame flash fleet float floor flour fluid focus force forth forty forum found frame frank fraud fresh front frost fruit fully funny ghost giant given glass globe glory grace grade grain grand grant grape grass great green gross group grown guard guess guest guide habit happy heart heavy hello honey horse hotel house human humor ideal image index inner input issue joint judge juice knife knock known label large laser later laugh layer learn least leave legal lemon level light limit local lodge logic loose lucky lunch magic major maker march match maybe mayor medal metal meter might minor minus mixed model money month moral motor mount mouse mouth movie music nerve never night noise north novel nurse ocean offer often olive onion order other ought outer owner paint panel paper party pasta patch pause peace pearl phase phone photo piano piece pilot pitch pizza place plain plane plant plate plaza point pound power press price pride prime print prior prize proof proud prove punch pupil queen quick quiet quite quote radio raise range rapid ratio reach ready realm relax reply rider ridge right river roast robot rough round route royal rural salad sauce scale scare scene scope score sense serve seven shade shake shall shape share sharp sheep sheet shelf shell shift shine shirt shock shore short shout sight silly since sixty skill sleep slice slide small smart smell smile smoke snake solar solid solve sorry sound south space spare speak speed spend spice spine split spoon sport staff stage stair stake stand start state steam steel stick still stock stone stood store storm story stove strip stuck study stuff style sugar suite sunny super sweet swing table taste teach teeth thank theme there thick thing think third those three threw throw thumb tiger tight timer title toast today topic total touch tough tower toxic trace track trade trail train treat trend trial tribe trick truck truly trust truth twice under union unite until upper upset urban usual valid value video visit vital vocal voice waste watch water wheel where which while white whole whose woman world worry worth would write wrong yield young youth").split(" ");
   const bonusCache = {};
   // Feedback as one number (fast to compare).
@@ -933,6 +935,12 @@
   }
   function buildBonus(list, date) {
     if (bonusCache[date]) return bonusCache[date];
+    if (bonusKindOf(date) === "numbers") {
+      const seed = `unstruck-bonus-numbers:${date}`;
+      const { answer, words } = buildPuzzle(themeOf("numbers", date).list, seed, new Set(), pickRecipe(mulberry32(hash(`${seed}:recipe`))), WORD_COUNT);
+      return (bonusCache[date] = [{ bonus: true, mode: "full", answer, words, solver: "" }]);
+    }
+    if (bonusKindOf(date) === "hints") throw new Error("hints: built by loadHintsBonus");
     if (bonusKindOf(date) === "arrows") {
       const { answer, words } = buildArrowsHard(list, `unstruck-bonus-arrows-2:${date}`);
       return (bonusCache[date] = [{ kind: "arrows", bonus: true, abc: true, mode: "full", arrowMode: "full", answer, words, solver: "" }]);
@@ -972,9 +980,54 @@
     store.set(keep, JSON.stringify({ v: 2, ...made }));
     return (bonusCache[date] = [{ kind: "typed", bonus: true, mode: "full", ...made }]);
   }
+  // Themes (no colors): every word has 4 themes, broad to specific, from a
+  // theme tree (scripts/build-word-themes.py), shown one at a time, broadest
+  // first. The other 15 words are picked so each new theme rules a few more
+  // out; guesses give no feedback at all.
+  let wordThemes = null;
+  let themeShownKey = ""; // the theme last shown (its pop-in plays once)
+  async function themeGrid(seed) {
+    if (!wordThemes) {
+      try { wordThemes = await (await fetch(`${MEDIA_URL}word-themes.json?v=3`)).json(); } catch (e) { return null; }
+      wordThemes.count = {};
+      for (const ids of Object.values(wordThemes.words)) for (const id of ids) wordThemes.count[id] = (wordThemes.count[id] || 0) + 1;
+    }
+    const rand = mulberry32(hash(seed));
+    const all = Object.keys(wordThemes.words);
+    const size = id => wordThemes.count[id] || 0;
+    // Secrets: everyday words (the Daily's list) whose third theme another word
+    // shares too, so every theme up to the last still leaves a choice.
+    const everyday = new Set(wordList || []);
+    const secrets = all.filter(w => { const ids = wordThemes.words[w]; return ids.length >= 3 && (!everyday.size || everyday.has(w)) && size(ids[2]) >= 2; });
+    for (let tries = 0; tries < 40; tries++) {
+      const answer = secrets[Math.floor(rand() * secrets.length)];
+      const ids = wordThemes.words[answer];
+      const order = ids.slice(0, 4).sort((a, b) => size(b) - size(a));
+      const K = order.length;
+      // level j: has the first j themes but not theme j+1 (ruled out by clue j+1)
+      const level = w => { let j = 0; while (j < K && wordThemes.words[w].includes(order[j])) j++; return j; };
+      const pools = Array.from({ length: K + 1 }, () => []);
+      for (const w of shuffle(all.filter(w => w !== answer), rand)) pools[level(w)].push(w);
+      const want = K === 3 ? [6, 5, 3, 1] : [5, 4, 3, 2, 1];
+      const words = [answer];
+      for (let j = K; j >= 0; j--) words.push(...pools[j].slice(0, want[j] || 0));
+      for (let j = 0; words.length < WORD_COUNT && j <= K; j++) for (const w of pools[j]) { if (words.length >= WORD_COUNT) break; if (!words.includes(w)) words.push(w); }
+      if (words.length < WORD_COUNT) continue;
+      return { kind: "themes", answer, words: shuffle(words.slice(0, WORD_COUNT), rand), mode: "full", themeList: order.map(id => wordThemes.themes[id]) };
+    }
+    return null;
+  }
+  // The Hints bonus loads its theme lists first (kept in bonusCache like the others).
+  async function loadHintsBonus(date) {
+    if (bonusCache[date]) return;
+    const grid = await themeGrid(`unstruck-bonus-hints:${date}`);
+    if (grid) bonusCache[date] = [{ ...grid, bonus: true }];
+  }
+  // A bonus score: guesses (or words typed), plus wrong "Guess" presses, plus extra hints.
+  const bonusScore = r => r.guesses.length + (r.misses || 0) + Math.max(0, (r.themesShown || 1) - 1);
   const bonusSeen = () => { try { return JSON.parse(store.get(BONUS_SEEN_KEY) || "[]"); } catch (e) { return []; } };
   // Live: only on the days listed here (a surprise, not every day); the test site every day.
-  const BONUS_DAYS = ["2026-12-10"];
+  const BONUS_DAYS = ["2026-12-10", ...Object.keys(BONUS_SCHEDULE)];
   const bonusDue = () => BONUS4_ON && game === "daily" && playMode === "daily" && !DEMO && !bonusSeen().includes(state.date) && (TEST_SITE || BONUS_DAYS.includes(state.date));
   // Yesterday's word that solved it all, for those who saw yesterday's bonus.
   const bonusYesterday = () => ""; // (the perfect word now shows right after solving)
@@ -1004,7 +1057,8 @@
     const seen = bonusSeen().filter(d => d >= addDays(today(), -9));
     store.set(BONUS_SEEN_KEY, JSON.stringify([...seen, state.date]));
     track("bonus-intro");
-    setTimeout(() => { try { buildBonus(wordList, state.date); } catch (e) { /* built on Play */ } }, 600);
+    if (bonusKindOf(state.date) === "hints") loadHintsBonus(state.date);
+    else setTimeout(() => { try { buildBonus(wordList, state.date); } catch (e) { /* built on Play */ } }, 600);
     const y = bonusYesterday();
     const el = document.createElement("div");
     el.id = "dpBonusIntro";
@@ -1012,8 +1066,10 @@
     el.innerHTML = `<div class="dp-sv-card dp-bonus-card" role="dialog" aria-label="Surprise bonus grid">
       ${SIREN_SVG}<div class="dp-beep"><span>BEEP</span> <span>BOOP</span></div>
       <div class="dp-sv-h">Surprise bonus grid!</div>
-      ${bonusKindOf(state.date) === "arrows" ? `<ul class="dp-bonus-rules"><li>Guess like always, but each letter shows an <b>arrow</b>.</li><li><b>&larr;</b> the secret's letter comes earlier in the alphabet, <b>&rarr;</b> later, <b>&ndash;</b> it's the same.</li><li>The alphabet is right under the cards.</li><li>No timer.</li></ul>`
-        : `<ul class="dp-bonus-rules"><li>Instead of picking, <b>type a word</b>.</li><li>Every card that doesn't fit gets crossed out.</li><li>Keep going until only the secret is left.</li><li>No timer.</li></ul>`}
+      ${bonusKindOf(state.date) === "numbers" ? `<ul class="dp-bonus-rules"><li>Guess like always, but with <b>5-digit numbers</b>.</li><li>Green: right digit, right spot. Yellow: in the number, another spot.</li><li>No timer.</li></ul>`
+        : bonusKindOf(state.date) === "hints" ? `<ul class="dp-bonus-rules"><li><b>No colors.</b> You get a hint about the secret word.</li><li>Guess, or ask for the next hint. Each one adds a point.</li><li>Fewer points is better.</li><li>No timer.</li></ul>`
+        : bonusKindOf(state.date) === "arrows" ? `<ul class="dp-bonus-rules"><li>Guess like always, but each letter shows an <b>arrow</b>.</li><li><b>&larr;</b> the secret's letter comes earlier in the alphabet, <b>&rarr;</b> later, <b>&ndash;</b> it's the same.</li><li>The alphabet is right under the cards.</li><li>No timer.</li></ul>`
+        : `<ul class="dp-bonus-rules"><li>Instead of picking, <b>type a word</b> (not one on the board).</li><li>Cross off the cards that don't fit: tap them, or press <b>Auto cross off</b>.</li><li>When one card is left, press the green <b>Guess</b> button. A wrong one costs +1.</li><li>No timer.</li></ul>`}
       ${y ? `<p class="dp-bonus-yday">Yesterday's word that solved it all: <b>${y.toUpperCase()}</b></p>` : ""}
       <div class="dp-sv-pick"><button type="button" data-bonus="skip">Skip</button><button type="button" class="is-on" data-bonus="play">Play it</button></div></div>`;
     el.addEventListener("click", event => {
@@ -1034,9 +1090,21 @@
     let b = slots.bonus.state;
     try { if (!b || b.date !== date) b = JSON.parse(store.get(GAMES.bonus.storeKey) || "null"); } catch (e) { return null; }
     const r = b && b.date === date ? b.rounds?.[0] : null;
-    return r?.solved ? { n: r.guesses.length, kind: bonusKindOf(date) } : null;
+    return r?.solved ? { n: bonusScore(r), kind: bonusKindOf(date) } : null;
   }
-  const bonusLabel = kind => (kind === "arrows" ? "Arrows" : "Typing");
+  const BONUS_LABELS = { arrows: "Arrows", typed: "Typing", numbers: "Numbers", flags: "Flags", hints: "Hints" };
+  const bonusLabel = kind => BONUS_LABELS[kind] || "Typing";
+  // After a bonus grid: did they like it? (One tap, kept for the admin's Key stats.)
+  const likeKey = kind => `umt.unstruck.bonusLike.${today()}.${kind}`;
+  const bonusLikeHtml = kind => `<div class="dp-bonus-like" data-like-kind="${kind}">${store.get(likeKey(kind)) ? "<b>Thanks!</b>"
+    : `<b>Did you like this grid?</b><div><button type="button" data-like="like">Like</button><button type="button" data-like="nolike">Don't like</button></div>`}</div>`;
+  function bonusLikeSend(button) {
+    const box = button.closest("[data-like-kind]"), kind = box.dataset.likeKind, vote = button.dataset.like;
+    store.set(likeKey(kind), vote);
+    box.innerHTML = "<b>Thanks!</b>";
+    const device = boardDevice();
+    if (device && !DEMO) boardPost("event", { device, name: `bonus-${vote}-${kind}` }).catch(() => { /* offline: skip */ });
+  }
   // On the Daily's results: back into today's bonus if it's not finished, and
   // yesterday's word that solved it all.
   function bonusResultsLine() {
@@ -1055,17 +1123,18 @@
     const boxes = feedback(solver, answer).map((f, i) => `<span class="dp-solver-tile is-${f}" style="animation-delay:${200 + i * 110}ms">${solver[i].toUpperCase()}</span>`).join("");
     return `<div class="dp-bonus-solver"><div class="dp-bonus-solver-h">${found ? "You found the perfect word!" : "The perfect word"}</div>
       <div class="dp-solver-row">${boxes}</div>
-      <p>Typing <b>${solver.toUpperCase()}</b> first crosses out every card except the secret: solved in one go.</p></div>`;
+      <p>Typing <b>${solver.toUpperCase()}</b> first rules out every card except the secret: solved in one go.</p></div>`;
   }
   function renderBonusSummary(root) {
     const r = state.rounds[0];
-    const n = r.guesses.length;
+    const n = bonusScore(r), hints = puzzles[0].kind === "themes";
     track("bonus-done", `${n} words`);
     root.innerHTML = `<div class="dp-summary dp-bonus-done">
       <div class="dp-bonus-badge">Bonus grid 4</div>
-      <div class="dp-score"><div class="dp-score-main"><div><div class="dp-score-num">${n}</div><div class="dp-score-label">${puzzles[0].kind === "typed" ? (n === 1 ? "word typed" : "words typed") : n === 1 ? "guess" : "guesses"}</div></div></div>
-        <div class="dp-score-verdict is-good">${n === 1 ? (puzzles[0].kind === "typed" ? "One word. Wow!" : "Hole in one!") : "Solved!"} The secret was <b>${puzzles[0].answer.toUpperCase()}</b>.</div></div>
+      <div class="dp-score"><div class="dp-score-main"><div><div class="dp-score-num">${n}</div><div class="dp-score-label">${hints ? (n === 1 ? "point" : "points") : puzzles[0].kind === "typed" ? (n === 1 ? "word typed" : "words typed") : n === 1 ? "guess" : "guesses"}</div></div></div>
+        <div class="dp-score-verdict is-good">${n === 1 ? (puzzles[0].kind === "typed" ? "One word. Wow!" : "Hole in one!") : "Solved!"} The secret was <b>${labelOf(puzzles[0], puzzles[0].answer)}</b>.${r.misses ? ` <span class="dp-bonus-miss">Includes ${r.misses} for wrong guesses.</span>` : ""}</div></div>
       ${bonusSolverHtml(r)}
+      ${bonusLikeHtml(bonusKindOf(state.date))}
       <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" data-bonus-back>See today's results</button></div>
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
   }
@@ -1827,8 +1896,8 @@
     if (back && head && !$("dpBonusBack")) head.insertAdjacentHTML("afterbegin", `<button type="button" id="dpBonusBack" class="dp-help-btn dp-back-btn" ${back} aria-label="${game === "bonus" ? "Leave the bonus grid (come back any time)" : "Back to the test lab"}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M19 12H5M11 5.5 4.5 12 11 18.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`);
     const clockEl = $("dpClock");
     if (clockEl) { if (back) clockEl.style.setProperty("display", "none", "important"); else clockEl.style.removeProperty("display"); }
-    if (game === "bonus") { title.innerHTML = `Unstruck <span class="dp-title-grid">Bonus</span>`; return; }
-    if (game === "sunday" && grid) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 4 · ${gridLabel(0)}</span>`;
+    if (game === "bonus") title.innerHTML = `Unstruck <span class="dp-title-grid">Bonus</span>`;
+    else if (game === "sunday" && grid) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 4 · ${gridLabel(0)}</span>`;
     else if (playMode === "practice" && state?.showcase) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 1/3</span>`;
     else if (playMode === "practice") title.innerHTML = `Unstruck <span class="dp-title-grid">Practice${puzzles.length > 1 && grid ? ` ${grid}/${puzzles.length}` : ""}</span>`;
     else title.innerHTML = grid ? `Unstruck <span class="dp-title-grid">${kind} ${grid}/${puzzles.length}</span>` : `Unstruck${number}`;
@@ -2084,6 +2153,61 @@
     tour = { i: 0, steps };
     tourShow();
   }
+
+  // Typing: "Auto cross off" strikes every word the typed ones rule out, one after another,
+  // with a whoosh. (modeKey: what a guess shows under the grid's rule, as one text.)
+  const modeKey = (p, g, w) => { const f = feedback(g, w); return p.mode === "counts" ? `${f.filter(x => x === "correct").length},${f.filter(x => x === "present").length}` : p.mode === "split" ? f.map(x => (x === "absent" ? 0 : 1)).join("") : f.join(); };
+  function autoCross(r) {
+    const p = puzzles[current];
+    if (!p || round() !== r || r.solved || (p.kind && !["big", "small", "typed"].includes(p.kind))) return;
+    const out = p.words.filter(w => !r.struck.includes(w) && !r.guesses.includes(w) && r.guesses.some(g => modeKey(p, g, w) !== modeKey(p, g, p.answer)));
+    if (!out.length) return;
+    track("auto-cross");
+    // All at once, but each card starts a moment after the one before (in
+    // board order), so one continuous swoosh runs across the grid.
+    const order = p.words.filter(w => out.includes(w));
+    sweep = new Map(order.map((w, i) => [w, i * 55]));
+    sweepAt = Date.now();
+    order.forEach(w => r.struck.push(w));
+    if (out.includes(selected)) selected = "";
+    save();
+    render();
+    clearTimeout(sweepTimer);
+    sweepTimer = setTimeout(() => { sweep = null; }, order.length * 55 + 1000);
+  }
+  // Typing: the cards still standing, and whether the typed words rule any of them out.
+  const typedStanding = (p, r) => p.words.filter(w => !r.struck.includes(w) && !r.guesses.includes(w));
+  const typedCanCross = (p, r) => typedStanding(p, r).some(w => r.guesses.some(g => modeKey(p, g, w) !== modeKey(p, g, p.answer)));
+  // The button beside the typing boxes: "Auto cross off" (wiggling green when it would cross
+  // something off), and "Guess" once a single card is left. Only that Guess wins.
+  function typedButton(p, r) {
+    if (typedStanding(p, r).length === 1) return `<button type="button" class="dp-auto-x is-guess" data-typed-guess>Guess</button>`;
+    const ready = typedCanCross(p, r);
+    return `<button type="button" class="dp-auto-x${ready ? " is-ready" : ""}" data-auto-cross${ready ? "" : " disabled"}>Auto<br>cross off</button>`;
+  }
+  function typedGuessLast(r) {
+    const p = puzzles[current];
+    if (p?.kind !== "typed" || round() !== r || r.solved) return;
+    const left = typedStanding(p, r);
+    if (left.length !== 1) return;
+    if (left[0] !== p.answer) {
+      // Wrong: one more on the score (bring cards back and try again).
+      r.misses = (r.misses || 0) + 1;
+      typedMsg = `Not ${left[0].toUpperCase()}. +1`;
+      navigator.vibrate?.(60);
+      save();
+      return render();
+    }
+    typedMsg = "";
+    r.solved = true;
+    r.solvedAt = Math.round(elapsed());
+    if (p.bonus) track("bonus-solved", `${bonusScore(r)} words`);
+    stopClock();
+    save();
+    render();
+    advanceTimer = setTimeout(nextPuzzle, ADVANCE_MS + 400);
+  }
+  let sweep = null, sweepTimer = 0, sweepAt = 0; // word -> delay (ms) while a swoosh runs, and when it began
 
   // The first time a player beats par (counted from Dec 7): a well done and
   // an offer to share. Then the survey, if it's due.
@@ -3235,9 +3359,10 @@ ${statsTabs(stats, diff)}
   async function maybeWinnerNews() {
     const t = today();
     if (t < WINNER_NEWS.from || t > WINNER_NEWS.to || store.get(WINNER_NEWS_KEY) === WINNER_NEWS.week) return;
-    if (game !== "daily" || playMode !== "daily" || !over() || $("dpEnd") || $("dpWinNews") || $("dpSurvey") || $("dpTnIntro") || $("dpTnNudge") || ruleOpen() || helpOpen()) return;
-    store.set(WINNER_NEWS_KEY, WINNER_NEWS.week);
+    if (game !== "daily" || playMode !== "daily" || !over() || $("dpEnd") || $("dpWinNews") || $("dpSurvey") || $("dpTnIntro") || $("dpTnNudge") || $("dpBonusIntro") || bonusDue() || endAfterBonus || ruleOpen() || helpOpen()) return;
     const d = await tourneyFetch(WINNER_NEWS.week);
+    if (game !== "daily" || playMode !== "daily" || $("dpEnd") || $("dpWinNews") || $("dpBonusIntro")) return; // (moved on meanwhile: next time)
+    store.set(WINNER_NEWS_KEY, WINNER_NEWS.week);
     const me = !!(d?.won || []).includes(WINNER_NEWS.number) || tourneyWins().includes(WINNER_NEWS.number);
     const el = document.createElement("div");
     el.id = "dpWinNews";
@@ -3521,6 +3646,7 @@ ${statsTabs(stats, diff)}
     const root = $("dailyPickRoot");
     if (!root) return;
     showClock();
+    $("dailyPickScreen")?.classList.remove("has-kbd"); // (a typed grid puts it back)
     if (statsPreview && playMode === "daily" && game === "daily" && !over()) return renderStatsPreview(root);
     if ((over() || (playMode === "practice" && state.coachDone)) && !advanceTimer) return renderSummary(root);
     $("dailyPickScreen")?.classList.remove("is-results");
@@ -3535,6 +3661,7 @@ ${statsTabs(stats, diff)}
     const oneLetter = kind === "oneletter" || mode === "oneletter";
     const elim = ELIM_KINDS.includes(kind);
     const typed = kind === "typed";
+    const themesKind = kind === "themes";
     const info = pics ? catalog[kind] : null;
     const r = round();
     const lastGuess = r.guesses[r.guesses.length - 1];
@@ -3543,7 +3670,7 @@ ${statsTabs(stats, diff)}
     const code = id => (pics ? itemOf(kind, id).cells : id);
     const name = id => labelOf(puzzle, id);
     // What a guess reveals under this grid's rule, letter (or cell) by letter.
-    const compare = (g, a) => (pics ? colorFeedback(g, a) : paints ? paintFeedback(g, a) : arrows ? arrowFeedback(g, a) : feedback(g, a));
+    const compare = (g, a) => (themesKind ? [...g].map(() => (g === a ? "correct" : "hidden")) : pics ? colorFeedback(g, a) : paints ? paintFeedback(g, a) : arrows ? arrowFeedback(g, a) : feedback(g, a));
     // One letter: each guess only shows the letter in turn (1st guess letter
     // 1, 2nd letter 2, ... 6th letter 1 again); the rest stay hidden.
     const shownResult = guess => compare(code(guess), code(secret)).map((f, i) => (
@@ -3557,6 +3684,7 @@ ${statsTabs(stats, diff)}
     // A guessed word carries its own feedback in miniature, so all the
     // evidence stays on the board.
     const mini = guess => {
+      if (themesKind) return "";
       if (pics) return `<span class="dp-mini dp-mini-grid" style="--cols:${info.cols}">${shownResult(guess).map(f => `<i class="is-${f}"></i>`).join("")}</span>`;
       if (arrows) return `<span class="dp-mini dp-mini-arrows">${shownResult(guess).map(f => `<i class="is-${f}">${ARROWS[f]}</i>`).join("")}</span>`;
       if (mode === "counts") {
@@ -3572,7 +3700,7 @@ ${statsTabs(stats, diff)}
       : paints ? paintRow(id) : `<span class="dp-card-word">${oneLetter && !done ? [...id].map((ch, i) => (i === nextPos ? `<b class="dp-next-letter">${ch}</b>` : ch)).join("") : id}</span>`);
     // A guessed word shows its feedback right on its card: the letters in
     // their colors (or, on grid 3, the word and its two counts).
-    const wordCards = !pics && !paints;
+    const wordCards = !pics && !paints && !themesKind;
     const cardFeedback = guess => {
       if (mode === "counts") {
         const [g, y] = counts(guess);
@@ -3608,20 +3736,20 @@ ${statsTabs(stats, diff)}
       const disabled = done || guessed;
       const won = done && word === secret && !r.lost;
       const offered = kind === "choice" && !done && (r.offer || []).includes(word);
-      const snap = toggled && toggled.word === word ? ` just-${toggled.kind}` : "";
+      const snap = sweep?.has(word) ? " just-sweep" : freed?.has(word) ? " just-freed" : toggled && toggled.word === word ? ` just-${toggled.kind}` : "";
       const fresh = revealing && word === lastGuess ? " just-guessed" : "";
       const classes = `dp-word${won ? " is-solved" : struck ? " is-struck" : ""}${guessed && !won ? " is-guessed" : ""}${word === selected ? " is-selected" : ""}${offered ? " is-offered" : ""}${done && r.lost && word === secret ? " is-lost-secret" : ""}${snap}${fresh}`;
       const shown = guessed && !won ? (wordCards ? cardFeedback(word) : face(word) + mini(word)) : face(word);
       // Tapping a card crosses the word out (or brings it back); dragging it
       // into the middle spot guesses it.
       const xStrip = settings.input === "xbtn" && !elim && !disabled ? `<span class="dp-xbtn" aria-hidden="true">${struck ? "↺" : "✕"}</span>` : "";
-      return `<div class="${classes}${disabled ? "" : " is-tappable"}${xStrip ? " has-xbtn" : ""}${slide > 0 ? " is-slid-down" : slide < 0 ? " is-slid-up" : ""}" data-word="${word}" data-slide="${slide}" style="grid-row:${gr + 1};grid-column:${gc + 1}"${disabled ? " disabled" : ""} role="button" tabindex="${disabled ? -1 : 0}" aria-label="${name(word)}: ${settings.input === "xbtn" && !elim ? (struck ? "crossed out: tap the left side to bring it back" : "tap the left side to cross it out, the word to pick it") : settings.input === "tap" && !elim ? (word === selected ? "picked, tap to clear" : struck ? "crossed out, tap to pick" : "tap to cross out") : `tap to ${struck ? "bring it back" : "cross it out"}${elim ? "" : ", or drag it to the guessing spot"}`}">${xStrip}<span class="dp-card-face">${shown}</span></div>`;
+      return `<div class="${classes}${disabled ? "" : " is-tappable"}${xStrip ? " has-xbtn" : ""}${slide > 0 ? " is-slid-down" : slide < 0 ? " is-slid-up" : ""}" data-word="${word}" data-slide="${slide}" style="${sweep?.has(word) ? `--sd:${sweep.get(word) - (Date.now() - sweepAt)}ms;` : ""}grid-row:${gr + 1};grid-column:${gc + 1}"${disabled ? " disabled" : ""} role="button" tabindex="${disabled ? -1 : 0}" aria-label="${name(word)}: ${settings.input === "xbtn" && !elim ? (struck ? "crossed out: tap the left side to bring it back" : "tap the left side to cross it out, the word to pick it") : settings.input === "tap" && !elim ? (word === selected ? "picked, tap to clear" : struck ? "crossed out, tap to pick" : "tap to cross out") : `tap to ${struck ? "bring it back" : "cross it out"}${elim ? "" : ", or drag it to the guessing spot"}`}">${xStrip}<span class="dp-card-face">${shown}</span></div>`;
     }).join("");
 
     const SPLIT_TILE = SPLIT_FILL;
     const swatch = (color, label, round) =>
       `<span><i class="${round ? "is-round" : ""}" style="background:${color}"></i>${label}</span>`;
-    const key = oneLetter
+    let key = oneLetter
       ? swatch("var(--dp-hit)", "Right spot") + swatch("var(--dp-near)", "Wrong spot") + swatch("var(--dp-miss)", "Not in word")
       : paints
       ? swatch("var(--dp-hit)", "Shares a color, this spot") + swatch("var(--dp-near)", "Another spot") + swatch("var(--dp-miss)", "Not in it")
@@ -3701,6 +3829,19 @@ ${statsTabs(stats, diff)}
       : tapping ? (r.guesses.length || settings.firstPick !== "single" ? "<b>Tap</b> once to cross out, <b>twice</b> to pick,<br>then press <b>Guess</b>" : "<b>Tap</b> a word to pick your first guess,<br>then press <b>Guess</b>")
         : settings.input === "hold" ? "<b>Tap</b> to cross out<br><b>Hold</b> a word to guess it"
         : "<b>Tap</b> to cross out<br><b>Drag</b> here to guess";
+    const shownThemes = themesKind ? (puzzle.themeList || []).slice(0, Math.max(1, r.themesShown || 1)) : [];
+    // Themes: the hints sit in four fixed slots, broad to specific, filled as
+    // they come (all of them once it's solved). Each guess or new hint is +1.
+    const themeKey = themesKind ? `${state.date}:${current}:${shownThemes.length}:${done}` : "";
+    const themeNew = themesKind && themeKey !== themeShownKey;
+    if (themesKind) themeShownKey = themeKey;
+    if (themesKind && !done) {
+      key = "";
+      const more = shownThemes.length < puzzle.themeList.length;
+      const guessBtn = settings.input === "tap" || settings.input === "xbtn"
+        ? `<button type="button" class="dp-next dp-side-guess dp-theme-guess" id="dpGuess"${selected ? "" : " disabled"}>Guess <small>(+1)</small></button>` : "";
+      action = `<div class="dp-theme-acts">${resetButton(r)}${guessBtn}${more ? `<button type="button" class="dp-next dp-theme-more" data-next-theme>Next hint <small>(+1)</small></button>` : `<button type="button" class="dp-next dp-theme-more" disabled>No more hints</button>`}</div>`;
+    }
     // Tapping: the Guess button always sits beside the legend under the
     // grid (grayed out until a word is picked), so nothing moves.
     const guessButton = "";
@@ -3711,19 +3852,34 @@ ${statsTabs(stats, diff)}
     if (lastOne && !tapping) hint = `<span class="dp-last-warn">Last guess!</span>`;
     const sideGuess = tapping && !done
       ? `<button type="button" class="dp-next dp-side-guess${lastOne ? " is-last" : ""}" id="dpGuess"${selected ? "" : " disabled"}>${lastOne ? "Last guess!" : "Guess"}</button>` : "";
-    const typeForm = `<form class="dp-type" id="dpTypeForm" autocomplete="off"><input id="dpTypeInput" class="dp-type-input" size="5" maxlength="5" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Type a word" aria-label="Type a five-letter word" value="${typedDraft.toUpperCase()}"><button type="submit" class="dp-next dp-type-go">Guess</button></form>`;
-    const inMiddle = typed ? (done ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : typeForm)
+    const hintSlots = themesKind ? `<div class="dp-hints">${[0, 1, 2, 3].map(i => {
+      const h = (puzzle.themeList || [])[i];
+      const open = h && (done || i < shownThemes.length);
+      return `<span class="dp-hint-slot${open ? " is-open" : ""}${open && themeNew && i === shownThemes.length - 1 && !done ? " is-new" : ""}${h ? "" : " is-none"}"><small>Hint ${i + 1}</small><b>${open ? h : ""}</b></span>`;
+    }).join("")}</div>` : "";
+    // The newest hint, big, above the slots (one line, so nothing moves); once solved, the secret.
+    const hintNow = themesKind ? `<div class="dp-hint-now${themeNew ? " is-new" : ""}">${done ? `<small>The secret</small><b>${secret.toUpperCase()}</b>` : `<small>Hint ${shownThemes.length}</small><b>${shownThemes[shownThemes.length - 1] || ""}</b>`}</div>` : "";
+    const themePanel = `${hintNow}${hintSlots}`;
+    const typedDraftHtml = `<div class="dp-type-row"><div class="dp-type-draft" id="dpTypeDraft">${typedDraftTiles()}</div>${typed ? resetButton(r) + typedButton(puzzle, r) : ""}</div>`;
+    // The words typed so far with their colors, in a box of their own (always there, one
+    // size, so nothing moves; past 8 words it scrolls, and opens at the newest).
+    const typedLog = !typed ? "" : `<div class="dp-typed-log${r.guesses.length > 6 ? " is-many" : ""}" id="dpTypedLog">${r.guesses.length ? r.guesses.map(w =>
+      `<span class="dp-typed-word${w === lastGuess ? " is-last" : ""}${revealing && w === lastGuess ? " is-new" : ""}">${shownResult(w).map((f, i) => `<i class="is-${f}" style="--i:${i}">${w[i].toUpperCase()}</i>`).join("")}</span>`).join("") : "<small>Your words and their colors show up here</small>"}</div>`;
+    if (typed) requestAnimationFrame(() => { const log = $("dpTypedLog"); if (log) log.scrollTop = log.scrollHeight; });
+    const inMiddle = themesKind ? themePanel : typed ? (done ? (lastGuess ? tiles(lastGuess) : "").replace('class="dp-row', 'class="dp-row dp-drop-row') || `<b class="dp-type-solved">${secret.toUpperCase()}</b>` : typedDraftHtml)
       : guessButton || (lastGuess && wordCards ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : `<span class="dp-drop-text">${clk(dropText)}</span>`);
     // With 16 words the third row is free, so the spot takes all of it.
-    const middle = `<div class="dp-drop${lastGuess && wordCards && !guessButton ? " has-guess" : ""}${guessButton ? " has-button" : ""}${full ? "" : " is-wide"}${bottom ? " is-bottom" : ""}" id="dpDrop" style="grid-row:${spotRow + 1};grid-column:${full ? "2 / 4" : `1 / ${cols + 1}`}">${inMiddle}</div>`;
+    const middle = `<div class="dp-drop${themesKind ? " is-hints" : ""}${lastGuess && wordCards && !guessButton ? " has-guess" : ""}${guessButton ? " has-button" : ""}${full ? "" : " is-wide"}${bottom ? " is-bottom" : ""}" id="dpDrop" style="grid-row:${spotRow + 1};grid-column:${full ? "2 / 4" : `1 / ${cols + 1}`}">${inMiddle}</div>`;
     // Autopilot's countdown to its next guess: big, red, see-through, behind play.
     const autoCount = kind === "auto" && !done ? `<div class="dp-auto-count" id="dpAutoCount" aria-hidden="true">${Math.max(1, Math.ceil(((r.autoDue ?? elapsed()) - elapsed()) / 1000)) || ""}</div>` : "";
     requestAnimationFrame(fitWords);
+    if (themesKind) requestAnimationFrame(fitHints);
+    requestAnimationFrame(kbdFit);
     if (coach) requestAnimationFrame(coachShow);
     // Arrows with the alphabet: A to Z under the cards, to read the arrows by.
     const abcStrip = puzzle.abc ? `<div class="dp-abc" aria-hidden="true">${["abcdefghijklm", "nopqrstuvwxyz"].map(row => `<div class="dp-abc-row">${[...row].map(c => `<span>${c.toUpperCase()}</span>`).join("")}</div>`).join("")}</div>` : "";
     root.innerHTML = `<div class="dp-board is-diamond${puzzle.abc ? " has-abc" : ""}${full ? " is-full" : ""}${huge ? " is-huge" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>${abcStrip}
-      <div class="dp-center">${typed ? `${typedMsg ? `<div class="dp-type-msg">${typedMsg}</div>` : ""}${r.guesses.length ? `<div class="dp-type-list">${r.guesses.map(g => tiles(g)).join("")}</div>` : `<div class="dp-type-help">Type any 5-letter word. Tap cards to cross them out.</div>`}<div class="dp-key">${key}</div>` : `${lastGuess && !wordCards ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div>${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div>` : `<div class="dp-key">${key}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
+      <div class="dp-center">${typed ? `${typedLog}<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards && !themesKind ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${themesKind ? "" : tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div><div class="dp-guess-pair">${resetButton(r)}${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div></div>` : `<div class="dp-key-row is-plain"><div class="dp-key">${key}</div>${resetButton(r)}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
   }
 
   // ---- Tap to cross out, drag to the middle to guess ------------------------
@@ -3775,7 +3931,7 @@ ${statsTabs(stats, diff)}
       drag = null;
     };
     root.addEventListener("pointerdown", event => {
-      if (event.button > 0 || !event.target.closest?.(".dp-board") || event.target.closest?.("#dpGuess")) return;
+      if (event.button > 0 || !event.target.closest?.(".dp-board") || event.target.closest?.("#dpGuess, [data-reset-marks], [data-auto-cross], [data-typed-guess]")) return;
       const card = cardAt(event.clientX, event.clientY);
       if (!card || round().solved) return;
       drag = { card, word: card.dataset.word, x: event.clientX, y: event.clientY, moved: false, ghost: null, id: event.pointerId };
@@ -3920,6 +4076,30 @@ ${statsTabs(stats, diff)}
     document.querySelector("#dailyPickRoot .dp-board")?.style.setProperty("--dp-word-size", `${size}px`);
   }
 
+  // The square button beside Guess: brings back every word you crossed off and unpicks the
+  // picked one. Guesses, and what they told you, stay.
+  const crossedByHand = r => r.struck.filter(w => !r.guesses.includes(w));
+  const canReset = r => !r.solved && !coach && !!(crossedByHand(r).length || selected || typedDraft);
+  const resetButton = r => `<button type="button" class="dp-reset" data-reset-marks aria-label="Reset: bring back the crossed-off words"${canReset(r) ? "" : " disabled"}><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0-15.5-2"/><path d="M4 4.5V9h4.5"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2"/><path d="M20 19.5V15h-4.5"/></g></svg></button>`;
+  let freed = null; // the words just brought back (they pop in together)
+  function resetMarks() {
+    const r = round();
+    if (!r || !canReset(r)) return;
+    const back = crossedByHand(r);
+    r.struck = r.struck.filter(w => r.guesses.includes(w));
+    selected = "";
+    typedDraft = "";
+    typedMsg = "";
+    clearTimeout(sweepTimer);
+    sweep = null;
+    freed = new Set(back);
+    navigator.vibrate?.(8);
+    save();
+    render();
+    freed = null;
+    document.querySelector("[data-reset-marks]")?.classList.add("is-spun");
+  }
+
   function onWordClick(word, act = "pick") {
     const r = round();
     if (r.solved || r.guesses.includes(word)) return;
@@ -3988,26 +4168,88 @@ ${statsTabs(stats, diff)}
 
   // ---- "Type a word" (a Friday special's grid 4) --------------------------------
   let guessDict = null, typingGuess = false, typedDraft = "", typedMsg = "";
+  // The on-screen keyboard (no phone keyboard): each letter in its best color so far.
+  const KB_ROWS = ["qwertyuiop", "asdfghjkl", "+zxcvbnm-"];
+  function typedKeyboard(r, secret) {
+    const rank = { correct: 3, present: 2, absent: 1 };
+    const best = {};
+    for (const g of r.guesses) feedback(g, secret).forEach((f, i) => { if ((rank[f] || 0) > (rank[best[g[i]]] || 0)) best[g[i]] = f; });
+    const key = ch => ch === "+" ? `<button type="button" class="dp-kb-key is-wide" data-kb="enter">Enter</button>`
+      : ch === "-" ? `<button type="button" class="dp-kb-key is-wide" data-kb="back" aria-label="Delete">&#9003;</button>`
+      : `<button type="button" class="dp-kb-key${best[ch] ? ` is-${best[ch]}` : ""}" data-kb="${ch}">${ch.toUpperCase()}</button>`;
+    return `<div class="dp-kbd" id="dpKbd">${KB_ROWS.map(row => `<div class="dp-kb-row">${[...row].map(key).join("")}</div>`).join("")}</div>`;
+  }
+  // With the keyboard on screen, shrink the cards until the grid, the words
+  // typed so far and the keyboard all fit in the window.
+  function kbdFit() {
+    const screen = $("dailyPickScreen"), kbd = $("dpKbd");
+    screen?.classList.toggle("has-kbd", !!kbd);
+    if (!screen || !kbd) { screen?.style.removeProperty("--kbd-tile"); return; }
+    const board = document.querySelector("#dailyPickRoot .dp-board");
+    const rows = Math.ceil((board?.querySelectorAll(".dp-word").length || 16) / 4) + 1.45; // (the typing row is taller)
+    // Start small, then share out the room left over (or take back any overflow).
+    let tile = 40;
+    for (let k = 0; k < 4; k++) {
+      screen.style.setProperty("--kbd-tile", `${tile}px`);
+      const gap = window.innerHeight - (kbd.getBoundingClientRect().bottom + window.scrollY + 8);
+      const next = Math.max(30, Math.min(66, tile + Math.floor(gap / rows)));
+      if (next === tile) break;
+      tile = next;
+    }
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+  // Only when the width changes (a phone's browser bars sliding in and out
+  // change the height as you tap, and the grid shouldn't jump with them).
+  let kbdW = window.innerWidth;
+  window.addEventListener("resize", () => { if (Math.abs(window.innerWidth - kbdW) < 2) return; kbdW = window.innerWidth; requestAnimationFrame(kbdFit); });
+  const typedDraftTiles = () => [0, 1, 2, 3, 4].map(i => `<span class="dp-type-slot${typedDraft[i] ? " is-filled" : i === typedDraft.length ? " is-next" : ""}">${(typedDraft[i] || "").toUpperCase()}</span>`).join("");
+  function typedKey(k) {
+    const r = round();
+    if (!r || r.solved || puzzles[current]?.kind !== "typed") return;
+    if (k === "enter") return typedSubmit();
+    if (k === "back") typedDraft = typedDraft.slice(0, -1);
+    else if (/^[a-z]$/.test(k) && typedDraft.length < 5) typedDraft += k;
+    else return;
+    typedMsg = "";
+    const d = $("dpTypeDraft"), m = $("dpTypeMsg");
+    if (d) d.innerHTML = typedDraftTiles();
+    if (m) m.textContent = "";
+    document.querySelector("[data-reset-marks]")?.toggleAttribute("disabled", !canReset(r));
+  }
   function typedSubmit(event) {
-    event.preventDefault();
+    event?.preventDefault();
     const r = round();
     if (r.solved) return;
-    const word = ($("dpTypeInput")?.value || "").toLowerCase().replace(/[^a-z]/g, "");
+    const word = (event ? ($("dpTypeInput")?.value || "") : typedDraft).toLowerCase().replace(/[^a-z]/g, "");
     typedDraft = word;
     if (word.length !== 5) typedMsg = "Five letters, please.";
     else if (r.guesses.includes(word)) typedMsg = `You've guessed ${word.toUpperCase()} already.`;
-    else if (!puzzles[current].words.includes(word) && !(guessDict || new Set(wordList)).has(word)) typedMsg = `${word.toUpperCase()} isn't in the word list.`;
+    else if (puzzles[current].words.includes(word)) typedMsg = `${word.toUpperCase()} is on the board. Type another word.`;
+    else if (!(guessDict || new Set(wordList)).has(word)) typedMsg = `${word.toUpperCase()} isn't in the word list.`;
     else {
       typedDraft = ""; typedMsg = "";
       selected = word;
       typingGuess = true;
       guessSelected();
       typingGuess = false;
-      if (!round().solved) requestAnimationFrame(() => $("dpTypeInput")?.focus({ preventScroll: true }));
       return;
     }
-    render();
-    requestAnimationFrame(() => { const el = $("dpTypeInput"); if (el) { el.focus({ preventScroll: true }); el.select(); } });
+    // Not a word (or too short): the keyboard shakes and the note floats up
+    // from the typing boxes, like "Lucky!".
+    const kbd = $("dpKbd"), from = $("dpTypeDraft") || kbd;
+    if (!kbd) return render();
+    kbd.classList.remove("is-shake"); void kbd.offsetWidth; kbd.classList.add("is-shake");
+    navigator.vibrate?.(30);
+    document.querySelectorAll(".dp-type-float").forEach(e => e.remove());
+    const b = from.getBoundingClientRect();
+    const el = document.createElement("div");
+    el.className = "dp-lucky-float dp-type-float";
+    el.textContent = typedMsg;
+    el.style.left = "50%";
+    el.style.top = `${b.top}px`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+    typedMsg = "";
   }
 
   // Climb's 2-word warm-up: both words are the secret, so whichever is picked first is right.
@@ -4041,6 +4283,7 @@ ${statsTabs(stats, diff)}
       if (allSolved()) stopClock();
       advanceTimer = setTimeout(nextPuzzle, game === "speed" && !climb() ? SPEED_ADVANCE_MS : ADVANCE_MS); // (Climb: the Daily's pace)
     } else {
+      if (puzzles[current].kind === "themes") setTimeout(wrongX, 30);
       if (!r.struck.includes(selected) && puzzles[current].words.includes(selected)) r.struck.push(selected);
       // Out of guesses: the grid is lost, and the secret is shown.
       const cap = capOf();
@@ -4091,6 +4334,40 @@ ${statsTabs(stats, diff)}
     if (coachGuess) coachAfterGuess();
     if (tip) tipAfterGuess();
     maybeGuessTip();
+  }
+
+  // Themes: each hint's text shrinks until it fits its box (no word split,
+  // nothing cut off); the big one above them stays on one line.
+  function fitHints() {
+    const over = el => el.scrollWidth > el.clientWidth + 0.5 || el.scrollHeight > el.clientHeight + 0.5;
+    document.querySelectorAll("#dailyPickScreen .dp-hint-slot b, #dailyPickScreen .dp-hint-now b").forEach(el => {
+      const big = !!el.closest(".dp-hint-now");
+      el.classList.remove("is-split");
+      let size = big ? 20 : 13;
+      el.style.fontSize = `${size}px`;
+      while (size > (big ? 11 : 9) && over(el)) el.style.fontSize = `${size -= 0.5}px`;
+      // A word too long even then (on a small phone): it may break, with a hyphen.
+      if (!big && over(el)) {
+        el.classList.add("is-split");
+        size = 11;
+        el.style.fontSize = `${size}px`;
+        while (size > 8 && over(el)) el.style.fontSize = `${size -= 0.5}px`;
+      }
+    });
+  }
+  // Themes: a wrong guess gives no feedback, just a big red X for a moment.
+  function wrongX() {
+    $("dpWrongX")?.remove();
+    const el = document.createElement("div");
+    el.id = "dpWrongX";
+    el.className = "dp-wrong-x";
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML = `<svg viewBox="0 0 100 100"><path d="M20 20 80 80M80 20 20 80" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="butt"/></svg>`;
+    // Over the word grid itself.
+    const box = document.querySelector("#dailyPickScreen .dp-board")?.getBoundingClientRect();
+    if (box) Object.assign(el.style, { inset: "auto", left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+    ($("dailyPickScreen") || document.body).appendChild(el);
+    setTimeout(() => el.remove(), 1050);
   }
 
   // One row per puzzle: a white square per wrong guess, then the green one.
@@ -4593,7 +4870,7 @@ ${statsTabs(stats, diff)}
   const fbName = f => ({ correct: `<b data-c="hit">${colorName("hit")}</b>`, present: `<b data-c="near">${colorName("near")}</b>`, absent: "<b>gray</b>" })[f];
   const WEEKLY_RULES = {
     typed: () => `<p>The secret is one of the 16 words, but you <b>don't pick a card</b> here: <b>type any 5-letter word</b> in the box and press Guess.</p>
-      <p>So pick words that <b>tell the 16 apart best</b>, tap cards to cross them out, and type the secret to solve it.</p>`,
+      <p>Words on the board can't be typed. Tap cards to cross them off, or press <b>Auto cross off</b>. When one card is left, press the green <b>Guess</b> button to win. A wrong one costs +1.</p>`,
     big: () => `<p>A <b>big grid</b>: 18 words instead of 16, with the full colors of grid 1.</p>
       <p>${fbName("correct")}: right letter, right spot.<br>${fbName("present")}: in the word, another spot.<br><b>Gray</b>: not in the word.</p>`,
     small: () => `<p>A <b>small grid</b>: just 12 words, but you only get the <b>counts</b>, like grid 3: how many letters are in the right spot ${countChip("X", "correct")} and in the wrong spot ${countChip("Y", "present")}, not which ones.</p>`,
@@ -4907,6 +5184,7 @@ ${statsTabs(stats, diff)}
       } else if (which === "bonus") {
         // (A bonus game saved on an older grid of the day starts over, unless it was finished.)
         if (bonusKindOf(period) === "typed") await loadGuessDict();
+        if (bonusKindOf(period) === "hints") await loadHintsBonus(period);
         slot.puzzles = buildBonus(wordList, period);
         slot.state = load(1);
         const r0 = slot.state.rounds[0];
@@ -6508,6 +6786,10 @@ ${statsTabs(stats, diff)}
       if (event.target.closest?.('.dp-evt [data-game="speed"], [data-week-rules], .dp-evt [data-tourney-open]')) store.set(EVENT_SEEN_KEY, speedWeek(today()));
       const tnOpen = event.target.closest?.("[data-tourney-open]");
       if (tnOpen) return openTourney(tnOpen.dataset.tourneyOpen || (matchRun && game === "match" ? matchRun.week : null));
+      if (event.target.closest?.("[data-next-theme]")) { const r = round(); r.themesShown = Math.max(1, r.themesShown || 1) + 1; track("theme-next"); save(); return render(); }
+      if (event.target.closest?.("[data-typed-guess]")) return typedGuessLast(round());
+      if (event.target.closest?.("[data-like]")) return bonusLikeSend(event.target.closest("[data-like]"));
+      if (event.target.closest?.("[data-auto-cross]")) { const r = round(); if (puzzles[current]?.kind === "typed" && !r.solved) autoCross(r); return; }
       if (event.target.closest?.("[data-end-again]")) { track("end-again"); return endScreen(); }
       const tab = event.target.closest?.("[data-game]");
       if (tab) {
@@ -6632,7 +6914,7 @@ ${statsTabs(stats, diff)}
       else if ((event.key === "g" || event.key === "G") && !ELIM_KINDS.includes(puzzles[current]?.kind)) { selected = word.dataset.word; guessSelected(); }
     });
     initDrag();
-    window.addEventListener("resize", () => requestAnimationFrame(fitWords));
+    window.addEventListener("resize", () => { requestAnimationFrame(fitWords); requestAnimationFrame(fitHints); });
     document.addEventListener("keydown", event => {
       if (event.key === "Escape") { closeRule(); closeIntro(); closeHelp(); closeSettings(); closeChooser(); }
     });
@@ -6719,8 +7001,27 @@ ${statsTabs(stats, diff)}
       typedDraft = clean.toLowerCase();
       if (typedMsg) { typedMsg = ""; document.querySelector("#dailyPickRoot .dp-type-msg")?.remove(); }
     });
+    // A computer's keyboard works on a typed grid too.
+    document.addEventListener("keydown", event => {
+      if (event.metaKey || event.ctrlKey || event.altKey || !$("dpKbd") || /^(INPUT|TEXTAREA)$/.test(event.target?.tagName || "")) return;
+      if (document.querySelector("#dailyPickScreen .dp-survey") || ruleOpen() || settingsOpen()) return;
+      const k = event.key === "Enter" ? "enter" : event.key === "Backspace" ? "back" : /^[a-z]$/i.test(event.key) ? event.key.toLowerCase() : "";
+      if (!k) return;
+      event.preventDefault();
+      typedKey(k);
+    });
+    $("dailyPickRoot")?.addEventListener("input", event => {
+      if (event.target.id !== "dpTypeInput") return;
+      const clean = event.target.value.replace(/[^a-z]/gi, "").slice(0, 5).toUpperCase();
+      if (clean !== event.target.value) event.target.value = clean;
+      typedDraft = clean.toLowerCase();
+      if (typedMsg) { typedMsg = ""; document.querySelector("#dailyPickRoot .dp-type-msg")?.remove(); }
+    });
     $("dailyPickRoot")?.addEventListener("click", event => {
       if (event.target.closest?.("#dpGuess")) return guessSelected();
+      if (event.target.closest?.("[data-reset-marks]")) return resetMarks();
+      const kb = event.target.closest?.("[data-kb]");
+      if (kb) return typedKey(kb.dataset.kb);
       if (event.target.closest?.("[data-bonus-back]")) return open("daily");
       if (event.target.closest?.("[data-bonus-open]")) return open("bonus");
       // Taps on the board are handled with dragging (initDrag).

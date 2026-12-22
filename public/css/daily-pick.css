@@ -1771,12 +1771,12 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 
 /* Crossed-out words sink (darker than the card); guessed words stay up,
    so the two read apart at a glance. */
-#dailyPickScreen .dp-board .dp-word.is-struck:not(.is-guessed):not(.is-solved) {
+#dailyPickScreen .dp-board .dp-word.is-struck:not(.is-guessed):not(.is-solved):not(.just-sweep) {
   background: rgba(0,0,0,.3) !important; border-color: rgba(255,255,255,.05) !important; box-shadow: inset 0 1px 3px rgba(0,0,0,.25) !important;
 }
 /* Guessed words sit down with the crossed-out ones, a shade lighter. */
 #dailyPickScreen .dp-board .dp-word.is-guessed:not(.is-solved) { background: rgba(0,0,0,.17) !important; border-color: rgba(255,255,255,.07) !important; box-shadow: inset 0 1px 3px rgba(0,0,0,.2) !important; }
-#dailyPickScreen.dp-light .dp-board .dp-word.is-struck:not(.is-guessed):not(.is-solved) {
+#dailyPickScreen.dp-light .dp-board .dp-word.is-struck:not(.is-guessed):not(.is-solved):not(.just-sweep) {
   background: #e9e2d3 !important; border-color: #ddd4c3 !important; box-shadow: inset 0 1px 3px rgba(80,60,20,.1) !important;
 }
 #dailyPickScreen.dp-light .dp-board .dp-word.is-guessed:not(.is-solved) { background: #efe9dc !important; border-color: #e0d8c7 !important; box-shadow: inset 0 1px 3px rgba(80,60,20,.08) !important; }
@@ -3372,3 +3372,126 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
   filter: drop-shadow(0 0 3px rgba(255,220,120,.35)); } /* (the bulbs blink on and off in three groups, taking turns: the SVG's animate) */
 @keyframes dp-twinkle { from { opacity: .78; } to { opacity: 1; } }
 #dailyPickScreen[data-bg="christmas"]:not(.dp-light) .dp-end-in { padding-top: max(58px, env(safe-area-inset-top)); }
+
+/* ---- Bonus grids (Numbers, Hints, Typing), their survey, and Reset ---- */
+/* Auto cross-out: one continuous swoosh across the grid. Each card starts a
+   beat after the last (--sd). It keeps its normal look while it wiggles, then
+   the line sweeps across, and only then does the card go dark. (The dark look's
+   !important colors skip .just-sweep, or they'd win over the animation.) */
+#dailyPickScreen { --w-c: rgb(229,229,229); --w-bg: rgba(255,255,255,.07); --w-bd: rgba(255,255,255,.16); --x-c: rgba(255,255,255,.26); --x-bg: rgba(0,0,0,.3); --x-bd: rgba(255,255,255,.05); }
+#dailyPickScreen.dp-light { --w-c: #2b2925; --w-bg: #fffdf8; --w-bd: #e2d9c6; --x-c: rgba(43,41,37,.28); --x-bg: #e9e2d3; --x-bd: #ddd4c3; }
+.dp-word.just-sweep { animation: dp-sweep .8s linear var(--sd, 0ms) both; }
+.dp-word.just-sweep::after { animation: dp-sweep-line .32s cubic-bezier(.3,.7,.3,1) calc(var(--sd, 0ms) + 330ms) both; }
+@keyframes dp-sweep {
+  0% { transform: none; color: var(--w-c); background-color: var(--w-bg); border-color: var(--w-bd); animation-timing-function: ease-in-out; }
+  11% { transform: translateX(-3px) rotate(-2.5deg); animation-timing-function: ease-in-out; }
+  22% { transform: translateX(3px) rotate(2.5deg); animation-timing-function: ease-in-out; }
+  32% { transform: translateX(-2px) rotate(-1.5deg); animation-timing-function: ease-in-out; }
+  42% { transform: none; }
+  62% { transform: none; color: var(--w-c); background-color: var(--w-bg); border-color: var(--w-bd); animation-timing-function: ease-out; }
+  100% { transform: none; color: var(--x-c); background-color: var(--x-bg); border-color: var(--x-bd); }
+}
+@keyframes dp-sweep-line {
+  0% { transform: scaleX(0); opacity: 0; filter: blur(3px); box-shadow: -26px 0 18px rgba(255,120,120,.55); }
+  55% { opacity: 1; filter: blur(0); }
+  100% { transform: scaleX(1); opacity: 1; box-shadow: 0 0 6px rgba(255,100,100,.45); }
+}
+@media (prefers-reduced-motion: reduce) { .dp-word.just-sweep, .dp-word.just-sweep::after { animation: none; } }
+@keyframes dp-say-pop { from { transform: scale(.7); opacity: 0; } }
+#dailyPickScreen .dp-theme-more { margin-top: 8px; width: 100%; }
+.dp-theme-more small { font-weight: 600; opacity: .7; }
+/* Themes: Guess and Next theme side by side, each +1 point. */
+.dp-theme-acts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; width: 100%; align-self: stretch; }
+#dailyPickScreen .dp-theme-acts .dp-theme-more, #dailyPickScreen .dp-theme-acts .dp-theme-guess { width: 100%; margin: 0; padding-left: 6px; padding-right: 6px; }
+.dp-theme-guess small { font-weight: 600; opacity: .7; }
+.dp-center:has(.dp-theme-acts) .dp-hint { font-size: 14px; }
+/* Themes: the hints in four fixed slots (the box never grows), and a red X for a wrong guess. */
+.dp-drop.is-hints { border: 0 !important; background: none !important; padding: 0 !important; display: flex; justify-content: flex-start; }
+/* Hints: the row under the words is as tall as the hint line and the slots (always the same). */
+#dailyPickScreen .dp-board.is-diamond.is-themes { grid-template-rows: repeat(4, var(--card-h)) auto; }
+.dp-hints { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; align-self: stretch; }
+.dp-hint-slot { height: 54px; box-sizing: border-box; border-radius: 10px; border: 1.5px dashed rgba(236,228,214,.24); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 4px 5px; text-align: center; overflow: hidden; }
+.dp-hint-slot small { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .5; }
+.dp-hint-slot b { display: flex; align-items: center; justify-content: center; width: 100%; height: 32px; text-align: center; font-size: 13px; line-height: 1.12; font-weight: 800; color: var(--dp-near); overflow: hidden; overflow-wrap: normal; word-break: normal; hyphens: none; }
+.dp-hint-slot.is-open { border-style: solid; border-color: rgba(207,163,58,.5); background: rgba(207,163,58,.13); }
+.dp-hint-slot b.is-split { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
+.dp-hint-slot { padding-left: 3px; padding-right: 3px; }
+.dp-hint-slot.is-new b { animation: dp-say-pop .35s cubic-bezier(.3,1.4,.5,1); }
+.dp-hint-now { display: flex; align-items: baseline; justify-content: center; gap: 8px; width: 100%; height: 26px; margin-bottom: 5px; overflow: hidden; }
+.dp-hint-now small { flex: none; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .55; }
+.dp-hint-now b { min-width: 0; max-width: 78%; font-size: 20px; line-height: 26px; font-weight: 900; color: var(--dp-near); white-space: nowrap; overflow: hidden; }
+.dp-hint-now.is-new b { animation: dp-say-pop .35s cubic-bezier(.3,1.4,.5,1); }
+#dailyPickScreen.dp-light .dp-hint-now b { color: #8a6410; }
+.dp-drop.is-hints { flex-direction: column; }
+.dp-hint-slot.is-none { visibility: hidden; }
+#dailyPickScreen.dp-light .dp-hint-slot { border-color: rgba(43,41,37,.22); }
+#dailyPickScreen.dp-light .dp-hint-slot.is-open { border-color: #d9b35a; background: #f6ebcd; }
+#dailyPickScreen.dp-light .dp-hint-slot b { color: #8a6410; }
+#dailyPickScreen .dp-theme-more[disabled] { opacity: .45; }
+.dp-wrong-x { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; pointer-events: none; color: #e5484d; }
+.dp-wrong-x svg { width: min(92%, 380px); height: auto; animation: dp-wrong-x 1s ease-in-out both; }
+.dp-wrong-x path { stroke-width: 9; stroke-linecap: butt; }
+@keyframes dp-wrong-x { 0% { opacity: 0; transform: scale(.94); } 25% { opacity: .32; transform: scale(1); } 65% { opacity: .32; } 100% { opacity: 0; transform: scale(1.02); } }
+@media (prefers-reduced-motion: reduce) { .dp-wrong-x svg { animation-name: dp-fade-out-x; } @keyframes dp-fade-out-x { 0%, 70% { opacity: .32; } 100% { opacity: 0; } } }
+/* Typing grid: the "Auto cross off" button beside the typing boxes. */
+.dp-type-row { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.dp-auto-x { font: 800 12px/1.15 inherit; font-family: inherit; color: inherit; background: rgba(255,255,255,.08); border: 1px solid rgba(236,228,214,.4); border-radius: 10px; padding: 6px 10px; cursor: pointer; }
+.dp-auto-x:disabled { opacity: .35; cursor: default; }
+#dailyPickScreen.dp-light .dp-auto-x { background: #fffdf8; border-color: #cfc6b6; }
+/* (the typing boxes a bit smaller, so the button fits beside them inside the card) */
+.dp-type-row { width: 100%; max-width: 100%; box-sizing: border-box; gap: 8px; padding: 0 2px; }
+#dailyPickScreen.has-kbd .dp-type-row .dp-type-draft { width: auto; flex: 0 1 auto; min-width: 0; gap: 4px; }
+#dailyPickScreen.has-kbd .dp-type-row .dp-type-slot { height: min(48px, calc(var(--kbd-tile, 52px) * 1.45 - 14px), 11vw); font-size: min(26px, calc(var(--kbd-tile, 52px) * .5), 6.5vw); }
+.dp-auto-x { flex: none; font-size: 11px; padding: 6px 8px; }
+/* After a bonus grid: like or don't like. */
+.dp-bonus-like { margin: 14px 0; text-align: center; }
+.dp-bonus-like div { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
+.dp-bonus-like button { font: 700 15px/1 inherit; font-family: inherit; color: inherit; background: rgba(255,255,255,.07); border: 1px solid rgba(236,228,214,.35); border-radius: 999px; padding: 11px 20px; cursor: pointer; }
+#dailyPickScreen.dp-light .dp-bonus-like button { background: #fffdf8; border-color: #cfc6b6; }
+/* Typing: the button wiggles and blinks green when it can cross something off; solid green "Guess" for the last card. */
+.dp-auto-x.is-ready, #dailyPickScreen.dp-light .dp-auto-x.is-ready { border-color: var(--dp-hit); animation: dp-x-wiggle 1.2s ease-in-out infinite; }
+.dp-auto-x.is-guess, #dailyPickScreen.dp-light .dp-auto-x.is-guess { background: var(--dp-hit); border-color: var(--dp-hit); color: #fff; font-size: 15px; padding: 11px 14px; }
+@keyframes dp-x-wiggle { 0%, 40%, 100% { transform: none; background: rgba(79,155,92,.15); } 8% { transform: rotate(-6deg); } 16% { transform: rotate(6deg); } 24% { transform: rotate(-4deg); } 32% { transform: rotate(3deg); background: var(--dp-hit); color: #fff; } 60% { background: var(--dp-hit); color: #fff; } }
+@media (prefers-reduced-motion: reduce) { .dp-auto-x.is-ready { animation: none; background: var(--dp-hit); color: #fff; } }
+.dp-bonus-miss { display: block; font-weight: 600; font-size: 13px; opacity: .75; }
+/* The typing grid: the words typed so far, with their colors. */
+.dp-typed-log { --w: min(19px, 4.4vw); --h: calc(var(--w) * 2 + 28px); --t: var(--w); display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 6px 10px; box-sizing: border-box; width: 100%; height: var(--h); padding: 5px 4px; border-radius: 12px; border: 1.5px solid rgba(236,228,214,.18); background: rgba(0,0,0,.22); overflow-y: auto; }
+.dp-typed-log.is-many { --t: calc((var(--h) - 23px) / 3); gap: 5px 10px; align-content: flex-start; }
+.dp-typed-log small { font-size: 13px; opacity: .6; align-self: center; }
+.dp-typed-word { display: flex; gap: 2px; border-radius: 6px; }
+.dp-typed-word i { width: var(--t); height: var(--t); display: grid; place-items: center; border-radius: 4px; font-style: normal; font-weight: 900; font-size: calc(var(--t) * .62); line-height: 1; color: #fff; background: #5f5b55; }
+.dp-typed-word i.is-correct { background: var(--dp-hit); }
+.dp-typed-word i.is-present { background: var(--dp-near); }
+.dp-typed-word.is-last { outline: 1.5px solid rgba(236,228,214,.6); outline-offset: 1px; }
+.dp-typed-word.is-new i { animation: dp-typed-tile .3s ease-out calc(var(--i) * 80ms) both; }
+#dailyPickScreen.dp-light .dp-typed-log { background: #fffdf8; border-color: #ddd4c3; }
+#dailyPickScreen.dp-light .dp-typed-word i:not(.is-correct):not(.is-present) { background: #8b857b; }
+#dailyPickScreen.dp-light .dp-typed-word.is-last { outline-color: rgba(43,41,37,.4); }
+@media (prefers-reduced-motion: reduce) { .dp-typed-word.is-new i { animation: none; } }
+/* Reset: a square as tall as the button beside it. */
+.dp-reset { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 48px; height: 48px; padding: 0; margin: 0; border-radius: 14px; border: 1.5px solid rgba(236,228,214,.28); background: rgba(255,255,255,.07); color: inherit; cursor: pointer; transition: opacity .15s; }
+.dp-reset:disabled { opacity: .35; cursor: default; }
+.dp-reset.is-spun svg { animation: dp-reset-spin .45s cubic-bezier(.3,.8,.4,1); }
+@keyframes dp-reset-spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .dp-reset.is-spun svg { animation: none; } }
+#dailyPickScreen.dp-light .dp-reset { background: #fffdf8; border-color: #cfc6b6; }
+.dp-guess-pair { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dp-guess-pair .dp-side-guess { flex: 1; min-width: 0; padding: 0 8px; }
+.dp-key-row { grid-template-columns: minmax(0, 1fr) clamp(166px, 58%, 256px); }
+.dp-key-row.is-plain { grid-template-columns: minmax(0, 1fr) auto; }
+#dailyPickScreen .dp-theme-acts { grid-template-columns: auto; }
+.dp-type-row .dp-reset { width: 40px; height: 40px; border-radius: 10px; }
+.dp-type-row { gap: 6px; }
+/* (the typing boxes share what's left of the row beside Reset and Auto cross off) */
+#dailyPickScreen.has-kbd .dp-type-row .dp-type-slot { height: min(48px, calc(var(--kbd-tile, 52px) * 1.45 - 14px), calc((100vw - 186px) / 5)); }
+.dp-type-row .dp-auto-x.is-guess { padding: 11px 10px; }
+/* The smallest phones: the legend stays on one line per color beside the two buttons. */
+@media (max-width: 350px) {
+  .dp-key-row { grid-template-columns: minmax(0, 1fr) 146px; gap: 6px; }
+  .dp-key-row .dp-key.is-stacked { font-size: 12px; padding: 4px 0; }
+  .dp-key-row .dp-key.is-stacked span { white-space: nowrap; }
+  .dp-type-row .dp-reset { width: 36px; height: 36px; }
+}
+@keyframes dp-typed-tile { 0% { transform: rotateX(90deg); } 100% { transform: none; } }
+.dp-lucky-float.dp-type-float { box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); white-space: normal; text-align: center; font-size: 15px; }
+@media (max-width: 350px) { .dp-theme-acts { gap: 6px; } #dailyPickScreen .dp-theme-acts .dp-theme-more, #dailyPickScreen .dp-theme-acts .dp-theme-guess { font-size: 14px !important; white-space: nowrap; padding-left: 2px; padding-right: 2px; } }

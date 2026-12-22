@@ -546,6 +546,18 @@ export class Leaderboard extends DurableObject {
     return this.sql.exec(`SELECT device, kind, day, at, data FROM surveys ORDER BY at DESC LIMIT 500`).toArray().map(r => ({ ...r, played: played(r.device), device: r.device.slice(0, 6), data: JSON.parse(r.data) }));
   }
 
+  // Bonus grids: players' "like / don't like" after each, by kind (read by name, off the index).
+  bonusVotes() {
+    try {
+      const out = {};
+      for (const vote of ["like", "nolike"]) {
+        const pre = `bonus-${vote}-`;
+        for (const r of this.sql.exec(`SELECT name, COUNT(*) AS n FROM events WHERE name >= ? AND name < ? GROUP BY name`, pre, `bonus-${vote}.`).toArray())
+          (out[r.name.slice(pre.length)] ||= { like: 0, nolike: 0 })[vote] = r.n;
+      }
+      return out;
+    } catch (e) { return {}; }
+  }
   event(device, name) {
     const day = easternDate();
     // At most 300 different names a day (against junk), counted in memory.
