@@ -3697,3 +3697,10 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-result.is-later { animation: dp-later-in .3s ease-out var(--rd, 0ms) both; }
 @keyframes dp-later-in { 0% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dp-word.is-solved.is-later { animation-duration: .01s; } }
+
+/* Falling: the clue words, as big as two to a row allow. Room for three rows is kept from the
+   start, so the line stays put for the first six (the speed follows the distance to the line). */
+.dp-fall-clues { --t: min(40px, calc((100vw - 44px) / 10)); gap: 7px 10px; padding: 12px 6px max(14px, env(safe-area-inset-bottom)); min-height: calc(var(--t) * 3.45 + 40px); }
+.dp-fall-row { gap: 2px; }
+.dp-fall-row i { width: var(--t); height: calc(var(--t) * 1.15); font-size: calc(var(--t) * .64); border-radius: 7px; }
+.dp-fall-row.is-broke { outline-offset: 1px; }
