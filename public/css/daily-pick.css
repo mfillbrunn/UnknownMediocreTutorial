@@ -3548,3 +3548,8 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 #dailyPickScreen.has-kbd .dp-type-row .dp-type-draft { width: auto; flex: 0 1 auto; min-width: 0; gap: 4px; }
 #dailyPickScreen.has-kbd .dp-type-row .dp-type-slot { height: min(48px, calc(var(--kbd-tile, 52px) * 1.45 - 14px), 11vw); font-size: min(26px, calc(var(--kbd-tile, 52px) * .5), 6.5vw); }
 .dp-auto-x { flex: none; font-size: 11px; padding: 6px 8px; }
+/* After a bonus grid: like or don't like. */
+.dp-bonus-like { margin: 14px 0; text-align: center; }
+.dp-bonus-like div { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
+.dp-bonus-like button { font: 700 15px/1 inherit; font-family: inherit; color: inherit; background: rgba(255,255,255,.07); border: 1px solid rgba(236,228,214,.35); border-radius: 999px; padding: 11px 20px; cursor: pointer; }
+#dailyPickScreen.dp-light .dp-bonus-like button { background: #fffdf8; border-color: #cfc6b6; }
