@@ -3709,3 +3709,5 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-fall.is-single .dp-fall-row { gap: 5px; }
 .dp-fall.is-single .dp-fall-row i { border-radius: 10px; }
 .dp-fall.is-single .dp-fall-row.is-broke { outline-offset: 3px; }
+.dp-lucky-float.dp-type-float { box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); white-space: normal; text-align: center; font-size: 15px; }
+@media (max-width: 350px) { .dp-theme-acts { gap: 6px; } #dailyPickScreen .dp-theme-acts .dp-theme-more, #dailyPickScreen .dp-theme-acts .dp-theme-guess { font-size: 14px !important; white-space: nowrap; padding-left: 2px; padding-right: 2px; } }

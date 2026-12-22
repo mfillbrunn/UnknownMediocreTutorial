@@ -1882,8 +1882,8 @@
     if (back && head && !$("dpBonusBack")) head.insertAdjacentHTML("afterbegin", `<button type="button" id="dpBonusBack" class="dp-help-btn dp-back-btn" ${back} aria-label="${game === "bonus" ? "Leave the bonus grid (come back any time)" : "Back to the test lab"}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M19 12H5M11 5.5 4.5 12 11 18.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`);
     const clockEl = $("dpClock");
     if (clockEl) { if (back) clockEl.style.setProperty("display", "none", "important"); else clockEl.style.removeProperty("display"); }
-    if (game === "bonus") { title.innerHTML = `Unstruck <span class="dp-title-grid">Bonus</span>`; return; }
-    if (game === "sunday" && grid) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 4 · ${gridLabel(0)}</span>`;
+    if (game === "bonus") title.innerHTML = `Unstruck <span class="dp-title-grid">Bonus</span>`;
+    else if (game === "sunday" && grid) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 4 · ${gridLabel(0)}</span>`;
     else if (playMode === "practice" && state?.showcase) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 1/3</span>`;
     else if (playMode === "practice" && state?.lab?.id === "neg" && grid) title.innerHTML = `Unstruck <span class="dp-title-grid">${grid === 1 ? "Practice" : `Grid ${grid - 1}/3`}</span>`;
     else if (playMode === "practice" && state?.lab) title.innerHTML = `Unstruck <span class="dp-title-grid">Lab${puzzles.length > 1 && grid ? ` ${grid}/${puzzles.length}` : ""}</span>`;
@@ -3498,9 +3498,10 @@ ${statsTabs(stats, diff)}
     const t = today();
     if (t < WINNER_NEWS.from || t > WINNER_NEWS.to || store.get(WINNER_NEWS_KEY) === WINNER_NEWS.week) return;
     if (Object.keys(loadHistory()).length <= 1) return; // (not on a player's first day: they've no idea what the tournament was)
-    if (game !== "daily" || playMode !== "daily" || !over() || $("dpEnd") || $("dpWinNews") || $("dpSurvey") || $("dpTnIntro") || $("dpTnNudge") || ruleOpen() || helpOpen()) return;
-    store.set(WINNER_NEWS_KEY, WINNER_NEWS.week);
+    if (game !== "daily" || playMode !== "daily" || !over() || $("dpEnd") || $("dpWinNews") || $("dpSurvey") || $("dpTnIntro") || $("dpTnNudge") || $("dpBonusIntro") || bonusDue() || endAfterBonus || ruleOpen() || helpOpen()) return;
     const d = await tourneyFetch(WINNER_NEWS.week);
+    if (game !== "daily" || playMode !== "daily" || $("dpEnd") || $("dpWinNews") || $("dpBonusIntro")) return; // (moved on meanwhile: next time)
+    store.set(WINNER_NEWS_KEY, WINNER_NEWS.week);
     const me = !!(d?.won || []).includes(WINNER_NEWS.number) || tourneyWins().includes(WINNER_NEWS.number);
     const el = document.createElement("div");
     el.id = "dpWinNews";
@@ -4835,7 +4836,7 @@ ${statsTabs(stats, diff)}
     const el = document.createElement("div");
     el.className = "dp-lucky-float dp-type-float";
     el.textContent = typedMsg;
-    el.style.left = `${b.left + b.width / 2}px`;
+    el.style.left = "50%";
     el.style.top = `${b.top}px`;
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 2600);
