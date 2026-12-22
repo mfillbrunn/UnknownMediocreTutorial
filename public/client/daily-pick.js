@@ -4316,7 +4316,7 @@ ${statsTabs(stats, diff)}
   const fallOff = (w, clues, secret) => clues.reduce((t, g) => { const a = feedback(g, w), b = feedback(g, secret); return t + a.filter((f, i) => f !== b[i]).length; }, 0);
   // How different two words look: 0 for the same, up to 5 with no letter in common.
   const fallApart = (a, b) => feedback(a, b).reduce((t, f) => t + (f === "correct" ? 0 : f === "present" ? 0.6 : 1), 0);
-  function fallNext(list, clues, secret, shown) {
+  function fallNext(list, clues, secret, shown, single) {
     const any = a => a[Math.floor(Math.random() * a.length)];
     if (!clues.length) {
       // The first two: nothing to go by yet, so either is fine. Each shares a letter with the
@@ -4336,17 +4336,20 @@ ${statsTabs(stats, diff)}
     }
     // The other word: one that looks like the first (same letters, mostly in the same spots)
     // but breaks a clue, by as little as possible. Among the closest dozen at first, then the closest few.
-    const wrong = shuffle(list.filter(w => w !== secret && w !== fit && !shown.has(w)), Math.random).map(w => [fallOff(w, clues, secret), w]).filter(x => x[0] > 0)
+    const wrong = shuffle(list.filter(w => w !== secret && w !== fit && !shown.has(w)), Math.random).map(w => [fallOff(w, single ? clues.slice(-1) : clues, secret), w]).filter(x => x[0] > 0)
       .map(([off, w]) => [fallApart(w, fit) + off * 0.35, w]).sort((x, y) => x[0] - y[0]);
     const near = Math.max(3, 12 - 2 * clues.length);
     return { fit, other: wrong[Math.floor(Math.random() * Math.min(near, wrong.length))][1] };
   }
-  function openFalling() {
+  // single: only the newest clue shows, and the wrong word always breaks that one, so there's
+  // nothing to remember. (It starts with a word given, instead of a free first pair.)
+  function openFalling(single = false) {
     $("dpFall")?.remove();
     const list = wordList.filter(w => /^[a-z]{5}$/.test(w)), secret = list[Math.floor(Math.random() * list.length)];
-    const clues = [], shown = new Set();
+    const clues = [], shown = new Set(), given = single ? 1 : 0, right = () => clues.length - given;
+    if (single) { const w = fallNext(list, [], secret, shown).fit; clues.push(w); shown.add(w); }
     const el = document.createElement("div");
-    el.id = "dpFall"; el.className = "dp-fall";
+    el.id = "dpFall"; el.className = `dp-fall${single ? " is-single" : ""}`;
     el.innerHTML = `<div class="dp-fall-head"><button type="button" class="dp-help-btn" data-fall="lab" aria-label="Back to the test lab"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M19 12H5M11 5.5 4.5 12 11 18.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b>FALLING</b><span id="dpFallN"></span></div>
       <div class="dp-fall-sky" id="dpFallSky"></div><div class="dp-fall-clues" id="dpFallClues"></div>`;
     $("dailyPickScreen").appendChild(el);
@@ -4358,7 +4361,7 @@ ${statsTabs(stats, diff)}
     function next() {
       if (!el.isConnected) return;
       clear();
-      pair = fallNext(list, clues, secret, shown);
+      pair = fallNext(list, clues, secret, shown, single);
       shown.add(pair.fit); shown.add(pair.other);
       const W = sky.clientWidth, w = Math.min(158, (W - 36) / 2), h = 66, words = Math.random() < 0.5 ? [pair.fit, pair.other] : [pair.other, pair.fit];
       cards = words.map((word, k) => {
@@ -4371,39 +4374,40 @@ ${statsTabs(stats, diff)}
         return { el: c, word, x: k * slot + 7 + Math.random() * room, y: -h - 8 - Math.random() * 26, w, h, tilt: (Math.random() - 0.5) * 5, pts: [], cut: false };
       });
       // Seconds from top to bottom: 6 at first, 8% less each time (about 3 by the ninth).
-      pair.speed = (sky.clientHeight + h) / (6000 * Math.pow(0.92, clues.length));
-      $("dpFallN").textContent = `Word ${clues.length + 1}`;
+      pair.speed = (sky.clientHeight + h) / (6000 * Math.pow(0.92, right()));
+      $("dpFallN").textContent = `Word ${right() + 1}`;
       over_ = false;
       last = performance.now();
     }
     function finish(kind, word) {
       over_ = true;
-      track(`falling-${kind}`, `${clues.length} words`);
+      track(`falling-${kind}`, `${right()} words${single ? ", one clue" : ""}`);
       // Why the other word was out: the first clue it breaks.
-      const broke = kind !== "won" && !pair.first ? clues.find(g => fallCode(g, pair.other) !== fallCode(g, secret)) : "";
+      const broke = kind !== "won" && !pair.first ? (single ? clues.slice(-1) : clues).find(g => fallCode(g, pair.other) !== fallCode(g, secret)) : "";
       if (broke) box.querySelector(`[data-clue="${broke}"]`)?.classList.add("is-broke");
       const up = w => w.toUpperCase();
       setTimeout(() => {
         if (!el.isConnected) return;
-        panel(kind === "won" ? `<div class="dp-sv-h">You found it!</div><p>The secret is <b>${up(secret)}</b>. It took you <b>${clues.length}</b> slices.</p>`
-          : `<div class="dp-sv-h">${kind === "wrong" ? `${up(word)} doesn't fit` : "Too late!"}</div><p>${broke ? `${kind === "wrong" ? "Check it" : `<b>${up(pair.other)}</b> doesn't fit: check it`} against <b>${up(broke)}</b>.<br><b>${up(pair.fit)}</b> was the one to slice.<br>` : "Either one was fine to slice.<br>"}The secret was <b>${up(secret)}</b>.</p><p>You got <b>${clues.length}</b> right.</p>`)
+        panel(kind === "won" ? `<div class="dp-sv-h">You found it!</div><p>The secret is <b>${up(secret)}</b>. It took you <b>${right()}</b> slices.</p>`
+          : `<div class="dp-sv-h">${kind === "wrong" ? `${up(word)} doesn't fit` : "Too late!"}</div><p>${broke ? `${kind === "wrong" ? "Check it" : `<b>${up(pair.other)}</b> doesn't fit: check it`} against <b>${up(broke)}</b>.<br><b>${up(pair.fit)}</b> was the one to slice.<br>` : "Either one was fine to slice.<br>"}The secret was <b>${up(secret)}</b>.</p><p>You got <b>${right()}</b> right.</p>`)
           .querySelector(".dp-sv-card").insertAdjacentHTML("beforeend", `<div class="dp-sv-pick"><button type="button" data-fall="lab">Test lab</button><button type="button" class="is-on" data-fall="again">Play again</button></div>`);
       }, kind === "won" ? 1100 : 900);
     }
     function sliced(c) {
       over_ = true;
       c.cut = true;
-      const right = pair.first || c.word === pair.fit, rest = cards.find(x => x !== c);
+      const good = pair.first || c.word === pair.fit, rest = cards.find(x => x !== c);
       const cut = cutFrom(c.pts, c.w, c.h);
       c.el.innerHTML = cutHtml(cut, c.el.innerHTML);
-      c.el.classList.add("is-sliced", right ? "is-right" : "is-wrong");
-      navigator.vibrate?.(right ? 10 : 80);
-      if (!right) { rest.el.classList.add("is-meant"); return finish("wrong", c.word); }
+      c.el.classList.add("is-sliced", good ? "is-right" : "is-wrong");
+      navigator.vibrate?.(good ? 10 : 80);
+      if (!good) { rest.el.classList.add("is-meant"); return finish("wrong", c.word); }
       rest.el.classList.add("is-leaving");
       clues.push(c.word);
+      if (single) box.innerHTML = "";
       box.insertAdjacentHTML("beforeend", row(c.word, " is-new"));
       if (c.word === secret) return finish("won", c.word);
-      setTimeout(next, 950);
+      setTimeout(next, single ? 1300 : 950); // (one clue: a moment to read it)
     }
     function frame(now) {
       if (!el.isConnected) return;
@@ -4456,12 +4460,21 @@ ${statsTabs(stats, diff)}
       const b = event.target.closest("[data-fall]");
       if (!b) return;
       event.stopPropagation();
-      if (b.dataset.fall === "start") { b.closest(".dp-fall-panel").remove(); next(); requestAnimationFrame(frame); return; }
-      if (b.dataset.fall === "again") return openFalling();
+      if (b.dataset.fall === "start") {
+        b.closest(".dp-fall-panel").remove();
+        if (single) box.innerHTML = row(clues[0], " is-new");
+        setTimeout(next, single ? 1300 : 0);
+        requestAnimationFrame(frame);
+        return;
+      }
+      if (b.dataset.fall === "again") return openFalling(single);
       el.remove();
       openLab();
     });
-    panel(`<div class="dp-sv-h">Falling</div><p>There's a secret word. Two words fall at a time: <b>slice the one that can still be the secret</b>.</p>
+    if (single) panel(`<div class="dp-sv-h">Falling: one clue</div><p>You see <b>one word with its colors</b>. Two words fall: slice the one that <b>fits those colors</b>.</p>
+      <p>The word you slice is your next clue. The old one goes away, so there's nothing to remember.</p>
+      <p>They get trickier and a little faster, until the secret comes down.</p><div class="dp-sv-pick"><button type="button" class="is-on" data-fall="start">Start</button></div>`);
+    else panel(`<div class="dp-sv-h">Falling</div><p>There's a secret word. Two words fall at a time: <b>slice the one that can still be the secret</b>.</p>
       <p>The word you slice gives you new colors. One word always fits them, the other doesn't. They get trickier and a little faster, until the secret comes down.</p>
       <p>For the first two, slice either one.</p><div class="dp-sv-pick"><button type="button" class="is-on" data-fall="start">Start</button></div>`);
   }
@@ -7404,7 +7417,7 @@ ${statsTabs(stats, diff)}
   const LAB_ITEMS = [
     ["Daily grids", [["g1", "Grid 1 · full colors", "done"], ["g2", "Grid 2 · split colors", "done"], ["g3", "Grid 3 · counts only", "done"],
       ["day", "A whole day (3 grids)", "done"], ["letters", "Letter grid (few letters)", "test"]]],
-    ["Special grids", [["slice", "Slice: swipe to cross off, swipe again to undo", "test"], ["throw", "Throw: fling a word up or down to cross it off", "test"], ["falling", "Falling: slice the word that still fits", "test"], ["big", "Big grid (25 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows (3 grids)", "test"], ["arrowsabc", "Arrows + alphabet (1 grid)", "test"],
+    ["Special grids", [["slice", "Slice: swipe to cross off, swipe again to undo", "test"], ["throw", "Throw: fling a word up or down to cross it off", "test"], ["falling", "Falling: slice the word that still fits", "test"], ["falling1", "Falling: one clue at a time", "test"], ["big", "Big grid (25 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows (3 grids)", "test"], ["arrowsabc", "Arrows + alphabet (1 grid)", "test"],
       ["typed", "Typing", "test"], ["colors", "Colors", "test"], ["flags", "Flags", "test"], ["oneletter", "One letter", "test"],
       ["auto", "Autopilot", "test"], ["choice", "Pick two", "test"], ["numbers", "Numbers (5-digit numbers)", "test"], ["wordthemes", "Hints: no colors, a hint at a time", "test"], ["neg", "Negative: last as long as you can (practice + 3 grids)", "test"]]],
     ["Weekly events", [["survival", `Survival (${SURVIVAL_GRIDS} grids, ${survLives() === 1 ? "1 life" : `${survLives()} lives`})`, "done"], ["speed", "Speed (3 minutes)", "test"], ["climb", `Climb (${CLIMB_SIZES.join(", ")} words)`, "test"], ["tourney", "Tournament (practice: you + 7 bots)", "test"]]]
@@ -7506,7 +7519,7 @@ ${statsTabs(stats, diff)}
     }
     if (!wordList) await open("daily");
     if (!wordList) return;
-    if (id === "falling") { track("lab-falling"); return openFalling(); }
+    if (id === "falling" || id === "falling1") { track(`lab-${id}`); return openFalling(id === "falling1"); }
     if (id === "typed") await loadGuessDict();
     if (id === "flags" && !catalog) {
       try {

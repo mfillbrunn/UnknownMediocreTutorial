@@ -3704,3 +3704,8 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-fall-row { gap: 2px; }
 .dp-fall-row i { width: var(--t); height: calc(var(--t) * 1.15); font-size: calc(var(--t) * .64); border-radius: 7px; }
 .dp-fall-row.is-broke { outline-offset: 1px; }
+/* One clue at a time: a single big word. */
+.dp-fall.is-single .dp-fall-clues { --t: min(62px, calc((100vw - 56px) / 5)); align-content: center; min-height: calc(var(--t) * 1.15 + 44px); }
+.dp-fall.is-single .dp-fall-row { gap: 5px; }
+.dp-fall.is-single .dp-fall-row i { border-radius: 10px; }
+.dp-fall.is-single .dp-fall-row.is-broke { outline-offset: 3px; }
