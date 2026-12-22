@@ -3614,7 +3614,7 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 @keyframes dp-landed { 0% { transform: translateY(-60px) rotate(-5deg); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .dp-word.just-landed { animation: none; } }
 
-/* Falling: two words come down, slice the one that doesn't fit. */
+/* Falling: two words come down, slice the one that fits. */
 .dp-fall { position: fixed; inset: 0; z-index: 72; display: flex; flex-direction: column; background: #1b1a18; color: #f1ece2; touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; }
 #dailyPickScreen.dp-light .dp-fall { background: #f4efe6; color: #2b2925; }
 .dp-fall-head { position: relative; z-index: 6; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: max(12px, env(safe-area-inset-top)) 16px 10px; }
@@ -3623,14 +3623,14 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-fall-sky { position: relative; flex: 1; min-height: 0; width: 100%; max-width: 480px; margin: 0 auto; overflow: hidden; border-bottom: 2px dashed rgba(229,72,77,.45); }
 .dp-fall-word { position: absolute; left: 0; top: 0; display: grid; place-items: center; box-sizing: border-box; border-radius: 14px; border: 1.5px solid var(--w-bd); background: #34322f; color: #f1ece2; font-weight: 900; font-size: 27px; letter-spacing: .03em; will-change: transform; }
 #dailyPickScreen.dp-light .dp-fall-word { background: #fffdf8; color: #2b2925; }
-/* The word left over: green, then gone (its colors turn up below). */
-#dailyPickScreen .dp-fall-word.is-kept { background: var(--dp-hit); border-color: var(--dp-hit); color: #fff; opacity: 0; transition: opacity .3s .55s, background-color .15s; }
-.dp-fall-word.is-meant { border-color: #e5484d; box-shadow: 0 0 0 3px #e5484d; } /* the one to slice */
+.dp-fall-word.is-leaving { opacity: 0; transition: opacity .35s; }
+.dp-fall-word.is-meant { border-color: var(--dp-hit); box-shadow: 0 0 0 3px var(--dp-hit); } /* the one to slice */
 .dp-fall-word.is-sliced { background: none; border-color: transparent; }
 #dailyPickScreen .dp-fall-word.is-sliced { background: none; }
 .is-sliced .dp-half { background: #34322f; border-color: var(--w-bd); color: #f1ece2; animation: dp-fall-apart .8s cubic-bezier(.2,.7,.4,1) forwards; }
 #dailyPickScreen.dp-light .is-sliced .dp-half { background: #fffdf8; color: #2b2925; }
-.dp-fall-word.is-sliced .dp-half { background: #a5353a !important; color: #fff !important; }
+.dp-fall-word.is-right .dp-half { background: var(--dp-hit) !important; color: #fff !important; }
+.dp-fall-word.is-wrong .dp-half { background: #a5353a !important; color: #fff !important; }
 .is-sliced .dp-cut { animation: dp-cut-fade .35s ease-out forwards; }
 .is-sliced .dp-cut path { fill: #fff; }
 @keyframes dp-fall-apart { 0% { transform: none; opacity: 1; } 45% { opacity: 1; } 100% { transform: translate(calc(var(--hx, 0) * 46px), calc(var(--hy, 0) * 34px + 46px)) rotate(calc(var(--hr, 0) * 24deg)); opacity: 0; } }

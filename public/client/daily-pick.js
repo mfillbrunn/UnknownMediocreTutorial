@@ -4286,10 +4286,10 @@ ${statsTabs(stats, diff)}
     root.addEventListener("pointercancel", event => { if (hold && event.pointerId === hold.id) letGo(true, event.timeStamp); });
   }
 
-  // ---- Falling: two words come down; slice the one that can't be the secret -------------
-  // The word left over adds its colors as a new clue. The wrong word gets closer and closer
-  // to fitting, and they fall a little faster each time, until the word left is the secret.
-  // Slicing the word that fits, or letting them fall past, ends it.
+  // ---- Falling: two words come down; slice the one that can still be the secret ---------
+  // The sliced word adds its colors as a new clue. The other word looks much like it but
+  // never fits, and they fall a little faster each time, until the secret itself comes down.
+  // Slicing the word that doesn't fit, or letting them fall past, ends it.
   const FALL_WORDS = 9; // about how many slices it takes, the secret included
   // The same colors as feedback(), as one number: picking a pair compares many thousands of
   // words, and must not hold up the animation.
@@ -4378,23 +4378,23 @@ ${statsTabs(stats, diff)}
       setTimeout(() => {
         if (!el.isConnected) return;
         panel(kind === "won" ? `<div class="dp-sv-h">You found it!</div><p>The secret is <b>${up(secret)}</b>. It took you <b>${clues.length}</b> slices.</p>`
-          : `<div class="dp-sv-h">${kind === "wrong" ? `${up(word)} still fits` : "Too late!"}</div><p>${broke ? `<b>${up(pair.other)}</b> was the one to slice: check it against <b>${up(broke)}</b>.<br>` : "Either one was fine to slice.<br>"}The secret was <b>${up(secret)}</b>.</p><p>You got <b>${clues.length}</b> right.</p>`)
+          : `<div class="dp-sv-h">${kind === "wrong" ? `${up(word)} doesn't fit` : "Too late!"}</div><p>${broke ? `${kind === "wrong" ? "Check it" : `<b>${up(pair.other)}</b> doesn't fit: check it`} against <b>${up(broke)}</b>.<br><b>${up(pair.fit)}</b> was the one to slice.<br>` : "Either one was fine to slice.<br>"}The secret was <b>${up(secret)}</b>.</p><p>You got <b>${clues.length}</b> right.</p>`)
           .querySelector(".dp-sv-card").insertAdjacentHTML("beforeend", `<div class="dp-sv-pick"><button type="button" data-fall="lab">Test lab</button><button type="button" class="is-on" data-fall="again">Play again</button></div>`);
       }, kind === "won" ? 1100 : 900);
     }
     function sliced(c) {
       over_ = true;
       c.cut = true;
-      const right = pair.first || c.word === pair.other, kept = cards.find(x => x !== c);
+      const right = pair.first || c.word === pair.fit, rest = cards.find(x => x !== c);
       const cut = cutFrom(c.pts, c.w, c.h);
       c.el.innerHTML = cutHtml(cut, c.el.innerHTML);
-      c.el.classList.add("is-sliced");
+      c.el.classList.add("is-sliced", right ? "is-right" : "is-wrong");
       navigator.vibrate?.(right ? 10 : 80);
-      if (!right) { kept.el.classList.add("is-meant"); return finish("wrong", c.word); }
-      kept.el.classList.add("is-kept");
-      clues.push(kept.word);
-      box.insertAdjacentHTML("beforeend", row(kept.word, " is-new"));
-      if (kept.word === secret) return finish("won", kept.word);
+      if (!right) { rest.el.classList.add("is-meant"); return finish("wrong", c.word); }
+      rest.el.classList.add("is-leaving");
+      clues.push(c.word);
+      box.insertAdjacentHTML("beforeend", row(c.word, " is-new"));
+      if (c.word === secret) return finish("won", c.word);
       setTimeout(next, 950);
     }
     function frame(now) {
@@ -4413,7 +4413,9 @@ ${statsTabs(stats, diff)}
       for (let k = 1; k <= n && !over_; k++) {
         const px = x0 + (x - x0) * k / n - top.left, py = y0 + (y - y0) * k / n - top.top;
         for (const c of cards) {
-          const q = [px - c.x, py - c.y], inside = q[0] >= 0 && q[0] <= c.w && q[1] >= 0 && q[1] <= c.h;
+          // (a bit of slack above and below: the words move on under the finger)
+          const q = [px - c.x, py - c.y], inside = q[0] >= 0 && q[0] <= c.w && q[1] >= -26 && q[1] <= c.h + 16;
+          q[1] = Math.max(5, Math.min(c.h - 5, q[1]));
           if (inside) c.pts.push(q);
           // Through and out the other side (or most of the way across): cut.
           else if (c.pts.length) { c.pts.push(q); if (cutsThrough(c.pts, c.w, c.h)) { sliced(c); break; } c.pts = []; }
@@ -4451,8 +4453,8 @@ ${statsTabs(stats, diff)}
       el.remove();
       openLab();
     });
-    panel(`<div class="dp-sv-h">Falling</div><p>There's a secret word. Two words fall at a time: <b>slice the one that can't be the secret</b>.</p>
-      <p>The word you leave gives you new colors. One word always fits them, the other doesn't. They get trickier and a little faster, until only the secret is left.</p>
+    panel(`<div class="dp-sv-h">Falling</div><p>There's a secret word. Two words fall at a time: <b>slice the one that can still be the secret</b>.</p>
+      <p>The word you slice gives you new colors. One word always fits them, the other doesn't. They get trickier and a little faster, until the secret comes down.</p>
       <p>For the first two, slice either one.</p><div class="dp-sv-pick"><button type="button" class="is-on" data-fall="start">Start</button></div>`);
   }
 
@@ -7394,7 +7396,7 @@ ${statsTabs(stats, diff)}
   const LAB_ITEMS = [
     ["Daily grids", [["g1", "Grid 1 · full colors", "done"], ["g2", "Grid 2 · split colors", "done"], ["g3", "Grid 3 · counts only", "done"],
       ["day", "A whole day (3 grids)", "done"], ["letters", "Letter grid (few letters)", "test"]]],
-    ["Special grids", [["slice", "Slice: swipe to cross off, swipe again to undo", "test"], ["throw", "Throw: fling a word up or down to cross it off", "test"], ["falling", "Falling: slice the word that doesn't fit", "test"], ["big", "Big grid (25 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows (3 grids)", "test"], ["arrowsabc", "Arrows + alphabet (1 grid)", "test"],
+    ["Special grids", [["slice", "Slice: swipe to cross off, swipe again to undo", "test"], ["throw", "Throw: fling a word up or down to cross it off", "test"], ["falling", "Falling: slice the word that still fits", "test"], ["big", "Big grid (25 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows (3 grids)", "test"], ["arrowsabc", "Arrows + alphabet (1 grid)", "test"],
       ["typed", "Typing", "test"], ["colors", "Colors", "test"], ["flags", "Flags", "test"], ["oneletter", "One letter", "test"],
       ["auto", "Autopilot", "test"], ["choice", "Pick two", "test"], ["numbers", "Numbers (5-digit numbers)", "test"], ["wordthemes", "Hints: no colors, a hint at a time", "test"], ["neg", "Negative: last as long as you can (practice + 3 grids)", "test"]]],
     ["Weekly events", [["survival", `Survival (${SURVIVAL_GRIDS} grids, ${survLives() === 1 ? "1 life" : `${survLives()} lives`})`, "done"], ["speed", "Speed (3 minutes)", "test"], ["climb", `Climb (${CLIMB_SIZES.join(", ")} words)`, "test"], ["tourney", "Tournament (practice: you + 7 bots)", "test"]]]
