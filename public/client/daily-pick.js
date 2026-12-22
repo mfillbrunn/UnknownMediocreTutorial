@@ -2171,7 +2171,7 @@
   // Auto cross-out (a setting, test site): after a wrong guess, every word the
   // feedback rules out is struck, one after another, with a whoosh.
   const modeKey = (p, g, w) => { const f = feedback(g, w); return p.mode === "counts" ? `${f.filter(x => x === "correct").length},${f.filter(x => x === "present").length}` : p.mode === "split" ? f.map(x => (x === "absent" ? 0 : 1)).join("") : f.join(); };
-  // ---- The negative grid ("Survive"): pick words and last as long as you can -----------
+  // ---- The Negative grid: pick words and last as long as you can -----------
   // Every pick shows its feedback and crosses off the words it rules out. Down to one word
   // (or the secret picked): the grid is over. The score is the picks; more is better.
   const negStanding = (p, r) => p.words.filter(w => !r.struck.includes(w) && !r.guesses.includes(w));
@@ -6962,7 +6962,7 @@ ${statsTabs(stats, diff)}
       ["day", "A whole day (3 grids)", "done"], ["letters", "Letter grid (few letters)", "test"]]],
     ["Special grids", [["big", "Big grid (25 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows (3 grids)", "test"], ["arrowsabc", "Arrows + alphabet (1 grid)", "test"],
       ["typed", "Typing", "test"], ["colors", "Colors", "test"], ["flags", "Flags", "test"], ["oneletter", "One letter", "test"],
-      ["auto", "Autopilot", "test"], ["choice", "Pick two", "test"], ["numbers", "Numbers (5-digit numbers)", "test"], ["wordthemes", "Hints: no colors, a hint at a time", "test"], ["neg", "Survive: last as long as you can (practice + 3 grids)", "test"]]],
+      ["auto", "Autopilot", "test"], ["choice", "Pick two", "test"], ["numbers", "Numbers (5-digit numbers)", "test"], ["wordthemes", "Hints: no colors, a hint at a time", "test"], ["neg", "Negative: last as long as you can (practice + 3 grids)", "test"]]],
     ["Weekly events", [["survival", `Survival (${SURVIVAL_GRIDS} grids, ${survLives() === 1 ? "1 life" : `${survLives()} lives`})`, "done"], ["speed", "Speed (3 minutes)", "test"], ["climb", `Climb (${CLIMB_SIZES.join(", ")} words)`, "test"], ["tourney", "Tournament (practice: you + 7 bots)", "test"]]]
   ];
   const LAB_THEMES = ["spanish", "winter", "christmas", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday", "love"];
@@ -7102,7 +7102,7 @@ ${statsTabs(stats, diff)}
     if (!grids.length) return;
     await startPractice({ lab: { id, label: labLabel(id, theme), ...(theme ? { theme } : {}) }, grids });
     if (id === "neg") {
-      $("dpRuleCard").innerHTML = `<div class="dp-rule-grid">Survive</div>${NEG_RULE}<div class="dp-rule-foot dp-try-foot"><button type="button" class="dp-next" data-try-close>Start</button></div>`;
+      $("dpRuleCard").innerHTML = `<div class="dp-rule-grid">Negative</div>${NEG_RULE}<div class="dp-rule-foot dp-try-foot"><button type="button" class="dp-next" data-try-close>Start</button></div>`;
       $("dpRule").hidden = false;
     }
   }
