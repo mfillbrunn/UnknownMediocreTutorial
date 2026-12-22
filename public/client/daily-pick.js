@@ -908,7 +908,8 @@
 
   // ---- The surprise bonus grid 4 (test site) ---------------------------------
   // After grid 3: a siren, then one more grid where you type words instead of
-  // picking. Each typed word crosses out every card that doesn't fit; it's
+  // picking (never a word on the board). Cross off the cards that don't fit, by
+  // hand or with the "Auto cross off" button; it's
   // solved once only the secret is left. Every grid is picked so that exactly
   // one everyday word (not on the board) leaves only the secret: that word is
   // shown the next day.
@@ -1028,7 +1029,7 @@
       ${SIREN_SVG}<div class="dp-beep"><span>BEEP</span> <span>BOOP</span></div>
       <div class="dp-sv-h">Surprise bonus grid!</div>
       ${bonusKindOf(state.date) === "arrows" ? `<ul class="dp-bonus-rules"><li>Guess like always, but each letter shows an <b>arrow</b>.</li><li><b>&larr;</b> the secret's letter comes earlier in the alphabet, <b>&rarr;</b> later, <b>&ndash;</b> it's the same.</li><li>The alphabet is right under the cards.</li><li>No timer.</li></ul>`
-        : `<ul class="dp-bonus-rules"><li>Instead of picking, <b>type a word</b>.</li><li>Every card that doesn't fit gets crossed out.</li><li>Keep going until only the secret is left.</li><li>No timer.</li></ul>`}
+        : `<ul class="dp-bonus-rules"><li>Instead of picking, <b>type a word</b> (not one on the board).</li><li>Cross off the cards that don't fit: tap them, or press <b>Auto cross off</b>.</li><li>Leave only the secret standing to win.</li><li>No timer.</li></ul>`}
       ${y ? `<p class="dp-bonus-yday">Yesterday's word that solved it all: <b>${y.toUpperCase()}</b></p>` : ""}
       <div class="dp-sv-pick"><button type="button" data-bonus="skip">Skip</button><button type="button" class="is-on" data-bonus="play">Play it</button></div></div>`;
     el.addEventListener("click", event => {
@@ -1070,7 +1071,7 @@
     const boxes = feedback(solver, answer).map((f, i) => `<span class="dp-solver-tile is-${f}" style="animation-delay:${200 + i * 110}ms">${solver[i].toUpperCase()}</span>`).join("");
     return `<div class="dp-bonus-solver"><div class="dp-bonus-solver-h">${found ? "You found the perfect word!" : "The perfect word"}</div>
       <div class="dp-solver-row">${boxes}</div>
-      <p>Typing <b>${solver.toUpperCase()}</b> first crosses out every card except the secret: solved in one go.</p></div>`;
+      <p>Typing <b>${solver.toUpperCase()}</b> first rules out every card except the secret: solved in one go.</p></div>`;
   }
   function renderBonusSummary(root) {
     const r = state.rounds[0];
@@ -3891,7 +3892,7 @@ ${statsTabs(stats, diff)}
     // The newest hint, big, above the slots (one line, so nothing moves); once solved, the secret.
     const hintNow = themesKind ? `<div class="dp-hint-now${themeNew ? " is-new" : ""}">${done ? `<small>The secret</small><b>${secret.toUpperCase()}</b>` : `<small>Hint ${shownThemes.length}</small><b>${shownThemes[shownThemes.length - 1] || ""}</b>`}</div>` : "";
     const themePanel = `${hintNow}${hintSlots}`;
-    const typedDraftHtml = `<div class="dp-type-draft" id="dpTypeDraft">${typedDraftTiles()}</div>`;
+    const typedDraftHtml = `<div class="dp-type-row"><div class="dp-type-draft" id="dpTypeDraft">${typedDraftTiles()}</div><button type="button" class="dp-auto-x" data-auto-cross${r.guesses.length ? "" : " disabled"}>Auto<br>cross off</button></div>`;
     void typeForm;
     const inMiddle = themesKind ? themePanel : typed ? (done ? (lastGuess ? tiles(lastGuess) : "").replace('class="dp-row', 'class="dp-row dp-drop-row') || `<b class="dp-type-solved">${secret.toUpperCase()}</b>` : typedDraftHtml)
       : guessButton || (lastGuess && wordCards ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : `<span class="dp-drop-text">${clk(dropText)}</span>`);
@@ -4113,8 +4114,6 @@ ${statsTabs(stats, diff)}
     if (ELIM_KINDS.includes(puzzles[current].kind) || puzzles[current].kind === "typed") {
       // No picking here: a tap strikes a word out, or brings it back.
       const at = r.struck.indexOf(word);
-      // Typing: a card a typed word ruled out stays crossed out.
-      if (at >= 0 && typedRuledOut(r, word)) { navigator.vibrate?.(20); return; }
       if (at >= 0) { r.struck.splice(at, 1); toggled = { word, kind: "freed" }; }
       else { r.struck.push(word); toggled = { word, kind: "struck" }; navigator.vibrate?.(8); }
       const finished = elimCheck();
@@ -4123,6 +4122,7 @@ ${statsTabs(stats, diff)}
       render();
       revealing = false;
       toggled = null;
+      bonusWinCheck(r); // (typing: won once only the secret is left)
       return;
     }
     const struckAt = r.struck.indexOf(word);
@@ -4176,8 +4176,6 @@ ${statsTabs(stats, diff)}
 
   // ---- "Type a word" (a Friday special's grid 4) --------------------------------
   let guessDict = null, typingGuess = false, typedDraft = "", typedMsg = "";
-  // A card the typed words so far rule out (or one of them).
-  const typedRuledOut = (r, w) => { const p = puzzles[current]; return r.guesses.includes(w) || r.guesses.some(g => modeKey(p, g, w) !== modeKey(p, g, p.answer)); };
   // The on-screen keyboard (no phone keyboard): each letter in its best color so far.
   const KB_ROWS = ["qwertyuiop", "asdfghjkl", "+zxcvbnm-"];
   function typedKeyboard(r, secret) {
@@ -4233,13 +4231,10 @@ ${statsTabs(stats, diff)}
     typedDraft = word;
     if (word.length !== 5) typedMsg = "Five letters, please.";
     else if (r.guesses.includes(word)) typedMsg = `You've guessed ${word.toUpperCase()} already.`;
-    else if (!puzzles[current].words.includes(word) && !(guessDict || new Set(wordList)).has(word)) typedMsg = `${word.toUpperCase()} isn't in the word list.`;
+    else if (puzzles[current].words.includes(word)) typedMsg = `${word.toUpperCase()} is on the board. Type another word.`;
+    else if (!(guessDict || new Set(wordList)).has(word)) typedMsg = `${word.toUpperCase()} isn't in the word list.`;
     else {
       typedDraft = ""; typedMsg = "";
-      // The player's own cross-outs come back first; then the typed word's
-      // feedback crosses out (with the sweep) every card it rules out.
-      const rr = round();
-      rr.struck = rr.struck.filter(w => typedRuledOut(rr, w));
       selected = word;
       typingGuess = true;
       guessSelected();
@@ -4331,7 +4326,7 @@ ${statsTabs(stats, diff)}
     selected = "";
     elimCheck();
     save();
-    if ((TEST_SITE && settings.autoX || puzzles[current]?.kind === "typed") && !r.solved) setTimeout(() => autoCross(r), 650);
+    if (TEST_SITE && settings.autoX && puzzles[current]?.kind !== "typed" && !r.solved) setTimeout(() => autoCross(r), 650);
     if (game === "speed" && !survival() && !climb()) {
       // Two seconds off, shown on the clock.
       const clock = $("dpClock");
@@ -5100,7 +5095,7 @@ ${statsTabs(stats, diff)}
   const fbName = f => ({ correct: `<b data-c="hit">${colorName("hit")}</b>`, present: `<b data-c="near">${colorName("near")}</b>`, absent: "<b>gray</b>" })[f];
   const WEEKLY_RULES = {
     typed: () => `<p>The secret is one of the 16 words, but you <b>don't pick a card</b> here: <b>type any 5-letter word</b> in the box and press Guess.</p>
-      <p>So pick words that <b>tell the 16 apart best</b>, tap cards to cross them out, and type the secret to solve it.</p>`,
+      <p>Words on the board can't be typed. Tap cards to cross them off, or press <b>Auto cross off</b>. When only the secret is left standing, you win.</p>`,
     big: () => `<p>A <b>big grid</b>: 18 words instead of 16, with the full colors of grid 1.</p>
       <p>${fbName("correct")}: right letter, right spot.<br>${fbName("present")}: in the word, another spot.<br><b>Gray</b>: not in the word.</p>`,
     small: () => `<p>A <b>small grid</b>: just 12 words, but you only get the <b>counts</b>, like grid 3: how many letters are in the right spot ${countChip("X", "correct")} and in the wrong spot ${countChip("Y", "present")}, not which ones.</p>`,
@@ -7554,6 +7549,7 @@ ${statsTabs(stats, diff)}
       const past = event.target.closest?.("[data-past-day]");
       if (past) { track("past-play"); return playArchive(past.dataset.pastDay); }
       if (event.target.closest?.("[data-past]")) return openPast();
+      if (event.target.closest?.("[data-auto-cross]")) { const r = round(); if (puzzles[current]?.kind === "typed" && !r.solved) autoCross(r); return; }
       const button = event.target.closest?.("[data-practice]");
       if (!button) return;
       if (button.dataset.practice === "start") startPractice();

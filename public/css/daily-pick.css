@@ -3538,3 +3538,13 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 #dailyPickScreen[data-bg="christmas"]:not(.dp-light) .dp-end-in { padding-top: max(58px, env(safe-area-inset-top)); }
 /* No divider line between UNSTRUCK and the puzzle number. */
 .dp-title-grid, #dailyPickScreen.dp-light .dp-title-grid { border-left: 0; padding-left: 0; }
+/* Typing grid: the "Auto cross off" button beside the typing boxes. */
+.dp-type-row { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.dp-auto-x { font: 800 12px/1.15 inherit; font-family: inherit; color: inherit; background: rgba(255,255,255,.08); border: 1px solid rgba(236,228,214,.4); border-radius: 10px; padding: 6px 10px; cursor: pointer; }
+.dp-auto-x:disabled { opacity: .35; cursor: default; }
+#dailyPickScreen.dp-light .dp-auto-x { background: #fffdf8; border-color: #cfc6b6; }
+/* (the typing boxes a bit smaller, so the button fits beside them inside the card) */
+.dp-type-row { width: 100%; max-width: 100%; box-sizing: border-box; gap: 8px; padding: 0 2px; }
+#dailyPickScreen.has-kbd .dp-type-row .dp-type-draft { width: auto; flex: 0 1 auto; min-width: 0; gap: 4px; }
+#dailyPickScreen.has-kbd .dp-type-row .dp-type-slot { height: min(48px, calc(var(--kbd-tile, 52px) * 1.45 - 14px), 11vw); font-size: min(26px, calc(var(--kbd-tile, 52px) * .5), 6.5vw); }
+.dp-auto-x { flex: none; font-size: 11px; padding: 6px 8px; }
