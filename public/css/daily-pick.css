@@ -3662,3 +3662,28 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 #dailyPickScreen.dp-light .dp-typed-word i:not(.is-correct):not(.is-present) { background: #8b857b; }
 #dailyPickScreen.dp-light .dp-typed-word.is-last { outline-color: rgba(43,41,37,.4); }
 @media (prefers-reduced-motion: reduce) { .dp-typed-word.is-new i { animation: none; } }
+
+/* Reset: a square as tall as the button beside it. */
+.dp-reset { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 48px; height: 48px; padding: 0; margin: 0; border-radius: 14px; border: 1.5px solid rgba(236,228,214,.28); background: rgba(255,255,255,.07); color: inherit; cursor: pointer; transition: opacity .15s; }
+.dp-reset:disabled { opacity: .35; cursor: default; }
+.dp-reset.is-spun svg { animation: dp-reset-spin .45s cubic-bezier(.3,.8,.4,1); }
+@keyframes dp-reset-spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .dp-reset.is-spun svg { animation: none; } }
+#dailyPickScreen.dp-light .dp-reset { background: #fffdf8; border-color: #cfc6b6; }
+.dp-guess-pair { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dp-guess-pair .dp-side-guess { flex: 1; min-width: 0; padding: 0 8px; }
+.dp-key-row { grid-template-columns: minmax(0, 1fr) clamp(166px, 58%, 256px); }
+.dp-key-row.is-plain { grid-template-columns: minmax(0, 1fr) auto; }
+#dailyPickScreen .dp-theme-acts { grid-template-columns: auto; }
+.dp-type-row .dp-reset { width: 40px; height: 40px; border-radius: 10px; }
+.dp-type-row { gap: 6px; }
+/* (the typing boxes share what's left of the row beside Reset and Auto cross off) */
+#dailyPickScreen.has-kbd .dp-type-row .dp-type-slot { height: min(48px, calc(var(--kbd-tile, 52px) * 1.45 - 14px), calc((100vw - 186px) / 5)); }
+.dp-type-row .dp-auto-x.is-guess { padding: 11px 10px; }
+/* The smallest phones: the legend stays on one line per color beside the two buttons. */
+@media (max-width: 350px) {
+  .dp-key-row { grid-template-columns: minmax(0, 1fr) 146px; gap: 6px; }
+  .dp-key-row .dp-key.is-stacked { font-size: 12px; padding: 4px 0; }
+  .dp-key-row .dp-key.is-stacked span { white-space: nowrap; }
+  .dp-type-row .dp-reset { width: 36px; height: 36px; }
+}

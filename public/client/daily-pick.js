@@ -3873,7 +3873,7 @@ ${statsTabs(stats, diff)}
       const disabled = done || guessed;
       const won = done && word === secret && !r.lost;
       const offered = kind === "choice" && !done && (r.offer || []).includes(word);
-      const snap = sweep?.has(word) ? " just-sweep" : toggled && toggled.word === word ? ` just-${toggled.kind}` : "";
+      const snap = sweep?.has(word) ? " just-sweep" : freed?.has(word) ? ` just-${puzzle.throws ? "landed" : "freed"}` : toggled && toggled.word === word ? ` just-${toggled.kind}` : "";
       const fresh = revealing && word === lastGuess ? " just-guessed" : "";
       const mend = !struck && !done && puzzle.slice ? mending.get(word) : null;
       const cutMade = mend ? mend.cut : struck && !guessed && !won && r.cuts?.[word], cutAgo = Date.now() - (mend ? mend.at : cutAt.get(word) || 0);
@@ -3988,7 +3988,7 @@ ${statsTabs(stats, diff)}
       const more = shownThemes.length < puzzle.themeList.length;
       const guessBtn = settings.input === "tap" || settings.input === "xbtn"
         ? `<button type="button" class="dp-next dp-side-guess dp-theme-guess" id="dpGuess"${selected ? "" : " disabled"}>Guess <small>(+1)</small></button>` : "";
-      action = `<div class="dp-theme-acts">${guessBtn}${more ? `<button type="button" class="dp-next dp-theme-more" data-next-theme>Next hint <small>(+1)</small></button>` : `<button type="button" class="dp-next dp-theme-more" disabled>No more hints</button>`}</div>`;
+      action = `<div class="dp-theme-acts">${resetButton(r)}${guessBtn}${more ? `<button type="button" class="dp-next dp-theme-more" data-next-theme>Next hint <small>(+1)</small></button>` : `<button type="button" class="dp-next dp-theme-more" disabled>No more hints</button>`}</div>`;
     }
     // Tapping: the Guess button always sits beside the legend under the
     // grid (grayed out until a word is picked), so nothing moves.
@@ -4014,7 +4014,7 @@ ${statsTabs(stats, diff)}
     // The newest hint, big, above the slots (one line, so nothing moves); once solved, the secret.
     const hintNow = themesKind ? `<div class="dp-hint-now${themeNew ? " is-new" : ""}">${done ? `<small>The secret</small><b>${secret.toUpperCase()}</b>` : `<small>Hint ${shownThemes.length}</small><b>${shownThemes[shownThemes.length - 1] || ""}</b>`}</div>` : "";
     const themePanel = `${hintNow}${hintSlots}`;
-    const typedDraftHtml = `<div class="dp-type-row"><div class="dp-type-draft" id="dpTypeDraft">${typedDraftTiles()}</div>${typed ? typedButton(puzzle, r) : ""}</div>`;
+    const typedDraftHtml = `<div class="dp-type-row"><div class="dp-type-draft" id="dpTypeDraft">${typedDraftTiles()}</div>${typed ? resetButton(r) + typedButton(puzzle, r) : ""}</div>`;
     void typeForm;
     // The words typed so far with their colors, in a box of their own (always there, one
     // size, so nothing moves; past 8 words it scrolls, and opens at the newest).
@@ -4035,7 +4035,7 @@ ${statsTabs(stats, diff)}
     // Arrows with the alphabet: A to Z under the cards, to read the arrows by.
     const abcStrip = puzzle.abc ? `<div class="dp-abc" aria-hidden="true">${["abcdefghijklm", "nopqrstuvwxyz"].map(row => `<div class="dp-abc-row">${[...row].map(c => `<span>${c.toUpperCase()}</span>`).join("")}</div>`).join("")}</div>` : "";
     root.innerHTML = `<div class="dp-board is-diamond${puzzle.slice ? " is-slice" : puzzle.throws ? " is-throw" : ""}${puzzle.abc ? " has-abc" : ""}${full ? " is-full" : ""}${huge ? " is-huge" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>${abcStrip}
-      <div class="dp-center">${typed ? `${typedLog}<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards && !themesKind ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${themesKind ? "" : tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div>${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div>` : `<div class="dp-key">${key}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
+      <div class="dp-center">${typed ? `${typedLog}<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards && !themesKind ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${themesKind ? "" : tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div><div class="dp-guess-pair">${neg ? "" : resetButton(r)}${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div></div>` : `<div class="dp-key-row is-plain"><div class="dp-key">${key}</div>${resetButton(r)}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
   }
 
   // ---- Tap to cross out, drag to the middle to guess ------------------------
@@ -4306,6 +4306,8 @@ ${statsTabs(stats, diff)}
   const fallKeeps = (g, words, secret) => { const want = fallCode(g, secret); let n = 0; for (const x of words) if (x !== g && fallCode(g, x) === want) n++; return n; };
   // How badly a word misses the clues: letters whose color would be different.
   const fallOff = (w, clues, secret) => clues.reduce((t, g) => { const a = feedback(g, w), b = feedback(g, secret); return t + a.filter((f, i) => f !== b[i]).length; }, 0);
+  // How different two words look: 0 for the same, up to 5 with no letter in common.
+  const fallApart = (a, b) => feedback(a, b).reduce((t, f) => t + (f === "correct" ? 0 : f === "present" ? 0.6 : 1), 0);
   function fallNext(list, clues, secret, shown) {
     const any = a => a[Math.floor(Math.random() * a.length)];
     if (!clues.length) {
@@ -4324,10 +4326,12 @@ ${statsTabs(stats, diff)}
       const goal = Math.pow(left.length, (to_go - 2) / Math.max(1, to_go - 1)), tries = shuffle(left, Math.random).slice(0, 160);
       fit = tries.map(w => [Math.abs(Math.log(fallKeeps(w, left, secret) + 1) - Math.log(goal + 1)), w]).sort((x, y) => x[0] - y[0])[0][1];
     }
-    // The other word: far off at first, nearly right at the end.
-    const wrong = shuffle(list.filter(w => w !== secret && !shown.has(w)), Math.random).slice(0, 900).map(w => [fallOff(w, clues, secret), w]).filter(x => x[0] > 0).sort((x, y) => x[0] - y[0]);
-    const hard = Math.min(1, Math.max((clues.length - 1) / (FALL_WORDS - 3), left.length < 4 ? 0.85 : 0)), at = Math.floor(Math.pow(1 - hard, 1.6) * wrong.length * 0.55);
-    return { fit, other: wrong[Math.min(wrong.length - 1, at + Math.floor(Math.random() * 6))][1] };
+    // The other word: one that looks like the first (same letters, mostly in the same spots)
+    // but breaks a clue, by as little as possible. Among the closest dozen at first, then the closest few.
+    const wrong = shuffle(list.filter(w => w !== secret && w !== fit && !shown.has(w)), Math.random).map(w => [fallOff(w, clues, secret), w]).filter(x => x[0] > 0)
+      .map(([off, w]) => [fallApart(w, fit) + off * 0.35, w]).sort((x, y) => x[0] - y[0]);
+    const near = Math.max(3, 12 - 2 * clues.length);
+    return { fit, other: wrong[Math.floor(Math.random() * Math.min(near, wrong.length))][1] };
   }
   function openFalling() {
     $("dpFall")?.remove();
@@ -4358,8 +4362,8 @@ ${statsTabs(stats, diff)}
         const slot = W / 2, room = Math.max(0, slot - w - 14);
         return { el: c, word, x: k * slot + 7 + Math.random() * room, y: -h - 8 - Math.random() * 26, w, h, tilt: (Math.random() - 0.5) * 5, pts: [], cut: false };
       });
-      // Seconds from top to bottom: 9 at first, about 7% less each time.
-      pair.speed = (sky.clientHeight + h) / (9000 * Math.pow(0.93, clues.length));
+      // Seconds from top to bottom: 6 at first, 8% less each time (about 3 by the ninth).
+      pair.speed = (sky.clientHeight + h) / (6000 * Math.pow(0.92, clues.length));
       $("dpFallN").textContent = `Word ${clues.length + 1}`;
       over_ = false;
       last = performance.now();
@@ -4471,7 +4475,7 @@ ${statsTabs(stats, diff)}
       drag = null;
     };
     root.addEventListener("pointerdown", event => {
-      if (event.button > 0 || !event.target.closest?.(".dp-board") || event.target.closest?.("#dpGuess")) return;
+      if (event.button > 0 || !event.target.closest?.(".dp-board") || event.target.closest?.("#dpGuess, [data-reset-marks], [data-auto-cross]")) return;
       if (slicing() || throwing()) return; // (their own handling: initSlice, initThrow)
       const card = cardAt(event.clientX, event.clientY);
       if (!card || round().solved) return;
@@ -4617,6 +4621,31 @@ ${statsTabs(stats, diff)}
     document.querySelector("#dailyPickRoot .dp-board")?.style.setProperty("--dp-word-size", `${size}px`);
   }
 
+  // The square button beside Guess: brings back every word you crossed off and unpicks the
+  // picked one. Guesses, and what they told you, stay.
+  const crossedByHand = r => r.struck.filter(w => !r.guesses.includes(w));
+  const canReset = r => !r.solved && !coach && !tutMsg && !!(crossedByHand(r).length || selected || typedDraft);
+  const resetButton = r => `<button type="button" class="dp-reset" data-reset-marks aria-label="Reset: bring back the crossed-off words"${canReset(r) ? "" : " disabled"}><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0-15.5-2"/><path d="M4 4.5V9h4.5"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2"/><path d="M20 19.5V15h-4.5"/></g></svg></button>`;
+  let freed = null; // the words just brought back (they pop in together)
+  function resetMarks() {
+    const r = round();
+    if (!r || !canReset(r)) return;
+    const back = crossedByHand(r);
+    if (puzzles[current].slice) back.forEach(w => mendWord(r, w));
+    r.struck = r.struck.filter(w => r.guesses.includes(w));
+    selected = "";
+    typedDraft = "";
+    typedMsg = "";
+    clearTimeout(sweepTimer);
+    sweep = null;
+    freed = new Set(back);
+    navigator.vibrate?.(8);
+    save();
+    render();
+    freed = null;
+    document.querySelector("[data-reset-marks]")?.classList.add("is-spun");
+  }
+
   function onWordClick(word, act = "pick") {
     const r = round();
     if (r.solved || r.guesses.includes(word)) return;
@@ -4752,6 +4781,7 @@ ${statsTabs(stats, diff)}
     const d = $("dpTypeDraft"), m = $("dpTypeMsg");
     if (d) d.innerHTML = typedDraftTiles();
     if (m) m.textContent = "";
+    document.querySelector("[data-reset-marks]")?.toggleAttribute("disabled", !canReset(r));
   }
   function typedSubmit(event) {
     event?.preventDefault();
@@ -8283,6 +8313,7 @@ ${statsTabs(stats, diff)}
     });
     $("dailyPickRoot")?.addEventListener("click", event => {
       if (event.target.closest?.("#dpGuess")) return guessSelected();
+      if (event.target.closest?.("[data-reset-marks]")) return resetMarks();
       const kb = event.target.closest?.("[data-kb]");
       if (kb) return typedKey(kb.dataset.kb);
       if (event.target.closest?.("[data-bonus-back]")) return open("daily");
