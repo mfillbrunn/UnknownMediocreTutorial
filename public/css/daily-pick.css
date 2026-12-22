@@ -3568,7 +3568,36 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 /* The slicing grid: a swipe through a word crosses it off, along the swipe. */
 .dp-board.is-slice, .dp-board.is-slice * { touch-action: none; }
 .dp-word.is-cut::after { display: none; }
-.dp-cut { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; pointer-events: none; }
-.dp-cut path { fill: none; stroke: rgba(229,72,77,.95); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.dp-blade { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 60; pointer-events: none; transition: opacity .25s; }
-.dp-blade path { fill: none; stroke: #ff5a5f; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px rgba(255,90,95,.7)); }
+.dp-board.is-slice .dp-word.is-cut { background: none !important; border-color: transparent !important; box-shadow: none !important; animation: none; }
+.dp-half { position: absolute; inset: -1.5px; display: grid; place-items: center; box-sizing: border-box; border-radius: inherit; border: 1.5px solid var(--x-bd); background: var(--x-bg); color: var(--x-c); pointer-events: none; }
+.dp-half:not(.is-whole) { transform: translate(calc(var(--hx) * 2px), calc(var(--hy) * 2px)) rotate(calc(var(--hr) * .6deg)); }
+.dp-half .dp-card-face { width: 100%; box-sizing: border-box; } /* (full width: the board's text size is worked out from it) */
+.dp-cut { position: absolute; inset: -1.5px; width: calc(100% + 3px); height: calc(100% + 3px); overflow: hidden; pointer-events: none; }
+.dp-cut path { fill: #e5484d; }
+/* The moment of the cut: a white-hot slash, the halves jump apart and settle, then dim. */
+.just-cut .dp-half { animation: dp-half-dim .5s ease-out var(--cd, 0ms) both; }
+.just-cut .dp-half:not(.is-whole) { animation: dp-half-part .42s cubic-bezier(.2,.9,.3,1) var(--cd, 0ms) both, dp-half-dim .5s ease-out var(--cd, 0ms) both; }
+.just-cut .dp-cut { animation: dp-cut-glow .5s ease-out var(--cd, 0ms) both; }
+.just-cut .dp-cut path { animation: dp-cut-hot .45s ease-out var(--cd, 0ms) both; }
+@keyframes dp-half-part {
+  0% { transform: none; }
+  35% { transform: translate(calc(var(--hx) * 7px), calc(var(--hy) * 7px)) rotate(calc(var(--hr) * 3deg)); }
+  100% { transform: translate(calc(var(--hx) * 2px), calc(var(--hy) * 2px)) rotate(calc(var(--hr) * .6deg)); }
+}
+@keyframes dp-half-dim { 0%, 30% { background: var(--w-bg); border-color: var(--w-bd); color: var(--w-c); } 100% { background: var(--x-bg); border-color: var(--x-bd); color: var(--x-c); } }
+@keyframes dp-cut-hot { 0%, 25% { fill: #fff; } 100% { fill: #e5484d; } }
+@keyframes dp-cut-glow { 0% { filter: drop-shadow(0 0 7px #ff5a5f); } 100% { filter: drop-shadow(0 0 0 rgba(255,90,95,0)); } }
+@media (prefers-reduced-motion: reduce) { .just-cut .dp-half, .just-cut .dp-half:not(.is-whole), .just-cut .dp-cut, .just-cut .dp-cut path { animation: none; } }
+/* Sliced again: the halves close up and the slash fades. */
+.just-mend .dp-half { animation: dp-half-mend .3s cubic-bezier(.3,.8,.4,1) var(--cd, 0ms) both; }
+.just-mend .dp-cut { animation: dp-cut-fade .3s ease-out var(--cd, 0ms) both; }
+.just-mend .dp-cut path { fill: #7ed491; }
+@keyframes dp-half-mend { 0% { transform: translate(calc(var(--hx) * 5px), calc(var(--hy) * 5px)); background: var(--x-bg); border-color: var(--x-bd); color: var(--x-c); } 100% { transform: none; background: var(--w-bg); border-color: var(--w-bd); color: var(--w-c); } }
+@keyframes dp-cut-fade { 0% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .just-mend .dp-half, .just-mend .dp-cut { animation-duration: .01s; } }
+/* The blade behind the finger (green when it brings words back). */
+.dp-blade { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 60; pointer-events: none; }
+.dp-blade path { fill: #ff4d53; filter: drop-shadow(0 0 7px rgba(255,80,86,.85)); }
+.dp-blade path.is-core { fill: #fff; filter: none; }
+.dp-blade.is-mend path { fill: #6cc983; filter: drop-shadow(0 0 7px rgba(108,201,131,.85)); }
+.dp-blade.is-mend path.is-core { fill: #fff; filter: none; }

@@ -3875,13 +3875,14 @@ ${statsTabs(stats, diff)}
       const offered = kind === "choice" && !done && (r.offer || []).includes(word);
       const snap = sweep?.has(word) ? " just-sweep" : toggled && toggled.word === word ? ` just-${toggled.kind}` : "";
       const fresh = revealing && word === lastGuess ? " just-guessed" : "";
-      const cutPts = struck && !guessed && !won && r.cuts?.[word];
-      const classes = `dp-word${cutPts ? " is-cut" : ""}${won ? " is-solved" : struck ? " is-struck" : ""}${guessed && !won ? " is-guessed" : ""}${word === selected ? " is-selected" : ""}${offered ? " is-offered" : ""}${done && r.lost && word === secret ? " is-lost-secret" : ""}${snap}${fresh}`;
+      const mend = !struck && !done && puzzle.slice ? mending.get(word) : null;
+      const cutMade = mend ? mend.cut : struck && !guessed && !won && r.cuts?.[word], cutAgo = Date.now() - (mend ? mend.at : cutAt.get(word) || 0);
+      const classes = `dp-word${mend ? " is-cut just-mend" : cutMade ? ` is-cut${cutAgo < 700 ? " just-cut" : ""}` : ""}${won ? " is-solved" : struck ? " is-struck" : ""}${guessed && !won ? " is-guessed" : ""}${word === selected ? " is-selected" : ""}${offered ? " is-offered" : ""}${done && r.lost && word === secret ? " is-lost-secret" : ""}${snap}${fresh}`;
       const shown = guessed && !won ? (wordCards ? cardFeedback(word) : face(word) + mini(word)) : face(word);
       // Tapping a card crosses the word out (or brings it back); dragging it
       // into the middle spot guesses it.
       const xStrip = settings.input === "xbtn" && !elim && kind !== "neg" && !puzzle.slice && !disabled ? `<span class="dp-xbtn" aria-hidden="true">${struck ? "↺" : `<svg viewBox="0 0 16 16" width="14" height="14" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`}</span>` : "";
-      return `<div class="${classes}${disabled ? "" : " is-tappable"}${xStrip ? " has-xbtn" : ""}${slide > 0 ? " is-slid-down" : slide < 0 ? " is-slid-up" : ""}" data-word="${word}" data-slide="${slide}" style="${sweep?.has(word) ? `--sd:${sweep.get(word) - (Date.now() - sweepAt)}ms;` : ""}grid-row:${gr + 1};grid-column:${gc + 1}"${disabled ? " disabled" : ""} role="button" tabindex="${disabled ? -1 : 0}" aria-label="${name(word)}: ${settings.input === "xbtn" && !elim ? (struck ? "crossed out: tap the left side to bring it back" : "tap the left side to cross it out, the word to pick it") : settings.input === "tap" && !elim ? (word === selected ? "picked, tap to clear" : struck ? "crossed out, tap to pick" : "tap to cross out") : `tap to ${struck ? "bring it back" : "cross it out"}${elim ? "" : ", or drag it to the guessing spot"}`}">${xStrip}<span class="dp-card-face">${shown}</span>${cutPts ? cutSvg(cutPts) : ""}</div>`;
+      return `<div class="${classes}${disabled ? "" : " is-tappable"}${xStrip ? " has-xbtn" : ""}${slide > 0 ? " is-slid-down" : slide < 0 ? " is-slid-up" : ""}" data-word="${word}" data-slide="${slide}" style="${cutMade && cutAgo < 700 ? `--cd:${-cutAgo}ms;` : ""}${sweep?.has(word) ? `--sd:${sweep.get(word) - (Date.now() - sweepAt)}ms;` : ""}grid-row:${gr + 1};grid-column:${gc + 1}"${disabled ? " disabled" : ""} role="button" tabindex="${disabled ? -1 : 0}" aria-label="${name(word)}: ${settings.input === "xbtn" && !elim ? (struck ? "crossed out: tap the left side to bring it back" : "tap the left side to cross it out, the word to pick it") : settings.input === "tap" && !elim ? (word === selected ? "picked, tap to clear" : struck ? "crossed out, tap to pick" : "tap to cross out") : `tap to ${struck ? "bring it back" : "cross it out"}${elim ? "" : ", or drag it to the guessing spot"}`}">${xStrip}${cutMade ? cutHtml(cutMade, `<span class="dp-card-face">${shown}</span>`) : `<span class="dp-card-face">${shown}</span>`}</div>`;
     }).join("");
 
     const SPLIT_TILE = SPLIT_FILL;
@@ -3971,7 +3972,7 @@ ${statsTabs(stats, diff)}
     const neg = kind === "neg", tapping = (settings.input === "tap" || xMode || neg || puzzle.slice) && !elim;
     // (group C's first day: a grid's first guess is one tap, said the same way on every grid)
     const simpleStart = simpleFirst() && !r.guesses.length && !elim && settings.input === "tap" && settings.firstPick === "single";
-    const dropText = puzzle.slice ? "<b>Tap</b> a word to pick it, then press <b>Guess</b><br><b>Slice</b> through words to cross them off" : kind === "neg" ? "Pick a word that crosses off<br><b>as few others as possible</b>" : simpleStart ? (selected ? "Now tap <b>Guess</b>.<br>Or tap another word." : current === 0 ? "<b>One of these 16 words is the secret.</b><br>Tap any word to guess it." : "Tap any word to guess it.") : elim ? "<b>Tap</b> to cross out"
+    const dropText = puzzle.slice ? "<b>Tap</b> a word to pick it, then press <b>Guess</b><br><b>Slice</b> a word to cross it off, slice it again to undo" : kind === "neg" ? "Pick a word that crosses off<br><b>as few others as possible</b>" : simpleStart ? (selected ? "Now tap <b>Guess</b>.<br>Or tap another word." : current === 0 ? "<b>One of these 16 words is the secret.</b><br>Tap any word to guess it." : "Tap any word to guess it.") : elim ? "<b>Tap</b> to cross out"
       : xMode ? "<b>Tap ✕</b> to cross a word out<br><b>Tap the word</b> to pick it, then press <b>Guess</b>"
       : tapping ? (r.guesses.length || settings.firstPick !== "single" ? "<b>Tap</b> once to cross out, <b>twice</b> to pick,<br>then press <b>Guess</b>" : "<b>Tap</b> a word to pick your first guess,<br>then press <b>Guess</b>")
         : settings.input === "hold" ? "<b>Tap</b> to cross out<br><b>Hold</b> a word to guess it"
@@ -4066,9 +4067,48 @@ ${statsTabs(stats, diff)}
 
   // ---- The slicing grid: tap a word to pick it, swipe through words to cross them off ----
   const slicing = () => !!puzzles?.[current]?.slice;
-  // A cut is kept as points in % of its card, so it's drawn right at any size.
-  const cutPath = pts => `M${pts.map(([x, y]) => `${x} ${y}`).join("L")}`;
-  const cutSvg = pts => `<svg class="dp-cut" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${cutPath(pts)}"/></svg>`;
+  // A smooth ribbon along some points, as wide at each as width(0..1) says (a blade, a slash).
+  function ribbon(pts, width) {
+    const n = pts.length;
+    if (n < 2) return "";
+    const L = [], R = [];
+    pts.forEach(([x, y], k) => {
+      const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = width(k / (n - 1)) / 2;
+      const nx = -(b[1] - a[1]) / d * w, ny = (b[0] - a[0]) / d * w;
+      L.push([x + nx, y + ny]); R.unshift([x - nx, y - ny]);
+    });
+    const f = v => v.toFixed(1), curve = side => side.slice(1).map(([x, y], k) => { const [px, py] = side[k]; return `Q${f(px)} ${f(py)} ${f((px + x) / 2)} ${f((py + y) / 2)}`; }).join("") + `L${side[n - 1].map(f).join(" ")}`;
+    return `M${L[0].map(f).join(" ")}${curve(L)}L${R[0].map(f).join(" ")}${curve(R)}Z`;
+  }
+  // A cut: { w, h, pts } in the card's own pixels. The card shows as two halves, a hair
+  // apart along the cut, with a slash between them (thick in the middle, thin at the ends).
+  function cutHtml(cut, face) {
+    const { w, h, pts } = cut, n = pts.length, [x0, y0] = pts[0], [x1, y1] = pts[n - 1];
+    const chord = Math.hypot(x1 - x0, y1 - y0), long = pts.slice(1).reduce((t, [x, y], k) => t + Math.hypot(x - pts[k][0], y - pts[k][1]), 0);
+    const slash = `<svg class="dp-cut" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${ribbon(pts, t => 1.2 + 4 * Math.sin(Math.PI * t))}"/></svg>`;
+    // A scribble has no two sides: just the line.
+    if (chord < Math.min(w, h) * 0.5 || long > chord * 1.5) return `<span class="dp-half is-whole">${face}</span>${slash}`;
+    const ux = (x1 - x0) / chord, uy = (y1 - y0) / chord, far = w + h;
+    const line = [[x0 - ux * far, y0 - uy * far], ...pts, [x1 + ux * far, y1 + uy * far]];
+    const pc = ([x, y]) => `${(x / w * 100).toFixed(1)}% ${(y / h * 100).toFixed(1)}%`;
+    const half = side => { const ox = -uy * far * side, oy = ux * far * side, a = line[0], b = line[line.length - 1];
+      return `<span class="dp-half" aria-hidden="true" style="clip-path:polygon(${[...line, [b[0] + ox, b[1] + oy], [a[0] + ox, a[1] + oy]].map(pc).join(",")});--hx:${(-uy * side).toFixed(3)};--hy:${(ux * side).toFixed(3)};--hr:${side}">${face}</span>`; };
+    return half(1) + half(-1) + slash;
+  }
+  const cutAt = new Map(); // word -> when it was cut (the split plays on if the board is drawn again)
+  // Bringing a word back: its halves close up again (word -> { cut, at } while they do).
+  const mending = new Map(), MEND_MS = 320;
+  function mendWord(r, word) {
+    const at = r.struck.indexOf(word);
+    if (at < 0) return;
+    r.struck.splice(at, 1);
+    if (r.cuts?.[word]) {
+      mending.set(word, { cut: r.cuts[word], at: Date.now() });
+      delete r.cuts[word];
+      setTimeout(() => { mending.delete(word); if (slicing() && !mending.size && !document.querySelector(".dp-blade.is-down")) render(); }, MEND_MS + 40);
+    }
+    cutAt.delete(word);
+  }
   function initSlice(root) {
     let cut = null;
     const SVG = "http://www.w3.org/2000/svg";
@@ -4078,18 +4118,34 @@ ${statsTabs(stats, diff)}
       const inside = c.pts.filter(([x, y]) => x >= 0 && x <= c.b.w && y >= 0 && y <= c.b.h);
       if (!inside.length || Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) < Math.min(c.b.w, c.b.h) * 0.55) return;
       const r = round(), word = c.el.dataset.word;
-      if (r.solved || r.struck.includes(word) || r.guesses.includes(word)) return;
-      // Up to 16 points are plenty for the shape.
-      const step = Math.max(1, (c.pts.length - 1) / 15), pts = [];
+      if (r.solved || r.guesses.includes(word)) return;
+      // The first word a swipe goes through sets what it does: cross off, or (starting on a
+      // crossed-off word) bring words back.
+      const crossed = r.struck.includes(word);
+      if (cut.mend === undefined) { cut.mend = crossed; cut.svg.classList.toggle("is-mend", crossed); }
+      if (crossed !== cut.mend) return;
+      if (crossed) {
+        mendWord(r, word);
+        c.el.classList.remove("is-struck", "just-cut");
+        c.el.style.removeProperty("--cd");
+        c.el.classList.add(c.el.classList.contains("is-cut") ? "just-mend" : "just-freed");
+        navigator.vibrate?.(8);
+        cut.any = true;
+        return;
+      }
+      // Up to 12 points are plenty for the shape.
+      const step = Math.max(1, (c.pts.length - 1) / 11), pts = [];
       for (let k = 0; k < c.pts.length - 1; k += step) pts.push(c.pts[Math.round(k)]);
       pts.push(c.pts[c.pts.length - 1]);
-      const cutPts = pts.map(([x, y]) => [Math.round(x / c.b.w * 100), Math.round(y / c.b.h * 100)]);
       r.struck.push(word);
-      (r.cuts ||= {})[word] = cutPts;
-      if (selected === word) { selected = ""; c.el.classList.remove("is-selected"); }
+      const made = (r.cuts ||= {})[word] = { w: Math.round(c.b.w), h: Math.round(c.b.h), pts: pts.map(q => q.map(Math.round)) };
+      if (selected === word) selected = "";
+      cutAt.set(word, Date.now());
       // Shown right away; the board is drawn again when the finger lifts.
-      c.el.classList.add("is-struck", "is-cut");
-      c.el.insertAdjacentHTML("beforeend", cutSvg(cutPts));
+      const face = c.el.querySelector(".dp-card-face")?.outerHTML || "";
+      c.el.classList.remove("is-selected");
+      c.el.classList.add("is-struck", "is-cut", "just-cut");
+      c.el.innerHTML = cutHtml(made, face);
       navigator.vibrate?.(8);
       cut.any = true;
     };
@@ -4105,29 +4161,42 @@ ${statsTabs(stats, diff)}
         cut.len += Math.hypot(px - cut.x, py - cut.y);
         cut.x = px; cut.y = py;
       }
-      cut.trail.push([x, y]);
-      cut.line.setAttribute("d", cutPath(cut.trail.slice(-24)));
+      cut.trail.push([x, y, performance.now()]);
     };
     const stop = tap => {
       if (!cut) return;
-      const c = cut, svg = c.svg;
+      const c = cut;
       if (!tap && c.on) settle(c.on);
+      c.svg.classList.remove("is-down");
       cut = null;
-      svg.style.opacity = "0";
-      setTimeout(() => svg.remove(), 260);
       if (c.any) { save(); render(); }
       else if (tap && c.word) onWordClick(c.word, "pick");
     };
     root.addEventListener("pointerdown", event => {
       if (cut || event.button > 0 || !slicing() || round()?.solved || !event.target.closest?.(".dp-board")) return;
-      const svg = document.createElementNS(SVG, "svg"), line = document.createElementNS(SVG, "path");
-      svg.setAttribute("class", "dp-blade");
-      svg.appendChild(line);
+      const svg = document.createElementNS(SVG, "svg"), glow = document.createElementNS(SVG, "path"), core = document.createElementNS(SVG, "path");
+      svg.setAttribute("class", "dp-blade is-down");
+      core.setAttribute("class", "is-core");
+      svg.append(glow, core);
       document.body.appendChild(svg);
       const cards = [...document.querySelectorAll("#dailyPickRoot .dp-word:not([disabled])")].map(el => ({ el, b: cardSpot(el), pts: [] }));
       const x = event.clientX, y = event.clientY;
-      cut = { id: event.pointerId, x, y, len: 0, on: null, any: false, cards, svg, line, trail: [[x, y]], word: cardAt(x, y)?.dataset.word || "" };
+      cut = { id: event.pointerId, x, y, len: 0, on: null, any: false, mend: undefined, svg, cards, trail: [[x, y, performance.now()]], word: cardAt(x, y)?.dataset.word || "" };
       root.setPointerCapture?.(event.pointerId);
+      // The blade: the last moments of the swipe, widest at the finger. It catches up and
+      // vanishes once the finger stops or lifts.
+      const mine = cut;
+      const draw = () => {
+        const now = performance.now();
+        mine.trail = mine.trail.filter((q, k, all) => now - q[2] < 170 || (cut === mine && k === all.length - 1));
+        const show = mine.trail.length > 2 && mine.len > 12 ? mine.trail : [];
+        const wide = t => Math.pow(t, 0.8) * (t > 0.92 ? (1 - t) / 0.08 : 1);
+        glow.setAttribute("d", ribbon(show, t => 13 * wide(t)));
+        core.setAttribute("d", ribbon(show, t => 6 * wide(t)));
+        if (cut !== mine && !mine.trail.length) return svg.remove();
+        requestAnimationFrame(draw);
+      };
+      requestAnimationFrame(draw);
     });
     root.addEventListener("pointermove", event => {
       if (!cut || event.pointerId !== cut.id) return;
@@ -4324,7 +4393,7 @@ ${statsTabs(stats, diff)}
     if (puzzles[current].slice) {
       // A tap picks (or unpicks); on a crossed-off word it brings the word back.
       const at = r.struck.indexOf(word);
-      if (at >= 0) { r.struck.splice(at, 1); if (r.cuts) delete r.cuts[word]; toggled = { word, kind: "freed" }; }
+      if (at >= 0) { mendWord(r, word); toggled = { word, kind: "freed" }; }
       else { selected = selected === word ? "" : word; toggled = { word, kind: selected ? "selected" : "freed" }; }
       save();
       render();
@@ -7049,7 +7118,7 @@ ${statsTabs(stats, diff)}
   const LAB_ITEMS = [
     ["Daily grids", [["g1", "Grid 1 · full colors", "done"], ["g2", "Grid 2 · split colors", "done"], ["g3", "Grid 3 · counts only", "done"],
       ["day", "A whole day (3 grids)", "done"], ["letters", "Letter grid (few letters)", "test"]]],
-    ["Special grids", [["slice", "Slice: swipe through words to cross them off", "test"], ["big", "Big grid (25 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows (3 grids)", "test"], ["arrowsabc", "Arrows + alphabet (1 grid)", "test"],
+    ["Special grids", [["slice", "Slice: swipe to cross off, swipe again to undo", "test"], ["big", "Big grid (25 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows (3 grids)", "test"], ["arrowsabc", "Arrows + alphabet (1 grid)", "test"],
       ["typed", "Typing", "test"], ["colors", "Colors", "test"], ["flags", "Flags", "test"], ["oneletter", "One letter", "test"],
       ["auto", "Autopilot", "test"], ["choice", "Pick two", "test"], ["numbers", "Numbers (5-digit numbers)", "test"], ["wordthemes", "Hints: no colors, a hint at a time", "test"], ["neg", "Negative: last as long as you can (practice + 3 grids)", "test"]]],
     ["Weekly events", [["survival", `Survival (${SURVIVAL_GRIDS} grids, ${survLives() === 1 ? "1 life" : `${survLives()} lives`})`, "done"], ["speed", "Speed (3 minutes)", "test"], ["climb", `Climb (${CLIMB_SIZES.join(", ")} words)`, "test"], ["tourney", "Tournament (practice: you + 7 bots)", "test"]]]
