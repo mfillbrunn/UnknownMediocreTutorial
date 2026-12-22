@@ -1885,6 +1885,7 @@
     if (game === "bonus") { title.innerHTML = `Unstruck <span class="dp-title-grid">Bonus</span>`; return; }
     if (game === "sunday" && grid) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 4 · ${gridLabel(0)}</span>`;
     else if (playMode === "practice" && state?.showcase) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 1/3</span>`;
+    else if (playMode === "practice" && state?.lab?.id === "neg" && grid) title.innerHTML = `Unstruck <span class="dp-title-grid">${grid === 1 ? "Practice" : `Grid ${grid - 1}/3`}</span>`;
     else if (playMode === "practice" && state?.lab) title.innerHTML = `Unstruck <span class="dp-title-grid">Lab${puzzles.length > 1 && grid ? ` ${grid}/${puzzles.length}` : ""}</span>`;
     else if (playMode === "practice") title.innerHTML = `Unstruck <span class="dp-title-grid">Practice${puzzles.length > 1 && grid ? ` ${grid}/${puzzles.length}` : ""}</span>`;
     else title.innerHTML = grid ? `Unstruck <span class="dp-title-grid">${kind} ${grid}/${puzzles.length}</span>` : `Unstruck${number}`;
@@ -1951,6 +1952,18 @@
         <p class="dp-done-lead">That's Unstruck. Today's puzzle has 3 grids,<br>each a little trickier.</p>
         <button type="button" class="dp-next dp-brag dp-done-play" data-ad-done>Play today's puzzle</button>
       </div>`;
+      return;
+    }
+    if (state.lab?.id === "neg") {
+      const real = state.rounds.slice(1), total = real.reduce((a, r) => a + r.guesses.length, 0);
+      root.innerHTML = `<div class="dp-summary">
+      <div class="dp-verdict">You lasted ${total} ${total === 1 ? "pick" : "picks"}</div>
+      <div class="dp-verdict-sub">More is better · test lab, doesn't count</div>
+      <div class="dp-end-cards">${real.map((r, i) => `<div class="dp-end-card"><span class="dp-end-cname">GRID ${i + 1}</span><b>${r.guesses.length}</b><span class="dp-end-cnote">${["Full colors", "Split colors", "Counts only"][i]}</span></div>`).join("")}</div>
+      <div class="dp-verdict-sub">Practice grid: ${state.rounds[0].guesses.length} (not counted)</div>
+      <button type="button" class="dp-next dp-brag" data-lab-go="neg">New grids</button>
+      <button type="button" class="dp-next" data-lab-open>Test lab</button>
+    </div>`;
       return;
     }
     if (state.lab) {
@@ -2158,6 +2171,57 @@
   // Auto cross-out (a setting, test site): after a wrong guess, every word the
   // feedback rules out is struck, one after another, with a whoosh.
   const modeKey = (p, g, w) => { const f = feedback(g, w); return p.mode === "counts" ? `${f.filter(x => x === "correct").length},${f.filter(x => x === "present").length}` : p.mode === "split" ? f.map(x => (x === "absent" ? 0 : 1)).join("") : f.join(); };
+  // ---- The negative grid ("Survive"): pick words and last as long as you can -----------
+  // Every pick shows its feedback and crosses off the words it rules out. Down to one word
+  // (or the secret picked): the grid is over. The score is the picks; more is better.
+  const negStanding = (p, r) => p.words.filter(w => !r.struck.includes(w) && !r.guesses.includes(w));
+  // A board where a long run exists: words are added one by one, each giving the same
+  // feedback for the secret and every word added before it. Picked in reverse order,
+  // none of them crosses off the others. The rest of the board is any words.
+  function buildNegative(list, seed, mode, taken) {
+    const rand = mulberry32(hash(seed)), any = a => a[Math.floor(rand() * a.length)], p = { mode };
+    const pool = list.filter(w => /^[a-z]{5}$/.test(w) && !taken.has(w));
+    let run = [];
+    for (let a = 0; a < 14 && run.length < 8; a++) {
+      const got = [any(pool)];
+      let fits = pool.filter(w => w !== got[0]);
+      while (got.length < 8) {
+        fits = fits.filter(w => !got.includes(w) && got.every(x => modeKey(p, w, x) === modeKey(p, w, got[0])));
+        if (!fits.length) break;
+        // Of a dozen that fit, the one that leaves the most room for more.
+        let best = "", most = -1;
+        for (const w of new Set(Array.from({ length: 12 }, () => any(fits)))) {
+          let n = 0;
+          for (let k = 0; k < fits.length; k += Math.ceil(fits.length / 120)) if (modeKey(p, fits[k], w) === modeKey(p, fits[k], got[0])) n++;
+          if (n > most) { most = n; best = w; }
+        }
+        got.push(best);
+      }
+      if (got.length > run.length) run = got;
+    }
+    const words = [...run];
+    while (words.length < WORD_COUNT) { const w = any(pool); if (!words.includes(w)) words.push(w); }
+    return { kind: "neg", mode, answer: run[0], words: shuffle(words, rand) };
+  }
+  // After a pick: cross off what it ruled out (sweeping across), and see if it's over.
+  function negAfterPick(r) {
+    const p = puzzles[current];
+    if (!r.solved) {
+      const out = negStanding(p, r).filter(w => r.guesses.some(g => modeKey(p, g, w) !== modeKey(p, g, p.answer)));
+      sweep = new Map(out.map((w, i) => [w, 450 + i * 55]));
+      r.struck.push(...out);
+      clearTimeout(sweepTimer);
+      sweepTimer = setTimeout(() => { sweep = null; }, out.length * 55 + 1400);
+      if (negStanding(p, r).length > 1) return;
+      r.solved = true;
+      r.solvedAt = Math.round(elapsed());
+      if (allSolved()) stopClock();
+      advanceTimer = setTimeout(nextPuzzle, ADVANCE_MS + 1400);
+    }
+  }
+  const NEG_RULE = `<p>Pick words and <b>last as long as you can</b>.</p>
+      <p>Every pick crosses off the words it rules out. When only <b>one word is left</b>, the grid is over. Pick the secret by accident and it's over too.</p>
+      <p>So look for words that tell you as <b>little</b> as possible. More picks is better. The first grid is practice.</p>`;
   function autoCross(r) {
     const p = puzzles[current];
     if (!p || round() !== r || r.solved || (p.kind && !["big", "small", "typed"].includes(p.kind))) return;
@@ -3813,7 +3877,7 @@ ${statsTabs(stats, diff)}
       const shown = guessed && !won ? (wordCards ? cardFeedback(word) : face(word) + mini(word)) : face(word);
       // Tapping a card crosses the word out (or brings it back); dragging it
       // into the middle spot guesses it.
-      const xStrip = settings.input === "xbtn" && !elim && !disabled ? `<span class="dp-xbtn" aria-hidden="true">${struck ? "↺" : `<svg viewBox="0 0 16 16" width="14" height="14" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`}</span>` : "";
+      const xStrip = settings.input === "xbtn" && !elim && kind !== "neg" && !disabled ? `<span class="dp-xbtn" aria-hidden="true">${struck ? "↺" : `<svg viewBox="0 0 16 16" width="14" height="14" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`}</span>` : "";
       return `<div class="${classes}${disabled ? "" : " is-tappable"}${xStrip ? " has-xbtn" : ""}${slide > 0 ? " is-slid-down" : slide < 0 ? " is-slid-up" : ""}" data-word="${word}" data-slide="${slide}" style="${sweep?.has(word) ? `--sd:${sweep.get(word)}ms;` : ""}grid-row:${gr + 1};grid-column:${gc + 1}"${disabled ? " disabled" : ""} role="button" tabindex="${disabled ? -1 : 0}" aria-label="${name(word)}: ${settings.input === "xbtn" && !elim ? (struck ? "crossed out: tap the left side to bring it back" : "tap the left side to cross it out, the word to pick it") : settings.input === "tap" && !elim ? (word === selected ? "picked, tap to clear" : struck ? "crossed out, tap to pick" : "tap to cross out") : `tap to ${struck ? "bring it back" : "cross it out"}${elim ? "" : ", or drag it to the guessing spot"}`}">${xStrip}<span class="dp-card-face">${shown}</span></div>`;
     }).join("");
 
@@ -3899,12 +3963,12 @@ ${statsTabs(stats, diff)}
       : game !== "daily" && game !== "bonus" ? `<button type="button" class="dp-link" data-game="daily">← Back to the Daily</button>` : "";
     // The middle spot. Word grids show the latest guess there, big; before
     // the first guess it says what to do, and that goes as a word is dragged in.
-    const xMode = settings.input === "xbtn" && !elim;
+    const xMode = settings.input === "xbtn" && !elim && kind !== "neg";
     // Tap and ✕-button modes both pick a word, then press Guess.
-    const tapping = (settings.input === "tap" || xMode) && !elim;
+    const neg = kind === "neg", tapping = (settings.input === "tap" || xMode || neg) && !elim;
     // (group C's first day: a grid's first guess is one tap, said the same way on every grid)
     const simpleStart = simpleFirst() && !r.guesses.length && !elim && settings.input === "tap" && settings.firstPick === "single";
-    const dropText = simpleStart ? (selected ? "Now tap <b>Guess</b>.<br>Or tap another word." : current === 0 ? "<b>One of these 16 words is the secret.</b><br>Tap any word to guess it." : "Tap any word to guess it.") : elim ? "<b>Tap</b> to cross out"
+    const dropText = kind === "neg" ? "Pick a word that crosses off<br><b>as few others as possible</b>" : simpleStart ? (selected ? "Now tap <b>Guess</b>.<br>Or tap another word." : current === 0 ? "<b>One of these 16 words is the secret.</b><br>Tap any word to guess it." : "Tap any word to guess it.") : elim ? "<b>Tap</b> to cross out"
       : xMode ? "<b>Tap ✕</b> to cross a word out<br><b>Tap the word</b> to pick it, then press <b>Guess</b>"
       : tapping ? (r.guesses.length || settings.firstPick !== "single" ? "<b>Tap</b> once to cross out, <b>twice</b> to pick,<br>then press <b>Guess</b>" : "<b>Tap</b> a word to pick your first guess,<br>then press <b>Guess</b>")
         : settings.input === "hold" ? "<b>Tap</b> to cross out<br><b>Hold</b> a word to guess it"
@@ -3930,8 +3994,13 @@ ${statsTabs(stats, diff)}
     const lastOne = !done && !!capOf() && r.guesses.length === capOf() - 1 && !simpleFirst(); // (group C's first day: no limit talk)
     if (!done && r.graced && !simpleFirst()) hint = `<span class="dp-grace">Normally that was your last guess (max ${capOf() || GRID_CAPS[current]}). It's one of your first 3 days, so keep going! From day 4, the limit counts.</span>`;
     if (lastOne && !tapping) hint = `<span class="dp-last-warn">Last guess!</span>`;
+    if (neg) {
+      const n = r.guesses.length, picks = `${n} ${n === 1 ? "pick" : "picks"}`;
+      hint = done ? `<strong class="dp-result${revealing ? " is-new" : ""}">${r.guesses[n - 1] === secret ? "That was the secret!" : "Only one word left!"} You lasted ${picks}.</strong> ${allSolved() ? "" : "Next grid…"}`
+        : `<span class="dp-neg-left"><b>${negStanding(puzzle, r).length}</b> words left · ${picks}</span>`;
+    }
     const sideGuess = tapping && !done
-      ? `<button type="button" class="dp-next dp-side-guess${lastOne ? " is-last" : ""}${simpleStart && selected ? " is-tut" : ""}" id="dpGuess"${selected ? "" : " disabled"}>${lastOne ? "Last guess!" : simpleStart && selected ? `Guess ${pickName}` : "Guess"}</button>` : "";
+      ? `<button type="button" class="dp-next dp-side-guess${lastOne ? " is-last" : ""}${simpleStart && selected ? " is-tut" : ""}" id="dpGuess"${selected ? "" : " disabled"}>${lastOne ? "Last guess!" : simpleStart && selected ? `Guess ${pickName}` : neg ? "Pick" : "Guess"}</button>` : "";
     const typeForm = `<form class="dp-type" id="dpTypeForm" autocomplete="off"><input id="dpTypeInput" class="dp-type-input" size="5" maxlength="5" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Type a word" aria-label="Type a five-letter word" value="${typedDraft.toUpperCase()}"><button type="submit" class="dp-next dp-type-go">Guess</button></form>`;
     const hintSlots = themesKind ? `<div class="dp-hints">${[0, 1, 2, 3].map(i => {
       const h = (puzzle.themeList || [])[i];
@@ -4173,6 +4242,15 @@ ${statsTabs(stats, diff)}
       toggled = null;
       return;
     }
+    if (puzzles[current].kind === "neg") {
+      // One tap picks (nothing is crossed off by hand); crossed-off words are gone.
+      if (r.struck.includes(word)) return;
+      selected = selected === word ? "" : word;
+      toggled = { word, kind: selected ? "selected" : "freed" };
+      render();
+      toggled = null;
+      return;
+    }
     const struckAt = r.struck.indexOf(word);
     if (act === "cycle") {
       // Tap mode. Before a grid's first guess a tap just picks (or unpicks);
@@ -4319,6 +4397,7 @@ ${statsTabs(stats, diff)}
     // "Type a word": only a typed word is a guess (never a picked card).
     if (puzzles[current]?.kind === "typed" && !typingGuess) { if (selected) { selected = ""; render(); } return; }
     if (!selected || r.solved) return;
+    if (puzzles[current]?.kind === "neg" && r.struck.includes(selected)) return;
     if (!coachCanGuess()) return;
     coachBeforeGuess();
     if (game === "match" && !state.startedAt) matchBegin(); // (the 5 minutes can't be skipped: a first guess starts them)
@@ -4373,8 +4452,9 @@ ${statsTabs(stats, diff)}
     }
     selected = "";
     elimCheck();
+    if (puzzles[current]?.kind === "neg") negAfterPick(r);
     save();
-    if (TEST_SITE && settings.autoX && puzzles[current]?.kind !== "typed" && !r.solved) setTimeout(() => autoCross(r), 650);
+    if (TEST_SITE && settings.autoX && !["typed", "neg"].includes(puzzles[current]?.kind) && !r.solved) setTimeout(() => autoCross(r), 650);
     if (game === "speed" && !survival() && !climb()) {
       // Two seconds off, shown on the clock.
       const clock = $("dpClock");
@@ -6882,7 +6962,7 @@ ${statsTabs(stats, diff)}
       ["day", "A whole day (3 grids)", "done"], ["letters", "Letter grid (few letters)", "test"]]],
     ["Special grids", [["big", "Big grid (25 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows (3 grids)", "test"], ["arrowsabc", "Arrows + alphabet (1 grid)", "test"],
       ["typed", "Typing", "test"], ["colors", "Colors", "test"], ["flags", "Flags", "test"], ["oneletter", "One letter", "test"],
-      ["auto", "Autopilot", "test"], ["choice", "Pick two", "test"], ["numbers", "Numbers (5-digit numbers)", "test"], ["wordthemes", "Hints: no colors, a hint at a time", "test"]]],
+      ["auto", "Autopilot", "test"], ["choice", "Pick two", "test"], ["numbers", "Numbers (5-digit numbers)", "test"], ["wordthemes", "Hints: no colors, a hint at a time", "test"], ["neg", "Survive: last as long as you can (practice + 3 grids)", "test"]]],
     ["Weekly events", [["survival", `Survival (${SURVIVAL_GRIDS} grids, ${survLives() === 1 ? "1 life" : `${survLives()} lives`})`, "done"], ["speed", "Speed (3 minutes)", "test"], ["climb", `Climb (${CLIMB_SIZES.join(", ")} words)`, "test"], ["tourney", "Tournament (practice: you + 7 bots)", "test"]]]
   ];
   const LAB_THEMES = ["spanish", "winter", "christmas", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday", "love"];
@@ -7013,10 +7093,18 @@ ${statsTabs(stats, diff)}
       if (!g) return;
       grids = [g];
     } else if (id === "numbers") { const t = themeOf("numbers", `lab-${nonce}`); grids = [{ ...word(1, WORD_COUNT, new Set(), t.list), mode: "full" }]; }
+    else if (id === "neg") {
+      const taken = new Set();
+      grids = [0, 0, 1, 2].map((lv, i) => { const g = buildNegative(wordList, seed(i + 1), LEVELS[lv].mode, taken); g.words.forEach(w => taken.add(w)); return g; });
+    }
     else if (id === "small") grids = [{ ...word(1, MINI_WORDS), kind: "small", mode: "counts" }];
     else grids = [{ ...word(1), kind: id, mode: "full" }]; // arrows, typed, oneletter, auto, choice
     if (!grids.length) return;
     await startPractice({ lab: { id, label: labLabel(id, theme), ...(theme ? { theme } : {}) }, grids });
+    if (id === "neg") {
+      $("dpRuleCard").innerHTML = `<div class="dp-rule-grid">Survive</div>${NEG_RULE}<div class="dp-rule-foot dp-try-foot"><button type="button" class="dp-next" data-try-close>Start</button></div>`;
+      $("dpRule").hidden = false;
+    }
   }
 
   async function startPractice(custom) {
