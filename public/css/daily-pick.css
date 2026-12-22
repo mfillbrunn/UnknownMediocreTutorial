@@ -3687,3 +3687,13 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
   .dp-key-row .dp-key.is-stacked span { white-space: nowrap; }
   .dp-type-row .dp-reset { width: 36px; height: 36px; }
 }
+
+/* Negative: the last word looks like any other until the rest are struck, then turns green. */
+.dp-word.is-solved.is-later { animation: dp-later-green .55s cubic-bezier(.3,1.4,.5,1) var(--rd, 0ms) both; }
+@keyframes dp-later-green {
+  0% { background: var(--w-bg); border-color: var(--w-bd); color: var(--w-c); box-shadow: none; transform: none; }
+  45% { transform: scale(1.12); }
+}
+.dp-result.is-later { animation: dp-later-in .3s ease-out var(--rd, 0ms) both; }
+@keyframes dp-later-in { 0% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dp-word.is-solved.is-later { animation-duration: .01s; } }

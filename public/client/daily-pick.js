@@ -2204,11 +2204,15 @@
     return { kind: "neg", mode, answer: run[0], words: shuffle(words, rand) };
   }
   // After a pick: cross off what it ruled out (sweeping across), and see if it's over.
+  let negRevealAt = 0; // when the last word turns green: once the last line has been struck
+  const negWait = () => negRevealAt - Date.now();
   function negAfterPick(r) {
     const p = puzzles[current];
     if (!r.solved) {
       const out = negStanding(p, r).filter(w => r.guesses.some(g => modeKey(p, g, w) !== modeKey(p, g, p.answer)));
-      sweep = new Map(out.map((w, i) => [w, 450 + i * 55]));
+      // (a quick second pick: lines still being struck carry on)
+      const gone = Date.now() - sweepAt;
+      sweep = new Map([...[...(sweep || [])].map(([w, at]) => [w, at - gone]).filter(x => x[1] > -800), ...out.map((w, i) => [w, 450 + i * 55])]);
       sweepAt = Date.now();
       r.struck.push(...out);
       clearTimeout(sweepTimer);
@@ -2217,8 +2221,11 @@
       r.solved = true;
       r.solvedAt = Math.round(elapsed());
       if (allSolved()) stopClock();
-      advanceTimer = setTimeout(nextPuzzle, ADVANCE_MS + 1400);
     }
+    // Over: the last word waits for the last line (.8s for a card to be struck, and a beat).
+    negRevealAt = Math.max(Date.now() + (r.guesses.includes(p.answer) ? 0 : 450), ...(sweep ? [...sweep.values()].map(at => sweepAt + at + 950) : []));
+    clearTimeout(advanceTimer);
+    advanceTimer = setTimeout(nextPuzzle, negWait() + ADVANCE_MS);
   }
   const NEG_RULE = `<p>Pick words and <b>last as long as you can</b>.</p>
       <p>Every pick crosses off the words it rules out. When only <b>one word is left</b>, the grid is over. Pick the secret by accident and it's over too.</p>
@@ -3875,14 +3882,15 @@ ${statsTabs(stats, diff)}
       const offered = kind === "choice" && !done && (r.offer || []).includes(word);
       const snap = sweep?.has(word) ? " just-sweep" : freed?.has(word) ? ` just-${puzzle.throws ? "landed" : "freed"}` : toggled && toggled.word === word ? ` just-${toggled.kind}` : "";
       const fresh = revealing && word === lastGuess ? " just-guessed" : "";
+      const later = won && kind === "neg" && negWait() > -600; // (green only after the others are struck)
       const mend = !struck && !done && puzzle.slice ? mending.get(word) : null;
       const cutMade = mend ? mend.cut : struck && !guessed && !won && r.cuts?.[word], cutAgo = Date.now() - (mend ? mend.at : cutAt.get(word) || 0);
-      const classes = `dp-word${mend ? " is-cut just-mend" : cutMade ? ` is-cut${cutAgo < 700 ? " just-cut" : ""}` : ""}${won ? " is-solved" : struck ? " is-struck" : ""}${guessed && !won ? " is-guessed" : ""}${word === selected ? " is-selected" : ""}${offered ? " is-offered" : ""}${done && r.lost && word === secret ? " is-lost-secret" : ""}${snap}${fresh}`;
+      const classes = `dp-word${mend ? " is-cut just-mend" : cutMade ? ` is-cut${cutAgo < 700 ? " just-cut" : ""}` : ""}${won ? ` is-solved${later ? " is-later" : ""}` : struck ? " is-struck" : ""}${guessed && !won ? " is-guessed" : ""}${word === selected ? " is-selected" : ""}${offered ? " is-offered" : ""}${done && r.lost && word === secret ? " is-lost-secret" : ""}${snap}${fresh}`;
       const shown = guessed && !won ? (wordCards ? cardFeedback(word) : face(word) + mini(word)) : face(word);
       // Tapping a card crosses the word out (or brings it back); dragging it
       // into the middle spot guesses it.
       const xStrip = settings.input === "xbtn" && !elim && kind !== "neg" && !puzzle.slice && !puzzle.throws && !disabled ? `<span class="dp-xbtn" aria-hidden="true">${struck ? "↺" : `<svg viewBox="0 0 16 16" width="14" height="14" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`}</span>` : "";
-      return `<div class="${classes}${disabled ? "" : " is-tappable"}${xStrip ? " has-xbtn" : ""}${slide > 0 ? " is-slid-down" : slide < 0 ? " is-slid-up" : ""}" data-word="${word}" data-slide="${slide}" style="${cutMade && cutAgo < 700 ? `--cd:${-cutAgo}ms;` : ""}${sweep?.has(word) ? `--sd:${sweep.get(word) - (Date.now() - sweepAt)}ms;` : ""}grid-row:${gr + 1};grid-column:${gc + 1}"${disabled ? " disabled" : ""} role="button" tabindex="${disabled ? -1 : 0}" aria-label="${name(word)}: ${settings.input === "xbtn" && !elim ? (struck ? "crossed out: tap the left side to bring it back" : "tap the left side to cross it out, the word to pick it") : settings.input === "tap" && !elim ? (word === selected ? "picked, tap to clear" : struck ? "crossed out, tap to pick" : "tap to cross out") : `tap to ${struck ? "bring it back" : "cross it out"}${elim ? "" : ", or drag it to the guessing spot"}`}">${xStrip}${cutMade ? cutHtml(cutMade, `<span class="dp-card-face">${shown}</span>`) : `<span class="dp-card-face">${shown}</span>`}</div>`;
+      return `<div class="${classes}${disabled ? "" : " is-tappable"}${xStrip ? " has-xbtn" : ""}${slide > 0 ? " is-slid-down" : slide < 0 ? " is-slid-up" : ""}" data-word="${word}" data-slide="${slide}" style="${later ? `--rd:${negWait()}ms;` : ""}${cutMade && cutAgo < 700 ? `--cd:${-cutAgo}ms;` : ""}${sweep?.has(word) ? `--sd:${sweep.get(word) - (Date.now() - sweepAt)}ms;` : ""}grid-row:${gr + 1};grid-column:${gc + 1}"${disabled ? " disabled" : ""} role="button" tabindex="${disabled ? -1 : 0}" aria-label="${name(word)}: ${settings.input === "xbtn" && !elim ? (struck ? "crossed out: tap the left side to bring it back" : "tap the left side to cross it out, the word to pick it") : settings.input === "tap" && !elim ? (word === selected ? "picked, tap to clear" : struck ? "crossed out, tap to pick" : "tap to cross out") : `tap to ${struck ? "bring it back" : "cross it out"}${elim ? "" : ", or drag it to the guessing spot"}`}">${xStrip}${cutMade ? cutHtml(cutMade, `<span class="dp-card-face">${shown}</span>`) : `<span class="dp-card-face">${shown}</span>`}</div>`;
     }).join("");
 
     const SPLIT_TILE = SPLIT_FILL;
@@ -4000,7 +4008,7 @@ ${statsTabs(stats, diff)}
     if (lastOne && !tapping) hint = `<span class="dp-last-warn">Last guess!</span>`;
     if (neg) {
       const n = r.guesses.length, picks = `${n} ${n === 1 ? "pick" : "picks"}`;
-      hint = done ? `<strong class="dp-result${revealing ? " is-new" : ""}">${r.guesses[n - 1] === secret ? "That was the secret!" : "Only one word left!"} You lasted ${picks}.</strong> ${allSolved() ? "" : "Next grid…"}`
+      hint = done ? `<strong class="dp-result${negWait() > -600 ? " is-later" : revealing ? " is-new" : ""}" style="--rd:${negWait()}ms">${r.guesses[n - 1] === secret ? "That was the secret!" : "Only one word left!"} You lasted ${picks}.</strong> ${allSolved() ? "" : "Next grid…"}`
         : `<span class="dp-neg-left"><b>${negStanding(puzzle, r).length}</b> words left · ${picks}</span>`;
     }
     const sideGuess = tapping && !done
@@ -4035,7 +4043,7 @@ ${statsTabs(stats, diff)}
     // Arrows with the alphabet: A to Z under the cards, to read the arrows by.
     const abcStrip = puzzle.abc ? `<div class="dp-abc" aria-hidden="true">${["abcdefghijklm", "nopqrstuvwxyz"].map(row => `<div class="dp-abc-row">${[...row].map(c => `<span>${c.toUpperCase()}</span>`).join("")}</div>`).join("")}</div>` : "";
     root.innerHTML = `<div class="dp-board is-diamond${puzzle.slice ? " is-slice" : puzzle.throws ? " is-throw" : ""}${puzzle.abc ? " has-abc" : ""}${full ? " is-full" : ""}${huge ? " is-huge" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>${abcStrip}
-      <div class="dp-center">${typed ? `${typedLog}<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards && !themesKind ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${themesKind ? "" : tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div><div class="dp-guess-pair">${neg ? "" : resetButton(r)}${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div></div>` : `<div class="dp-key-row is-plain"><div class="dp-key">${key}</div>${resetButton(r)}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
+      <div class="dp-center">${typed ? `${typedLog}<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards && !themesKind ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${themesKind ? "" : tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div><div class="dp-guess-pair">${neg ? "" : resetButton(r)}${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>${neg ? "Pick" : "Guess"}</button>`}</div></div>` : `<div class="dp-key-row is-plain"><div class="dp-key">${key}</div>${resetButton(r)}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
   }
 
   // ---- Tap to cross out, drag to the middle to guess ------------------------
