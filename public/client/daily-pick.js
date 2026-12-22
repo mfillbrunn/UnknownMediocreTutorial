@@ -2209,6 +2209,7 @@
     if (!r.solved) {
       const out = negStanding(p, r).filter(w => r.guesses.some(g => modeKey(p, g, w) !== modeKey(p, g, p.answer)));
       sweep = new Map(out.map((w, i) => [w, 450 + i * 55]));
+      sweepAt = Date.now();
       r.struck.push(...out);
       clearTimeout(sweepTimer);
       sweepTimer = setTimeout(() => { sweep = null; }, out.length * 55 + 1400);
@@ -2232,12 +2233,13 @@
     // board order), so one continuous swoosh runs across the grid.
     const order = p.words.filter(w => out.includes(w));
     sweep = new Map(order.map((w, i) => [w, i * 55]));
+    sweepAt = Date.now();
     order.forEach(w => r.struck.push(w));
     if (out.includes(selected)) selected = "";
     save();
     render();
     clearTimeout(sweepTimer);
-    sweepTimer = setTimeout(() => { sweep = null; }, order.length * 55 + 900);
+    sweepTimer = setTimeout(() => { sweep = null; }, order.length * 55 + 1000);
   }
   // Typing: the cards still standing, and whether the typed words rule any of them out.
   const typedStanding = (p, r) => p.words.filter(w => !r.struck.includes(w) && !r.guesses.includes(w));
@@ -2271,7 +2273,7 @@
     render();
     advanceTimer = setTimeout(nextPuzzle, ADVANCE_MS + 400);
   }
-  let sweep = null, sweepTimer = 0; // word -> delay (ms) while a swoosh runs
+  let sweep = null, sweepTimer = 0, sweepAt = 0; // word -> delay (ms) while a swoosh runs, and when it began
 
   // Lucky: the winning guess was one of 3 or more words still possible, given
   // the feedback this grid shows (test site for now).
@@ -3873,12 +3875,13 @@ ${statsTabs(stats, diff)}
       const offered = kind === "choice" && !done && (r.offer || []).includes(word);
       const snap = sweep?.has(word) ? " just-sweep" : toggled && toggled.word === word ? ` just-${toggled.kind}` : "";
       const fresh = revealing && word === lastGuess ? " just-guessed" : "";
-      const classes = `dp-word${won ? " is-solved" : struck ? " is-struck" : ""}${guessed && !won ? " is-guessed" : ""}${word === selected ? " is-selected" : ""}${offered ? " is-offered" : ""}${done && r.lost && word === secret ? " is-lost-secret" : ""}${snap}${fresh}`;
+      const cutPts = struck && !guessed && !won && r.cuts?.[word];
+      const classes = `dp-word${cutPts ? " is-cut" : ""}${won ? " is-solved" : struck ? " is-struck" : ""}${guessed && !won ? " is-guessed" : ""}${word === selected ? " is-selected" : ""}${offered ? " is-offered" : ""}${done && r.lost && word === secret ? " is-lost-secret" : ""}${snap}${fresh}`;
       const shown = guessed && !won ? (wordCards ? cardFeedback(word) : face(word) + mini(word)) : face(word);
       // Tapping a card crosses the word out (or brings it back); dragging it
       // into the middle spot guesses it.
-      const xStrip = settings.input === "xbtn" && !elim && kind !== "neg" && !disabled ? `<span class="dp-xbtn" aria-hidden="true">${struck ? "↺" : `<svg viewBox="0 0 16 16" width="14" height="14" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`}</span>` : "";
-      return `<div class="${classes}${disabled ? "" : " is-tappable"}${xStrip ? " has-xbtn" : ""}${slide > 0 ? " is-slid-down" : slide < 0 ? " is-slid-up" : ""}" data-word="${word}" data-slide="${slide}" style="${sweep?.has(word) ? `--sd:${sweep.get(word)}ms;` : ""}grid-row:${gr + 1};grid-column:${gc + 1}"${disabled ? " disabled" : ""} role="button" tabindex="${disabled ? -1 : 0}" aria-label="${name(word)}: ${settings.input === "xbtn" && !elim ? (struck ? "crossed out: tap the left side to bring it back" : "tap the left side to cross it out, the word to pick it") : settings.input === "tap" && !elim ? (word === selected ? "picked, tap to clear" : struck ? "crossed out, tap to pick" : "tap to cross out") : `tap to ${struck ? "bring it back" : "cross it out"}${elim ? "" : ", or drag it to the guessing spot"}`}">${xStrip}<span class="dp-card-face">${shown}</span></div>`;
+      const xStrip = settings.input === "xbtn" && !elim && kind !== "neg" && !puzzle.slice && !disabled ? `<span class="dp-xbtn" aria-hidden="true">${struck ? "↺" : `<svg viewBox="0 0 16 16" width="14" height="14" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`}</span>` : "";
+      return `<div class="${classes}${disabled ? "" : " is-tappable"}${xStrip ? " has-xbtn" : ""}${slide > 0 ? " is-slid-down" : slide < 0 ? " is-slid-up" : ""}" data-word="${word}" data-slide="${slide}" style="${sweep?.has(word) ? `--sd:${sweep.get(word) - (Date.now() - sweepAt)}ms;` : ""}grid-row:${gr + 1};grid-column:${gc + 1}"${disabled ? " disabled" : ""} role="button" tabindex="${disabled ? -1 : 0}" aria-label="${name(word)}: ${settings.input === "xbtn" && !elim ? (struck ? "crossed out: tap the left side to bring it back" : "tap the left side to cross it out, the word to pick it") : settings.input === "tap" && !elim ? (word === selected ? "picked, tap to clear" : struck ? "crossed out, tap to pick" : "tap to cross out") : `tap to ${struck ? "bring it back" : "cross it out"}${elim ? "" : ", or drag it to the guessing spot"}`}">${xStrip}<span class="dp-card-face">${shown}</span>${cutPts ? cutSvg(cutPts) : ""}</div>`;
     }).join("");
 
     const SPLIT_TILE = SPLIT_FILL;
@@ -3963,12 +3966,12 @@ ${statsTabs(stats, diff)}
       : game !== "daily" && game !== "bonus" ? `<button type="button" class="dp-link" data-game="daily">← Back to the Daily</button>` : "";
     // The middle spot. Word grids show the latest guess there, big; before
     // the first guess it says what to do, and that goes as a word is dragged in.
-    const xMode = settings.input === "xbtn" && !elim && kind !== "neg";
+    const xMode = settings.input === "xbtn" && !elim && kind !== "neg" && !puzzle.slice;
     // Tap and ✕-button modes both pick a word, then press Guess.
-    const neg = kind === "neg", tapping = (settings.input === "tap" || xMode || neg) && !elim;
+    const neg = kind === "neg", tapping = (settings.input === "tap" || xMode || neg || puzzle.slice) && !elim;
     // (group C's first day: a grid's first guess is one tap, said the same way on every grid)
     const simpleStart = simpleFirst() && !r.guesses.length && !elim && settings.input === "tap" && settings.firstPick === "single";
-    const dropText = kind === "neg" ? "Pick a word that crosses off<br><b>as few others as possible</b>" : simpleStart ? (selected ? "Now tap <b>Guess</b>.<br>Or tap another word." : current === 0 ? "<b>One of these 16 words is the secret.</b><br>Tap any word to guess it." : "Tap any word to guess it.") : elim ? "<b>Tap</b> to cross out"
+    const dropText = puzzle.slice ? "<b>Tap</b> a word to pick it, then press <b>Guess</b><br><b>Slice</b> through words to cross them off" : kind === "neg" ? "Pick a word that crosses off<br><b>as few others as possible</b>" : simpleStart ? (selected ? "Now tap <b>Guess</b>.<br>Or tap another word." : current === 0 ? "<b>One of these 16 words is the secret.</b><br>Tap any word to guess it." : "Tap any word to guess it.") : elim ? "<b>Tap</b> to cross out"
       : xMode ? "<b>Tap ✕</b> to cross a word out<br><b>Tap the word</b> to pick it, then press <b>Guess</b>"
       : tapping ? (r.guesses.length || settings.firstPick !== "single" ? "<b>Tap</b> once to cross out, <b>twice</b> to pick,<br>then press <b>Guess</b>" : "<b>Tap</b> a word to pick your first guess,<br>then press <b>Guess</b>")
         : settings.input === "hold" ? "<b>Tap</b> to cross out<br><b>Hold</b> a word to guess it"
@@ -4025,7 +4028,7 @@ ${statsTabs(stats, diff)}
     if (tutMsg) requestAnimationFrame(tutShow);
     // Arrows with the alphabet: A to Z under the cards, to read the arrows by.
     const abcStrip = puzzle.abc ? `<div class="dp-abc" aria-hidden="true">${["abcdefghijklm", "nopqrstuvwxyz"].map(row => `<div class="dp-abc-row">${[...row].map(c => `<span>${c.toUpperCase()}</span>`).join("")}</div>`).join("")}</div>` : "";
-    root.innerHTML = `<div class="dp-board is-diamond${puzzle.abc ? " has-abc" : ""}${full ? " is-full" : ""}${huge ? " is-huge" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>${abcStrip}
+    root.innerHTML = `<div class="dp-board is-diamond${puzzle.slice ? " is-slice" : ""}${puzzle.abc ? " has-abc" : ""}${full ? " is-full" : ""}${huge ? " is-huge" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>${abcStrip}
       <div class="dp-center">${typed ? `<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards && !themesKind ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${themesKind ? "" : tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div>${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div>` : `<div class="dp-key">${key}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
   }
 
@@ -4061,8 +4064,83 @@ ${statsTabs(stats, diff)}
   const HOLD_DELAY = 160;
   const HOLD_FILL = 700;
 
+  // ---- The slicing grid: tap a word to pick it, swipe through words to cross them off ----
+  const slicing = () => !!puzzles?.[current]?.slice;
+  // A cut is kept as points in % of its card, so it's drawn right at any size.
+  const cutPath = pts => `M${pts.map(([x, y]) => `${x} ${y}`).join("L")}`;
+  const cutSvg = pts => `<svg class="dp-cut" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${cutPath(pts)}"/></svg>`;
+  function initSlice(root) {
+    let cut = null;
+    const SVG = "http://www.w3.org/2000/svg";
+    // One card done with (the swipe left it, or ended): crossed off if it was cut well across.
+    const settle = c => {
+      const xs = c.pts.map(q => q[0]), ys = c.pts.map(q => q[1]);
+      const inside = c.pts.filter(([x, y]) => x >= 0 && x <= c.b.w && y >= 0 && y <= c.b.h);
+      if (!inside.length || Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) < Math.min(c.b.w, c.b.h) * 0.55) return;
+      const r = round(), word = c.el.dataset.word;
+      if (r.solved || r.struck.includes(word) || r.guesses.includes(word)) return;
+      // Up to 16 points are plenty for the shape.
+      const step = Math.max(1, (c.pts.length - 1) / 15), pts = [];
+      for (let k = 0; k < c.pts.length - 1; k += step) pts.push(c.pts[Math.round(k)]);
+      pts.push(c.pts[c.pts.length - 1]);
+      const cutPts = pts.map(([x, y]) => [Math.round(x / c.b.w * 100), Math.round(y / c.b.h * 100)]);
+      r.struck.push(word);
+      (r.cuts ||= {})[word] = cutPts;
+      if (selected === word) { selected = ""; c.el.classList.remove("is-selected"); }
+      // Shown right away; the board is drawn again when the finger lifts.
+      c.el.classList.add("is-struck", "is-cut");
+      c.el.insertAdjacentHTML("beforeend", cutSvg(cutPts));
+      navigator.vibrate?.(8);
+      cut.any = true;
+    };
+    const point = (x, y) => {
+      // Small steps, so a fast swipe doesn't jump over a card.
+      const n = Math.max(1, Math.ceil(Math.hypot(x - cut.x, y - cut.y) / 3)), x0 = cut.x, y0 = cut.y;
+      for (let k = 1; k <= n; k++) {
+        const px = x0 + (x - x0) * k / n, py = y0 + (y - y0) * k / n;
+        const c = cut.cards.find(o => px >= o.b.left && px <= o.b.left + o.b.w && py >= o.b.top && py <= o.b.top + o.b.h) || null;
+        if (cut.on && cut.on !== c) { cut.on.pts.push([px - cut.on.b.left, py - cut.on.b.top]); settle(cut.on); cut.on.pts = []; }
+        if (c) { if (cut.on !== c) c.pts = [[cut.x - c.b.left, cut.y - c.b.top]]; c.pts.push([px - c.b.left, py - c.b.top]); }
+        cut.on = c;
+        cut.len += Math.hypot(px - cut.x, py - cut.y);
+        cut.x = px; cut.y = py;
+      }
+      cut.trail.push([x, y]);
+      cut.line.setAttribute("d", cutPath(cut.trail.slice(-24)));
+    };
+    const stop = tap => {
+      if (!cut) return;
+      const c = cut, svg = c.svg;
+      if (!tap && c.on) settle(c.on);
+      cut = null;
+      svg.style.opacity = "0";
+      setTimeout(() => svg.remove(), 260);
+      if (c.any) { save(); render(); }
+      else if (tap && c.word) onWordClick(c.word, "pick");
+    };
+    root.addEventListener("pointerdown", event => {
+      if (cut || event.button > 0 || !slicing() || round()?.solved || !event.target.closest?.(".dp-board")) return;
+      const svg = document.createElementNS(SVG, "svg"), line = document.createElementNS(SVG, "path");
+      svg.setAttribute("class", "dp-blade");
+      svg.appendChild(line);
+      document.body.appendChild(svg);
+      const cards = [...document.querySelectorAll("#dailyPickRoot .dp-word:not([disabled])")].map(el => ({ el, b: cardSpot(el), pts: [] }));
+      const x = event.clientX, y = event.clientY;
+      cut = { id: event.pointerId, x, y, len: 0, on: null, any: false, cards, svg, line, trail: [[x, y]], word: cardAt(x, y)?.dataset.word || "" };
+      root.setPointerCapture?.(event.pointerId);
+    });
+    root.addEventListener("pointermove", event => {
+      if (!cut || event.pointerId !== cut.id) return;
+      const all = event.getCoalescedEvents?.() || [];
+      (all.length ? all : [event]).forEach(e => point(e.clientX, e.clientY));
+    });
+    root.addEventListener("pointerup", event => { if (cut && event.pointerId === cut.id) stop(cut.len < 12); });
+    root.addEventListener("pointercancel", event => { if (cut && event.pointerId === cut.id) stop(false); });
+  }
+
   function initDrag() {
     const root = $("dailyPickRoot");
+    initSlice(root);
     let drag = null;
     const end = () => {
       if (!drag) return;
@@ -4079,6 +4157,7 @@ ${statsTabs(stats, diff)}
     };
     root.addEventListener("pointerdown", event => {
       if (event.button > 0 || !event.target.closest?.(".dp-board") || event.target.closest?.("#dpGuess")) return;
+      if (slicing()) return; // (its own handling: initSlice)
       const card = cardAt(event.clientX, event.clientY);
       if (!card || round().solved) return;
       drag = { card, word: card.dataset.word, x: event.clientX, y: event.clientY, moved: false, ghost: null, id: event.pointerId };
@@ -4239,6 +4318,16 @@ ${statsTabs(stats, diff)}
       revealing = finished;
       render();
       revealing = false;
+      toggled = null;
+      return;
+    }
+    if (puzzles[current].slice) {
+      // A tap picks (or unpicks); on a crossed-off word it brings the word back.
+      const at = r.struck.indexOf(word);
+      if (at >= 0) { r.struck.splice(at, 1); if (r.cuts) delete r.cuts[word]; toggled = { word, kind: "freed" }; }
+      else { selected = selected === word ? "" : word; toggled = { word, kind: selected ? "selected" : "freed" }; }
+      save();
+      render();
       toggled = null;
       return;
     }
@@ -6960,7 +7049,7 @@ ${statsTabs(stats, diff)}
   const LAB_ITEMS = [
     ["Daily grids", [["g1", "Grid 1 · full colors", "done"], ["g2", "Grid 2 · split colors", "done"], ["g3", "Grid 3 · counts only", "done"],
       ["day", "A whole day (3 grids)", "done"], ["letters", "Letter grid (few letters)", "test"]]],
-    ["Special grids", [["big", "Big grid (25 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows (3 grids)", "test"], ["arrowsabc", "Arrows + alphabet (1 grid)", "test"],
+    ["Special grids", [["slice", "Slice: swipe through words to cross them off", "test"], ["big", "Big grid (25 words)", "test"], ["small", "Small grid (12 words, counts)", "test"], ["arrows", "Arrows (3 grids)", "test"], ["arrowsabc", "Arrows + alphabet (1 grid)", "test"],
       ["typed", "Typing", "test"], ["colors", "Colors", "test"], ["flags", "Flags", "test"], ["oneletter", "One letter", "test"],
       ["auto", "Autopilot", "test"], ["choice", "Pick two", "test"], ["numbers", "Numbers (5-digit numbers)", "test"], ["wordthemes", "Hints: no colors, a hint at a time", "test"], ["neg", "Negative: last as long as you can (practice + 3 grids)", "test"]]],
     ["Weekly events", [["survival", `Survival (${SURVIVAL_GRIDS} grids, ${survLives() === 1 ? "1 life" : `${survLives()} lives`})`, "done"], ["speed", "Speed (3 minutes)", "test"], ["climb", `Climb (${CLIMB_SIZES.join(", ")} words)`, "test"], ["tourney", "Tournament (practice: you + 7 bots)", "test"]]]
@@ -7093,6 +7182,7 @@ ${statsTabs(stats, diff)}
       if (!g) return;
       grids = [g];
     } else if (id === "numbers") { const t = themeOf("numbers", `lab-${nonce}`); grids = [{ ...word(1, WORD_COUNT, new Set(), t.list), mode: "full" }]; }
+    else if (id === "slice") grids = [{ ...word(1), ...LEVELS[0], slice: true }];
     else if (id === "neg") {
       const taken = new Set();
       grids = [0, 0, 1, 2].map((lv, i) => { const g = buildNegative(wordList, seed(i + 1), LEVELS[lv].mode, taken); g.words.forEach(w => taken.add(w)); return g; });
@@ -7130,7 +7220,7 @@ ${statsTabs(stats, diff)}
     else if (custom?.lab) track(`lab-${custom.lab.id}`);
     else if (!custom?.showcase) track(custom ? (introSeen() ? "tutorial-replay" : "tutorial-start") : "practice");
     if (coach && !custom) coachEnd(false);
-    puzzles = custom?.grids ? custom.grids.map(g => ({ answer: g.answer, words: g.words.slice(), mode: g.mode, ...(g.kind ? { kind: g.kind } : {}), ...(g.theme ? { theme: g.theme } : {}), ...(g.arrowMode ? { arrowMode: g.arrowMode } : {}), ...(g.abc ? { abc: true } : {}), ...(g.themeList ? { themeList: g.themeList } : {}) }))
+    puzzles = custom?.grids ? custom.grids.map(g => ({ answer: g.answer, words: g.words.slice(), mode: g.mode, ...(g.kind ? { kind: g.kind } : {}), ...(g.theme ? { theme: g.theme } : {}), ...(g.arrowMode ? { arrowMode: g.arrowMode } : {}), ...(g.abc ? { abc: true } : {}), ...(g.slice ? { slice: true } : {}), ...(g.themeList ? { themeList: g.themeList } : {}) }))
       : [{ ...buildPuzzle(wordList, PRACTICE_SEED, new Set(), RECIPES[0], PRACTICE_WORDS), ...LEVELS[0] }];
     state = { date: "practice", coached: !!custom && !custom.showcase && !custom.tryKind && !custom.lab, showcase: !!custom?.showcase, tryKind: custom?.tryKind || "", lab: custom?.lab || null, adPuzzle: custom?.ad || "", rounds: puzzles.map(() => ({ guesses: [], struck: [], solved: false })) };
     current = 0;
