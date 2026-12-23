@@ -6511,7 +6511,8 @@ ${statsTabs(stats, diff)}
     track("tutorial-start");
     await startPractice({ showcase: true, ad: "solve", grids: [{ mode: "full", answer: ad.answer, words: ad.words }] });
     if (playMode !== "practice") return;
-    state.solveTut = solveIntro = true;
+    state.solveTut = true;
+    solveStep = 0;
     state.rounds[0].guesses = [ad.guess];
     state.rounds[0].struck = [ad.guess, ...ad.struck];
     stopClock();
@@ -6530,36 +6531,54 @@ ${statsTabs(stats, diff)}
   // the grid and Guess (so it never covers either), in place of the color key.
   // (Redrawn with the board, popping in when it says something new. After a wrong
   // guess, why it couldn't be the word.)
-  let solveSaid = "", solveIntro = false; // (first: "we'll start in the middle of a game")
+  let solveSaid = "", solveStep = 0; // 0: "we'll start in the middle of a game"; then SHILL letter by letter; then they play
+  const solveSteps = () => {
+    const cap = t => t[0].toUpperCase() + t.slice(1);
+    return [
+      { lead: "We'll start in the middle of a game.", sub: "Your last guess: <b>SHILL</b>" },
+      { on: [0], kind: "correct", name: cap(colorName("hit")), lead: "right spot", sub: "The secret word starts with <b>S</b>." },
+      { on: [1, 2], kind: "absent", name: "Gray", lead: "not in the word", sub: "No <b>H</b> and no <b>I</b>." },
+      { on: [3], kind: "present", name: cap(colorName("near")), lead: "wrong spot", sub: "There's an <b>L</b>, but it isn't 4th." },
+      { on: [4], kind: "absent", name: "Gray", lead: "no second L", sub: "There's only one <b>L</b>." }
+    ];
+  };
   function solvePanel() {
     const row = document.querySelector("#dailyPickRoot .dp-key-row"), r = round(), wrong = r.guesses.length > 1 ? r.guesses[r.guesses.length - 1] : "";
     if (!row || r.solved) return;
-    if (selected || wrong || r.struck.length !== AD_PUZZLES.shill_slake.struck.length + 1) solveIntro = false; // (already playing)
+    if (selected || wrong || r.struck.length !== AD_PUZZLES.shill_slake.struck.length + 1) solveStep = 9; // (already playing)
+    const steps = solveSteps(), step = steps[solveStep];
     const why = !wrong.includes("l") ? "it has no L" : `its L is ${wrong[3] === "l" ? "4th" : "5th"}`;
     const el = document.createElement("div");
-    const say = `${solveIntro}${wrong}${r.guesses.length}`;
-    el.className = `dp-solve${solveIntro ? " is-intro" : ""}${say !== solveSaid ? " is-pop" : ""}`;
+    const say = `${solveStep}${wrong}${r.guesses.length}`;
+    el.className = `dp-solve${step ? " is-intro" : ""}${say !== solveSaid ? " is-pop" : ""}`;
     el.setAttribute("role", "status");
     solveSaid = say;
-    el.innerHTML = solveIntro
-      ? `<div class="dp-solve-lead">We'll start in the middle of a game.</div>
-        <div class="dp-solve-head">Your last guess: <b>SHILL</b></div>
-        <button type="button" class="dp-solve-next">Next</button>`
+    el.innerHTML = step
+      ? `<div class="dp-solve-lead">${step.name ? `<b class="dp-solve-name is-${step.kind}">${step.name}</b> ` : ""}${step.lead}</div>
+        <div class="dp-solve-head">${step.sub}</div>
+        <button type="button" class="dp-solve-next">Next</button>
+        <div class="dp-solve-dots" aria-hidden="true">${steps.map((x, i) => `<i class="${i === solveStep ? "is-on" : ""}"></i>`).join("")}</div>`
       : `<div class="dp-solve-head">${wrong ? `Not <b>${up(wrong)}</b>: ${why}.` : "The secret word:"}</div>
         <div class="dp-solve-line"><span>${tile("s", "correct")}</span><span>Starts with <b>S</b></span></div>
         <div class="dp-solve-line"><span>${tile("l", "present")}</span><span>Has an <b>L</b>, not 4th or 5th</span></div>
         <div class="dp-solve-line"><span>${tile("h", "absent")}${tile("i", "absent")}${tile("l", "absent")}</span><span>No H, no I, no 2nd L</span></div>`;
-    el.querySelector(".dp-solve-next")?.addEventListener("click", event => { event.stopPropagation(); solveIntro = false; render(); });
+    if (step) el.addEventListener("click", event => { event.stopPropagation(); solveStep++; render(); }); // (anywhere on it)
     const board = document.querySelector("#dailyPickRoot .dp-board");
     board.after(el);
     // What to do is over the words (its room is kept from the start, so nothing jumps).
     const todo = document.createElement("div");
-    todo.className = `dp-solve-do${solveIntro ? " is-off" : ""}`;
-    todo.innerHTML = selected ? "Now press <b>Guess</b>!" : "Can you find it? <span>Tap it <b>twice</b>.</span>";
+    todo.className = `dp-solve-do${step ? " is-off" : solveStep === steps.length && !selected ? " is-new" : ""}`;
+    todo.innerHTML = selected ? "Now press <b>Guess</b>!" : "Can you find it? Tap it <b>twice</b> to pick it.";
     board.before(todo);
     if (selected) row.querySelector(".dp-side-guess")?.classList.add("is-tut");
     row.classList.add("is-solve");
-    row.classList.toggle("is-waiting", solveIntro);
+    row.classList.toggle("is-waiting", !!step);
+    // The letters it's about stand out, and it points at them.
+    if (!step?.on) return;
+    const letters = [...document.querySelectorAll("#dpDrop .dp-row > *")];
+    letters.forEach((x, i) => x.classList.add(step.on.includes(i) ? "is-lit" : "is-dim"));
+    const at = step.on.map(i => letters[i]?.getBoundingClientRect()).filter(Boolean), box = board.getBoundingClientRect();
+    if (at.length) el.style.setProperty("--at", `${Math.max(26, Math.min(el.offsetWidth - 26, (at[0].left + at[at.length - 1].right) / 2 - (box.left + box.width / 2 - el.offsetWidth / 2)))}px`);
   }
   // Solved: on to today's puzzle (the tips start there).
   function adPuzzleDone() {
