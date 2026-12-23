@@ -918,7 +918,11 @@
   // Set days have a set grid (Christmas: numbers, hints, arrows). Otherwise (the test
   // site) it takes turns, a day each: Arrows (with the alphabet), then Typing.
   const BONUS_SCHEDULE = { "2026-12-24": "numbers", "2026-12-25": "hints", "2026-12-26": "arrows" };
-  const bonusKindOf = date => BONUS_SCHEDULE[date] || (Math.abs(dayIndex(date) - dayIndex("2026-12-10")) % 2 === 0 ? "arrows" : "typed");
+  // The Christmas special: Hints, with a practice grid and then 3 grids that
+  // count, and its own leaderboard. (The test site can try it on Dec 23 and 24.)
+  const SPECIAL_GRIDS = 3;
+  const isSpecial = date => date === "2026-12-25" || (TEST_SITE && (date === "2026-12-23" || date === "2026-12-24"));
+  const bonusKindOf = date => (isSpecial(date) ? "hints" : 0) || BONUS_SCHEDULE[date] || (Math.abs(dayIndex(date) - dayIndex("2026-12-10")) % 2 === 0 ? "arrows" : "typed");
   const BONUS_SOLVERS = ("about above actor acute adult after again agent agree ahead alarm album alert alive allow alone along alter angel anger angle angry apart apple apply arena argue arise array aside asset audio avoid award aware badly baker basic beach began begin being below bench birth black blade blame blank blast blend blind block blood board boost brain brand brave bread break brick brief bring broad brown brush build built bunch burst buyer cabin cable candy cargo carry catch cause chain chair chalk charm chart chase cheap check chest chief child china chose civil claim class clean clear climb clock close cloud coach coast could count court cover craft crane crash crazy cream crime crisp crowd crown crust curve cycle daily dance death delay depth dirty doubt dough dozen draft drain drama drawn dream dress drink drive drove early earth eight empty enjoy enter entry equal error event every exact exist extra faith false fancy fault feast field fifth fifty fight final first flame flash fleet float floor flour fluid focus force forth forty forum found frame frank fraud fresh front frost fruit fully funny ghost giant given glass globe glory grace grade grain grand grant grape grass great green gross group grown guard guess guest guide habit happy heart heavy hello honey horse hotel house human humor ideal image index inner input issue joint judge juice knife knock known label large laser later laugh layer learn least leave legal lemon level light limit local lodge logic loose lucky lunch magic major maker march match maybe mayor medal metal meter might minor minus mixed model money month moral motor mount mouse mouth movie music nerve never night noise north novel nurse ocean offer often olive onion order other ought outer owner paint panel paper party pasta patch pause peace pearl phase phone photo piano piece pilot pitch pizza place plain plane plant plate plaza point pound power press price pride prime print prior prize proof proud prove punch pupil queen quick quiet quite quote radio raise range rapid ratio reach ready realm relax reply rider ridge right river roast robot rough round route royal rural salad sauce scale scare scene scope score sense serve seven shade shake shall shape share sharp sheep sheet shelf shell shift shine shirt shock shore short shout sight silly since sixty skill sleep slice slide small smart smell smile smoke snake solar solid solve sorry sound south space spare speak speed spend spice spine split spoon sport staff stage stair stake stand start state steam steel stick still stock stone stood store storm story stove strip stuck study stuff style sugar suite sunny super sweet swing table taste teach teeth thank theme there thick thing think third those three threw throw thumb tiger tight timer title toast today topic total touch tough tower toxic trace track trade trail train treat trend trial tribe trick truck truly trust truth twice under union unite until upper upset urban usual valid value video visit vital vocal voice waste watch water wheel where which while white whole whose woman world worry worth would write wrong yield young youth").split(" ");
   const bonusCache = {};
   // Feedback as one number (fast to compare).
@@ -999,11 +1003,26 @@
   // The Hints bonus loads its theme lists first (kept in bonusCache like the others).
   async function loadHintsBonus(date) {
     if (bonusCache[date]) return;
-    const grid = await themeGrid(`unstruck-bonus-hints:${date}`);
-    if (grid) bonusCache[date] = [{ ...grid, bonus: true }];
+    if (!isSpecial(date)) {
+      const grid = await themeGrid(`unstruck-bonus-hints:${date}`);
+      if (grid) bonusCache[date] = [{ ...grid, bonus: true }];
+      return;
+    }
+    // Practice, then the 3 that count, hand-picked for Christmas (the test site gets others: no spoilers).
+    const grids = [];
+    for (const k of date === "2026-12-25" ? [798, 2114, 2146, 2378] : [287, 48, 4702, 2853]) {
+      const grid = await themeGrid(`unstruck-special:2026-12-25:${k}`);
+      if (!grid) return;
+      grids.push({ ...grid, bonus: true });
+    }
+    bonusCache[date] = grids;
   }
   // A bonus score: guesses (or words typed), plus wrong "Guess" presses, plus extra hints.
   const bonusScore = r => r.guesses.length + (r.misses || 0) + Math.max(0, (r.themesShown || 1) - 1);
+  // The whole bonus game: finished or not, and its score (the special's practice grid doesn't count).
+  const bonusFinished = b => !!b?.rounds?.length && b.rounds.length === (isSpecial(b.date) ? SPECIAL_GRIDS + 1 : 1) && b.rounds.every(r => r.solved);
+  const bonusRounds = b => (isSpecial(b.date) ? b.rounds.slice(1) : b.rounds);
+  const bonusTotal = b => bonusRounds(b).reduce((sum, r) => sum + bonusScore(r), 0);
   const bonusSeen = () => { try { return JSON.parse(store.get(BONUS_SEEN_KEY) || "[]"); } catch (e) { return []; } };
   // Live: only on the days listed here (a surprise, not every day); the test site every day.
   const BONUS_DAYS = ["2026-12-10", ...Object.keys(BONUS_SCHEDULE)];
@@ -1036,15 +1055,17 @@
     const seen = bonusSeen().filter(d => d >= addDays(today(), -9));
     store.set(BONUS_SEEN_KEY, JSON.stringify([...seen, state.date]));
     track("bonus-intro");
-    setTimeout(() => { try { buildBonus(wordList, state.date); } catch (e) { /* built on Play */ } }, 600);
+    if (bonusKindOf(state.date) === "hints") loadHintsBonus(state.date);
+    else setTimeout(() => { try { buildBonus(wordList, state.date); } catch (e) { /* built on Play */ } }, 600);
     const y = bonusYesterday();
     const el = document.createElement("div");
     el.id = "dpBonusIntro";
     el.className = "dp-survey dp-bonus-intro";
-    el.innerHTML = `<div class="dp-sv-card dp-bonus-card" role="dialog" aria-label="Surprise bonus grid">
+    el.innerHTML = `<div class="dp-sv-card dp-bonus-card" role="dialog" aria-label="${isSpecial(state.date) ? "Christmas special" : "Surprise bonus grid"}">
       ${SIREN_SVG}<div class="dp-beep"><span>BEEP</span> <span>BOOP</span></div>
-      <div class="dp-sv-h">Surprise bonus grid!</div>
-      ${bonusKindOf(state.date) === "numbers" ? `<ul class="dp-bonus-rules"><li>Guess like always, but with <b>5-digit numbers</b>.</li><li>Green: right digit, right spot. Yellow: in the number, another spot.</li><li>No timer.</li></ul>`
+      <div class="dp-sv-h">${isSpecial(state.date) ? "Christmas special!" : "Surprise bonus grid!"}</div>
+      ${isSpecial(state.date) ? `<ul class="dp-bonus-rules"><li><b>No colors.</b> You get a hint about the secret word.</li><li>Guess, or ask for the next hint. Each one adds a point.</li><li>First a <b>practice grid</b>, then <b>3 grids that count</b>.</li><li>Fewest points tops the Christmas leaderboard.</li><li>No timer.</li></ul>`
+        : bonusKindOf(state.date) === "numbers" ? `<ul class="dp-bonus-rules"><li>Guess like always, but with <b>5-digit numbers</b>.</li><li>Green: right digit, right spot. Yellow: in the number, another spot.</li><li>No timer.</li></ul>`
         : bonusKindOf(state.date) === "hints" ? `<ul class="dp-bonus-rules"><li><b>No colors.</b> You get a hint about the secret word.</li><li>Guess, or ask for the next hint. Each one adds a point.</li><li>Fewer points is better.</li><li>No timer.</li></ul>`
         : bonusKindOf(state.date) === "arrows" ? `<ul class="dp-bonus-rules"><li>Guess like always, but each letter shows an <b>arrow</b>.</li><li><b>&larr;</b> the secret's letter comes earlier in the alphabet, <b>&rarr;</b> later, <b>&ndash;</b> it's the same.</li><li>The alphabet is right under the cards.</li><li>No timer.</li></ul>`
         : `<ul class="dp-bonus-rules"><li>Instead of picking, <b>type a word</b> (not one on the board).</li><li>Cross off the cards that don't fit: tap them, or press <b>Auto cross off</b>.</li><li>When one card is left, press the green <b>Guess</b> button. A wrong one costs +1.</li><li>No timer.</li></ul>`}
@@ -1067,8 +1088,7 @@
     if (!BONUS4_ON) return null;
     let b = slots.bonus.state;
     try { if (!b || b.date !== date) b = JSON.parse(store.get(GAMES.bonus.storeKey) || "null"); } catch (e) { return null; }
-    const r = b && b.date === date ? b.rounds?.[0] : null;
-    return r?.solved ? { n: bonusScore(r), kind: bonusKindOf(date) } : null;
+    return b && b.date === date && bonusFinished(b) ? { n: bonusTotal(b), kind: bonusKindOf(date), special: isSpecial(date), grids: bonusRounds(b).map(bonusScore) } : null;
   }
   const BONUS_LABELS = { arrows: "Arrows", typed: "Typing", numbers: "Numbers", flags: "Flags", hints: "Hints" };
   const bonusLabel = kind => BONUS_LABELS[kind] || "Typing";
@@ -1090,8 +1110,8 @@
     const y = bonusYesterday();
     let b = slots.bonus.state;
     try { b = b || JSON.parse(store.get(GAMES.bonus.storeKey) || "null"); } catch (e) { /* none */ }
-    const open_ = bonusSeen().includes(state.date) && !(b && b.date === state.date && b.rounds?.[0]?.solved);
-    return `${open_ ? `<button type="button" class="dp-next dp-side-btn dp-bonus-again" data-bonus-open>Bonus grid 4</button>` : ""}${y ? `<div class="dp-next-theme">Yesterday's bonus: <b>${y.toUpperCase()}</b> solved it in one word.</div>` : ""}`;
+    const open_ = bonusSeen().includes(state.date) && !(b && b.date === state.date && bonusFinished(b));
+    return `${open_ ? `<button type="button" class="dp-next dp-side-btn dp-bonus-again" data-bonus-open>${isSpecial(state.date) ? "Christmas special" : "Bonus grid 4"}</button>` : ""}${y ? `<div class="dp-next-theme">Yesterday's bonus: <b>${y.toUpperCase()}</b> solved it in one word.</div>` : ""}`;
   }
   // The one everyday word that leaves only the secret, in its colors.
   function bonusSolverHtml(r) {
@@ -1103,7 +1123,24 @@
       <div class="dp-solver-row">${boxes}</div>
       <p>Typing <b>${solver.toUpperCase()}</b> first rules out every card except the secret: solved in one go.</p></div>`;
   }
+  // The Christmas special's results: points in all, each grid's, and its leaderboard.
+  function renderSpecialSummary(root) {
+    const n = bonusTotal(state);
+    track("special-done", `${n} points`);
+    setTitle(0);
+    root.innerHTML = `<div class="dp-summary dp-bonus-done">
+      <div class="dp-bonus-badge">Christmas special</div>
+      <div class="dp-score"><div class="dp-score-main"><div><div class="dp-score-num">${n}</div><div class="dp-score-label">points</div></div></div></div>
+      <div class="dp-end-cards">${bonusRounds(state).map((r, i) => `<div class="dp-end-card"><span class="dp-end-cname">GRID ${i + 1}</span><b>${bonusScore(r)}</b><span class="dp-end-cnote">${labelOf(puzzles[i + 1], puzzles[i + 1].answer)}</span></div>`).join("")}</div>
+      <div class="dp-speed-note">The practice grid doesn't count.</div>
+      ${boardOn() ? `<div class="dp-pane dp-pane-board dp-speed-board" data-pane="board"></div>` : ""}
+      ${bonusLikeHtml(bonusKindOf(state.date))}
+      <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" data-bonus-back>See today's results</button></div>
+      <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
+    if (boardOn()) { boardRender(); boardLoad(); }
+  }
   function renderBonusSummary(root) {
+    if (isSpecial(state.date)) return renderSpecialSummary(root);
     const r = state.rounds[0];
     const n = bonusScore(r), hints = puzzles[0].kind === "themes";
     track("bonus-done", `${n} words`);
@@ -1582,12 +1619,24 @@
       if (res.ok || res.error) localStorage.setItem(key, "1");
     } catch (e) { /* offline: tried again next time */ }
   }
-  const boardKind = () => (game === "speed" ? "speed" : boardGame);
+  // The Christmas special's points, once all its grids are done.
+  async function specialSubmit() {
+    const done = bonusResult(state.date);
+    if (!boardOn() || !boardDevice() || !done?.special) return;
+    const key = `umt.unstruck.specialSent.${state.date}`;
+    if (store.get(key)) return;
+    try {
+      const res = await boardPost("score", { game: "special", day: state.date, device: boardDevice(), grids: done.grids });
+      if (res.ok || res.error) store.set(key, "1");
+      if (res.ok && badgeStore().pick) boardPost("badge", { device: boardDevice(), badge: badgeStore().pick }).catch(() => {});
+    } catch (e) { /* offline: tried again when the board opens */ }
+  }
+  const boardKind = () => (game === "speed" ? "speed" : game === "bonus" ? "special" : boardGame === "special" && !isSpecial(state.date) ? "daily" : boardGame);
   async function boardLoad() {
     const pane = document.querySelector('#dailyPickRoot [data-pane="board"]');
     if (!pane) return;
     const kind = boardKind();
-    if (kind === "speed") await speedSubmit(); else await boardSubmit();
+    if (kind === "speed") await speedSubmit(); else if (kind === "special") await specialSubmit(); else await boardSubmit();
     await boardFetch(kind);
     if (boardKind() === kind) boardRender();
     // The Daily's results also fetch the other board, so the switch never waits.
@@ -1599,12 +1648,12 @@
       // Fetched in the last 45 seconds, with this player's own score on it: no need again yet.
       const had = boardCache[kind];
       if (had?.day === day && had.me && Date.now() - (had.fetchedAt || 0) < 45000) return;
-      const res = await fetch(`${API()}/api/board?${kind === "speed" ? "game=speed&" : ""}day=${day}&device=${boardDevice()}`);
+      const res = await fetch(`${API()}/api/board?${kind === "daily" ? "" : `game=${kind}&`}day=${day}&device=${boardDevice()}`);
       boardCache[kind] = { ...(await res.json()), kind, day, fetchedAt: Date.now() };
     } catch (e) { boardCache[kind] = boardCache[kind]?.top ? boardCache[kind] : { error: true, kind, day: undefined }; }
   }
   // The Daily's results can switch to Speed's board (Speed's own results show only its board).
-  const boardPick = () => (game === "daily" && !eventPaused() && !tourneyNow() ? `<div class="dp-lb-pick" role="tablist">${[["daily", "Daily"], ...(eventPaused() || tourneyNow() ? [] : [["speed", `${weekName()} (weekly)`]])].map(([k, l]) => `<button type="button" role="tab" data-board="${k}" class="${boardGame === k ? "is-on" : ""}">${l}</button>`).join("")}</div>` : "");
+  const boardPick = () => (game === "daily" && (isSpecial(state.date) || (!eventPaused() && !tourneyNow())) ? `<div class="dp-lb-pick" role="tablist">${[["daily", "Daily"], ...(isSpecial(state.date) ? [["special", "Christmas special"]] : []), ...(eventPaused() || tourneyNow() ? [] : [["speed", `${weekName()} (weekly)`]])].map(([k, l]) => `<button type="button" role="tab" data-board="${k}" class="${boardGame === k ? "is-on" : ""}">${l}</button>`).join("")}</div>` : "");
   function boardRender() {
     const pane = document.querySelector('#dailyPickRoot [data-pane="board"]');
     if (!pane) return;
@@ -1618,13 +1667,14 @@
     const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const medal = rank => (rank === 1 ? " is-gold" : rank === 2 ? " is-silver" : rank === 3 ? " is-bronze" : "");
     const speed = boardKind() === "speed";
-    const perGrid = !speed && settings.boardGrids;
+    const special = boardKind() === "special"; // ranked on points alone
+    const perGrid = !speed && !special && settings.boardGrids;
     const survBoard = speed && isSurvival(game === "speed" ? state.date : speedWeek(today())); // ranked on grids alone
     const climbBoard = speed && isClimb(game === "speed" ? state.date : speedWeek(today())); // ranked on guesses alone
     const gridCells = r => (r.grids || []).slice(0, 3).map(n => `<span class="dp-lb-g">${n}</span>`).join("");
     const row = r => `<div class="dp-lb-row${r.me ? " is-me" : ""}${medal(r.rank)}"><span class="dp-lb-rank">${r.rank}</span>
       <span class="dp-lb-name">${r.name ? esc(r.name) : `<span class="dp-lb-anon">—</span>`}${(r.me ? badgeStore().pick : r.badge) ? badgeSvg(r.me ? badgeStore().pick : r.badge, true, "dp-lb-badge") : ""}${r.me ? ` <em>you</em>` : ""}</span>
-      ${speed ? (climbBoard ? `<span class="dp-lb-score">${r.guesses}</span><span class="dp-lb-time"></span>` : `<span class="dp-lb-score">${r.solved}</span><span class="dp-lb-time">${survBoard ? "" : r.guesses}</span>`) : `${perGrid ? gridCells(r) : ""}<span class="dp-lb-score">${r.guesses}</span><span class="dp-lb-time">${formatTime(r.timeMs)}</span>`}</div>`;
+      ${special ? `<span class="dp-lb-score">${r.guesses}</span><span class="dp-lb-time"></span>` : speed ? (climbBoard ? `<span class="dp-lb-score">${r.guesses}</span><span class="dp-lb-time"></span>` : `<span class="dp-lb-score">${r.solved}</span><span class="dp-lb-time">${survBoard ? "" : r.guesses}</span>`) : `${perGrid ? gridCells(r) : ""}<span class="dp-lb-score">${r.guesses}</span><span class="dp-lb-time">${formatTime(r.timeMs)}</span>`}</div>`;
     // Today's averages over everyone on the board (from the server), above it.
     const avg = !speed && settings.boardAvg && boardData.avg?.n ? `<div class="dp-lb-avg"><span class="dp-lb-avg-label">Average · ${boardData.avg.n} ${boardData.avg.n === 1 ? "player" : "players"}</span>
       <div class="dp-lb-avg-cells">${boardData.avg.grids.map((g, i) => `<span><small>${GRID_ICON(i)}</small><b>${g.toFixed(1)}</b></span>`).join("")}<span class="is-total"><small>Total</small><b>${boardData.avg.total.toFixed(1)}</b></span></div></div>` : "";
@@ -1634,9 +1684,10 @@
       : boardData.me && !top.some(r => r.me) ? `<div class="dp-lb-gap">⋯</div>${row(boardData.me)}` : "";
     // One column: a ranking reads straight down, and names fit.
     // The title sits in the column-header row, over the rank and name columns.
-    const title = speed ? `${weekName(game === "speed" ? state.date : speedWeek(today()))} #${speedNumber(game === "speed" ? state.date : speedWeek(today()))} · top ${BOARD_SHOWN}` : `Today's top ${BOARD_SHOWN}`;
-    const lead = `<span class="dp-lb-htitle">${speed ? title.replace(/ · (top \d+)$/, '<span class="dp-lb-long"> · $1</span>') : `<span class="dp-lb-long">Today's </span>Top ${BOARD_SHOWN}`}</span><span></span>`;
+    const title = speed ? `${weekName(game === "speed" ? state.date : speedWeek(today()))} #${speedNumber(game === "speed" ? state.date : speedWeek(today()))} · top ${BOARD_SHOWN}` : special ? "Christmas special" : `Today's top ${BOARD_SHOWN}`;
+    const lead = `<span class="dp-lb-htitle">${speed ? title.replace(/ · (top \d+)$/, '<span class="dp-lb-long"> · $1</span>') : special ? `Top ${BOARD_SHOWN}` : `<span class="dp-lb-long">Today's </span>Top ${BOARD_SHOWN}`}</span><span></span>`;
     const head = speed ? `<div class="dp-lb-head">${lead}${climbBoard ? `<span>Guesses</span><span></span>` : survBoard ? `<span>Grids</span><span></span>` : `<span>Grids</span><span>Guesses</span>`}</div>`
+      : special ? `<div class="dp-lb-head">${lead}<span>Points</span><span></span></div>`
       : perGrid ? `<div class="dp-lb-head">${lead}<span>${GRID_ICON(0)}</span><span>${GRID_ICON(1)}</span><span>${GRID_ICON(2)}</span><span>Total</span><span>Time</span></div>`
       : `<div class="dp-lb-head">${lead}<span>Guesses</span><span>Time</span></div>`;
     const cols = [top];
@@ -1656,6 +1707,7 @@
       const res = await boardPost("name", { device: boardDevice(), name });
       if (res.error) { msg.textContent = res.error; return; }
       track("board-name");
+      if (boardCache[boardKind()]) boardCache[boardKind()].fetchedAt = 0; // (fetch it again: the new name shows right away)
       await boardLoad();
       $("dpLbMsg").textContent = res.name ? "Saved!" : "Name removed.";
     } catch (e) { msg.textContent = "Couldn't save. Try again in a bit."; }
@@ -1882,7 +1934,7 @@
     if (back && head && !$("dpBonusBack")) head.insertAdjacentHTML("afterbegin", `<button type="button" id="dpBonusBack" class="dp-help-btn dp-back-btn" ${back} aria-label="${game === "bonus" ? "Leave the bonus grid (come back any time)" : "Back to the test lab"}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M19 12H5M11 5.5 4.5 12 11 18.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`);
     const clockEl = $("dpClock");
     if (clockEl) { if (back) clockEl.style.setProperty("display", "none", "important"); else clockEl.style.removeProperty("display"); }
-    if (game === "bonus") title.innerHTML = `Unstruck <span class="dp-title-grid">Bonus</span>`;
+    if (game === "bonus") title.innerHTML = `Unstruck <span class="dp-title-grid">${!isSpecial(state?.date) ? "Bonus" : !grid ? "Special" : grid === 1 ? "Practice" : `Grid ${grid - 1}/${SPECIAL_GRIDS}`}</span>`;
     else if (game === "sunday" && grid) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 4 · ${gridLabel(0)}</span>`;
     else if (playMode === "practice" && state?.showcase) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 1/3</span>`;
     else if (playMode === "practice" && state?.lab?.id === "neg" && grid) title.innerHTML = `Unstruck <span class="dp-title-grid">${grid === 1 ? "Practice" : `Grid ${grid - 1}/3`}</span>`;
@@ -3120,8 +3172,8 @@
     const cards = state.rounds.map((r, i) => `<div class="dp-end-card es-rise${r.lost ? " is-lost" : ""}" style="animation-delay:${t0 + 800 + 120 * i}ms">
         <span class="dp-end-cname">${gridLabel(i).toUpperCase()}</span><b>${gridScore(r)}</b>
         <span class="dp-end-cnote">${r.lost ? "Out of guesses (+2)" : rules[puzzles[i].mode] || ""}</span></div>`).join("")
-      + (bz ? `<div class="dp-end-card is-bonus es-rise" style="animation-delay:${t0 + 1160}ms"><span class="dp-end-cname">BONUS</span><b>${bz.n}</b>
-        <span class="dp-end-cnote">${bz.kind ? bonusLabel(bz.kind) : "Grid 4"}</span></div>` : "");
+      + (bz ? `<div class="dp-end-card is-bonus es-rise" style="animation-delay:${t0 + 1160}ms"><span class="dp-end-cname">${bz.special ? "SPECIAL" : "BONUS"}</span><b>${bz.n}</b>
+        <span class="dp-end-cnote">${bz.special ? "Christmas" : bz.kind ? bonusLabel(bz.kind) : "Grid 4"}</span></div>` : "");
     const el = document.createElement("div");
     el.id = "dpEnd";
     el.className = "dp-end";
@@ -5020,7 +5072,7 @@ ${statsTabs(stats, diff)}
     return [
       `${G().title} #${G().number(state.date)}${dayThemes_() ? ` · ${themeDayName(state.date)}: ${themesLine(dayThemes_())}` : ""}${game === "archive" ? " (from the archive)" : ""}`,
       ...rows,
-      ...(() => { const bz = game === "daily" ? bonusResult(state.date) : null; return bz ? [`Bonus ${bonusLabel(bz.kind).toLowerCase()}: ${"⬜".repeat(Math.max(0, bz.n - 1))}${green} ${bz.n}`] : []; })(),
+      ...(() => { const bz = game === "daily" ? bonusResult(state.date) : null; return bz?.special ? [`Christmas special: ${bz.n} points`] : bz ? [`Bonus ${bonusLabel(bz.kind).toLowerCase()}: ${"⬜".repeat(Math.max(0, bz.n - 1))}${green} ${bz.n}`] : []; })(),
       `Total: ${verdict}`,
       ...(timerOff() ? [] : [`Time: ${formatTime(elapsed())}`]),
       // The streak only once it's worth bragging about.
@@ -5833,7 +5885,7 @@ ${statsTabs(stats, diff)}
     const example = game === "daily" && BANNER_EXAMPLES[mode];
     banner.classList.remove("is-showing", "is-leaving", "is-ex", "is-fly");
     banner.style.transform = banner.style.opacity = "";
-    banner.innerHTML = example ? bannerExample(mode) : `<b>Grid ${current + 1}${themeSuffix()}</b><span>${BANNER_LINES[mode]()}</span>${capOf() ? `<span class="dp-ban-cap">${capLine()}</span>` : ""}`;
+    banner.innerHTML = game === "bonus" ? (current ? `<b>Grid ${current}/${SPECIAL_GRIDS}</b><span>${current === 1 ? "Now it counts. Good luck!" : "Fewer points is better."}</span>` : `<b>Practice grid</b><span>This one doesn't count.</span>`) : example ? bannerExample(mode) : `<b>Grid ${current + 1}${themeSuffix()}</b><span>${BANNER_LINES[mode]()}</span>${capOf() ? `<span class="dp-ban-cap">${capLine()}</span>` : ""}`;
     banner.hidden = false;
     banner.classList.toggle("is-ex", !!example);
     // Over the middle of the grid (the drop zone for the older banner).
@@ -5877,7 +5929,13 @@ ${statsTabs(stats, diff)}
   }
 
   function maybeAnnounceRule() {
-    if (game === "bonus") return; // its siren card already said it
+    if (game === "bonus") { // its siren card already said the rules
+      state.announced = state.announced || [];
+      if (!isSpecial(state.date) || over() || round().guesses.length || state.announced[current]) return;
+      state.announced[current] = true;
+      save();
+      return showBanner();
+    }
     const r = round();
     // A Daily grid with an unusual rule (a day's swap, like one-letter
     // feedback) always gets the full card with its worked example, like the
@@ -5998,9 +6056,8 @@ ${statsTabs(stats, diff)}
         if (bonusKindOf(period) === "typed") await loadGuessDict();
         if (bonusKindOf(period) === "hints") await loadHintsBonus(period);
         slot.puzzles = buildBonus(wordList, period);
-        slot.state = load(1);
-        const r0 = slot.state.rounds[0];
-        if (!r0.solved && ![...r0.guesses, ...r0.struck].every(w => slot.puzzles[0].words.includes(w) || slot.puzzles[0].kind === "typed")) slot.state = { date: period, rounds: [{ guesses: [], struck: [], solved: false }] };
+        slot.state = load(slot.puzzles.length);
+        if (slot.state.rounds.some((r, i) => !r.solved && ![...r.guesses, ...r.struck].every(w => slot.puzzles[i].words.includes(w) || slot.puzzles[i].kind === "typed"))) slot.state = { date: period, rounds: slot.puzzles.map(() => ({ guesses: [], struck: [], solved: false })) };
       } else if (which === "sunday") {
         if (PIC_KINDS.includes(fridaySpecial(period)?.kind) && !catalog) {
           catalog = await (await fetch(`${MEDIA_URL}weekly.json`)).json();

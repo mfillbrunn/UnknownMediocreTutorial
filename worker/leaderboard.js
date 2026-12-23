@@ -23,6 +23,7 @@ const SAME_NETWORK_GAP_MS = 30 * 60 * 1000;
 const EXEMPT_NETS = ["697daa"];
 const netExempt = tag => EXEMPT_NETS.some(n => String(tag || "").startsWith(n));
 const TOP = 20;
+const SPECIAL_DAYS = ["2026-12-25"]; // the Christmas special
 const MIN_MS_PER_GRID = 4000; // nobody reads 16 words, guesses and confirms in under 4s
 const MAX_MS = 6 * 60 * 60 * 1000;
 
@@ -166,6 +167,43 @@ export class Leaderboard extends DurableObject {
     // Week #1 was first keyed by its Monday; the week now starts on Sunday.
     this.sql.exec(`UPDATE OR IGNORE speed SET week = '2026-11-29' WHERE week = '2026-11-30'`);
     this.sql.exec(`CREATE INDEX IF NOT EXISTS speed_ip ON speed (week, ip)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS specials (
+      day TEXT NOT NULL, device TEXT NOT NULL, points INTEGER NOT NULL, grids TEXT NOT NULL,
+      ip TEXT NOT NULL, at INTEGER NOT NULL, ranked INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (day, device))`);
+    this.sql.exec(`CREATE INDEX IF NOT EXISTS specials_rank ON specials (day, ranked, points, at)`);
+    this.sql.exec(`CREATE INDEX IF NOT EXISTS specials_ip ON specials (day, ip)`);
+  }
+
+  // The Christmas special: one run per device, 3 grids, ranked on points
+  // alone (fewer is better); equal scores share a place.
+  submitSpecial({ day, device, grids }, ip, testSite = false) {
+    if (!SPECIAL_DAYS.includes(day) && !testSite) return { error: "No special that day." };
+    if (day !== easternDate() && day !== easternDate(-1)) return { error: "That day isn't open." };
+    if (!Array.isArray(grids) || grids.length !== 3 || !grids.every(n => Number.isInteger(n) && n >= 1 && n <= 20)) return { error: "Bad score." };
+    const have = this.sql.exec(`SELECT 1 FROM specials WHERE day = ? AND device = ?`, day, device).toArray();
+    if (have.length) return { ok: true, already: true };
+    const fromIp = this.sql.exec(`SELECT COUNT(*) AS n FROM specials WHERE day = ? AND ip = ?`, day, ip).one().n;
+    if (fromIp >= MAX_PER_IP_PER_DAY) return { error: "Too many scores from here today." };
+    const soon = netExempt(ip) ? 0 : this.sql.exec(`SELECT COUNT(*) AS n FROM specials WHERE day = ? AND ip = ? AND device != ? AND at > ?`,
+      day, ip, device, Date.now() - SAME_NETWORK_GAP_MS).one().n;
+    this.sql.exec(`INSERT INTO specials (day, device, points, grids, ip, at, ranked) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      day, device, grids.reduce((a, b) => a + b, 0), grids.join(","), ip, Date.now(), soon ? 0 : 1);
+    return { ok: true };
+  }
+
+  specialBoard(day, device) {
+    const rows = this.sql.exec(`SELECT s.device, s.points, n.name, n.badge FROM specials s
+      LEFT JOIN names n ON n.device = s.device WHERE s.day = ? AND s.ranked = 1 ORDER BY s.points, s.at LIMIT ?`, day, TOP).toArray();
+    const strip = (r, rank) => ({ rank, name: r.name || "", badge: r.badge || 0, guesses: r.points, me: r.device === device });
+    const top = rows.map(r => strip(r, rows.findIndex(x => x.points === r.points) + 1));
+    let me = top.find(r => r.me) || null;
+    if (!me && device) {
+      const mine = this.sql.exec(`SELECT s.device, s.points, n.name, n.badge FROM specials s
+        LEFT JOIN names n ON n.device = s.device WHERE s.day = ? AND s.device = ?`, day, device).toArray()[0];
+      if (mine) me = strip(mine, this.sql.exec(`SELECT COUNT(*) AS n FROM specials WHERE day = ? AND ranked = 1 AND points < ?`, day, mine.points).one().n + 1);
+    }
+    const name = device ? this.sql.exec(`SELECT name FROM names WHERE device = ?`, device).toArray()[0]?.name || "" : "";
+    return { day, top, me, name };
   }
 
   submitSpeed({ week, device, solved, guesses, timeMs }, ip, testSite = false) {
@@ -907,6 +945,7 @@ export async function handleApi(request, env) {
       const device = url.searchParams.get("device") || "";
       if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return json({ error: "Bad day." }, 400);
       const who = deviceOk(device) ? device : "";
+      if (url.searchParams.get("game") === "special") return json(await stub.specialBoard(day, who));
       return json(await (speed ? stub.speedBoard(day, who, /staging/.test(url.hostname)) : stub.board(day, who)));
     }
     // Reminder emails' links: confirm, and stop (also one-click POST from mail apps).
@@ -947,7 +986,7 @@ export async function handleApi(request, env) {
       return json(res, res.error ? 400 : 200);
     }
     if (url.pathname === "/api/score") {
-      const res = await (body.game === "speed" ? stub.submitSpeed(body, ip, /staging/.test(url.hostname)) : stub.submit(body, ip));
+      const res = await (body.game === "special" ? stub.submitSpecial(body, ip, /staging/.test(url.hostname)) : body.game === "speed" ? stub.submitSpeed(body, ip, /staging/.test(url.hostname)) : stub.submit(body, ip));
       return json(res, res.error ? 400 : 200);
     }
     if (url.pathname === "/api/transfer") {
