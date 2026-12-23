@@ -7487,6 +7487,8 @@ ${statsTabs(stats, diff)}
   const labStatuses = () => { try { return JSON.parse(localStorage.getItem(LAB_STATUS_KEY)) || {}; } catch (e) { return {}; } };
   const labStatusOf = (id, dflt) => labStatuses()[id] || dflt;
   const labChip = (id, dflt) => { const v = labStatusOf(id, dflt); return `<button type="button" class="dp-lab-status is-${v}" data-lab-status="${id}" data-lab-dflt="${dflt}">${v === "done" ? "Finished" : "Needs more testing"}</button>`; };
+  // For the lab's feedback chat (client/lab-chat.js): what's being played right now.
+  if (TEST_SITE && LAB_PAGE) window.unstruckLabState = () => (!state || !puzzles ? {} : { lab: state.lab || null, game, playMode, date: state.date, current, count: puzzles.length, done: over() && !advanceTimer, selected, settings, state, puzzles: puzzles.map(({ words, answer, kind, mode, themeList, theme }) => ({ words, answer, kind, mode, themeList, theme: theme?.key })) });
   function openLab() {
     if (!TEST_SITE || !LAB_PAGE) return;
     closeSplash(); // (the start screen would sit on top of it)

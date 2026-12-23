@@ -14,6 +14,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { makeVapid, endpointOk, sendPush } from "./push.js";
 import { Tourney } from "./tourney.js";
+import { LabChat, labChatApi } from "./lab-chat.js";
 import { REMIND_PAUSE_AFTER, emailOk, tzOk, remindDue, remindFirst, sendEmail, confirmEmail, reminderEmail, remindPage } from "./reminders.js";
 
 const MAX_PER_IP_PER_DAY = 8;
@@ -173,6 +174,12 @@ export class Leaderboard extends DurableObject {
     this.sql.exec(`CREATE INDEX IF NOT EXISTS specials_rank ON specials (day, ranked, points, at)`);
     this.sql.exec(`CREATE INDEX IF NOT EXISTS specials_ip ON specials (day, ip)`);
   }
+
+  // The test lab's feedback chat (worker/lab-chat.js).
+  labChat() { return this.lc || (this.lc = new LabChat(this.sql)); }
+  labChatAdd(who, text, ctx) { return this.labChat().add(who, text, ctx); }
+  labChatList(after, claude) { return this.labChat().list(after, claude); }
+  labChatCtx(id) { return this.labChat().ctx(id); }
 
   // The Christmas special: one run per device, 3 grids, ranked on points
   // alone (fewer is better); equal scores share a place.
@@ -969,6 +976,7 @@ export async function handleApi(request, env) {
       return on ? remindPage("You're all set!", "You'll get a short email each morning when a new puzzle is ready (not on days you've already played).", r.site)
         : remindPage("Reminders stopped", "You won't get any more reminder emails. You can turn them back on any time after a game.", r.site);
     }
+    if (url.pathname === "/api/labchat") return labChatApi(request, url, stub, json);
     if (url.pathname === "/api/push/key") return json(await stub.pushKey());
     if (request.method !== "POST") return json({ error: "Not found." }, 404);
     const limit = url.pathname === "/api/transfer" ? 150000 : url.pathname === "/api/survey" || url.pathname === "/api/bug" ? 8000 : 2000;
