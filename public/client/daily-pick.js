@@ -7483,6 +7483,7 @@ ${statsTabs(stats, diff)}
   const LAB_THEMES = ["spanish", "winter", "christmas", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday", "love"];
   const LAB_THEME_DONE = ["spanish", "winter"];
   let labTab = "grids"; // or "themes"
+  let labShow = "test"; // or "done": the subtab, by status
   let labCount = 0;
   const labStatuses = () => { try { return JSON.parse(localStorage.getItem(LAB_STATUS_KEY)) || {}; } catch (e) { return {}; } };
   const labStatusOf = (id, dflt) => labStatuses()[id] || dflt;
@@ -7494,13 +7495,19 @@ ${statsTabs(stats, diff)}
     closeSplash(); // (the start screen would sit on top of it)
     hideBanner();
     stopClock();
-    const row = ([id, label, dflt]) => `<div class="dp-lab-row"><button type="button" class="dp-lab-play" data-lab-go="${id}">${label}</button>${labChip(id, dflt)}</div>`;
-    const themeRow = key => `<div class="dp-lab-row"><button type="button" class="dp-lab-play" data-lab-go="theme" data-lab-theme="${key}">${THEMES[key].short}</button>${labChip(`theme-${key}`, LAB_THEME_DONE.includes(key) ? "done" : "test")}</div>`;
+    const row = x => `<div class="dp-lab-row"><button type="button" class="dp-lab-play" ${x.go}>${x.label}</button>${labChip(x.id, x.dflt)}</div>`;
+    // Each tab's groups, split by status into "To test" and "Finished".
+    const groups = labTab === "themes"
+      ? [["", LAB_THEMES.map(key => ({ go: `data-lab-go="theme" data-lab-theme="${key}"`, id: `theme-${key}`, label: THEMES[key].short, dflt: LAB_THEME_DONE.includes(key) ? "done" : "test" }))]]
+      : LAB_ITEMS.map(([head, items]) => [head, items.map(([id, label, dflt]) => ({ go: `data-lab-go="${id}"`, id, label, dflt }))]);
+    const count = v => groups.reduce((n, [, items]) => n + items.filter(x => labStatusOf(x.id, x.dflt) === v).length, 0);
+    const shown = groups.map(([head, items]) => [head, items.filter(x => labStatusOf(x.id, x.dflt) === labShow)]).filter(([, items]) => items.length);
+    const tabs = (attr, on, list) => `<div class="dp-lb-pick" role="tablist">${list.map(([k, l]) => `<button type="button" role="tab" ${attr}="${k}" aria-selected="${on === k}" class="${on === k ? "is-on" : ""}">${l}</button>`).join("")}</div>`;
     $("dpChooseCard").innerHTML = `<div class="dp-rule-grid">Test lab</div>
-      <div class="dp-lb-pick" role="tablist">${[["grids", "Grids"], ["themes", "Themes"]].map(([k, l]) => `<button type="button" role="tab" data-lab-tab="${k}" aria-selected="${labTab === k}" class="${labTab === k ? "is-on" : ""}">${l}</button>`).join("")}</div>
-      <div class="dp-rate-note">${labTab === "themes" ? "Tap one for a themed day: 3 fresh grids with its background." : "Tap one for a fresh grid every time."} Tap a status to change it.</div>
-      ${labTab === "themes" ? `<div class="dp-rate-group">${LAB_THEMES.map(themeRow).join("")}</div>`
-        : LAB_ITEMS.map(([head, items]) => `<div class="dp-rate-group"><div class="dp-rate-head">${head}</div>${items.map(row).join("")}</div>`).join("")}
+      ${tabs("data-lab-tab", labTab, [["grids", "Grids"], ["themes", "Themes"]])}
+      ${tabs("data-lab-show", labShow, [["test", `To test (${count("test")})`], ["done", `Finished (${count("done")})`]])}
+      <div class="dp-rate-note">${labTab === "themes" ? "Tap one for a themed day: 3 fresh grids with its background." : "Tap one for a fresh grid every time."} Tap a status to move it to ${labShow === "done" ? "To test" : "Finished"}.</div>
+      ${shown.map(([head, items]) => `<div class="dp-rate-group">${head ? `<div class="dp-rate-head">${head}</div>` : ""}${items.map(row).join("")}</div>`).join("") || `<div class="dp-rate-note">${labShow === "done" ? "Nothing finished yet." : "Everything here is finished."}</div>`}
       <a class="dp-link" href="/">Go to the test game</a>`;
     $("dpChoose").hidden = false;
     $("dpChooseCard").scrollTop = 0;
@@ -7512,12 +7519,14 @@ ${statsTabs(stats, diff)}
       const all = labStatuses(), id = st.dataset.labStatus;
       all[id] = labStatusOf(id, st.dataset.labDflt) === "done" ? "test" : "done";
       try { localStorage.setItem(LAB_STATUS_KEY, JSON.stringify(all)); } catch (e) { /* private mode */ }
-      st.outerHTML = labChip(id, st.dataset.labDflt);
       event.stopPropagation();
+      const at = $("dpChooseCard").scrollTop;
+      openLab(); // (it moves to the other subtab)
+      $("dpChooseCard").scrollTop = at;
       return true;
     }
-    const tab = event.target.closest("[data-lab-tab]");
-    if (tab) { event.stopPropagation(); labTab = tab.dataset.labTab; openLab(); return true; }
+    const tab = event.target.closest("[data-lab-tab], [data-lab-show]");
+    if (tab) { event.stopPropagation(); if (tab.dataset.labTab) labTab = tab.dataset.labTab; else labShow = tab.dataset.labShow; openLab(); return true; }
     const go = event.target.closest("[data-lab-go]");
     if (go) { event.stopPropagation(); labStart(go.dataset.labGo, go.dataset.labTheme || ""); return true; }
     return false;
