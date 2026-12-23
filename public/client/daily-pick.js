@@ -6545,13 +6545,19 @@ ${statsTabs(stats, diff)}
       ? `<div class="dp-solve-lead">We'll start in the middle of a game.</div>
         <div class="dp-solve-head">Your last guess: <b>SHILL</b></div>
         <button type="button" class="dp-solve-next">Next</button>`
-      : `<div class="dp-solve-head">${wrong ? `Not <b>${up(wrong)}</b>: ${why}.` : "What we know about the secret word:"}</div>
-        <div class="dp-solve-line"><span>${tile("s", "correct")}</span><span>It starts with <b>S</b></span></div>
-        <div class="dp-solve-line"><span>${tile("l", "present")}</span><span>It has an <b>L</b>, not 4th or 5th</span></div>
-        <div class="dp-solve-line"><span>${tile("h", "absent")}${tile("i", "absent")}${tile("l", "absent")}</span><span>It has no H, no I, no 2nd L</span></div>
-        <div class="dp-solve-do"><span>${selected ? `Now press <b>Guess</b>!` : `Can you find it?<br>Tap it <b>twice</b>, then press <b>Guess</b>.`}</span></div>`;
+      : `<div class="dp-solve-head">${wrong ? `Not <b>${up(wrong)}</b>: ${why}.` : "The secret word:"}</div>
+        <div class="dp-solve-line"><span>${tile("s", "correct")}</span><span>Starts with <b>S</b></span></div>
+        <div class="dp-solve-line"><span>${tile("l", "present")}</span><span>Has an <b>L</b>, not 4th or 5th</span></div>
+        <div class="dp-solve-line"><span>${tile("h", "absent")}${tile("i", "absent")}${tile("l", "absent")}</span><span>No H, no I, no 2nd L</span></div>`;
     el.querySelector(".dp-solve-next")?.addEventListener("click", event => { event.stopPropagation(); solveIntro = false; render(); });
-    document.querySelector("#dailyPickRoot .dp-board").after(el);
+    const board = document.querySelector("#dailyPickRoot .dp-board");
+    board.after(el);
+    // What to do is over the words (its room is kept from the start, so nothing jumps).
+    const todo = document.createElement("div");
+    todo.className = `dp-solve-do${solveIntro ? " is-off" : ""}`;
+    todo.innerHTML = selected ? "Now press <b>Guess</b>!" : "Can you find it? <span>Tap it <b>twice</b>.</span>";
+    board.before(todo);
+    if (selected) row.querySelector(".dp-side-guess")?.classList.add("is-tut");
     row.classList.add("is-solve");
     row.classList.toggle("is-waiting", solveIntro);
   }
