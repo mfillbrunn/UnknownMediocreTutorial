@@ -2646,6 +2646,10 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-lab-play { flex: 1; min-width: 0; text-align: left; font: inherit; font-size: 15px; font-weight: 700; color: inherit; background: none; border: 0; padding: 6px 0; cursor: pointer; }
 .dp-lab-play::after { content: " ›"; opacity: .45; }
 .dp-lab-status { flex: none; font: inherit; font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 4px 9px; border: 1px solid; cursor: pointer; white-space: nowrap; }
+.dp-lab-status.is-old { color: inherit; border-color: rgba(255,255,255,.28); background: rgba(255,255,255,.06); opacity: .75; }
+#dailyPickScreen.dp-light .dp-lab-status.is-old { border-color: rgba(43,41,37,.3); background: rgba(43,41,37,.05); }
+.dp-lab-x { flex: none; width: 32px; height: 36px; margin: 0 -8px 0 -4px; padding: 0; font: inherit; font-size: 20px; line-height: 1; color: inherit; background: none; border: 0; opacity: .6; cursor: pointer; }
+.dp-lb-pick button[data-lab-show] { flex: 1 1 auto; min-width: 0; font-size: 12px; white-space: nowrap; }
 .dp-lab-status.is-done { color: #7ee08f; border-color: rgba(126,224,143,.45); background: rgba(126,224,143,.12); }
 .dp-lab-status.is-test { color: #ffc861; border-color: rgba(255,200,97,.45); background: rgba(255,200,97,.12); }
 #dailyPickScreen.dp-light .dp-lab-status.is-done { color: #1f7a33; }

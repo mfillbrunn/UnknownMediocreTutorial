@@ -7483,11 +7483,16 @@ ${statsTabs(stats, diff)}
   const LAB_THEMES = ["spanish", "winter", "christmas", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday", "love"];
   const LAB_THEME_DONE = ["spanish", "winter"];
   let labTab = "grids"; // or "themes"
-  let labShow = "test"; // or "done": the subtab, by status
+  let labShow = "test"; // or "done", "old" (obsolete): the subtab, by status
   let labCount = 0;
   const labStatuses = () => { try { return JSON.parse(localStorage.getItem(LAB_STATUS_KEY)) || {}; } catch (e) { return {}; } };
   const labStatusOf = (id, dflt) => labStatuses()[id] || dflt;
-  const labChip = (id, dflt) => { const v = labStatusOf(id, dflt); return `<button type="button" class="dp-lab-status is-${v}" data-lab-status="${id}" data-lab-dflt="${dflt}">${v === "done" ? "Finished" : "Needs more testing"}</button>`; };
+  // Tapping the status switches To test / Finished; the x makes it Obsolete (tap that to bring it back).
+  const LAB_STATUS = { test: "To test", done: "Finished", old: "Obsolete" };
+  const labChip = (id, dflt) => {
+    const v = labStatusOf(id, dflt), to = (next, cls, text, aria) => `<button type="button" class="${cls}" data-lab-status="${id}" data-lab-to="${next}"${aria ? ` aria-label="${aria}"` : ""}>${text}</button>`;
+    return to(v === "test" ? "done" : "test", `dp-lab-status is-${v}`, LAB_STATUS[v]) + (v === "old" ? "" : to("old", "dp-lab-x", "&times;", "Mark as obsolete"));
+  };
   // For the lab's feedback chat (client/lab-chat.js): what's being played right now.
   if (TEST_SITE && LAB_PAGE) window.unstruckLabState = () => (!state || !puzzles ? {} : { lab: state.lab || null, game, playMode, date: state.date, current, count: puzzles.length, done: over() && !advanceTimer, selected, settings, state, puzzles: puzzles.map(({ words, answer, kind, mode, themeList, theme }) => ({ words, answer, kind, mode, themeList, theme: theme?.key })) });
   function openLab() {
@@ -7496,7 +7501,7 @@ ${statsTabs(stats, diff)}
     hideBanner();
     stopClock();
     const row = x => `<div class="dp-lab-row"><button type="button" class="dp-lab-play" ${x.go}>${x.label}</button>${labChip(x.id, x.dflt)}</div>`;
-    // Each tab's groups, split by status into "To test" and "Finished".
+    // Each tab's groups, split by status.
     const groups = labTab === "themes"
       ? [["", LAB_THEMES.map(key => ({ go: `data-lab-go="theme" data-lab-theme="${key}"`, id: `theme-${key}`, label: THEMES[key].short, dflt: LAB_THEME_DONE.includes(key) ? "done" : "test" }))]]
       : LAB_ITEMS.map(([head, items]) => [head, items.map(([id, label, dflt]) => ({ go: `data-lab-go="${id}"`, id, label, dflt }))]);
@@ -7505,9 +7510,9 @@ ${statsTabs(stats, diff)}
     const tabs = (attr, on, list) => `<div class="dp-lb-pick" role="tablist">${list.map(([k, l]) => `<button type="button" role="tab" ${attr}="${k}" aria-selected="${on === k}" class="${on === k ? "is-on" : ""}">${l}</button>`).join("")}</div>`;
     $("dpChooseCard").innerHTML = `<div class="dp-rule-grid">Test lab</div>
       ${tabs("data-lab-tab", labTab, [["grids", "Grids"], ["themes", "Themes"]])}
-      ${tabs("data-lab-show", labShow, [["test", `To test (${count("test")})`], ["done", `Finished (${count("done")})`]])}
-      <div class="dp-rate-note">${labTab === "themes" ? "Tap one for a themed day: 3 fresh grids with its background." : "Tap one for a fresh grid every time."} Tap a status to move it to ${labShow === "done" ? "To test" : "Finished"}.</div>
-      ${shown.map(([head, items]) => `<div class="dp-rate-group">${head ? `<div class="dp-rate-head">${head}</div>` : ""}${items.map(row).join("")}</div>`).join("") || `<div class="dp-rate-note">${labShow === "done" ? "Nothing finished yet." : "Everything here is finished."}</div>`}
+      ${tabs("data-lab-show", labShow, [["test", `To test ${count("test")}`], ["done", `Finished ${count("done")}`], ["old", `Obsolete ${count("old")}`]])}
+      <div class="dp-rate-note">${labTab === "themes" ? "Tap one for a themed day: 3 fresh grids with its background." : "Tap one for a fresh grid every time."} ${labShow === "old" ? "Tap Obsolete to bring it back." : `Tap a status to move it to ${labShow === "done" ? "To test" : "Finished"}, or × if it's obsolete.`}</div>
+      ${shown.map(([head, items]) => `<div class="dp-rate-group">${head ? `<div class="dp-rate-head">${head}</div>` : ""}${items.map(row).join("")}</div>`).join("") || `<div class="dp-rate-note">${{ test: "Nothing left to test.", done: "Nothing finished yet.", old: "Nothing obsolete." }[labShow]}</div>`}
       <a class="dp-link" href="/">Go to the test game</a>`;
     $("dpChoose").hidden = false;
     $("dpChooseCard").scrollTop = 0;
@@ -7517,7 +7522,7 @@ ${statsTabs(stats, diff)}
     if (st) {
       event.preventDefault();
       const all = labStatuses(), id = st.dataset.labStatus;
-      all[id] = labStatusOf(id, st.dataset.labDflt) === "done" ? "test" : "done";
+      all[id] = st.dataset.labTo;
       try { localStorage.setItem(LAB_STATUS_KEY, JSON.stringify(all)); } catch (e) { /* private mode */ }
       event.stopPropagation();
       const at = $("dpChooseCard").scrollTop;
