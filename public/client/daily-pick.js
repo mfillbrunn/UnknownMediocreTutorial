@@ -6511,7 +6511,7 @@ ${statsTabs(stats, diff)}
     track("tutorial-start");
     await startPractice({ showcase: true, ad: "solve", grids: [{ mode: "full", answer: ad.answer, words: ad.words }] });
     if (playMode !== "practice") return;
-    state.solveTut = true;
+    state.solveTut = solveIntro = true;
     state.rounds[0].guesses = [ad.guess];
     state.rounds[0].struck = [ad.guess, ...ad.struck];
     stopClock();
@@ -6530,23 +6530,30 @@ ${statsTabs(stats, diff)}
   // the grid and Guess (so it never covers either), in place of the color key.
   // (Redrawn with the board, popping in when it says something new. After a wrong
   // guess, why it couldn't be the word.)
-  let solveSaid = "";
+  let solveSaid = "", solveIntro = false; // (first: "we'll start in the middle of a game")
   function solvePanel() {
     const row = document.querySelector("#dailyPickRoot .dp-key-row"), r = round(), wrong = r.guesses.length > 1 ? r.guesses[r.guesses.length - 1] : "";
     if (!row || r.solved) return;
-    const why = !wrong.includes("l") ? ": no L" : wrong[3] === "l" ? ": its L is 4th" : wrong[4] === "l" ? ": its L is 5th" : "";
+    if (selected || wrong || r.struck.length !== AD_PUZZLES.shill_slake.struck.length + 1) solveIntro = false; // (already playing)
+    const why = !wrong.includes("l") ? "it has no L" : `its L is ${wrong[3] === "l" ? "4th" : "5th"}`;
     const el = document.createElement("div");
-    const say = wrong + r.guesses.length;
-    el.className = `dp-solve${say !== solveSaid ? " is-pop" : ""}`;
+    const say = `${solveIntro}${wrong}${r.guesses.length}`;
+    el.className = `dp-solve${solveIntro ? " is-intro" : ""}${say !== solveSaid ? " is-pop" : ""}`;
     el.setAttribute("role", "status");
     solveSaid = say;
-    el.innerHTML = `<div class="dp-solve-head">${wrong ? `Not ${up(wrong)}${why}. The secret word:` : `Your last guess: <b>SHILL</b>. The secret word:`}</div>
-      <div class="dp-solve-line"><span>${tile("s", "correct")}</span><span><b>starts with S</b></span></div>
-      <div class="dp-solve-line"><span>${tile("l", "present")}</span><span><b>has an L</b>, but not 4th or 5th</span></div>
-      <div class="dp-solve-line"><span>${tile("h", "absent")}${tile("i", "absent")}${tile("l", "absent")}</span><span>has <b>no H, no I</b>, no second L</span></div>
-      <div class="dp-solve-do"><span>${selected ? `Now press <b>Guess</b>!` : `Tap a word <b>twice</b>, then press <b>Guess</b>.<br>Can you find it?`}</span></div>`;
+    el.innerHTML = solveIntro
+      ? `<div class="dp-solve-lead">We'll start in the middle of a game.</div>
+        <div class="dp-solve-head">Your last guess: <b>SHILL</b></div>
+        <button type="button" class="dp-solve-next">Next</button>`
+      : `<div class="dp-solve-head">${wrong ? `Not <b>${up(wrong)}</b>: ${why}.` : "What we know about the secret word:"}</div>
+        <div class="dp-solve-line"><span>${tile("s", "correct")}</span><span>It starts with <b>S</b></span></div>
+        <div class="dp-solve-line"><span>${tile("l", "present")}</span><span>It has an <b>L</b>, not 4th or 5th</span></div>
+        <div class="dp-solve-line"><span>${tile("h", "absent")}${tile("i", "absent")}${tile("l", "absent")}</span><span>It has no H, no I, no 2nd L</span></div>
+        <div class="dp-solve-do"><span>${selected ? `Now press <b>Guess</b>!` : `Can you find it?<br>Tap it <b>twice</b>, then press <b>Guess</b>.`}</span></div>`;
+    el.querySelector(".dp-solve-next")?.addEventListener("click", event => { event.stopPropagation(); solveIntro = false; render(); });
     document.querySelector("#dailyPickRoot .dp-board").after(el);
     row.classList.add("is-solve");
+    row.classList.toggle("is-waiting", solveIntro);
   }
   // Solved: on to today's puzzle (the tips start there).
   function adPuzzleDone() {
