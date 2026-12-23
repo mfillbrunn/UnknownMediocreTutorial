@@ -1,4 +1,4 @@
-// The test lab's feedback chat (lab.html on the test site only): a tab on the
+// The test site's feedback chat (the game and the test lab, test site only): a tab on the
 // screen's edge opens it over the game. A message carries what's on screen
 // right then (the grid, the moves, the last taps and a copy of the page), so
 // "make this bigger" needs no explaining. See worker/lab-chat.js.
@@ -63,9 +63,15 @@
   const now = () => { try { return window.unstruckLabState?.() || {}; } catch (e) { return {}; } };
   function where() {
     const s = now();
+    const grid = s.count > 1 ? `grid ${s.current + 1} of ${s.count}` : "";
+    if (s.lab) return `${s.lab.label}${s.done ? ", results" : grid ? `, ${grid}` : ""}`;
     const open = document.querySelector("#dailyPickScreen .dp-sv-h, #dpEnd")?.textContent.trim().slice(0, 40);
-    if (!s.lab) return open || "The test lab's list";
-    return `${s.lab.label}${s.done ? ", results" : s.count > 1 ? `, grid ${s.current + 1} of ${s.count}` : ""}`;
+    if (document.querySelector(".dp-welcome")) return "The welcome card";
+    if (s.tutorial?.saying) return `${s.tutorial.tour ? "Tour" : "Tip"}: "${s.tutorial.saying.replace(/\s+/g, " ").slice(0, 60)}"`;
+    if (open) return open;
+    if (s.labPage) return "The test lab's list";
+    if (s.start) return "The start screen";
+    return s.done ? "The results" : grid ? `G${grid.slice(1)}` : "This screen";
   }
   function snapshot() {
     const body = document.body.cloneNode(true);

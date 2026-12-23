@@ -119,6 +119,22 @@
   const SET_GAMES = ["weekly", "twists", "sunday"];
   // The test copy of the site (play-staging…, or a local copy): new things show there first.
   const TEST_SITE = /(^|[.-])staging[.-]|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+  // Test site: ?new shows the game as a brand-new player sees it on the live site
+  // (?new=card, tips or new: one of the tutorials being tested). This browser's game
+  // data is put aside first (same browser id), before anything here reads it;
+  // "Back to my own game" puts it back (testRestore).
+  const TEST_BACKUP_KEY = "unstruck-test.backup"; // (not umt.*: never synced)
+  const GAME_PAGE = TEST_SITE && !LAB_PAGE && !("archive" in (document.currentScript?.dataset || {})) && !!document.body?.hasAttribute("data-unstruck-standalone");
+  if (GAME_PAGE) try {
+    const as = new URLSearchParams(location.search).get("new");
+    if (as !== null) {
+      const keys = Object.keys(localStorage).filter(k => k.startsWith("umt.") && k !== "umt.unstruck.device"); // (settings too go back to the defaults a new player has)
+      if (!localStorage.getItem(TEST_BACKUP_KEY)) localStorage.setItem(TEST_BACKUP_KEY, JSON.stringify(Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)]))));
+      keys.forEach(k => localStorage.removeItem(k));
+      localStorage.removeItem("unstruck-lab.speed");
+      history.replaceState(null, "", `${location.pathname}?onboard=${["card", "tips", "new"].includes(as) ? as : "live"}`);
+    }
+  } catch (e) { /* storage blocked */ }
   const SPEED_GRIDS = 10;
   // From SURVIVAL_FROM the weekly event is Survival: the same 25 grids for
   // everyone (feedback cycles grid 1, 2, 1, 2, 3), at most 3 guesses each;
@@ -1026,7 +1042,7 @@
   const bonusSeen = () => { try { return JSON.parse(store.get(BONUS_SEEN_KEY) || "[]"); } catch (e) { return []; } };
   // Live: only on the days listed here (a surprise, not every day); the test site every day.
   const BONUS_DAYS = ["2026-12-10", ...Object.keys(BONUS_SCHEDULE)];
-  const bonusDue = () => BONUS4_ON && game === "daily" && playMode === "daily" && !DEMO && !bonusSeen().includes(state.date) && (TEST_SITE || BONUS_DAYS.includes(state.date));
+  const bonusDue = () => BONUS4_ON && game === "daily" && playMode === "daily" && !DEMO && !bonusSeen().includes(state.date) && ((TEST_SITE && !asLive()) || BONUS_DAYS.includes(state.date));
   // Yesterday's word that solved it all, for those who saw yesterday's bonus.
   const bonusYesterday = () => ""; // (the perfect word now shows right after solving)
   let endAfterBonus = false;
@@ -3315,7 +3331,7 @@ ${statsTabs(stats, diff)}
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}
       ${game === "daily" ? `<div class="dp-link-row">${DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : pastDays().length && !practiceUp ? `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games</button>` : ""}<button type="button" class="dp-link dp-past-link" data-bug>Report a bug</button></div>` : ""}
       ${TEST_SITE ? `<div class="dp-link-row">${LAB_PAGE ? `<button type="button" class="dp-link" data-lab-open>Test lab</button>` : ""}${game === "daily" ? `<button type="button" class="dp-link" data-test-survey="new">Test: new-player survey</button><button type="button" class="dp-link" data-test-survey="regular">Test: regular survey</button>` : ""}</div>
-      <div class="dp-link-row dp-test-onb">Test as a new player: <button type="button" class="dp-link" data-test-onb="card">A card</button><button type="button" class="dp-link" data-test-onb="tips">B tips</button><button type="button" class="dp-link" data-test-onb="new">C new</button>${testBackup() ? `<button type="button" class="dp-link" data-test-restore>Restore my data</button>` : ""}</div>` : ""}
+      <div class="dp-link-row dp-test-onb">Test as a new player: <button type="button" class="dp-link" data-test-onb="live">Live now</button><button type="button" class="dp-link" data-test-onb="card">A card</button><button type="button" class="dp-link" data-test-onb="tips">B tips</button><button type="button" class="dp-link" data-test-onb="new">C new</button>${testBackup() ? `<button type="button" class="dp-link" data-test-restore>Restore my data</button>` : ""}</div>` : ""}
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${game === "daily" ? CONTACT_NOBUG : CONTACT_HTML}</div></div>`;
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
@@ -6611,7 +6627,7 @@ ${statsTabs(stats, diff)}
     $("dailyPickScreen").classList.add("is-coaching");
     render();
     // Test site: the new players' welcome card first, then the guided grid.
-    if (TEST_SITE) welcomeCard(() => { if (coach && !coach.live) coachShow(); });
+    if (TEST_SITE && !asLive()) welcomeCard(() => { if (coach && !coach.live) coachShow(); });
     else coachShow();
   }
 
@@ -6641,7 +6657,7 @@ ${statsTabs(stats, diff)}
   // out, guess again), then the tips on the real grid.
   const DEMO_WORDS = ["crane", "sloth", "trace", "piano", "mouse", "brave"];
   function welcomeCard(then, label) {
-    if (TEST_SITE) return welcomeList(then, label); // test: one card, a small picture per step
+    if (TEST_SITE && !asLive()) return welcomeList(then, label); // test: one card, a small picture per step
     const el = document.createElement("div");
     el.className = "dp-welcome";
     const tile = w => `<span class="dp-wd-word" data-w="${w}">${w.toUpperCase()}</span>`;
@@ -6744,28 +6760,18 @@ ${statsTabs(stats, diff)}
   // A new player's first day: on grids 2 and 3, one bubble once they've
   // picked their first word there, on what's different.
   const NEW_TIPS_KEY = "umt.unstruck.newTipsDay";
-  // Test site: play as a brand-new player in group A, B or C. This browser's game data is put
-  // aside first (same browser id), and "Restore my data" puts it back.
-  const TEST_BACKUP_KEY = "unstruck-test.backup"; // (not umt.*: never synced)
+  // Test site: play as a brand-new player (see ?new at the top).
   const testBackup = () => { try { return !!localStorage.getItem(TEST_BACKUP_KEY); } catch (e) { return false; } };
-  function testAsNewPlayer(group) {
-    try {
-      const keep = ["umt.unstruck.device"]; // (settings too go back to the defaults a new player has)
-      const keys = Object.keys(localStorage).filter(k => k.startsWith("umt.") && !keep.includes(k));
-      if (!testBackup()) localStorage.setItem(TEST_BACKUP_KEY, JSON.stringify(Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)]))));
-      keys.forEach(k => localStorage.removeItem(k));
-      ["unstruck-lab.speed"].forEach(k => localStorage.removeItem(k));
-    } catch (e) { return; }
-    location.href = `${location.pathname}?onboard=${group}`;
-  }
-  // While testing as a new player: a small button in the corner to put my data back.
-  if (TEST_SITE && testBackup()) setTimeout(() => {
-    if (document.getElementById("dpTestRestore")) return;
-    const b = document.createElement("button");
-    b.id = "dpTestRestore"; b.type = "button"; b.className = "dp-test-restore"; b.textContent = "Test: restore my data";
-    b.addEventListener("click", () => testRestore());
-    document.body.appendChild(b);
-  }, 800);
+  function testAsNewPlayer(group) { location.href = `${location.pathname}?new=${group}`; }
+  // Under the game: the way in, and back out.
+  if (GAME_PAGE) setTimeout(() => {
+    if (document.querySelector(".dp-test-bar")) return;
+    const bar = document.createElement("div");
+    bar.className = "dp-test-bar";
+    bar.innerHTML = `<button type="button" data-as="live">${testBackup() ? "Start again" : "See it as a new player"}</button>${testBackup() ? `<button type="button" data-as="">Back to my own game</button>` : ""}`;
+    bar.addEventListener("click", event => { const b = event.target.closest("button"); if (b) b.dataset.as ? testAsNewPlayer(b.dataset.as) : testRestore(); });
+    document.body.appendChild(bar);
+  }, 0);
   function testRestore() {
     try {
       const data = JSON.parse(localStorage.getItem(TEST_BACKUP_KEY) || "null");
@@ -6781,13 +6787,14 @@ ${statsTabs(stats, diff)}
   // B "tips": no opening card, the tips on grid 1 as they play.
   // C "new": the new tutorial (grid 1 straight away, one tap picks the first word, then
   //   short bubbles as they play: see tutStart). The same end screen as everyone.
-  // Test site: ?onboard=card, tips or new picks the group (for a new browser).
+  // Test site: ?onboard=card, tips or new picks the group (for a new browser), and
+  // ?onboard=live what new players get on the live site today: the welcome card, then the tips.
   const ONB_KEY = "umt.unstruck.onboard";
   const ONB_GROUPS = ["card", "tips", "new"];
-  const ONB_PARAM = (() => { try { const v = new URLSearchParams(location.search).get("onboard"); return ONB_GROUPS.includes(v) ? v : ""; } catch (e) { return ""; } })();
+  const ONB_PARAM = (() => { try { const v = new URLSearchParams(location.search).get("onboard"); return ONB_GROUPS.includes(v) || (TEST_SITE && v === "live") ? v : ""; } catch (e) { return ""; } })();
   function onboardGroup() {
     let g = store.get(ONB_KEY);
-    if (ONB_GROUPS.includes(g)) return g;
+    if (ONB_GROUPS.includes(g) || g === "live") return g;
     if (DEMO || Object.keys(loadHistory()).length || introSeen()) return ""; // (not a brand-new player: unchanged, not counted)
     g = (TEST_SITE && ONB_PARAM) || ONB_GROUPS[Math.floor(Math.random() * ONB_GROUPS.length)];
     store.set(ONB_KEY, g);
@@ -6795,6 +6802,7 @@ ${statsTabs(stats, diff)}
     if (g === "new") { settings.firstPick = "single"; saveSettings(); } // (a grid's first word: one tap picks it)
     return g;
   }
+  const asLive = () => TEST_SITE && store.get(ONB_KEY) === "live";
   // The new tutorial's first game (the Daily, before or just after it's finished).
   const simpleFirst = () => game === "daily" && playMode === "daily" && !DEMO && store.get(ONB_KEY) === "new"
     && Object.keys(loadHistory()).filter(d => d !== state?.date).length === 0;
@@ -7135,6 +7143,7 @@ ${statsTabs(stats, diff)}
 
   // A tap anywhere (not on a word) moves past a message.
   function coachScreenTap(event) {
+    if (event.target.id === "labChat") return; // (the test site's feedback chat: the bubble it's about stays up)
     // (not the tap that just closed a card and brought the tip up)
     if (tip && $("dpTipSay") && !event.target.closest?.(".dp-word") && Date.now() - (tip.at || 0) > 400) tipHide();
     if (tutMsg?.drop && !event.target.closest?.(".dp-word") && Date.now() - tutMsg.at > 400) tutHide();
@@ -7493,8 +7502,9 @@ ${statsTabs(stats, diff)}
     const v = labStatusOf(id, dflt), to = (next, cls, text, aria) => `<button type="button" class="${cls}" data-lab-status="${id}" data-lab-to="${next}"${aria ? ` aria-label="${aria}"` : ""}>${text}</button>`;
     return to(v === "test" ? "done" : "test", `dp-lab-status is-${v}`, LAB_STATUS[v]) + (v === "old" ? "" : to("old", "dp-lab-x", "&times;", "Mark as obsolete"));
   };
-  // For the lab's feedback chat (client/lab-chat.js): what's being played right now.
-  if (TEST_SITE && LAB_PAGE) window.unstruckLabState = () => (!state || !puzzles ? {} : { lab: state.lab || null, game, playMode, date: state.date, current, count: puzzles.length, done: over() && !advanceTimer, selected, settings, state, puzzles: puzzles.map(({ words, answer, kind, mode, themeList, theme }) => ({ words, answer, kind, mode, themeList, theme: theme?.key })) });
+  // For the test site's feedback chat (client/lab-chat.js): what's being played right now.
+  const saying = () => { const el = document.querySelector("#dpCoachSay, #dpTutSay, #dpTipSay, #dpTourSay"); return el && !el.hidden ? el.innerText.trim() : ""; };
+  if (TEST_SITE) window.unstruckLabState = () => (!state || !puzzles ? {} : { lab: state.lab || null, labPage: LAB_PAGE, start: splashOpen(), tutorial: { kind: store.get(ONB_KEY) || "", phase: coach?.phase || tutc?.step || "", tour: tour ? tour.i + 1 : 0, saying: saying() }, game, playMode, date: state.date, current, count: puzzles.length, done: over() && !advanceTimer, selected, settings, state, puzzles: puzzles.map(({ words, answer, kind, mode, themeList, theme }) => ({ words, answer, kind, mode, themeList, theme: theme?.key })) });
   function openLab() {
     if (!TEST_SITE || !LAB_PAGE) return;
     closeSplash(); // (the start screen would sit on top of it)
@@ -7926,7 +7936,7 @@ ${statsTabs(stats, diff)}
     setHelpButton(true);
     $("dpHelpClose")?.focus({ preventScroll: true });
     // Test site: the new players' welcome card comes first; the full rules are under it.
-    if (TEST_SITE && !document.querySelector(".dp-welcome")) welcomeCard(() => {}, "See the full rules");
+    if (TEST_SITE && !asLive() && !document.querySelector(".dp-welcome")) welcomeCard(() => {}, "See the full rules");
   }
 
   // The "?" becomes an ✕ while the rules are open, and closes them.

@@ -73,7 +73,6 @@ for (const [pattern, replacement] of swaps) {
   if (!pattern.test(html)) throw new Error(`build-unstruck: couldn't find ${pattern} in public/unstruck/index.html`);
   html = html.replace(pattern, replacement);
 }
-fs.writeFileSync(path.join(out, "index.html"), html);
 
 // The test lab (does something on the test site only): the same page, opening
 // straight into the lab, at /lab.
@@ -81,10 +80,12 @@ const lab = html.replace(/<script src="(game\.js[^"]*)"/, '<script src="$1" data
   .replace(/<title>[^<]*<\/title>/, "<title>Unstruck – test lab</title>")
   .replace("<head>", '<head>\n  <meta name="robots" content="noindex">');
 if (!lab.includes("data-lab")) throw new Error("build-unstruck: couldn't make the lab page");
-// (with the feedback chat, client/lab-chat.js)
+// (both with the test site's feedback chat, client/lab-chat.js)
 const labChat = fs.readFileSync(path.join(pub, "client/lab-chat.js"));
 fs.writeFileSync(path.join(out, "lab-chat.js"), labChat);
-fs.writeFileSync(path.join(out, "lab.html"), lab.replace("</body>", `  <script src="lab-chat.js?v=${crypto.createHash("sha1").update(labChat).digest("hex").slice(0, 8)}"></script>\n</body>`));
+const withChat = page => page.replace("</body>", `  <script src="/lab-chat.js?v=${crypto.createHash("sha1").update(labChat).digest("hex").slice(0, 8)}"></script>\n</body>`);
+fs.writeFileSync(path.join(out, "lab.html"), withChat(lab));
+fs.writeFileSync(path.join(out, "index.html"), withChat(html));
 
 // The archive page: the same page in archive mode, at /archive/, so its
 // paths point at the site's root. It's written OUTSIDE the site folder on
