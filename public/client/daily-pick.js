@@ -1033,7 +1033,7 @@
     }
     bonusCache[date] = grids;
   }
-  // A bonus score: guesses (or words typed), plus wrong "Guess" presses, plus extra hints.
+  // A bonus score: guesses (or words typed), plus wrong "Solve!" presses, plus extra hints.
   const bonusScore = r => r.guesses.length + (r.misses || 0) + Math.max(0, (r.themesShown || 1) - 1);
   // The whole bonus game: finished or not, and its score (the special's practice grid doesn't count).
   const bonusFinished = b => !!b?.rounds?.length && b.rounds.length === (isSpecial(b.date) ? SPECIAL_GRIDS + 1 : 1) && b.rounds.every(r => r.solved);
@@ -1084,7 +1084,7 @@
         : bonusKindOf(state.date) === "numbers" ? `<ul class="dp-bonus-rules"><li>Guess like always, but with <b>5-digit numbers</b>.</li><li>Green: right digit, right spot. Yellow: in the number, another spot.</li><li>No timer.</li></ul>`
         : bonusKindOf(state.date) === "hints" ? `<ul class="dp-bonus-rules"><li><b>No colors.</b> You get a hint about the secret word.</li><li>Guess, or ask for the next hint. Each one adds a point.</li><li>Fewer points is better.</li><li>No timer.</li></ul>`
         : bonusKindOf(state.date) === "arrows" ? `<ul class="dp-bonus-rules"><li>Guess like always, but each letter shows an <b>arrow</b>.</li><li><b>&larr;</b> the secret's letter comes earlier in the alphabet, <b>&rarr;</b> later, <b>&ndash;</b> it's the same.</li><li>The alphabet is right under the cards.</li><li>No timer.</li></ul>`
-        : `<ul class="dp-bonus-rules"><li>Instead of picking, <b>type a word</b> (not one on the board).</li><li>Cross off the cards that don't fit: tap them, or press <b>Auto cross off</b>.</li><li>When one card is left, press the green <b>Guess</b> button. A wrong one costs +1.</li><li>No timer.</li></ul>`}
+        : `<ul class="dp-bonus-rules"><li>Instead of picking, <b>type a word</b> (not one on the board).</li><li>Cross off the cards that don't fit: tap them, or press <b>Auto cross off</b>.</li><li>When one card is left, press the green <b>Solve!</b> button. A wrong one costs +1.</li><li>No timer.</li></ul>`}
       ${y ? `<p class="dp-bonus-yday">Yesterday's word that solved it all: <b>${y.toUpperCase()}</b></p>` : ""}
       <div class="dp-sv-pick"><button type="button" data-bonus="skip">Skip</button><button type="button" class="is-on" data-bonus="play">Play it</button></div></div>`;
     el.addEventListener("click", event => {
@@ -2320,9 +2320,9 @@
   const typedStanding = (p, r) => p.words.filter(w => !r.struck.includes(w) && !r.guesses.includes(w));
   const typedCanCross = (p, r) => typedStanding(p, r).some(w => r.guesses.some(g => modeKey(p, g, w) !== modeKey(p, g, p.answer)));
   // The button beside the typing boxes: "Auto cross off" (wiggling green when it would cross
-  // something off), and "Guess" once a single card is left. Only that Guess wins.
+  // something off), and "Solve!" once a single card is left. Only that one wins.
   function typedButton(p, r) {
-    if (typedStanding(p, r).length === 1) return `<button type="button" class="dp-auto-x is-guess" data-typed-guess>Guess</button>`;
+    if (typedStanding(p, r).length === 1) return `<button type="button" class="dp-auto-x is-guess" data-typed-guess>Solve!</button>`;
     const ready = typedCanCross(p, r);
     return `<button type="button" class="dp-auto-x${ready ? " is-ready" : ""}" data-auto-cross${ready ? "" : " disabled"}>Auto<br>cross off</button>`;
   }
@@ -5750,8 +5750,8 @@ ${statsTabs(stats, diff)}
   // why each tile came out the way it did.
   const fbName = f => ({ correct: `<b data-c="hit">${colorName("hit")}</b>`, present: `<b data-c="near">${colorName("near")}</b>`, absent: "<b>gray</b>" })[f];
   const WEEKLY_RULES = {
-    typed: () => `<p>The secret is one of the 16 words, but you <b>don't pick a card</b> here: <b>type any 5-letter word</b> in the box and press Guess.</p>
-      <p>Words on the board can't be typed. Tap cards to cross them off, or press <b>Auto cross off</b>. When one card is left, press the green <b>Guess</b> button to win. A wrong one costs +1.</p>`,
+    typed: () => `<p>The secret is one of the 16 words, but you <b>don't pick a card</b> here: <b>type any 5-letter word</b> in the box and press Enter.</p>
+      <p>Words on the board can't be typed. Tap cards to cross them off, or press <b>Auto cross off</b>. When one card is left, press the green <b>Solve!</b> button to win. A wrong one costs +1.</p>`,
     big: () => `<p>A <b>big grid</b>: 18 words instead of 16, with the full colors of grid 1.</p>
       <p>${fbName("correct")}: right letter, right spot.<br>${fbName("present")}: in the word, another spot.<br><b>Gray</b>: not in the word.</p>`,
     small: () => `<p>A <b>small grid</b>: just 12 words, but you only get the <b>counts</b>, like grid 3: how many letters are in the right spot ${countChip("X", "correct")} and in the wrong spot ${countChip("Y", "present")}, not which ones.</p>`,

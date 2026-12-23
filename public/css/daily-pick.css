@@ -3561,7 +3561,7 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-bonus-like button { font: 700 15px/1 inherit; font-family: inherit; color: inherit; background: rgba(255,255,255,.07); border: 1px solid rgba(236,228,214,.35); border-radius: 999px; padding: 11px 20px; cursor: pointer; }
 #dailyPickScreen.dp-light .dp-bonus-like button { background: #fffdf8; border-color: #cfc6b6; }
 /* Typing: the button glows a soft, slowly pulsing green when it can cross something off; solid green "Guess" for the last card. */
-.dp-auto-x.is-ready, #dailyPickScreen.dp-light .dp-auto-x.is-ready { border-color: var(--dp-hit); background: rgba(79,155,92,.45); animation: dp-x-pulse 2.6s ease-in-out infinite; }
+.dp-auto-x.is-ready, #dailyPickScreen.dp-light .dp-auto-x.is-ready { border-color: var(--dp-hit); background: var(--dp-hit); color: #fff; animation: dp-x-pulse 2.6s ease-in-out infinite; }
 .dp-auto-x.is-guess, #dailyPickScreen.dp-light .dp-auto-x.is-guess { background: var(--dp-hit); border-color: var(--dp-hit); color: #fff; font-size: 15px; padding: 11px 14px; }
 @keyframes dp-x-pulse { 0%, 100% { transform: none; box-shadow: 0 0 0 0 rgba(79,155,92,0); } 50% { transform: scale(1.04); box-shadow: 0 0 12px 1px rgba(79,155,92,.5); } }
 @media (prefers-reduced-motion: reduce) { .dp-auto-x.is-ready { animation: none; background: var(--dp-hit); color: #fff; } }
