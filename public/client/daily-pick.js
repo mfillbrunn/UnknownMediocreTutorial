@@ -6523,23 +6523,29 @@ ${statsTabs(stats, diff)}
       <div class="dp-start-title">Unstruck</div>
       <div class="dp-start-pitch">Find the <b>secret word</b> among 16 words.</div>
       <button type="button" class="dp-next dp-start-play">Get started</button></div>`;
-    el.addEventListener("click", event => { event.stopPropagation(); if (!event.target.closest(".dp-start-play")) return; track("welcome-closed"); el.remove(); });
+    el.addEventListener("click", event => { event.stopPropagation(); if (!event.target.closest(".dp-start-play")) return; track("welcome-closed"); el.remove(); solveSaid = ""; render(); });
     $("dailyPickScreen").appendChild(el);
   }
-  // Under the guess's colors, in place of the color key: what's known, and what to do.
-  // (Redrawn with the board. After a wrong guess, why it couldn't be the word.)
+  // A pop-up pointing at the guess's colors: what's known, and what to do. It sits between
+  // the grid and Guess (so it never covers either), in place of the color key.
+  // (Redrawn with the board, popping in when it says something new. After a wrong
+  // guess, why it couldn't be the word.)
+  let solveSaid = "";
   function solvePanel() {
     const row = document.querySelector("#dailyPickRoot .dp-key-row"), r = round(), wrong = r.guesses.length > 1 ? r.guesses[r.guesses.length - 1] : "";
     if (!row || r.solved) return;
     const why = !wrong.includes("l") ? ": no L" : wrong[3] === "l" ? ": its L is 4th" : wrong[4] === "l" ? ": its L is 5th" : "";
     const el = document.createElement("div");
-    el.className = "dp-solve";
+    const say = wrong + r.guesses.length;
+    el.className = `dp-solve${say !== solveSaid ? " is-pop" : ""}`;
+    el.setAttribute("role", "status");
+    solveSaid = say;
     el.innerHTML = `<div class="dp-solve-head">${wrong ? `Not ${up(wrong)}${why}. The secret word:` : `Your last guess: <b>SHILL</b>. The secret word:`}</div>
       <div class="dp-solve-line"><span>${tile("s", "correct")}</span><span><b>starts with S</b></span></div>
       <div class="dp-solve-line"><span>${tile("l", "present")}</span><span><b>has an L</b>, but not 4th or 5th</span></div>
       <div class="dp-solve-line"><span>${tile("h", "absent")}${tile("i", "absent")}${tile("l", "absent")}</span><span>has <b>no H, no I</b>, no second L</span></div>
       <div class="dp-solve-do"><span>${selected ? `Now press <b>Guess</b>!` : `Tap a word <b>twice</b>, then press <b>Guess</b>.<br>Can you find it?`}</span></div>`;
-    row.before(el);
+    document.querySelector("#dailyPickRoot .dp-board").after(el);
     row.classList.add("is-solve");
   }
   // Solved: on to today's puzzle (the tips start there).
@@ -7553,7 +7559,7 @@ ${statsTabs(stats, diff)}
     return to(v === "test" ? "done" : "test", `dp-lab-status is-${v}`, LAB_STATUS[v]) + (v === "old" ? "" : to("old", "dp-lab-x", "&times;", "Mark as obsolete"));
   };
   // For the test site's feedback chat (client/lab-chat.js): what's being played right now.
-  const saying = () => { const el = document.querySelector("#dpCoachSay, #dpTutSay, #dpTipSay, #dpTourSay"); return el && !el.hidden ? el.innerText.trim() : ""; };
+  const saying = () => { const el = document.querySelector("#dpCoachSay, #dpTutSay, #dpTipSay, #dpTourSay, .dp-solve"); return el && !el.hidden ? el.innerText.trim() : ""; };
   if (TEST_SITE) window.unstruckLabState = () => (!state || !puzzles ? {} : { lab: state.lab || null, labPage: LAB_PAGE, start: splashOpen(), tutorial: { kind: store.get(ONB_KEY) || "", phase: coach?.phase || tutc?.step || "", tour: tour ? tour.i + 1 : 0, saying: saying() }, game, playMode, date: state.date, current, count: puzzles.length, done: over() && !advanceTimer, selected, settings, state, puzzles: puzzles.map(({ words, answer, kind, mode, themeList, theme }) => ({ words, answer, kind, mode, themeList, theme: theme?.key })) });
   function openLab() {
     if (!TEST_SITE || !LAB_PAGE) return;
