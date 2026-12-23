@@ -6568,8 +6568,9 @@ ${statsTabs(stats, diff)}
     // What to do is over the words (its room is kept from the start, so nothing jumps).
     const todo = document.createElement("div");
     todo.className = `dp-solve-do${step ? " is-off" : solveStep === steps.length && !selected ? " is-new" : ""}`;
-    todo.innerHTML = selected ? "Now press <b>Guess</b>!" : "Can you find it? Tap it <b>twice</b> to pick it.";
+    todo.innerHTML = selected ? "Now press <b>Guess</b>!" : "Can you find it? Tap it <b>twice</b>.";
     board.before(todo);
+    board.classList.toggle("is-find", !step && !selected); // (the words still in play glow, so the eye goes up there)
     if (selected) row.querySelector(".dp-side-guess")?.classList.add("is-tut");
     row.classList.add("is-solve");
     row.classList.toggle("is-waiting", !!step);
