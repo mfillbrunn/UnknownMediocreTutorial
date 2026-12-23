@@ -8,8 +8,14 @@
   const get = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
   // The private link (#chat=code) connects this browser once.
-  const fromLink = /[#&]chat=([a-z0-9]{26})/.exec(location.hash);
-  if (fromLink) { set(KEY, fromLink[1]); history.replaceState(null, "", location.pathname + location.search); }
+  const takeLink = () => {
+    const m = /[#&]chat=([a-z0-9]{26})/i.exec(location.hash);
+    if (m) { set(KEY, m[1].toLowerCase()); history.replaceState(null, "", location.pathname + location.search); }
+    return !!m;
+  };
+  takeLink();
+  // The code from what was pasted: the code alone or the whole link.
+  const codeIn = text => (/chat=([a-z0-9]{26})(?![a-z0-9])/i.exec(text) || /^([a-z0-9]{26})$/i.exec(text.replace(/\s+/g, "")))?.[1].toLowerCase() || "";
 
   const host = document.createElement("div");
   host.id = "labChat";
@@ -83,20 +89,20 @@
   function draw() {
     const stick = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
     list.replaceChildren(...messages.map(m => { const d = document.createElement("div"); d.className = `m ${m.who === "you" ? "you" : ""}`; d.textContent = m.text; return d; }));
-    if (!messages.length) { const d = document.createElement("div"); d.className = "note"; d.textContent = connected() ? "Say what to change. What's on your screen is sent along." : "Paste your private code below to connect this browser."; list.append(d); }
+    if (!messages.length) { const d = document.createElement("div"); d.className = "note"; d.textContent = connected() ? "Say what to change. What's on your screen is sent along." : "This browser isn't connected yet. Paste your private feedback link below, once."; list.append(d); }
     if (waiting() && seen >= messages[messages.length - 1].id) { const d = document.createElement("div"); d.className = "seen"; d.textContent = "Seen"; list.append(d); }
     if (stick) list.scrollTop = list.scrollHeight;
     const last = messages[messages.length - 1]?.id || 0;
     if (!sheet.hidden && last) set(READ, String(last));
     dot.hidden = !messages.some(m => m.who === "claude" && m.id > Number(get(READ) || 0));
-    box.placeholder = connected() ? "Type feedback" : "Private code";
+    box.placeholder = connected() ? "Type feedback" : "Paste your link";
   }
   async function load() {
     clearTimeout(timer);
     if (connected() && !document.hidden) {
       try {
         const res = await api(`?after=${messages[messages.length - 1]?.id || 0}`);
-        if (res.status === 401) { set(KEY, ""); messages = []; status.textContent = "That code didn't work"; }
+        if (res.status === 401) { set(KEY, ""); messages = []; status.textContent = "That link didn't work"; }
         else if (res.list) {
           const have = new Set(messages.map(m => m.id));
           messages.push(...res.list.filter(m => !have.has(m.id)));
@@ -128,8 +134,9 @@
     if (!text || sending) return;
     if (!connected()) {
       box.value = "";
-      if (!/^[a-z0-9]{26}$/.test(text)) { status.textContent = "That code didn't work"; return; }
-      set(KEY, text); draw(); showWhere(); return load();
+      const code = codeIn(text);
+      if (!code) { status.textContent = "That isn't the private link"; return; }
+      status.textContent = ""; set(KEY, code); draw(); showWhere(); return load();
     }
     sending = true; $(".send").disabled = true;
     try {
@@ -141,6 +148,8 @@
     await load();
     list.scrollTop = list.scrollHeight;
   });
+  // The link tapped while the lab was already open here: no reload happens.
+  window.addEventListener("hashchange", () => { if (takeLink()) { status.textContent = ""; showWhere(); draw(); load(); } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
   document.body.appendChild(host);
   draw();
