@@ -2016,9 +2016,9 @@
       track(`adpuzzle-solved`);
       root.innerHTML = `<div class="dp-summary dp-coach-done">
         <div class="dp-done-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <div class="dp-verdict">You got it: ${up(puzzles[0].answer)}!</div>
-        <p class="dp-done-lead">${state.solveTut ? "Today's puzzle has 3 grids. Tap a word <b>once</b> to cross it out when it can't be the secret." : "That's Unstruck. Today's puzzle has 3 grids,<br>each a little trickier."}</p>
-        <button type="button" class="dp-next dp-brag dp-done-play" data-ad-done>Play today's puzzle</button>
+        <div class="dp-verdict">${state.solveTut && !state.solveTwo ? "Good job!" : `You got it: ${up(puzzles[0].answer)}!`}</div>
+        <p class="dp-done-lead">${state.solveTwo ? "You're ready. Today's puzzle has 3 grids." : state.solveTut ? "Ok, now let's try one from the beginning." : "That's Unstruck. Today's puzzle has 3 grids,<br>each a little trickier."}</p>
+        <button type="button" class="dp-next dp-brag dp-done-play" data-ad-done>${state.solveTut && !state.solveTwo ? "Let's go" : "Play today's puzzle"}</button>
       </div>`;
       return;
     }
@@ -6545,6 +6545,7 @@ ${statsTabs(stats, diff)}
   function solvePanel() {
     const row = document.querySelector("#dailyPickRoot .dp-key-row"), r = round(), wrong = r.guesses.length > 1 ? r.guesses[r.guesses.length - 1] : "";
     if (!row || r.solved) return;
+    if (state.solveTwo) return solveTwoPanel(row, r);
     if (selected || wrong || r.struck.length !== AD_PUZZLES.shill_slake.struck.length + 1) solveStep = 9; // (already playing)
     const steps = solveSteps(), step = steps[solveStep];
     const why = !wrong.includes("l") ? "it has no L" : `its L is ${wrong[3] === "l" ? "4th" : "5th"}`;
@@ -6581,8 +6582,72 @@ ${statsTabs(stats, diff)}
     const at = step.on.map(i => letters[i]?.getBoundingClientRect()).filter(Boolean), box = board.getBoundingClientRect();
     if (at.length) el.style.setProperty("--at", `${Math.max(26, Math.min(el.offsetWidth - 26, (at[0].left + at[at.length - 1].right) / 2 - (box.left + box.width / 2 - el.offsetWidth / 2)))}px`);
   }
+  // Part 2: a whole game from the beginning (YACHT's grid). Any first word will do, YACHT
+  // is suggested; then what its colors say, crossing out, and the rest is up to them.
+  async function startSolveTwo() {
+    const ad = AD_PUZZLES.yacht;
+    track("tutorial-two");
+    await startPractice({ showcase: true, ad: "solve2", grids: [{ mode: "full", answer: ad.answer, words: ad.words }] });
+    if (playMode !== "practice") return;
+    state.solveTut = state.solveTwo = true;
+    solveSaid = "";
+    stopClock();
+    render();
+  }
+  const anA = letter => `${/[aefhilmnorsx]/.test(letter) ? "an" : "a"} <b>${letter.toUpperCase()}</b>`;
+  // What one guess's colors say, a short line per color.
+  function solveClues(g, f) {
+    const line = (tiles, text) => `<div class="dp-solve-line"><span>${tiles}</span><span>${text}</span></div>`;
+    const at = kind => [...g].map((c, i) => i).filter(i => f[i] === kind), colored = new Set([...g].filter((c, i) => f[i] !== "absent"));
+    const gray = [...new Set(at("absent").map(i => g[i]))];
+    const rest = () => at("present").map(i => line(tile(g[i], "present"), `Has ${anA(g[i])}, not ${ORD[i]}`)).join("")
+      + (gray.length ? line(gray.slice(0, 3).map(c => tile(c, "absent")).join(""), cap(gray.map(c => `no ${colored.has(c) ? "2nd " : ""}${c.toUpperCase()}`).join(", "))) : "");
+    // (many greens: one line for all of them, so it still fits the screen)
+    const greens = at("correct"), many = greens.length > 1 && greens.length + at("present").length + (gray.length ? 1 : 0) > 3;
+    return many ? line(greens.map(i => tile(g[i], "correct")).join(""), "Right spot").replace('dp-solve-line"', 'dp-solve-line is-many"') + rest() : greens.map(i => line(tile(g[i], "correct"), `${i === 0 ? "Starts with" : i === 4 ? "Ends with" : `${ORD[i]} letter is`} <b>${g[i].toUpperCase()}</b>`)).join("")
+      + rest();
+  }
+  // A word to cross out, with the plainest reason there is.
+  function solveOut(r, g, f) {
+    const p = puzzles[current], colored = [...g].filter((c, i) => f[i] !== "absent");
+    const out = p.words.filter(w => !r.struck.includes(w) && !r.guesses.includes(w) && fbKey(g, w) !== f.join());
+    for (const w of out) { const c = colored.find(x => !w.includes(x)); if (c) return { w, why: `has no ${c.toUpperCase()}` }; }
+    for (const w of out) { const c = [...g].find(x => !colored.includes(x) && w.includes(x)); if (c) return { w, why: `has ${anA(c)}` }; }
+    return null;
+  }
+  function solveTwoPanel(row, r) {
+    const p = puzzles[current], g = r.guesses[0], f = g ? feedback(g, p.answer) : null, n = r.guesses.length;
+    const board = document.querySelector("#dailyPickRoot .dp-board");
+    const crossed = r.struck.filter(w => !r.guesses.includes(w));
+    const wrongly = n ? crossed.find(w => r.guesses.every(x => fbKey(x, w) === fbKey(x, p.answer))) : "";
+    const ex = n === 1 && !crossed.length ? solveOut(r, g, f) : null;
+    const said = selected ? "Now press <b>Guess</b>!"
+      : !n ? "Try YACHT first. Tap it <b>twice</b>."
+      : wrongly ? `${up(wrongly)} still fits.<small>Tap it to bring it back.</small>`
+      : ex ? `Now try to eliminate words.<small>${up(ex.w)} ${ex.why}: tap it <b>once</b>.</small>`
+      : coachLeft().length ? "Eliminate more words,<small>or tap one <b>twice</b> to guess it.</small>" : "Now guess!<small>Tap a word <b>twice</b>.</small>";
+    const todo = document.createElement("div");
+    todo.className = `dp-solve-do${n ? " is-two" : ""}${said !== solveSaid ? " is-new" : ""}`;
+    todo.setAttribute("role", "status");
+    todo.innerHTML = `<div>${said}</div>`;
+    board.before(todo);
+    solveSaid = said;
+    const point = selected ? "" : !n ? "yacht" : wrongly || ex?.w || "";
+    if (point) wordEl(point)?.classList.add("is-point");
+    if (selected) row.querySelector(".dp-side-guess")?.classList.add("is-tut");
+    // The first guess's colors in words; after that, the game's own color key.
+    if (n > 1) return;
+    row.classList.add("is-solve");
+    if (!n) return;
+    const el = document.createElement("div");
+    el.className = `dp-solve${state.solveShown ? "" : " is-pop is-late"}`;
+    if (!state.solveShown) setTimeout(() => { if (state) state.solveShown = true; }, 900);
+    el.innerHTML = `<div class="dp-solve-head">The secret word:</div>${solveClues(g, f)}`;
+    board.after(el);
+  }
   // Solved: on to today's puzzle (the tips start there).
   function adPuzzleDone() {
+    if (state.solveTut && !state.solveTwo && over()) return startSolveTwo();
     track("adpuzzle-next");
     if (state.solveTut) {
       try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch (e) { /* private mode */ }
