@@ -120,7 +120,7 @@
   // The test copy of the site (play-staging…, or a local copy): new things show there first.
   const TEST_SITE = /(^|[.-])staging[.-]|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
   // Test site: ?new shows the game as a brand-new player sees it on the live site
-  // (?new=card, tips or new: one of the tutorials being tested). This browser's game
+  // (?new=2: tutorial 2, "solve"; ?new=card, tips or new: the older ones being tested). This browser's game
   // data is put aside first (same browser id), before anything here reads it;
   // "Back to my own game" puts it back (testRestore).
   const TEST_BACKUP_KEY = "unstruck-test.backup"; // (not umt.*: never synced)
@@ -132,7 +132,7 @@
       if (!localStorage.getItem(TEST_BACKUP_KEY)) localStorage.setItem(TEST_BACKUP_KEY, JSON.stringify(Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)]))));
       keys.forEach(k => localStorage.removeItem(k));
       localStorage.removeItem("unstruck-lab.speed");
-      history.replaceState(null, "", `${location.pathname}?onboard=${["card", "tips", "new"].includes(as) ? as : "live"}`);
+      history.replaceState(null, "", `${location.pathname}?onboard=${as === "2" ? "solve" : ["card", "tips", "new", "solve"].includes(as) ? as : "live"}`);
     }
   } catch (e) { /* storage blocked */ }
   const SPEED_GRIDS = 10;
@@ -2017,7 +2017,7 @@
       root.innerHTML = `<div class="dp-summary dp-coach-done">
         <div class="dp-done-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <div class="dp-verdict">You got it: ${up(puzzles[0].answer)}!</div>
-        <p class="dp-done-lead">That's Unstruck. Today's puzzle has 3 grids,<br>each a little trickier.</p>
+        <p class="dp-done-lead">${state.solveTut ? "Today's puzzle has 3 grids. Tap a word <b>once</b> to cross it out when it can't be the secret." : "That's Unstruck. Today's puzzle has 3 grids,<br>each a little trickier."}</p>
         <button type="button" class="dp-next dp-brag dp-done-play" data-ad-done>Play today's puzzle</button>
       </div>`;
       return;
@@ -3853,6 +3853,7 @@ ${statsTabs(stats, diff)}
     const root = $("dailyPickRoot");
     if (!root) return;
     showClock();
+    $("dailyPickScreen")?.classList.toggle("is-solve-tut", !!state?.solveTut);
     $("dailyPickScreen")?.classList.remove("has-kbd"); // (a typed grid puts it back)
     if (statsPreview && playMode === "daily" && game === "daily" && !over()) return renderStatsPreview(root);
     if ((over() || (playMode === "practice" && state.coachDone)) && !advanceTimer) return renderSummary(root);
@@ -4112,7 +4113,8 @@ ${statsTabs(stats, diff)}
     // Arrows with the alphabet: A to Z under the cards, to read the arrows by.
     const abcStrip = puzzle.abc ? `<div class="dp-abc" aria-hidden="true">${["abcdefghijklm", "nopqrstuvwxyz"].map(row => `<div class="dp-abc-row">${[...row].map(c => `<span>${c.toUpperCase()}</span>`).join("")}</div>`).join("")}</div>` : "";
     root.innerHTML = `<div class="dp-board is-diamond${puzzle.slice ? " is-slice" : puzzle.throws ? " is-throw" : ""}${puzzle.abc ? " has-abc" : ""}${full ? " is-full" : ""}${huge ? " is-huge" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>${abcStrip}
-      <div class="dp-center">${typed ? `${typedLog}<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards && !themesKind ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${themesKind ? "" : tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div><div class="dp-guess-pair">${neg ? "" : resetButton(r)}${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>${neg ? "Pick" : "Guess"}</button>`}</div></div>` : `<div class="dp-key-row is-plain"><div class="dp-key">${key}</div>${resetButton(r)}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
+      <div class="dp-center">${typed ? `${typedLog}<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards && !themesKind ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${themesKind ? "" : tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div><div class="dp-guess-pair">${neg || state.solveTut ? "" : resetButton(r)}${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>${neg ? "Pick" : "Guess"}</button>`}</div></div>` : `<div class="dp-key-row is-plain"><div class="dp-key">${key}</div>${resetButton(r)}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
+    if (state.solveTut) solvePanel();
   }
 
   // ---- Tap to cross out, drag to the middle to guess ------------------------
@@ -6179,6 +6181,7 @@ ${statsTabs(stats, diff)}
   // grid's banner (or its rule, the first time).
   function beginPlay() {
     const onb = game === "daily" && playMode === "daily" && !introSeen() ? onboardGroup() : "";
+    if (onb === "solve") return startSolveTut();
     if (onb === "card") {
       // A: the opening card, then play (no tips).
       try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch (e) { /* private mode */ }
@@ -6499,9 +6502,56 @@ ${statsTabs(stats, diff)}
     render();
     setTimeout(() => { if (playMode === "practice" && !round().solved) { tip = { stage: "ad", ask: ad.ask, at: Date.now() }; tipShow(); } }, 300);
   }
+  // ---- Tutorial 2 (test site: ?new=2) ----------------------------------------------
+  // A game nearly won: SHILL was the last guess, 4 words are left and one fits. A short
+  // hello, then what SHILL's colors say, in words, and the player finds SLAKE. Then the
+  // solved card, and today's puzzle.
+  async function startSolveTut() {
+    const ad = AD_PUZZLES.shill_slake;
+    track("tutorial-start");
+    await startPractice({ showcase: true, ad: "solve", grids: [{ mode: "full", answer: ad.answer, words: ad.words }] });
+    if (playMode !== "practice") return;
+    state.solveTut = true;
+    state.rounds[0].guesses = [ad.guess];
+    state.rounds[0].struck = [ad.guess, ...ad.struck];
+    stopClock();
+    render();
+    const el = document.createElement("div");
+    el.className = "dp-welcome";
+    el.innerHTML = `<div class="dp-intro-card dp-start-card dp-welcome-card dp-hello" role="dialog" aria-label="Welcome">
+      <div class="dp-welcome-hi">Hello, welcome to</div>
+      <div class="dp-start-title">Unstruck</div>
+      <div class="dp-start-pitch">Find the <b>secret word</b> among 16 words.</div>
+      <button type="button" class="dp-next dp-start-play">Get started</button></div>`;
+    el.addEventListener("click", event => { event.stopPropagation(); if (!event.target.closest(".dp-start-play")) return; track("welcome-closed"); el.remove(); });
+    $("dailyPickScreen").appendChild(el);
+  }
+  // Under the guess's colors, in place of the color key: what's known, and what to do.
+  // (Redrawn with the board. After a wrong guess, why it couldn't be the word.)
+  function solvePanel() {
+    const row = document.querySelector("#dailyPickRoot .dp-key-row"), r = round(), wrong = r.guesses.length > 1 ? r.guesses[r.guesses.length - 1] : "";
+    if (!row || r.solved) return;
+    const why = !wrong.includes("l") ? ": no L" : wrong[3] === "l" ? ": its L is 4th" : wrong[4] === "l" ? ": its L is 5th" : "";
+    const el = document.createElement("div");
+    el.className = "dp-solve";
+    el.innerHTML = `<div class="dp-solve-head">${wrong ? `Not ${up(wrong)}${why}. The secret word:` : `Your last guess: <b>SHILL</b>. The secret word:`}</div>
+      <div class="dp-solve-line"><span>${tile("s", "correct")}</span><span><b>starts with S</b></span></div>
+      <div class="dp-solve-line"><span>${tile("l", "present")}</span><span><b>has an L</b>, but not 4th or 5th</span></div>
+      <div class="dp-solve-line"><span>${tile("h", "absent")}${tile("i", "absent")}${tile("l", "absent")}</span><span>has <b>no H, no I</b>, no second L</span></div>
+      <div class="dp-solve-do"><span>${selected ? `Now press <b>Guess</b>!` : `Tap a word <b>twice</b>, then press <b>Guess</b>.<br>Can you find it?`}</span></div>`;
+    row.before(el);
+    row.classList.add("is-solve");
+  }
   // Solved: on to today's puzzle (the tips start there).
   function adPuzzleDone() {
     track("adpuzzle-next");
+    if (state.solveTut) {
+      try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch (e) { /* private mode */ }
+      track("tutorial-done");
+      ruleSeen("full");
+      dailyState.announced = dailyState.announced || [];
+      dailyState.announced[0] = true; // (grid 1 is the kind they just solved)
+    }
     try { localStorage.setItem(AD_PUZZLE_KEY, "1"); } catch (e) { /* private mode */ }
     tipClear();
     leavePractice();
@@ -6768,7 +6818,7 @@ ${statsTabs(stats, diff)}
     if (document.querySelector(".dp-test-bar")) return;
     const bar = document.createElement("div");
     bar.className = "dp-test-bar";
-    bar.innerHTML = `<button type="button" data-as="live">${testBackup() ? "Start again" : "See it as a new player"}</button>${testBackup() ? `<button type="button" data-as="">Back to my own game</button>` : ""}`;
+    bar.innerHTML = `<small>See it as a new player</small><button type="button" data-as="live">Tutorial 1 (live now)</button><button type="button" data-as="solve">Tutorial 2</button>${testBackup() ? `<button type="button" data-as="">Back to my own game</button>` : ""}`;
     bar.addEventListener("click", event => { const b = event.target.closest("button"); if (b) b.dataset.as ? testAsNewPlayer(b.dataset.as) : testRestore(); });
     document.body.appendChild(bar);
   }, 0);
@@ -6791,10 +6841,10 @@ ${statsTabs(stats, diff)}
   // ?onboard=live what new players get on the live site today: the welcome card, then the tips.
   const ONB_KEY = "umt.unstruck.onboard";
   const ONB_GROUPS = ["card", "tips", "new"];
-  const ONB_PARAM = (() => { try { const v = new URLSearchParams(location.search).get("onboard"); return ONB_GROUPS.includes(v) || (TEST_SITE && v === "live") ? v : ""; } catch (e) { return ""; } })();
+  const ONB_PARAM = (() => { try { const v = new URLSearchParams(location.search).get("onboard"); return ONB_GROUPS.includes(v) || (TEST_SITE && ["live", "solve"].includes(v)) ? v : ""; } catch (e) { return ""; } })();
   function onboardGroup() {
     let g = store.get(ONB_KEY);
-    if (ONB_GROUPS.includes(g) || g === "live") return g;
+    if (ONB_GROUPS.includes(g) || ["live", "solve"].includes(g)) return g;
     if (DEMO || Object.keys(loadHistory()).length || introSeen()) return ""; // (not a brand-new player: unchanged, not counted)
     g = (TEST_SITE && ONB_PARAM) || ONB_GROUPS[Math.floor(Math.random() * ONB_GROUPS.length)];
     store.set(ONB_KEY, g);
@@ -7694,6 +7744,7 @@ ${statsTabs(stats, diff)}
   }
 
   function endPractice() {
+    if (state?.solveTut) return adPuzzleDone();
     if (LAB_PAGE && TEST_SITE) { leavePractice(); render(); return openLab(); }
     leavePractice();
     current = firstUnsolved();
