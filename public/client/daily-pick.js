@@ -132,7 +132,7 @@
       if (!localStorage.getItem(TEST_BACKUP_KEY)) localStorage.setItem(TEST_BACKUP_KEY, JSON.stringify(Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)]))));
       keys.forEach(k => localStorage.removeItem(k));
       localStorage.removeItem("unstruck-lab.speed");
-      history.replaceState(null, "", `${location.pathname}?onboard=${as === "2" ? "solve" : ["card", "tips", "new", "solve"].includes(as) ? as : "live"}`);
+      history.replaceState(null, "", `${location.pathname}?onboard=${as === "2" ? "solve" : ["card", "tips", "new", "solve"].includes(as) ? as : "live"}${location.hash}`); // (the hash can carry the feedback chat's code)
     }
   } catch (e) { /* storage blocked */ }
   const SPEED_GRIDS = 10;
