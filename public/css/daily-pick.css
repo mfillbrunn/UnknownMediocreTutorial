@@ -3498,3 +3498,6 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 @media (max-width: 350px) { .dp-theme-acts { gap: 6px; } #dailyPickScreen .dp-theme-acts .dp-theme-more, #dailyPickScreen .dp-theme-acts .dp-theme-guess { font-size: 14px !important; white-space: nowrap; padding-left: 2px; padding-right: 2px; } }
 /* A pop-up with one button: in the middle. */
 .dp-sv-pick > button:only-child { grid-column: 1 / -1; justify-self: center; min-width: 50%; }
+
+/* No divider line between UNSTRUCK and the puzzle number. */
+.dp-title-grid, #dailyPickScreen.dp-light .dp-title-grid { border-left: 0; padding-left: 0; }
