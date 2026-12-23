@@ -7612,6 +7612,7 @@ ${statsTabs(stats, diff)}
       <div class="dp-rate-note">${labTab === "themes" ? "Tap one for a themed day: 3 fresh grids with its background." : "Tap one for a fresh grid every time."} ${labShow === "old" ? "Tap Obsolete to bring it back." : `Tap a status to move it to ${labShow === "done" ? "To test" : "Finished"}, or × if it's obsolete.`}</div>
       ${shown.map(([head, items]) => `<div class="dp-rate-group">${head ? `<div class="dp-rate-head">${head}</div>` : ""}${items.map(row).join("")}</div>`).join("") || `<div class="dp-rate-note">${{ test: "Nothing left to test.", done: "Nothing finished yet.", old: "Nothing obsolete." }[labShow]}</div>`}
       <a class="dp-link" href="/">Go to the test game</a>`;
+    $("dpChoose").classList.add("is-lab"); // (over the whole screen, however short the game behind it is)
     $("dpChoose").hidden = false;
     $("dpChooseCard").scrollTop = 0;
   }

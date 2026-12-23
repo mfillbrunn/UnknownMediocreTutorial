@@ -3769,3 +3769,9 @@ body:has(.dp-welcome) .dp-solve { visibility: hidden; }
   #dailyPickScreen.is-solve-tut .dp-board { grid-template-rows: repeat(4, 44px) 58px !important; }
   #dailyPickScreen.is-solve-tut .dp-word { height: 44px; }
 }
+
+/* The test lab's list covers the whole screen (inside the game's card it shrank to a
+   short results screen's height). */
+#dpChoose.is-lab { position: fixed; inset: 0; z-index: 80; border-radius: 0; padding: 12px; background: rgba(15,14,12,.94); }
+#dpChoose.is-lab #dpChooseCard { max-width: 420px; height: 100%; max-height: 100%; box-sizing: border-box; }
+#dailyPickScreen.dp-light #dpChoose.is-lab { background: rgba(240,234,222,.96); }
