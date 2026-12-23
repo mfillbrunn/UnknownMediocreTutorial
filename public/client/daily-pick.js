@@ -7482,7 +7482,7 @@ ${statsTabs(stats, diff)}
   ];
   const LAB_THEMES = ["spanish", "winter", "christmas", "food", "french", "animals", "music", "italian", "ocean", "sports", "birthday", "love"];
   const LAB_THEME_DONE = ["spanish", "winter"];
-  let labTheme = "christmas";
+  let labTab = "grids"; // or "themes"
   let labCount = 0;
   const labStatuses = () => { try { return JSON.parse(localStorage.getItem(LAB_STATUS_KEY)) || {}; } catch (e) { return {}; } };
   const labStatusOf = (id, dflt) => labStatuses()[id] || dflt;
@@ -7495,13 +7495,12 @@ ${statsTabs(stats, diff)}
     hideBanner();
     stopClock();
     const row = ([id, label, dflt]) => `<div class="dp-lab-row"><button type="button" class="dp-lab-play" data-lab-go="${id}">${label}</button>${labChip(id, dflt)}</div>`;
-    const themes = LAB_THEMES.map(key => `<label class="dp-lab-theme"><input type="radio" name="dpLabTheme" value="${key}"${key === labTheme ? " checked" : ""}><span>${THEMES[key].short}</span>${labChip(`theme-${key}`, LAB_THEME_DONE.includes(key) ? "done" : "test")}</label>`).join("");
+    const themeRow = key => `<div class="dp-lab-row"><button type="button" class="dp-lab-play" data-lab-go="theme" data-lab-theme="${key}">${THEMES[key].short}</button>${labChip(`theme-${key}`, LAB_THEME_DONE.includes(key) ? "done" : "test")}</div>`;
     $("dpChooseCard").innerHTML = `<div class="dp-rule-grid">Test lab</div>
-      <div class="dp-rate-note">Tap one for a fresh grid every time. Tap a status to change it.</div>
-      ${LAB_ITEMS.map(([head, items]) => `<div class="dp-rate-group"><div class="dp-rate-head">${head}</div>${items.map(row).join("")}</div>`).join("")}
-      <div class="dp-rate-group"><div class="dp-rate-head">Sunday themes (3 grids, with the background)</div>
-        <div class="dp-lab-themes" role="radiogroup" aria-label="Theme">${themes}</div>
-        <button type="button" class="dp-next dp-brag" data-lab-go="theme">Play a themed day</button></div>
+      <div class="dp-lb-pick" role="tablist">${[["grids", "Grids"], ["themes", "Themes"]].map(([k, l]) => `<button type="button" role="tab" data-lab-tab="${k}" aria-selected="${labTab === k}" class="${labTab === k ? "is-on" : ""}">${l}</button>`).join("")}</div>
+      <div class="dp-rate-note">${labTab === "themes" ? "Tap one for a themed day: 3 fresh grids with its background." : "Tap one for a fresh grid every time."} Tap a status to change it.</div>
+      ${labTab === "themes" ? `<div class="dp-rate-group">${LAB_THEMES.map(themeRow).join("")}</div>`
+        : LAB_ITEMS.map(([head, items]) => `<div class="dp-rate-group"><div class="dp-rate-head">${head}</div>${items.map(row).join("")}</div>`).join("")}
       <a class="dp-link" href="/">Go to the test game</a>`;
     $("dpChoose").hidden = false;
     $("dpChooseCard").scrollTop = 0;
@@ -7517,10 +7516,10 @@ ${statsTabs(stats, diff)}
       event.stopPropagation();
       return true;
     }
-    const radio = event.target.closest('input[name="dpLabTheme"]');
-    if (radio) { labTheme = radio.value; return true; }
+    const tab = event.target.closest("[data-lab-tab]");
+    if (tab) { event.stopPropagation(); labTab = tab.dataset.labTab; openLab(); return true; }
     const go = event.target.closest("[data-lab-go]");
-    if (go) { event.stopPropagation(); labStart(go.dataset.labGo, go.dataset.labGo === "theme" ? labTheme : ""); return true; }
+    if (go) { event.stopPropagation(); labStart(go.dataset.labGo, go.dataset.labTheme || ""); return true; }
     return false;
   }
   const labLabel = (id, theme) => (id === "theme" ? `${THEMES[theme].short} day` : LAB_ITEMS.flatMap(([, items]) => items).find(([k]) => k === id)?.[1] || id);
@@ -8166,7 +8165,7 @@ ${statsTabs(stats, diff)}
       if (TEST_SITE && event.target.closest?.("[data-lab-open]")) return openLab();
       if (event.target.closest?.("[data-next-theme]")) { const r = round(); r.themesShown = Math.max(1, r.themesShown || 1) + 1; track("theme-next"); save(); return render(); }
       const labGo = TEST_SITE && event.target.closest?.("[data-lab-go]");
-      if (labGo) return labStart(labGo.dataset.labGo, labGo.dataset.labTheme || labTheme);
+      if (labGo) return labStart(labGo.dataset.labGo, labGo.dataset.labTheme || "");
       if (event.target.closest?.("[data-end-again]")) { track("end-again"); return endScreen(); }
       const testOnb = TEST_SITE && event.target.closest?.("[data-test-onb]");
       if (testOnb) return testAsNewPlayer(testOnb.dataset.testOnb);

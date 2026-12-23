@@ -2648,10 +2648,6 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-lab-status { flex: none; font: inherit; font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 4px 9px; border: 1px solid; cursor: pointer; white-space: nowrap; }
 .dp-lab-status.is-done { color: #7ee08f; border-color: rgba(126,224,143,.45); background: rgba(126,224,143,.12); }
 .dp-lab-status.is-test { color: #ffc861; border-color: rgba(255,200,97,.45); background: rgba(255,200,97,.12); }
-.dp-lab-themes { display: grid; grid-template-columns: 1fr; gap: 2px; margin: 4px 0 10px; }
-.dp-lab-theme { display: flex; align-items: center; gap: 10px; padding: 6px 2px; font-size: 15px; font-weight: 700; cursor: pointer; }
-.dp-lab-theme input { width: 18px; height: 18px; margin: 0; accent-color: #f4c64a; }
-.dp-lab-theme span:first-of-type { flex: 1; text-align: left; }
 #dailyPickScreen.dp-light .dp-lab-status.is-done { color: #1f7a33; }
 #dailyPickScreen.dp-light .dp-lab-status.is-test { color: #9a6400; }
 
