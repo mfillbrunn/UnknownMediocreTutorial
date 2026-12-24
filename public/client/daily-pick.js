@@ -6640,16 +6640,18 @@ ${statsTabs(stats, diff)}
     setTimeout(() => { if (playMode === "practice" && !round().solved) { tip = { stage: "ad", ask: ad.ask, at: Date.now() }; tipShow(); } }, 300);
   }
   // ---- Tutorial 2 (test site: ?new=2) ----------------------------------------------
-  // 1: a game nearly won. SHILL was the last guess, 4 words are left and one fits: a short
-  //    hello, what SHILL's colors say, and the player finds SLAKE.
+  // 1: a game nearly won. SPILT was the last guess, 4 words are left and one fits: a short
+  //    hello, what SPILT's colors say, and the player finds SLAKE.
   // 2: a game from the beginning (YACHT's grid), with crossing out.
   // 3: one on their own (or skip it), then today's puzzle.
   const SOLVE_PARTS = 3;
+  // (The ad's grid, with SPILT for SHILL: one L, so gray simply means "not in the word".)
+  const SOLVE_START = { ...AD_PUZZLES.shill_slake, guess: "spilt", words: AD_PUZZLES.shill_slake.words.map(w => w === "shill" ? "spilt" : w) };
   const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   async function startSolveTut() {
     const reached = Number(store.get(`${ONB_KEY}.part`)) || 1; // (a reload goes on with the part they were at)
     if (reached > 1 && reached <= SOLVE_PARTS) return startSolvePart(reached);
-    const ad = AD_PUZZLES.shill_slake;
+    const ad = SOLVE_START;
     track("tutorial-start");
     await startPractice({ showcase: true, ad: "solve", grids: [{ mode: "full", answer: ad.answer, words: ad.words }] });
     if (playMode !== "practice") return;
@@ -6692,11 +6694,11 @@ ${statsTabs(stats, diff)}
     if (!calm()) document.querySelector(".dp-solve-next")?.animate([{ transform: "none" }, { transform: "scale(1.04)" }, { transform: "none" }], { duration: 220, easing: "ease-out" });
   }
   const solveSteps = () => [
-    { kind: "plain", at: 2, lead: "We'll start in the middle of a game.", sub: "Your last guess: <b>SHILL</b>" },
+    { kind: "plain", at: 2, lead: "We'll start in the middle of a game.", sub: "Your last guess: <b>SPILT</b>" },
     { kind: "plain", at: 2, lead: "Use it to find the secret word.", sub: "Its colors are your clues" },
     { kind: "correct", on: [0], at: 0, lead: `${cap(colorName("hit"))}: right spot`, sub: "It starts with <b>S</b>" },
     { kind: "present", on: [3], at: 3, lead: `${cap(colorName("near"))}: wrong spot`, sub: "It has an <b>L</b>, but not 4th" },
-    { kind: "absent", on: [1, 2, 4], at: 2, lead: "Gray: not in the word", sub: "No <b>H</b>, no <b>I</b>, only one <b>L</b>" }
+    { kind: "absent", on: [1, 2, 4], at: 2, lead: "Gray: not in the word", sub: "No <b>P</b>, no <b>I</b>, no <b>T</b>" }
   ];
   // Everything the guesses say together. (only: just these letters of the last one, for the steps)
   function solveKnow(guesses, answer, only) {
@@ -6735,7 +6737,7 @@ ${statsTabs(stats, diff)}
     if (!row || !board) return;
     if (state.solvePart === 3) return solveFree(board);
     const r = round(), two = state.solvePart === 2, answer = puzzles[current].answer, n = r.guesses.length, last = r.guesses[n - 1] || "", f = last ? feedback(last, answer) : [];
-    if (!two && (selected || n > 1 || r.struck.length !== AD_PUZZLES.shill_slake.struck.length + 1)) solveStep = 9; // (already playing)
+    if (!two && (selected || n > 1 || r.struck.length !== SOLVE_START.struck.length + 1)) solveStep = 9; // (already playing)
     const steps = two ? [] : solveSteps(), step = steps[solveStep], intro = !two && !solveStep;
     const key = `${two}${Math.min(solveStep, 5)}${n}`;
     if (key !== solveFx.key) solveFx = { key, at: Date.now(), late: n > solveFx.n ? 840 : 0, n };
@@ -6805,7 +6807,7 @@ ${statsTabs(stats, diff)}
     if (selected) return { press: true };
     const two = state.solvePart === 2, name = w => w.toUpperCase();
     if (!n) solveEarly = r.struck.slice();
-    const start = two ? (n ? solveEarly : []) : AD_PUZZLES.shill_slake.struck;
+    const start = two ? (n ? solveEarly : []) : SOLVE_START.struck;
     const crossed = r.struck.filter(w => !r.guesses.includes(w) && !start.includes(w));
     // One tap where two were asked for: the word is crossed out now, and one more tap picks it.
     if ((two ? !n : true) && crossed.length === 1 && crossed[0] === r.struck[r.struck.length - 1]) return { html: `<b>Tap ${name(crossed[0])} again</b><span>One tap crosses out, two pick</span>`, point: crossed[0], taps: 1, again: true };
