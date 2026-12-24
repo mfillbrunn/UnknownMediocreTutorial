@@ -1042,7 +1042,7 @@
   const bonusSeen = () => { try { return JSON.parse(store.get(BONUS_SEEN_KEY) || "[]"); } catch (e) { return []; } };
   // Live: only on the days listed here (a surprise, not every day); the test site every day.
   const BONUS_DAYS = ["2026-12-10", ...Object.keys(BONUS_SCHEDULE)];
-  const bonusDue = () => BONUS4_ON && game === "daily" && playMode === "daily" && !DEMO && !bonusSeen().includes(state.date) && ((TEST_SITE && !asLive()) || BONUS_DAYS.includes(state.date));
+  const bonusDue = () => BONUS4_ON && game === "daily" && playMode === "daily" && !DEMO && !rookie() && !bonusSeen().includes(state.date) && ((TEST_SITE && !asLive()) || BONUS_DAYS.includes(state.date));
   // Yesterday's word that solved it all, for those who saw yesterday's bonus.
   const bonusYesterday = () => ""; // (the perfect word now shows right after solving)
   let endAfterBonus = false;
@@ -1859,6 +1859,8 @@
     && i < GRID_CAPS.length && puzzles[i] && !puzzles[i].kind && ["full", "split", "counts"].includes(puzzles[i].mode) ? GRID_CAPS[i] : null);
   // No earlier Daily on this device: today is the player's first.
   // A player's first 3 days: the guess limits don't bite yet (they play on).
+  // A first-time player (no day played before today): only the Daily, no weekly events or special grids yet.
+  const rookie = () => !asLive() && !Object.keys(loadHistory()).some(d => d !== (state?.date || today()));
   const firstDay = () => game === "daily" && Object.keys(loadHistory()).filter(d => d < state.date).length < 3;
   const capLine = (i = current) => (capOf(i) ? `Max guesses: ${capOf(i)}` : "");
   // (Climb's first grid, 2 words, is a warm-up: its guesses don't count.)
@@ -3194,7 +3196,7 @@
   }
   // The end screen's weekly event button (when there's one this week, not played yet).
   function endWeekly(t0) {
-    if (tourneyNow() || eventPaused()) return "";
+    if (rookie() || tourneyNow() || eventPaused()) return "";
     let done = null;
     try { done = (JSON.parse(localStorage.getItem(GAMES.speed.historyKey)) || {})[GAMES.speed.period()]; } catch (e) { /* none */ }
     if (done) return "";
@@ -3522,7 +3524,7 @@ ${statsTabs(stats, diff)}
     if (DEMO || !tourneyNow() || game !== "daily" || playMode !== "daily" || $("dpTnIntro")) return;
     const week = speedWeek(today());
     if (store.get(TN_INTRO_KEY) === week) return;
-    if (!introSeen() && !Object.keys(loadHistory()).length) return; // a brand-new player: the tutorial first
+    if (rookie()) return; // a brand-new player: the Daily first
     if (ruleOpen() || helpOpen() || introOpen()) return;
     store.set(TN_INTRO_KEY, week);
     const el = document.createElement("div");
@@ -5684,7 +5686,7 @@ ${statsTabs(stats, diff)}
   // A new week's event glows in the table until the player opens it (Play or Rules).
   const EVENT_SEEN_KEY = "umt.unstruck.eventSeen";
   function eventsCard() {
-    if (game !== "daily" || playMode !== "daily" || DEMO || !state) return "";
+    if (game !== "daily" || playMode !== "daily" || DEMO || !state || rookie()) return "";
     const t = today();
     const dow = new Date(`${t}T12:00:00Z`).getUTCDay();
     const next = day => addDays(t, (day - dow + 7) % 7); // today, if it's that day
