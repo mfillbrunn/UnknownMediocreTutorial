@@ -3726,17 +3726,26 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-sv-pick > button:only-child { grid-column: 1 / -1; justify-self: center; min-width: 50%; }
 
 .dp-word { -webkit-tap-highlight-color: transparent; }
-/* A guess keeps its secret: the card stays as it was picked until the big letters have
-   turned, then softly changes to its colors (or, on a win, to green with a small pop). */
-.dp-card-wait { position: absolute; inset: -1.5px; z-index: 3; display: grid; place-items: center; border-radius: inherit; background: var(--dp-accent); color: var(--dp-on-accent); font-size: var(--dp-word-size, 16px); font-weight: 800; text-transform: uppercase; pointer-events: none; animation: dp-wait-off .14s ease-out calc(var(--rv, 0ms) + .88s) both; }
+/* A word has three looks: picked (filled), guessed (outlined, and shaking a little while its
+   letters are being checked), then its result: the colors, or green with a small pop. */
+.dp-card-wait { position: absolute; inset: -1.5px; z-index: 3; display: grid; place-items: center; border-radius: inherit; background: var(--dp-accent); color: var(--dp-on-accent); font-size: var(--dp-word-size, 16px); font-weight: 800; text-transform: uppercase; pointer-events: none; animation: dp-guessed .14s ease-out var(--rv, 0ms) forwards, dp-wait-off .14s ease-out calc(var(--rv, 0ms) + .88s) forwards; --g-bg: #3a362f; }
+#dailyPickScreen.dp-light .dp-card-wait { --g-bg: #ece2cd; }
+@keyframes dp-guessed { to { background: var(--g-bg); color: var(--dp-accent); box-shadow: inset 0 0 0 2.5px var(--dp-accent); } }
+@keyframes dp-judge {
+  0%, 99% { box-shadow: none; } /* (no green glow before the result) */
+  0% { transform: none; } 12% { transform: scale(.95); }
+  24%, 48%, 72% { transform: translateX(-2.5px) rotate(-1.6deg) scale(.97); }
+  36%, 60%, 84% { transform: translateX(2.5px) rotate(1.6deg) scale(.97); }
+  100% { transform: none; }
+}
 /* (one word at a time: the old look goes, then the letters come in) */
 #dailyPickScreen .is-held .dp-card-face { animation: dp-face-in .2s ease-out calc(var(--rv, 0ms) + 1s) backwards; }
 #dailyPickScreen .is-solved.is-held .dp-card-face { animation: none; }
 @keyframes dp-face-in { from { opacity: 0; } }
 @keyframes dp-wait-off { from { opacity: 1; } to { opacity: 0; } }
-#dailyPickScreen .dp-word.just-guessed.is-held { animation: none; }
-#dailyPickScreen .dp-word.is-solved.just-guessed.is-held { animation: dp-held-win .45s ease-out calc(var(--rv, 0ms) + .88s) backwards; }
-@keyframes dp-held-win { 0% { transform: none; box-shadow: none; } 45% { transform: scale(1.1); } 100% { transform: none; } }
+#dailyPickScreen .dp-word.just-guessed.is-held { animation: dp-judge .86s ease-in-out var(--rv, 0ms); }
+#dailyPickScreen .dp-word.is-solved.just-guessed.is-held { animation: dp-judge .86s ease-in-out var(--rv, 0ms), dp-held-win .45s ease-out calc(var(--rv, 0ms) + .88s); }
+@keyframes dp-held-win { 0% { transform: none; } 45% { transform: scale(1.1); } 100% { transform: none; } }
 
 /* A lost grid waits for "Next grid": the words that still fit stay bright. */
 .dp-lost-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 48px; }
@@ -3756,21 +3765,6 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 #dailyPickScreen .dp-side-guess.is-won.is-new { animation: dp-won-edge .25s ease-out calc(var(--rv, 0ms) + 1s) backwards; } .dp-side-guess.is-won.is-new span { animation: dp-won-off .2s ease-out calc(var(--rv, 0ms) + 1s) backwards; } .dp-side-guess.is-won.is-new b { animation: dp-pop .45s cubic-bezier(.3,1.6,.5,1) calc(var(--rv, 0ms) + 1.05s) both; }
 @keyframes dp-won-edge { from { border-color: rgba(128,122,112,.35); } } @keyframes dp-won-off { from { opacity: .45; } }
 
-/* The month in the stats. */
-.dp-cal { padding: 10px 12px 12px; margin-bottom: 8px; border-radius: 10px; background: rgba(255,255,255,.04); }
-.dp-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; } .dp-cal-head b { font-size: 15px; font-weight: 800; }
-.dp-cal-go { display: grid; place-items: center; width: 44px; height: 36px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; } .dp-cal-go:disabled { opacity: .25; cursor: default; }
-.dp-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.dp-cal-grid small { font-size: 11px; font-weight: 700; text-align: center; opacity: .55; }
-.dp-cal-d { display: grid; place-items: center; height: 34px; padding: 0; border: 0; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; color: inherit; background: none; }
-span.dp-cal-d { opacity: .38; }
-button.dp-cal-d { cursor: pointer; font-weight: 800; }
-.dp-cal .is-under { background: var(--dp-hit); color: #fff; } .dp-cal .is-par { background: var(--dp-near); color: #211c12; } .dp-cal .is-over { background: #625d55; color: #fff; }
-.dp-cal-d.is-today { box-shadow: inset 0 0 0 1.5px currentColor; } span.dp-cal-d.is-today { opacity: .8; }
-.dp-cal-d.is-on { outline: 2px solid var(--dp-accent); outline-offset: 1.5px; }
-.dp-cal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; min-height: 24px; margin-top: 9px; font-size: 13px; }
-.dp-cal-foot span { display: inline-flex; align-items: center; gap: 5px; } .dp-cal-foot .is-key i { width: 11px; height: 11px; border-radius: 3px; }
-#dailyPickScreen.dp-light .dp-cal { background: #f6f1e6; } #dailyPickScreen.dp-light .dp-cal .is-over { background: #857f74; }
 .dp-ach-tabs { grid-template-columns: repeat(3, 1fr); }
 @media (prefers-reduced-motion: reduce) {
   .dp-card-wait, .dp-row.is-revealing .dp-tile::before { display: none; }

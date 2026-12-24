@@ -2026,37 +2026,6 @@
     return `<div class="dp-dist"><div class="dp-dist-title">Your scores</div>${rows}</div>`;
   }
 
-  // ---- The month at a glance (Overall): each day played, colored by its score ----------
-  let calMonth = "", calDay = "";
-  const monthMove = (m, by) => { const [y, n] = m.split("-").map(Number); return new Date(Date.UTC(y, n - 1 + by, 1)).toISOString().slice(0, 7); };
-  function calendarHtml() {
-    const history = loadHistory(), now = today(), par = G().par;
-    const first = (Object.keys(history).sort()[0] || now).slice(0, 7), last = now.slice(0, 7);
-    if (!calMonth || calMonth > last || calMonth < first) calMonth = last;
-    const tone = d => (d.score < par ? "is-under" : d.score === par ? "is-par" : "is-over");
-    const name = new Date(`${calMonth}-01T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
-    const lead = new Date(`${calMonth}-01T12:00:00Z`).getUTCDay();
-    const count = new Date(Date.UTC(+calMonth.slice(0, 4), +calMonth.slice(5), 0)).getUTCDate();
-    const cells = Array.from({ length: count }, (_, i) => {
-      const date = `${calMonth}-${String(i + 1).padStart(2, "0")}`, d = history[date], cls = `dp-cal-d${date === now ? " is-today" : ""}`;
-      return d ? `<button type="button" class="${cls} ${tone(d)}${date === calDay ? " is-on" : ""}" data-cal="${date}" aria-label="${name.split(" ")[0]} ${i + 1}: ${d.score} guesses">${i + 1}</button>` : `<span class="${cls}">${i + 1}</span>`;
-    }).join("");
-    const on = calDay.startsWith(calMonth) ? history[calDay] : null;
-    const arrow = (to, off, label, path) => `<button type="button" class="dp-cal-go" data-cal="${to}" aria-label="${label}"${off ? " disabled" : ""}><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
-    return `<div class="dp-cal" id="dpCal">
-      <div class="dp-cal-head">${arrow("prev", calMonth <= first, "Month before", "M10 3L5 8l5 5")}<b>${name}</b>${arrow("next", calMonth >= last, "Next month", "M6 3l5 5-5 5")}</div>
-      <div class="dp-cal-grid">${[..."SMTWTFS"].map(d => `<small>${d}</small>`).join("")}${lead ? `<i style="grid-column:span ${lead}"></i>` : ""}${cells}</div>
-      <div class="dp-cal-foot" role="status">${on ? `<b>${new Date(`${calDay}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}: ${on.score}</b> (${golfTerm(on.score - par)})${on.grids?.length ? `<span>${on.grids.map((n, i) => `${GRID_ICON(i)}${n}`).join(" ")}</span>` : ""}`
-        : `<span class="is-key"><i class="is-under"></i>Under par</span><span class="is-key"><i class="is-par"></i>Par</span><span class="is-key"><i class="is-over"></i>Over</span>`}</div></div>`;
-  }
-  function calTap(what) {
-    if (what === "prev" || what === "next") { calMonth = monthMove(calMonth, what === "prev" ? -1 : 1); calDay = ""; }
-    else calDay = calDay === what ? "" : what;
-    const el = $("dpCal");
-    if (el) el.outerHTML = calendarHtml();
-    track("calendar");
-  }
-
   function renderPracticeSummary(root) {
     setTitle(0);
     if (coach || state.coached) {
@@ -2831,7 +2800,6 @@
         ${stat(stats.bestScore || "–", "Best score")}
       </div>
       ${boardOn() && game === "daily" && boardDay1() ? `<div class="dp-day-avg" id="dpDayAvg">The leaderboard opens tomorrow.</div>` : ""}
-      ${game === "daily" && stats.played ? calendarHtml() : ""}
       ${stats.played >= 4 || game !== "daily" ? distributionChart(diff) : ""}</div>
       </div>`;
   }
@@ -4040,7 +4008,7 @@ ${statsTabs(stats, diff)}
       // Tapping a card crosses the word out (or brings it back); dragging it
       // into the middle spot guesses it.
       const xStrip = settings.input === "xbtn" && !elim && kind !== "neg" && !puzzle.slice && !puzzle.throws && !disabled ? `<span class="dp-xbtn" aria-hidden="true">${struck ? "↺" : `<svg viewBox="0 0 16 16" width="14" height="14" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`}</span>` : "";
-      return `<div class="${classes}${disabled ? "" : " is-tappable"}${xStrip ? " has-xbtn" : ""}${slide > 0 ? " is-slid-down" : slide < 0 ? " is-slid-up" : ""}" data-word="${word}" data-slide="${slide}" style="${later ? `--rd:${negWait()}ms;` : ""}${cutMade && cutAgo < 700 ? `--cd:${-cutAgo}ms;` : ""}${going >= 0 ? `--sd:${950 + going * 35 - (Date.now() - decided.at)}ms;` : ""}${sweep?.has(word) ? `--sd:${sweep.get(word) - (Date.now() - sweepAt)}ms;` : ""}grid-row:${gr + 1};grid-column:${gc + 1}"${disabled ? " disabled" : ""} role="button" tabindex="${disabled ? -1 : 0}" aria-label="${name(word)}: ${settings.input === "xbtn" && !elim ? (struck ? "crossed out: tap the left side to bring it back" : "tap the left side to cross it out, the word to pick it") : settings.input === "tap" && !elim ? (word === selected ? "picked, tap to clear" : struck ? "crossed out, tap to pick" : "tap to cross out") : `tap to ${struck ? "bring it back" : "cross it out"}${elim ? "" : ", or drag it to the guessing spot"}`}">${xStrip}${cutMade ? cutHtml(cutMade, `<span class="dp-card-face">${shown}</span>`) : `<span class="dp-card-face">${shown}</span>`}${held ? `<span class="dp-card-wait" aria-hidden="true">${word}</span>` : ""}</div>`;
+      return `<div class="${classes}${disabled ? "" : " is-tappable"}${xStrip ? " has-xbtn" : ""}${slide > 0 ? " is-slid-down" : slide < 0 ? " is-slid-up" : ""}" data-word="${word}" data-slide="${slide}" style="${later ? `--rd:${negWait()}ms;` : ""}${cutMade && cutAgo < 700 ? `--cd:${-cutAgo}ms;` : ""}${going >= 0 ? `--sd:${Math.round(950 + going * Math.min(35, 560 / gone.length) - (Date.now() - decided.at))}ms;` : ""}${sweep?.has(word) ? `--sd:${sweep.get(word) - (Date.now() - sweepAt)}ms;` : ""}grid-row:${gr + 1};grid-column:${gc + 1}"${disabled ? " disabled" : ""} role="button" tabindex="${disabled ? -1 : 0}" aria-label="${name(word)}: ${settings.input === "xbtn" && !elim ? (struck ? "crossed out: tap the left side to bring it back" : "tap the left side to cross it out, the word to pick it") : settings.input === "tap" && !elim ? (word === selected ? "picked, tap to clear" : struck ? "crossed out, tap to pick" : "tap to cross out") : `tap to ${struck ? "bring it back" : "cross it out"}${elim ? "" : ", or drag it to the guessing spot"}`}">${xStrip}${cutMade ? cutHtml(cutMade, `<span class="dp-card-face">${shown}</span>`) : `<span class="dp-card-face">${shown}</span>`}${held ? `<span class="dp-card-wait" aria-hidden="true">${word}</span>` : ""}</div>`;
     }).join("");
 
     const SPLIT_TILE = SPLIT_FILL;
@@ -8865,8 +8833,6 @@ ${statsTabs(stats, diff)}
       if (event.target.closest?.("#dpGuess")) return guessSelected();
       if (event.target.closest?.("[data-reset-marks]")) return resetMarks();
       if (event.target.closest?.("[data-lost-next]")) return lostNext();
-      const cal = event.target.closest?.("[data-cal]");
-      if (cal) return calTap(cal.dataset.cal);
       const kb = event.target.closest?.("[data-kb]");
       if (kb) return typedKey(kb.dataset.kb);
       if (event.target.closest?.("[data-bonus-back]")) return open("daily");
