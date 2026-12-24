@@ -6682,16 +6682,17 @@ ${statsTabs(stats, diff)}
   // head and leaves a "not here" mark, gray drops through. Guess (or Next) is always the
   // same button in the same place. (The board is redrawn on every tap: solveFx keeps the
   // time an animation began, so a tap in the middle of one never restarts or stops it.)
-  let solveSaid = "", solveStep = 0; // 0: "we'll start in the middle of a game"; then green, yellow, gray; then they play
+  let solveSaid = "", solveStep = 0; // 0: "we'll start in the middle of a game"; what a guess is good for; then green, yellow, gray; then they play
   let solveFx = { key: "", at: 0, late: 0, n: 0 };
   let solveEarly = []; // words crossed out before the first guess (they don't count as "eliminating")
   // During the color steps a tap on a word does nothing but point at Next.
-  const solveBusy = () => !!state?.solveTut && state.solvePart === 1 && solveStep < 4 && !over();
+  const solveBusy = () => !!state?.solveTut && state.solvePart === 1 && solveStep < 5 && !over();
   function solveNudge() {
     if (!calm()) document.querySelector(".dp-solve-next")?.animate([{ transform: "none" }, { transform: "scale(1.04)" }, { transform: "none" }], { duration: 220, easing: "ease-out" });
   }
   const solveSteps = () => [
     { kind: "plain", at: 2, lead: "We'll start in the middle of a game.", sub: "Your last guess: <b>SHILL</b>" },
+    { kind: "plain", at: 2, lead: "Use it to find the secret word.", sub: "Its colors are your clues" },
     { kind: "correct", on: [0], at: 0, lead: `${cap(colorName("hit"))}: right spot`, sub: "It starts with <b>S</b>" },
     { kind: "present", on: [3], at: 3, lead: `${cap(colorName("near"))}: wrong spot`, sub: "It has an <b>L</b>, but not 4th" },
     { kind: "absent", on: [1, 2, 4], at: 2, lead: "Gray: not in the word", sub: "No <b>H</b>, no <b>I</b>, only one <b>L</b>" }
@@ -6735,7 +6736,7 @@ ${statsTabs(stats, diff)}
     const r = round(), two = state.solvePart === 2, answer = puzzles[current].answer, n = r.guesses.length, last = r.guesses[n - 1] || "", f = last ? feedback(last, answer) : [];
     if (!two && (selected || n > 1 || r.struck.length !== AD_PUZZLES.shill_slake.struck.length + 1)) solveStep = 9; // (already playing)
     const steps = two ? [] : solveSteps(), step = steps[solveStep], intro = !two && !solveStep;
-    const key = `${two}${Math.min(solveStep, 4)}${n}`;
+    const key = `${two}${Math.min(solveStep, 5)}${n}`;
     if (key !== solveFx.key) solveFx = { key, at: Date.now(), late: n > solveFx.n ? 840 : 0, n };
     const ago = Date.now() - solveFx.at, fresh = ago < 2600;
     board.style.setProperty("--t", `${solveFx.late - ago}ms`);
@@ -6811,7 +6812,7 @@ ${statsTabs(stats, diff)}
     if (wrongly) return { html: `<b>${name(wrongly)} still fits</b><span>Tap it to bring it back</span>`, point: wrongly, taps: 1, again: true };
     if (!two) {
       const why = n < 2 ? "" : !last.includes("l") ? "it has no L" : `its L is ${last[3] === "l" ? "4th" : "5th"}`;
-      return { html: why ? `<b>Not ${name(last)}: ${why}</b><span>Try another. Tap it twice</span>` : `<b>Can you find it?</b><span>Tap it twice ${solveTap(2)}</span>` };
+      return { html: why ? `<b>Not ${name(last)}: ${why}</b><span>Try another. Tap it twice</span>` : `<b>Can you find it?</b><span>Use the clues, then tap it twice ${solveTap(2)}</span>` };
     }
     if (!n) return { html: "<b>Try YACHT first</b><span>Tap it twice</span>", point: "yacht", taps: 2 };
     const ex = !crossed.length && n === 1 ? solveOut(r, last, f) : null;
