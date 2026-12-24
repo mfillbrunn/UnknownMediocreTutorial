@@ -7390,10 +7390,12 @@ ${statsTabs(stats, diff)}
       <button type="button" class="dp-next dp-solve-next">${gx.step === gx.steps.length - 1 ? "Got it" : "Next"}${gx.steps.length > 1 ? `<span class="dp-pips" aria-hidden="true">${gx.steps.map((x, i) => `<i class="${i <= gx.step ? "is-on" : ""}"></i>`).join("")}</span>` : ""}</button>`;
     el.addEventListener("click", event => { event.stopPropagation(); gxNext(); });
     center.appendChild(el);
-    const tip = el.querySelector(".dp-lesson"), box = tip.getBoundingClientRect(), t = step.on.map(i => letters[i]?.getBoundingClientRect()).filter(Boolean);
-    // (it points at one of its letters: the one nearest the middle)
-    const mid = box.left + box.width / 2, x = t.map(b => b.left + b.width / 2).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0];
-    if (x) tip.style.setProperty("--at", `${Math.max(20, Math.min(box.width - 20, x - box.left))}px`);
+    // (the bubble's own size and place, not what it measures while it pops in)
+    const tip = el.querySelector(".dp-lesson"), box = { left: el.getBoundingClientRect().left + tip.offsetLeft, width: tip.offsetWidth }, t = step.on.map(i => letters[i]?.getBoundingClientRect()).filter(Boolean);
+    // One arrow for each letter it's about.
+    const mid = box.width / 2, at = t.map(b => b.left + b.width / 2 - box.left).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+    tip.style.setProperty("--at", `${at[0]}px`);
+    tip.insertAdjacentHTML("beforeend", at.filter((x, i) => !i || (x > 14 && x < box.width - 14)).map(x => `<i class="dp-gx-tip" style="left:${x}px"></i>`).join(""));
   }
   function tutAfterGuess() {
     if (gridExplain()) return;
