@@ -3892,6 +3892,9 @@ ${statsTabs(stats, diff)}
     showClock();
     $("dailyPickScreen")?.classList.toggle("is-solve-tut", !!state?.solveTut && state.solvePart < 3);
     $("dailyPickScreen")?.classList.toggle("is-solve-any", !!state?.solveTut);
+    // Tutorial 2: Skip sits at the top left the whole time (on the cards in between it's a link).
+    if (!state?.solveTut || over()) $("dpSolveSkip")?.remove();
+    else if (!$("dpSolveSkip")) document.querySelector("#dailyPickScreen .dp-head")?.insertAdjacentHTML("beforeend", `<button type="button" id="dpSolveSkip" class="dp-solve-skip" data-solve-skip aria-label="Skip the tutorial and play today's puzzle">Skip</button>`);
     $("dailyPickScreen")?.classList.remove("has-kbd"); // (a typed grid puts it back)
     if (statsPreview && playMode === "daily" && game === "daily" && !over()) return renderStatsPreview(root);
     if ((over() || (playMode === "practice" && state.coachDone)) && !advanceTimer) return renderSummary(root);
@@ -6674,9 +6677,11 @@ ${statsTabs(stats, diff)}
       <div class="dp-welcome-hi">Hello, welcome to</div>
       <div class="dp-start-title">Unstruck</div>
       <div class="dp-start-pitch">Find the <b>secret word</b> among 16 words.</div>
-      <button type="button" class="dp-next dp-start-play">Get started</button></div>`;
+      <button type="button" class="dp-next dp-start-play">Get started</button>
+      <button type="button" class="dp-link dp-hello-skip" data-hello-skip>Skip to today's puzzle</button></div>`;
     el.addEventListener("click", event => { 
       event.stopPropagation();
+      if (event.target.closest("[data-hello-skip]") && !el.classList.contains("is-going")) { el.remove(); return solveSkip("hello"); }
       if (!event.target.closest(".dp-start-play") || el.classList.contains("is-going")) return;
       track("welcome-closed");
       el.classList.add("is-going");
@@ -6878,8 +6883,15 @@ ${statsTabs(stats, diff)}
       <p class="dp-done-lead">${text}</p>
       ${end ? `<div class="dp-won-grids">${grids.map(([t, s], i) => `<div style="--i:${i}"><small>Grid ${i + 1}</small><span aria-hidden="true">${s}</span><p>${t}</p></div>`).join("")}</div>` : ""}
       <button type="button" class="dp-next dp-brag dp-done-play" data-ad-done>${go}</button>
-      ${part === 2 ? `<button type="button" class="dp-link" data-solve-skip>Skip to today's puzzle</button>` : ""}
+      ${!end ? `<button type="button" class="dp-link" data-solve-skip>Skip to today's puzzle</button>` : ""}
     </div>`;
+  }
+  // Skip, from anywhere in the tutorial: straight into today's grid 1.
+  function solveSkip(from) {
+    if (!state?.solveTut) return;
+    track(`tutorial-skip-${from || (over() ? `after${state.solvePart}` : `part${state.solvePart}`)}`);
+    adTrack("tutorial-skip");
+    adPuzzleDone(true);
   }
   // Solved: on to today's puzzle (the tips start there).
   function adPuzzleDone(skip) {
@@ -6887,7 +6899,7 @@ ${statsTabs(stats, diff)}
     track("adpuzzle-next");
     if (state.solveTut) {
       try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch (e) { /* private mode */ }
-      track("tutorial-done");
+      if (!skip) track("tutorial-done");
       store.set(`${ONB_KEY}.part`, 0);
       ruleSeen("full");
       dailyState.announced = dailyState.announced || [];
@@ -8710,7 +8722,7 @@ ${statsTabs(stats, diff)}
         return;
       }
       if (event.target.closest?.("[data-ad-done]")) return adPuzzleDone();
-      if (event.target.closest?.("[data-solve-skip]")) { track("tutorial-skip-free"); return adPuzzleDone(true); }
+      if (event.target.closest?.("[data-solve-skip]")) return solveSkip();
       const past = event.target.closest?.("[data-past-day]");
       if (past) { track("past-play"); return playArchive(past.dataset.pastDay); }
       if (event.target.closest?.("[data-past]")) return openPast();
