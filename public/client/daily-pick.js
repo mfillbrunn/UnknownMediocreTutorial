@@ -7325,7 +7325,28 @@ ${statsTabs(stats, diff)}
     } else if (tutc.step === "go") tutc.step = tutc.crossed ? "more" : "clue";
     tutStep();
   }
+  // The first time a player guesses on grid 2: what its colors say, on their own guess.
+  const SPLIT_SEEN_KEY = "umt.unstruck.splitSeen";
+  function splitExplain() {
+    const r = round(), grid = current;
+    if (puzzles[grid]?.mode !== "split" || puzzles[grid].kind || playMode !== "daily" || DEMO || coach || asLive() || !firstDay() || r.solved || r.guesses.length !== 1 || store.get(SPLIT_SEEN_KEY)) return false;
+    const g = r.guesses[0], f = feedback(g, puzzles[grid].answer), of = on => [...new Set([...g].filter((c, i) => (f[i] !== "absent") === on))];
+    const has = of(true), no = of(false).filter(c => !has.includes(c)), tiles = a => `<span class="dp-say-tiles">${a.join("")}</span>`;
+    const text = (has.length ? `${tiles(has.map(splitTile))} ${has.length === 1 ? "is" : "are"} <b>in the word</b>. Right or wrong spot? That's hidden.` : "")
+      + (no.length ? `${has.length ? "<br>" : ""}${tiles(no.map(c => tile(c, "absent")))} ${no.length === 1 ? "is" : "are"} not in the word.` : "")
+      + (simpleFirst() && !tutTaught ? "<br><b>Tap once</b> to cross out words that can't be it." : "");
+    tutHide();
+    setTimeout(() => {
+      if (current !== grid || r.guesses.length !== 1 || r.solved || round() !== r) return;
+      store.set(SPLIT_SEEN_KEY, "1");
+      tutTaught = true;
+      track("split-explained");
+      tutSay(text, { drop: true });
+    }, 900);
+    return true;
+  }
   function tutAfterGuess() {
+    if (splitExplain()) return;
     if (!simpleFirst()) return;
     const r = round(), grid = current;
     tutHide();
@@ -7403,6 +7424,7 @@ ${statsTabs(stats, diff)}
   }
   function maybeGuessTip() {
     const r = round();
+    if (puzzles[current]?.mode === "split" && !asLive() && !store.get(SPLIT_SEEN_KEY) && firstDay()) return; // (splitExplain says it)
     if (!newTipsDay() || r.solved || r.guesses.length !== 1 || !["split", "counts"].includes(puzzles[current]?.mode)) return;
     const grid = current;
     setTimeout(() => { if (current === grid && round().guesses.length === 1 && !round().solved) gridTip("pick", puzzles[grid].mode === "counts" ? countsExample() : null); }, 650);
