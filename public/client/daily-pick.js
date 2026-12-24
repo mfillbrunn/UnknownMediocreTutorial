@@ -6569,6 +6569,7 @@ ${statsTabs(stats, diff)}
     // What to do is over the words (its room is kept from the start, so nothing jumps).
     const todo = document.createElement("div");
     todo.className = `dp-solve-do${step ? " is-off" : solveStep === steps.length && !selected ? " is-new" : ""}`;
+    if (selected) todo.classList.add("is-plain");
     todo.innerHTML = selected ? "Now press <b>Guess</b>!" : "Can you find it? Tap it <b>twice</b>.";
     board.before(todo);
     board.classList.toggle("is-find", !step && !selected); // (the words still in play glow, so the eye goes up there)
@@ -6633,7 +6634,15 @@ ${statsTabs(stats, diff)}
     board.before(todo);
     solveSaid = said;
     const point = selected ? "" : !n ? "yacht" : wrongly || ex?.w || "";
-    if (point) wordEl(point)?.classList.add("is-point");
+    const pointed = point && wordEl(point);
+    if (pointed) {
+      // The bubble moves over the word's column and its tip points at it.
+      pointed.classList.add("is-point");
+      const box = board.getBoundingClientRect(), b = pointed.getBoundingClientRect(), x = b.left + b.width / 2 - box.left, w = todo.offsetWidth;
+      const left = Math.max(0, Math.min(box.width - w, x - w / 2));
+      todo.style.marginLeft = `${left}px`;
+      todo.style.setProperty("--at", `${Math.max(20, Math.min(w - 20, x - left))}px`);
+    } else todo.classList.add("is-plain"); // (about no word in particular: no tip)
     if (selected) row.querySelector(".dp-side-guess")?.classList.add("is-tut");
     // The first guess's colors in words; after that, the game's own color key.
     if (n > 1) return;

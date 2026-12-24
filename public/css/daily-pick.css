@@ -3750,7 +3750,9 @@ body:has(.dp-welcome) .dp-solve { visibility: hidden; }
 .dp-solve-do small { display: block; font-size: 15.5px; font-weight: 500; } .dp-solve-do small b { font-weight: 800; }
 .dp-solve-do.is-two { display: grid; align-content: center; min-height: 58px; padding: 4px 16px; line-height: 1.25; }
 .dp-solve-line.is-many { grid-template-columns: max-content 1fr; justify-content: center; }
-.dp-solve-do::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 13px; height: 13px; background: inherit; border-bottom-right-radius: 3px; transform: translateX(-50%) rotate(45deg); }
+.dp-solve-do { isolation: isolate; } .dp-solve-do::after { z-index: -1; } /* (the tip never covers the text) */
+.dp-solve-do.is-plain::after { display: none; }
+.dp-solve-do::after { content: ""; position: absolute; left: var(--at, 50%); bottom: -5px; width: 13px; height: 13px; background: inherit; border-bottom-right-radius: 3px; transform: translateX(-50%) rotate(45deg); }
 #dailyPickScreen.dp-light .dp-solve-do { background: #24211d; color: #fffdf8; }
 #dailyPickScreen.is-solve-tut .is-find .dp-word:not(.is-struck):not(.is-guessed) { animation: dp-find-glow 1.8s ease-in-out .7s infinite; }
 #dailyPickScreen.is-solve-tut .dp-word.is-point { animation: dp-find-glow 1.4s ease-in-out .5s infinite; } #dailyPickScreen.is-solve-tut.dp-light .dp-word.is-point { animation-name: dp-find-glow-l; }
@@ -3777,6 +3779,7 @@ body:has(.dp-welcome) .dp-solve { visibility: hidden; }
   .dp-solve:not(.is-intro) .dp-solve-head { margin-bottom: 2px; }
   .dp-solve-line { grid-template-columns: 64px 1fr; gap: 9px; padding: 2px 0; }
   .dp-solve-line .dp-say-tile { width: 20px; height: 20px; font-size: 13px; }
+  #dailyPickScreen.is-solve-tut .dp-drop-text { font-size: 12px; line-height: 1.3; }
   .dp-solve-do { margin-bottom: 9px; padding: 3px 12px; font-size: 16.5px; } .dp-solve-do small { font-size: 14px; } .dp-solve-do.is-two { min-height: 46px; padding: 3px 12px; }
   #dailyPickScreen.is-solve-tut .dp-board { grid-template-rows: repeat(4, 44px) 58px !important; }
   #dailyPickScreen.is-solve-tut .dp-word { height: 44px; }
