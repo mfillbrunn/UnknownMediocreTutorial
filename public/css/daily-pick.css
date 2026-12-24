@@ -276,36 +276,30 @@
   font-size: 11px; font-style: normal; font-weight: 800; color: #fff;
 }
 /* Fades in once the big tiles below have finished flipping. */
-.dp-word.just-guessed .dp-mini { animation: dp-fade-up .3s ease-out calc(var(--rv, 0ms) + .6s) both; }
+.dp-word.just-guessed .dp-mini { animation: dp-fade-up .3s ease-out .6s both; }
 @keyframes dp-fade-up { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
 /* ---------- Revealing a guess ---------- */
-/* Each tile starts gray, turns over, and shows its color from halfway on. */
-.dp-row.is-revealing .dp-tile { position: relative; animation: dp-turn .4s ease-in-out both; animation-delay: calc(var(--rv, 0ms) + var(--i) * 120ms); }
-.dp-row.is-revealing .dp-tile::before {
-  content: attr(data-l); position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; border-radius: inherit;
-  background: #2f2c28; box-shadow: inset 0 0 0 2px #57524a; color: #f1ece2; opacity: 0;
-  animation: dp-turn-gray .2s step-end backwards; animation-delay: calc(var(--rv, 0ms) + var(--i) * 120ms);
+.dp-row.is-revealing .dp-tile,
+.dp-row.is-revealing .dp-plain-word {
+  animation: dp-flip .42s ease-out both;
+  animation-delay: calc(var(--i) * 110ms);
 }
-#dailyPickScreen.dp-light .dp-row.is-revealing .dp-tile::before { background: #fffdf8; box-shadow: inset 0 0 0 2px #cfc6b6; color: #2b2925; }
-.dp-row.is-revealing .dp-count-tile { --i: 1 !important; } .dp-row.is-revealing .dp-count-tile ~ .dp-count-tile { --i: 3 !important; }
-@keyframes dp-turn { 0% { transform: none; } 50% { transform: perspective(300px) rotateX(90deg); animation-timing-function: step-end; } 50.1% { transform: perspective(300px) rotateX(-90deg); } 100% { transform: none; } }
-@keyframes dp-turn-gray { 0%, 100% { opacity: 1; } }
 @keyframes dp-flip {
   0% { transform: rotateX(90deg); opacity: .4; }
   100% { transform: rotateX(0); opacity: 1; }
 }
 /* The secret: once flipped, the tiles hop in a wave. */
 .dp-row.is-win .dp-tile {
-  animation: dp-turn .4s ease-in-out both, dp-hop .5s ease-in-out;
-  animation-delay: calc(var(--rv, 0ms) + var(--i) * 120ms), calc(var(--rv, 0ms) + 920ms + var(--i) * 70ms);
+  animation: dp-flip .42s ease-out both, dp-hop .5s ease-in-out both;
+  animation-delay: calc(var(--i) * 110ms), calc(700ms + var(--i) * 90ms);
 }
 @keyframes dp-hop {
   0%, 100% { transform: translateY(0); }
   40% { transform: translateY(-12px); }
   70% { transform: translateY(2px); }
 }
-.dp-result.is-new { display: inline-block; animation: dp-pop .45s cubic-bezier(.3,1.6,.5,1) calc(var(--rv, 0ms) + 1s) both; }
+.dp-result.is-new { display: inline-block; animation: dp-pop .45s cubic-bezier(.3,1.6,.5,1) 1s both; }
 @keyframes dp-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
 /* The secret's tile on the board: green, glowing. */
@@ -1072,8 +1066,8 @@ body.dp-light-page { background: #f3eee3; }
 .dp-card-counts i.is-correct { background: var(--dp-hit); }
 .dp-card-counts i.is-present { background: var(--dp-near); }
 /* Just guessed: the card turns over to show its feedback; the secret pops. */
-.dp-word.just-guessed { animation: dp-card-turn .5s ease-out var(--rv, 0ms); }
-.dp-word.is-solved.just-guessed { animation: dp-card-win .7s cubic-bezier(.3,1.6,.5,1) var(--rv, 0ms); }
+.dp-word.just-guessed { animation: dp-card-turn .5s ease-out; }
+.dp-word.is-solved.just-guessed { animation: dp-card-win .7s cubic-bezier(.3,1.6,.5,1); }
 @keyframes dp-card-turn { 0% { transform: perspective(500px) rotateY(90deg); } 100% { transform: none; } }
 @keyframes dp-card-win { 0% { transform: scale(.85); } 60% { transform: scale(1.08); } 100% { transform: none; } }
 .dp-hint-check { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(63,157,79,.18); color: #3f9d4f; font-size: 13px; }
@@ -3726,27 +3720,6 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-sv-pick > button:only-child { grid-column: 1 / -1; justify-self: center; min-width: 50%; }
 
 .dp-word { -webkit-tap-highlight-color: transparent; }
-/* A word has three looks: picked (filled), guessed (outlined, and shaking a little while its
-   letters are being checked), then its result: the colors, or green with a small pop. */
-.dp-card-wait { position: absolute; inset: -1.5px; z-index: 3; display: grid; place-items: center; border-radius: inherit; background: var(--dp-accent); color: var(--dp-on-accent); font-size: var(--dp-word-size, 16px); font-weight: 800; text-transform: uppercase; pointer-events: none; animation: dp-guessed .14s ease-out var(--rv, 0ms) forwards, dp-wait-off .14s ease-out calc(var(--rv, 0ms) + .88s) forwards; --g-bg: #3a362f; }
-#dailyPickScreen.dp-light .dp-card-wait { --g-bg: #ece2cd; }
-@keyframes dp-guessed { to { background: var(--g-bg); color: var(--dp-accent); box-shadow: inset 0 0 0 2.5px var(--dp-accent); } }
-@keyframes dp-judge {
-  0%, 99% { box-shadow: none; } /* (no green glow before the result) */
-  0% { transform: none; } 12% { transform: scale(.95); }
-  24%, 48%, 72% { transform: translateX(-2.5px) rotate(-1.6deg) scale(.97); }
-  36%, 60%, 84% { transform: translateX(2.5px) rotate(1.6deg) scale(.97); }
-  100% { transform: none; }
-}
-/* (one word at a time: the old look goes, then the letters come in) */
-#dailyPickScreen .is-held .dp-card-face { animation: dp-face-in .2s ease-out calc(var(--rv, 0ms) + 1s) backwards; }
-#dailyPickScreen .is-solved.is-held .dp-card-face { animation: none; }
-@keyframes dp-face-in { from { opacity: 0; } }
-@keyframes dp-wait-off { from { opacity: 1; } to { opacity: 0; } }
-#dailyPickScreen .dp-word.just-guessed.is-held { animation: dp-judge .86s ease-in-out var(--rv, 0ms); }
-#dailyPickScreen .dp-word.is-solved.just-guessed.is-held { animation: dp-judge .86s ease-in-out var(--rv, 0ms), dp-held-win .45s ease-out calc(var(--rv, 0ms) + .88s); }
-@keyframes dp-held-win { 0% { transform: none; } 45% { transform: scale(1.1); } 100% { transform: none; } }
-
 /* A lost grid waits for "Next grid": the words that still fit stay bright. */
 .dp-lost-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 48px; }
 .dp-lost-say { text-align: left; line-height: 1.25; }
@@ -3754,22 +3727,20 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-lost-say span { font-size: 14px; opacity: .8; }
 #dailyPickScreen.dp-light .dp-lost-say b { color: #c8323a; }
 #dailyPickScreen .dp-lost-row .dp-side-guess { min-width: 116px; padding: 0 14px; background: var(--dp-accent) !important; color: var(--dp-on-accent) !important; }
-.dp-lost-row.is-new { animation: dp-lost-in .3s ease-out calc(var(--rv, 0ms) + 1.05s) both; }
+.dp-lost-row.is-new { animation: dp-lost-in .3s ease-out 1.05s both; }
 @keyframes dp-lost-in { from { opacity: 0; transform: translateY(6px); } }
-.dp-word.is-lost-secret.is-lost-new { animation: dp-lost-ring .3s ease-out calc(var(--rv, 0ms) + 1.05s) backwards; }
+.dp-word.is-lost-secret.is-lost-new { animation: dp-lost-ring .3s ease-out 1.05s backwards; }
 @keyframes dp-lost-ring { from { border-color: rgba(128,122,112,.4); box-shadow: 0 0 0 0 transparent; } }
 /* A win is said on the Guess button. */
 .dp-side-guess.is-won { display: grid; } .dp-side-guess.is-won > * { grid-area: 1 / 1; } .dp-side-guess.is-won span { opacity: 0; }
 #dailyPickScreen .dp-side-guess.is-won:disabled { opacity: 1; border-color: var(--dp-hit); } .dp-side-guess.is-won b { color: var(--dp-hit-light, var(--dp-hit)); letter-spacing: 0; }
 #dailyPickScreen.dp-light .dp-side-guess.is-won b { color: var(--dp-hit); }
-#dailyPickScreen .dp-side-guess.is-won.is-new { animation: dp-won-edge .25s ease-out calc(var(--rv, 0ms) + 1s) backwards; } .dp-side-guess.is-won.is-new span { animation: dp-won-off .2s ease-out calc(var(--rv, 0ms) + 1s) backwards; } .dp-side-guess.is-won.is-new b { animation: dp-pop .45s cubic-bezier(.3,1.6,.5,1) calc(var(--rv, 0ms) + 1.05s) both; }
+#dailyPickScreen .dp-side-guess.is-won.is-new { animation: dp-won-edge .25s ease-out 1s backwards; } .dp-side-guess.is-won.is-new span { animation: dp-won-off .2s ease-out 1s backwards; } .dp-side-guess.is-won.is-new b { animation: dp-pop .45s cubic-bezier(.3,1.6,.5,1) 1.05s both; }
 @keyframes dp-won-edge { from { border-color: rgba(128,122,112,.35); } } @keyframes dp-won-off { from { opacity: .45; } }
 
 .dp-ach-tabs { grid-template-columns: repeat(3, 1fr); }
 @media (prefers-reduced-motion: reduce) {
-  .dp-card-wait, .dp-row.is-revealing .dp-tile::before { display: none; }
-  #dailyPickScreen .is-held .dp-card-face { animation: none; }
-  #dailyPickScreen .dp-word.just-guessed.is-held, #dailyPickScreen .dp-word.is-solved.just-guessed.is-held, .dp-lost-row.is-new, .dp-word.is-lost-secret.is-lost-new, .dp-side-guess.is-won, .dp-side-guess.is-won.is-new, .dp-side-guess.is-won.is-new * { animation: none !important; }
+  .dp-lost-row.is-new, .dp-word.is-lost-secret.is-lost-new, .dp-side-guess.is-won, .dp-side-guess.is-won.is-new, .dp-side-guess.is-won.is-new * { animation: none !important; }
 }
 
 /* Touch feedback on iPhone: a clear label over what can be tapped, with a hidden switch. */
@@ -3916,7 +3887,8 @@ body:has(.dp-welcome) .dp-know, body:has(.dp-welcome) .dp-ask, body:has(.dp-hell
 .dp-won .dp-link { animation: sv-rise .3s cubic-bezier(.2,.9,.3,1) .42s backwards; }
 #dailyPickScreen.is-solve-any .dp-won .dp-done-play, #dailyPickScreen .dp-hello .dp-start-play { border-radius: 14px; }
 /* the win: the letters flip, then the word on the board turns green */
-#dailyPickScreen.is-solve-any .dp-word.is-solved.just-guessed { animation: sv-win .5s .9s cubic-bezier(.3,1.5,.5,1) backwards; }
+#dailyPickScreen.is-solve-any .dp-row.is-win .dp-tile { animation: dp-flip .36s ease-out backwards, dp-hop .5s ease-in-out; animation-delay: calc(var(--i) * 80ms), calc(560ms + var(--i) * 70ms); }
+#dailyPickScreen.is-solve-any .dp-word.is-solved.just-guessed { animation: sv-win .5s .6s cubic-bezier(.3,1.5,.5,1) backwards; }
 @keyframes sv-win { 0% { background: #f1ece2; color: #24211d; box-shadow: none; } 45% { transform: scale(1.1); } }
 /* (a quick double tap never shows the red line) */
 #dailyPickScreen.is-solve-any .dp-word.is-struck.just-struck::after { animation-delay: .16s; animation-fill-mode: backwards; }
