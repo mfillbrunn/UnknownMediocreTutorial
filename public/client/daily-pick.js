@@ -6529,10 +6529,8 @@ ${statsTabs(stats, diff)}
     render();
     const el = document.createElement("div");
     el.className = "dp-welcome is-hello";
-    // (The picture is the game in a second: 16 words, crossed out until one is left.)
-    const order = [5, 12, 2, 15, 8, 1, 10, 7, 13, 0, 11, 4, 14, 3, 9];
     el.innerHTML = `<div class="dp-intro-card dp-start-card dp-welcome-card dp-hello" role="dialog" aria-label="Welcome">
-      <div class="dp-hello-grid" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i class="${i === 6 ? "is-secret" : ""}" style="--k:${order.indexOf(i)}"></i>`).join("")}</div>
+      ${HERO_SVG}
       <div class="dp-welcome-hi">Hello, welcome to</div>
       <div class="dp-start-title">Unstruck</div>
       <div class="dp-start-pitch">Find the <b>secret word</b> among 16 words.</div>
