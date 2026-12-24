@@ -267,6 +267,31 @@ def struck4(mark="check"):
 def crown2():
     return crown().replace('<circle cx="22" cy="45.5" r="2.6" fill="#e8413a"></circle><circle cx="32" cy="45.5" r="2.6" fill="#3f9be6"></circle><circle cx="42" cy="45.5" r="2.6" fill="#36b25a"></circle>',
         '<path d="M32 41.5 L36 45.5 L32 49.5 L28 45.5 Z" fill="#d0303a"></path><path d="M32 41.5 L36 45.5 H28 Z" fill="#ff8a8a"></path><circle cx="21" cy="45.5" r="2" fill="#fff1b0"></circle><circle cx="43" cy="45.5" r="2" fill="#fff1b0"></circle>')
+# Skill badges (id 2101 on): no number.
+def tile(x, y, t, fill, extra=""):
+    return f'<rect x="{x}" y="{y}" width="{t}" height="{t}" rx="3.2" fill="{fill}"></rect>' + extra
+def line(d, color="#ffffff", w=3.4):
+    return f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"></path>'
+def flagpole():
+    return ('<ellipse cx="32" cy="48" rx="15" ry="4.2" fill="#2f7a3c"></ellipse><ellipse cx="29" cy="47.6" rx="4.6" ry="1.7" fill="#06260f"></ellipse>'
+            + line("M29 47 V17", "#f4efe4", 2.6) + '<path d="M30 17 L46 23 L30 29 Z" fill="#ff5a5f"></path>')
+def ace():
+    return ('<rect x="20" y="14" width="24" height="35" rx="4.5" fill="#fffdf6" transform="rotate(-6 32 32)"></rect>'
+            '<g transform="rotate(-6 32 32)"><path d="M27.4 26 L33 21.5 V41 M27.4 41 H38.4" fill="none" stroke="#2b62c4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></g>')
+def mind():
+    return ('<path d="M14 32 Q32 13 50 32 Q32 51 14 32 Z" fill="#fffdf6"></path><circle cx="32" cy="32" r="8.6" fill="#7a4fd0"></circle><circle cx="32" cy="32" r="4.2" fill="#1b0f38"></circle><circle cx="35" cy="28.8" r="2" fill="#ffffff"></circle>')
+def wings():
+    return ('<path d="M32 27 Q24 15 9 17 Q12 22 17 23.6 Q14 24.6 13 27.4 Q18 31 24 30.6 Q22 32.6 22.6 35 Q28 36.6 32 45 Q36 36.6 41.4 35 Q42 32.6 40 30.6 Q46 31 51 27.4 Q50 24.6 47 23.6 Q52 22 55 17 Q40 15 32 27 Z" fill="#ffd84a"></path><path d="M32 45 L28.6 51 H35.4 Z" fill="#ffd84a"></path><circle cx="32" cy="27.5" r="4.4" fill="#fffdf6"></circle><path d="M32 28.4 L34.6 29.4 L32 32.4 L29.4 29.4 Z" fill="#ff9a35"></path>')
+def steady():
+    return "".join(tile(12.5 + i * 13.5, 25.5, 12, "#4f9b5c", line(f"M{15.7 + i * 13.5} {31.8} l2 2.1 l3.7 -4.3", w=2.3)) for i in range(3))
+def threes():
+    return "".join(tile(16 + c * 11.2, 16 + r * 11.2, 9.6, "#4f9b5c" if c == [1, 0, 2][r] else "#5f5a52") for r in range(3) for c in range(3))
+def breaker():
+    return (line("M13 32 H26 M38 32 H51", "#d9d2c4", 4.2) + '<path d="M36 11 L24 33 H31.5 L27.5 53 L41 28.5 H33.4 Z" fill="#ffd84a"></path>')
+def shield():
+    return ('<path d="M32 12 L49 18 V31 Q49 45 32 53 Q15 45 15 31 V18 Z" fill="#e8eef6"></path><path d="M32 12 L49 18 V31 Q49 45 32 53 Z" fill="#b4c4d8"></path>' + line("M24.5 32 L30 37.6 L40 26.6", "#2b62c4", 4.4))
+def gem():
+    return ('<path d="M20 18 H44 L53 29 L32 51 L11 29 Z" fill="#7fe8f0"></path><path d="M20 18 L24 29 H11 Z M44 18 L40 29 H53 Z" fill="#4cc4d8"></path><path d="M24 29 H40 L32 51 Z" fill="#b8f6fa"></path><path d="M20 18 H44 L40 29 H24 Z" fill="#dffcff"></path>')
 # n: (icon, ring light, ring dark, disc light, disc dark, glow, breaks out)
 B = {
  1:   (star_icon(),     "#ffe27a", "#e08a10", "#2c3a8c", "#0c1238", "#fff0a0", False),
@@ -288,6 +313,15 @@ B = {
  1100: (grad_cap(),     "#9ec4ff", "#1f4f9c", "#1d3f7c", "#08142e", "#8ab8ff", True),
  1200: (owl(),          "#d6c29a", "#6e5630", "#5e4a2a", "#221a0c", "#e8d29a", True),
  2001: (clover(),       "#fff1b0", "#c9900f", "#2f7a3c", "#06260f", "#9dff8a", False),
+ 2101: (flagpole(),     "#a6f0b4", "#2f7a3c", "#2f6a46", "#0c2216", "#9dff8a", False),
+ 2102: (ace(),          "#9ec4ff", "#1f4f9c", "#1d3f7c", "#08142e", "#8ab8ff", False),
+ 2103: (mind(),         "#d2b8ff", "#6a3ac0", "#5630a4", "#1b0c3c", "#c8a4ff", False),
+ 2104: (wings(),        "#ffc98a", "#b8601a", "#8a3a1a", "#320f06", "#ffb060", False),
+ 2105: (steady(),       "#c8d6e4", "#5a7088", "#34485c", "#101a24", "#a8c8e8", False),
+ 2106: (threes(),       "#ffe9a8", "#b98a1a", "#34312d", "#0e0d0c", "#ffd870", False),
+ 2107: (breaker(),      "#ff9a9a", "#a8242a", "#8c2228", "#350a0d", "#ff8a8a", False),
+ 2108: (shield(),       "#7cc4ff", "#1a5ad0", "#1d47a6", "#0b1a4c", "#5aa0ff", False),
+ 2109: (gem(),          "#8af4e6", "#0e9494", "#0f5a72", "#05202e", "#7ef0ff", False),
  1365: (laurel(),       "#ffe9a8", "#b98a1a", "#6a2a9c", "#26083e", "#ffd870", True),
  # Tournament winners (id 3000 + the tournament's number; the pill shows #n).
  3001: (struck4(),       "#ffe9a8", "#b98a1a", "#34312d", "#0e0d0c", "#ffd870", False),
@@ -316,7 +350,7 @@ def defs():
     for n, (_, rl, rd, dl, dd, gl, _o) in B.items():
         out.append(f'<linearGradient id="ub-{n}-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{rl}"></stop><stop offset="1" stop-color="{rd}"></stop></linearGradient>'
                    f'<radialGradient id="ub-{n}-d" cx=".5" cy=".35" r=".65"><stop offset="0" stop-color="{dl}"></stop><stop offset="1" stop-color="{dd}"></stop></radialGradient>'
-                   f'<radialGradient id="ub-{n}-g"><stop offset="0" stop-color="{gl}" stop-opacity="{.14 if n >= 3000 else .5}"></stop><stop offset="1" stop-color="{gl}" stop-opacity="0"></stop></radialGradient>')
+                   f'<radialGradient id="ub-{n}-g"><stop offset="0" stop-color="{gl}" stop-opacity="{.14 if n >= 3000 else .3 if n > 2100 else .5}"></stop><stop offset="1" stop-color="{gl}" stop-opacity="0"></stop></radialGradient>')
     return "".join(out)
 def svg(n, num):
     icon, rl, rd, dl, dd, gl, out_ = B[n]

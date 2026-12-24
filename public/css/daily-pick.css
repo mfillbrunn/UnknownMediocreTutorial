@@ -3719,6 +3719,54 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 /* A pop-up with one button: in the middle. */
 .dp-sv-pick > button:only-child { grid-column: 1 / -1; justify-self: center; min-width: 50%; }
 
+/* A guess keeps its secret: the card stays as it was picked until the big letters have
+   turned, then flips to its colors (or, on a win, to green). */
+.dp-card-wait { position: absolute; inset: -1.5px; z-index: 3; display: grid; place-items: center; border-radius: inherit; background: var(--dp-accent); color: var(--dp-on-accent); font-size: var(--dp-word-size, 16px); font-weight: 800; text-transform: uppercase; pointer-events: none; animation: dp-wait-off .01s linear .97s forwards; }
+@keyframes dp-wait-off { to { visibility: hidden; } }
+#dailyPickScreen .dp-word.just-guessed.is-held { animation: dp-held .5s ease-in-out .72s both; }
+#dailyPickScreen .dp-word.is-solved.just-guessed.is-held { animation: dp-held-win .68s ease-in-out .7s both; }
+@keyframes dp-held { 0% { transform: none; } 50% { transform: perspective(500px) rotateY(90deg); } 50.1% { transform: perspective(500px) rotateY(-90deg); } 100% { transform: none; } }
+@keyframes dp-held-win { 0% { transform: none; box-shadow: none; } 40% { transform: perspective(500px) rotateY(90deg); box-shadow: none; } 40.1% { transform: perspective(500px) rotateY(-90deg); } 76% { transform: scale(1.12); } 100% { transform: none; } }
+
+/* A lost grid waits for "Next grid": the words that still fit stay bright. */
+.dp-lost-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 48px; }
+.dp-lost-say { text-align: left; line-height: 1.25; }
+.dp-lost-say b { display: block; font-size: 16px; white-space: nowrap; color: #ff7a7e; }
+.dp-lost-say span { font-size: 14px; opacity: .8; }
+#dailyPickScreen.dp-light .dp-lost-say b { color: #c8323a; }
+#dailyPickScreen .dp-lost-row .dp-side-guess { min-width: 116px; padding: 0 14px; background: var(--dp-accent) !important; color: var(--dp-on-accent) !important; }
+.dp-lost-row.is-new { animation: dp-lost-in .3s ease-out 1.05s both; }
+@keyframes dp-lost-in { from { opacity: 0; transform: translateY(6px); } }
+.dp-word.is-lost-secret.is-lost-new { animation: dp-lost-ring .3s ease-out 1.05s backwards; }
+@keyframes dp-lost-ring { from { border-color: rgba(128,122,112,.4); box-shadow: 0 0 0 0 transparent; } }
+/* A win is said on the Guess button. */
+.dp-side-guess.is-won { display: grid; } .dp-side-guess.is-won > * { grid-area: 1 / 1; } .dp-side-guess.is-won span { opacity: 0; }
+#dailyPickScreen .dp-side-guess.is-won:disabled { opacity: 1; border-color: var(--dp-hit); } .dp-side-guess.is-won b { color: var(--dp-hit-light, var(--dp-hit)); letter-spacing: 0; }
+#dailyPickScreen.dp-light .dp-side-guess.is-won b { color: var(--dp-hit); }
+#dailyPickScreen .dp-side-guess.is-won.is-new { animation: dp-won-edge .25s ease-out 1s backwards; } .dp-side-guess.is-won.is-new span { animation: dp-won-off .2s ease-out 1s backwards; } .dp-side-guess.is-won.is-new b { animation: dp-pop .45s cubic-bezier(.3,1.6,.5,1) 1.05s both; }
+@keyframes dp-won-edge { from { border-color: rgba(128,122,112,.35); } } @keyframes dp-won-off { from { opacity: .45; } }
+
+/* The month in the stats. */
+.dp-cal { padding: 10px 12px 12px; margin-bottom: 8px; border-radius: 10px; background: rgba(255,255,255,.04); }
+.dp-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; } .dp-cal-head b { font-size: 15px; font-weight: 800; }
+.dp-cal-go { display: grid; place-items: center; width: 44px; height: 36px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; } .dp-cal-go:disabled { opacity: .25; cursor: default; }
+.dp-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.dp-cal-grid small { font-size: 11px; font-weight: 700; text-align: center; opacity: .55; }
+.dp-cal-d { display: grid; place-items: center; height: 34px; padding: 0; border: 0; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; color: inherit; background: none; }
+span.dp-cal-d { opacity: .38; }
+button.dp-cal-d { cursor: pointer; font-weight: 800; }
+.dp-cal .is-under { background: var(--dp-hit); color: #fff; } .dp-cal .is-par { background: var(--dp-near); color: #211c12; } .dp-cal .is-over { background: #625d55; color: #fff; }
+.dp-cal-d.is-today { box-shadow: inset 0 0 0 1.5px currentColor; } span.dp-cal-d.is-today { opacity: .8; }
+.dp-cal-d.is-on { outline: 2px solid var(--dp-accent); outline-offset: 1.5px; }
+.dp-cal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; min-height: 24px; margin-top: 9px; font-size: 13px; }
+.dp-cal-foot span { display: inline-flex; align-items: center; gap: 5px; } .dp-cal-foot .is-key i { width: 11px; height: 11px; border-radius: 3px; }
+#dailyPickScreen.dp-light .dp-cal { background: #f6f1e6; } #dailyPickScreen.dp-light .dp-cal .is-over { background: #857f74; }
+.dp-ach-tabs { grid-template-columns: repeat(3, 1fr); }
+@media (prefers-reduced-motion: reduce) {
+  .dp-card-wait { display: none; }
+  #dailyPickScreen .dp-word.just-guessed.is-held, #dailyPickScreen .dp-word.is-solved.just-guessed.is-held, .dp-lost-row.is-new, .dp-word.is-lost-secret.is-lost-new, .dp-side-guess.is-won, .dp-side-guess.is-won.is-new, .dp-side-guess.is-won.is-new * { animation: none !important; }
+}
+
 /* Touch feedback on iPhone: a clear label over what can be tapped, with a hidden switch. */
 .dp-tick { position: absolute; inset: 0; z-index: 4; border-radius: inherit; cursor: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .dp-tick input { position: absolute; top: 0; left: 0; width: 1px; height: 1px; margin: 0; visibility: hidden; pointer-events: none; }
