@@ -2493,7 +2493,7 @@
     const words = bragWords(n, par, place(b), isNew);
     if (words) bragShow(words); else surveyMaybe();
   }
-  // New players (their first few days) also get it for 10 guesses or fewer, or just for all three grids.
+  // New players (their first few days) also get it at par, or for 10 guesses or fewer.
   const BRAG_NEW_DAYS = 5;
   function bragWords(n, par, place, isNew = true) {
     const under = par - n, ask = "Think your friends can beat that?";
@@ -2503,8 +2503,9 @@
     }
     if (under > 0) return { kind: "par", head: `${golfTerm(-under)}! ${under} under par`, sub: `Only ${n} guesses today. ${ask}` };
     if (!isNew) return null;
+    if (!under) return { kind: "even", head: "Par! Right on target", sub: `All three grids in ${n} guesses. ${ask}` };
     if (n <= 10) return { kind: "ten", head: `All three in ${n} guesses!`, sub: `That's a great score. ${ask}` };
-    return { kind: "all", head: "You beat all three grids!", sub: "Nicely done. Think your friends can do it too?" };
+    return null; // (over par: "All solved" is for day 1's end screen only)
   }
   // The gold trophy with the star: glow, slow rays, a shine, sparkles and
   // confetti bursting out of the cup (the share pop-up, and day 1's end screen).
@@ -3203,10 +3204,12 @@
     // (The same row as on the results: "Weekly event: Climb  Rules  Play".)
     return `<div class="dp-evt dp-end-evt es-rise" style="animation-delay:${t0 + 1200}ms"><div class="dp-evt-row"><span class="dp-evt-k">Weekly event:</span><span class="dp-evt-v">${weekName()}<button type="button" class="dp-evt-go" data-end="weekly">Play</button></span></div></div>`;
   }
+  // A player's first day, over par, every grid solved: that's what counts, not the par.
+  const firstSolved = diff => game === "daily" && diff > 0 && !state.rounds.some(r => r.lost) && Object.keys(loadHistory()).length <= 1;
   function endScreen() {
-    const par = G().par, total = totalGuesses(), diff = total - par;
-    const term = golfTerm(diff).toUpperCase();
-    const tone = diff < 0 ? "var(--dp-hit)" : diff === 0 ? "var(--dp-near)" : "var(--dp-miss)";
+    const par = G().par, total = totalGuesses(), diff = total - par, first = firstSolved(diff);
+    const term = first ? "ALL SOLVED" : golfTerm(diff).toUpperCase();
+    const tone = diff < 0 || first ? "var(--dp-hit)" : diff === 0 ? "var(--dp-near)" : "var(--dp-miss)";
     const words = term.split(" ");
     const longest = Math.max(...words.map(w => w.length));
     const room = Math.min(346, window.innerWidth - 44);
@@ -3215,8 +3218,8 @@
     const tiles = words.map(w => `<div class="dp-end-row">${[...w].map(ch => `<span class="dp-end-tile es-tile${diff === 0 ? " is-par" : ""}" style="animation-delay:${150 + 90 * k++}ms;width:${size}px;height:${Math.round(size * 1.13)}px;font-size:${Math.round(size * .56)}px;background:${tone}">${ch}</span>`).join("")}</div>`).join("");
     const t0 = 150 + 90 * k + 250;
     const lost = state.rounds.map((r, i) => (r.lost ? i + 1 : 0)).filter(Boolean);
-    const sub = `${diff < 0 ? `${-diff} under par ${par}` : diff === 0 ? `Even with par ${par}` : `${diff} over par ${par}`}${lost.length ? (lost.length === state.rounds.length ? " · every grid ran out of guesses" : ` · grid${lost.length > 1 ? "s" : ""} ${lost.join(" and ")} ran out of guesses`) : ""}`;
-    const C = 2 * Math.PI * 66, drawn = Math.round(C * (diff <= 0 ? 1 : Math.max(.25, par / total)));
+    const sub = first ? "All 3 grids on your first day" : `${diff < 0 ? `${-diff} under par ${par}` : diff === 0 ? `Even with par ${par}` : `${diff} over par ${par}`}${lost.length ? (lost.length === state.rounds.length ? " · every grid ran out of guesses" : ` · grid${lost.length > 1 ? "s" : ""} ${lost.join(" and ")} ran out of guesses`) : ""}`;
+    const C = 2 * Math.PI * 66, drawn = Math.round(C * (diff <= 0 || first ? 1 : Math.max(.25, par / total)));
     const rules = { full: "Full colors", split: "Split colors", counts: "Counts only" };
     // The three grids, and a bonus grid 4 (the surprise one, or Friday's) as a fourth box once played.
     let fri = null;
@@ -3231,11 +3234,11 @@
     el.id = "dpEnd";
     el.className = "dp-end";
     el.setAttribute("role", "dialog");
-    el.setAttribute("aria-label", `${golfTerm(diff)}: ${total} guesses`);
+    el.setAttribute("aria-label", `${first ? "All 3 grids solved" : golfTerm(diff)}: ${total} guesses`);
     el.innerHTML = `<div class="dp-end-in">
       <div class="dp-end-head"><span><b>UNSTRUCK</b> #${G().number(state.date)}</span><span>${new Date(`${state.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</span></div>
       ${Object.keys(loadHistory()).length === 1 && !lost.length ? `<div class="dp-end-trophy">${trophySvg("dp-trophy dp-trophy-end")}</div>` : ""}
-      <div class="dp-end-cheer es-rise" style="animation-delay:40ms">${endCheer(diff, lost.length)} <span class="dp-end-streak">· ${computeStats().current}-day streak</span></div>
+      <div class="dp-end-cheer es-rise" style="animation-delay:40ms">${first ? "Nicely done!" : endCheer(diff, lost.length)} <span class="dp-end-streak">· ${computeStats().current}-day streak</span></div>
       <div class="dp-end-tiles">${tiles}</div>
       <div class="dp-end-sub es-rise" style="animation-delay:${t0}ms">${sub}</div>
       <div class="dp-end-ring"><svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="66" class="dp-end-track"></circle>
