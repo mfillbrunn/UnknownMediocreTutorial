@@ -2014,11 +2014,12 @@
     const n = state.rounds[0].guesses.length;
     if (state.adPuzzle) {
       track(`adpuzzle-solved`);
+      if (state.solveTut) { root.innerHTML = solveDone(); return; }
       root.innerHTML = `<div class="dp-summary dp-coach-done">
         <div class="dp-done-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <div class="dp-verdict">${state.solveTut && !state.solveTwo ? "Good job!" : `You got it: ${up(puzzles[0].answer)}!`}</div>
-        <p class="dp-done-lead">${state.solveTwo ? "You're ready. Today's puzzle has 3 grids." : state.solveTut ? "Ok, now let's try one from the beginning." : "That's Unstruck. Today's puzzle has 3 grids,<br>each a little trickier."}</p>
-        <button type="button" class="dp-next dp-brag dp-done-play" data-ad-done>${state.solveTut && !state.solveTwo ? "Let's go" : "Play today's puzzle"}</button>
+        <div class="dp-verdict">You got it: ${up(puzzles[0].answer)}!</div>
+        <p class="dp-done-lead">That's Unstruck. Today's puzzle has 3 grids,<br>each a little trickier.</p>
+        <button type="button" class="dp-next dp-brag dp-done-play" data-ad-done>Play today's puzzle</button>
       </div>`;
       return;
     }
@@ -3853,7 +3854,8 @@ ${statsTabs(stats, diff)}
     const root = $("dailyPickRoot");
     if (!root) return;
     showClock();
-    $("dailyPickScreen")?.classList.toggle("is-solve-tut", !!state?.solveTut);
+    $("dailyPickScreen")?.classList.toggle("is-solve-tut", !!state?.solveTut && state.solvePart < 3);
+    $("dailyPickScreen")?.classList.toggle("is-solve-any", !!state?.solveTut);
     $("dailyPickScreen")?.classList.remove("has-kbd"); // (a typed grid puts it back)
     if (statsPreview && playMode === "daily" && game === "daily" && !over()) return renderStatsPreview(root);
     if ((over() || (playMode === "practice" && state.coachDone)) && !advanceTimer) return renderSummary(root);
@@ -4113,7 +4115,7 @@ ${statsTabs(stats, diff)}
     // Arrows with the alphabet: A to Z under the cards, to read the arrows by.
     const abcStrip = puzzle.abc ? `<div class="dp-abc" aria-hidden="true">${["abcdefghijklm", "nopqrstuvwxyz"].map(row => `<div class="dp-abc-row">${[...row].map(c => `<span>${c.toUpperCase()}</span>`).join("")}</div>`).join("")}</div>` : "";
     root.innerHTML = `<div class="dp-board is-diamond${puzzle.slice ? " is-slice" : puzzle.throws ? " is-throw" : ""}${puzzle.abc ? " has-abc" : ""}${full ? " is-full" : ""}${huge ? " is-huge" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>${abcStrip}
-      <div class="dp-center">${typed ? `${typedLog}<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards && !themesKind ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${themesKind ? "" : tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div><div class="dp-guess-pair">${neg || state.solveTut ? "" : resetButton(r)}${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>${neg ? "Pick" : "Guess"}</button>`}</div></div>` : `<div class="dp-key-row is-plain"><div class="dp-key">${key}</div>${resetButton(r)}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
+      <div class="dp-center">${typed ? `${typedLog}<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards && !themesKind ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${themesKind ? "" : tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div><div class="dp-guess-pair">${neg || (state.solveTut && state.solvePart < 3) ? "" : resetButton(r)}${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>${neg ? "Pick" : "Guess"}</button>`}</div></div>` : `<div class="dp-key-row is-plain"><div class="dp-key">${key}</div>${resetButton(r)}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
     if (state.solveTut) solvePanel();
   }
 
@@ -6503,16 +6505,21 @@ ${statsTabs(stats, diff)}
     setTimeout(() => { if (playMode === "practice" && !round().solved) { tip = { stage: "ad", ask: ad.ask, at: Date.now() }; tipShow(); } }, 300);
   }
   // ---- Tutorial 2 (test site: ?new=2) ----------------------------------------------
-  // A game nearly won: SHILL was the last guess, 4 words are left and one fits. A short
-  // hello, then what SHILL's colors say, in words, and the player finds SLAKE. Then the
-  // solved card, and today's puzzle.
+  // 1: a game nearly won. SHILL was the last guess, 4 words are left and one fits: a short
+  //    hello, what SHILL's colors say, and the player finds SLAKE.
+  // 2: a game from the beginning (YACHT's grid), with crossing out.
+  // 3: one on their own (or skip it), then today's puzzle.
+  const SOLVE_PARTS = 3;
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   async function startSolveTut() {
     const ad = AD_PUZZLES.shill_slake;
     track("tutorial-start");
     await startPractice({ showcase: true, ad: "solve", grids: [{ mode: "full", answer: ad.answer, words: ad.words }] });
     if (playMode !== "practice") return;
     state.solveTut = true;
+    state.solvePart = 1;
     solveStep = 0;
+    solveSaid = solveListed = solveDeal = "";
     state.rounds[0].guesses = [ad.guess];
     state.rounds[0].struck = [ad.guess, ...ad.struck];
     stopClock();
@@ -6520,85 +6527,146 @@ ${statsTabs(stats, diff)}
     const el = document.createElement("div");
     el.className = "dp-welcome";
     el.innerHTML = `<div class="dp-intro-card dp-start-card dp-welcome-card dp-hello" role="dialog" aria-label="Welcome">
+      <div class="dp-hello-grid" aria-hidden="true">${Array.from({ length: 16 }, (x, i) => `<i style="--i:${(i % 4) + Math.floor(i / 4)}"${i === 9 ? ' class="is-it"' : ""}></i>`).join("")}</div>
       <div class="dp-welcome-hi">Hello, welcome to</div>
       <div class="dp-start-title">Unstruck</div>
-      <div class="dp-start-pitch">Find the <b>secret word</b> among 16 words.</div>
+      <div class="dp-start-pitch">Find the <b>secret word</b><br>among 16 words.</div>
       <button type="button" class="dp-next dp-start-play">Get started</button></div>`;
-    el.addEventListener("click", event => { event.stopPropagation(); if (!event.target.closest(".dp-start-play")) return; track("welcome-closed"); el.remove(); solveSaid = ""; render(); });
+    el.addEventListener("click", event => {
+      event.stopPropagation();
+      if (!event.target.closest(".dp-start-play") || el.classList.contains("is-going")) return;
+      track("welcome-closed");
+      el.classList.add("is-going");
+      setTimeout(() => { el.remove(); if (state?.solveTut) { solveDeal = "played"; render(); } }, calm() ? 0 : 170);
+    });
     $("dailyPickScreen").appendChild(el);
   }
-  // A pop-up pointing at the guess's colors: what's known, and what to do. It sits between
-  // the grid and Guess (so it never covers either), in place of the color key.
-  // (Redrawn with the board, popping in when it says something new. After a wrong
-  // guess, why it couldn't be the word.)
-  let solveSaid = "", solveStep = 0; // 0: "we'll start in the middle of a game"; then SHILL letter by letter; then they play
-  const solveSteps = () => {
-    const cap = t => t[0].toUpperCase() + t.slice(1);
-    return [
-      { lead: "We'll start in the middle of a game.", sub: "Your last guess: <b>SHILL</b>" },
-      { on: [0], kind: "correct", name: cap(colorName("hit")), lead: "right spot", sub: "The secret word starts with <b>S</b>." },
-      { on: [1, 2], kind: "absent", name: "Gray", lead: "not in the word", sub: "No <b>H</b> and no <b>I</b>." },
-      { on: [3], kind: "present", name: cap(colorName("near")), lead: "wrong spot", sub: "There's an <b>L</b>, but it isn't 4th." },
-      { on: [4], kind: "absent", name: "Gray", lead: "no second L", sub: "There's only one <b>L</b>." }
-    ];
-  };
-  function solvePanel() {
-    const row = document.querySelector("#dailyPickRoot .dp-key-row"), r = round(), wrong = r.guesses.length > 1 ? r.guesses[r.guesses.length - 1] : "";
-    if (!row || r.solved) return;
-    if (state.solveTwo) return solveTwoPanel(row, r);
-    if (selected || wrong || r.struck.length !== AD_PUZZLES.shill_slake.struck.length + 1) solveStep = 9; // (already playing)
-    const steps = solveSteps(), step = steps[solveStep];
-    const why = !wrong.includes("l") ? "it has no L" : `its L is ${wrong[3] === "l" ? "4th" : "5th"}`;
-    const el = document.createElement("div");
-    const say = `${solveStep}${wrong}${r.guesses.length}`;
-    el.className = `dp-solve${step ? " is-intro" : ""}${say !== solveSaid ? " is-pop" : ""}`;
-    el.setAttribute("role", "status");
-    solveSaid = say;
-    el.innerHTML = step
-      ? `<div class="dp-solve-lead">${step.name ? `<b class="dp-solve-name is-${step.kind}">${step.name}</b> ` : ""}${step.lead}</div>
-        <div class="dp-solve-head">${step.sub}</div>
-        <button type="button" class="dp-solve-next">Next</button>
-        <div class="dp-solve-dots" aria-hidden="true">${steps.map((x, i) => `<i class="${i === solveStep ? "is-on" : ""}"></i>`).join("")}</div>`
-      : `<div class="dp-solve-head">${wrong ? `Not <b>${up(wrong)}</b>: ${why}.` : "The secret word:"}</div>
-        <div class="dp-solve-line"><span>${tile("s", "correct")}</span><span>Starts with <b>S</b></span></div>
-        <div class="dp-solve-line"><span>${tile("l", "present")}</span><span>Has an <b>L</b>, not 4th or 5th</span></div>
-        <div class="dp-solve-line"><span>${tile("h", "absent")}${tile("i", "absent")}${tile("l", "absent")}</span><span>No H, no I, no 2nd L</span></div>`;
-    if (step) el.addEventListener("click", event => { event.stopPropagation(); solveStep++; render(); }); // (anywhere on it)
-    const board = document.querySelector("#dailyPickRoot .dp-board");
-    board.after(el);
-    // What to do is over the words (its room is kept from the start, so nothing jumps).
-    const todo = document.createElement("div");
-    todo.className = `dp-solve-do${step ? " is-off" : solveStep === steps.length && !selected ? " is-new" : ""}`;
-    if (selected) todo.classList.add("is-plain");
-    todo.innerHTML = selected ? "Now press <b>Guess</b>!" : "Can you find it? Tap it <b>twice</b>.";
+  // The board says what's going on by itself: the words are dealt, and in part 1 the
+  // words already crossed out get their line, then SHILL's colors flip in.
+  let solveDeal = ""; // "played" (part 1), "new" (parts 2 and 3): for the next drawing only
+  function solveDealt(board) {
+    if (!solveDeal) return;
+    board.classList.add("is-deal", `is-deal-${solveDeal}`);
+    board.querySelectorAll(".dp-word").forEach((x, i) => x.style.setProperty("--n", i));
+    let k = 0;
+    board.querySelectorAll(".dp-word.is-struck:not(.is-guessed)").forEach(x => x.style.setProperty("--k", k++));
+    document.querySelectorAll("#dpDrop .dp-row > *").forEach((x, i) => x.style.setProperty("--i", i));
+    solveDeal = "";
+  }
+  // The line over the words: what to do now. It slides over the word it's about and points at it.
+  let solveSaid = "", solveAt = 0;
+  function solveSay(board, said, { point = "", two = false } = {}) {
+    const todo = document.createElement("div"), fresh = said !== solveSaid;
+    todo.className = `dp-solve-do${two ? " is-two" : ""}${point ? "" : " is-plain"}`;
+    todo.setAttribute("role", "status");
+    todo.innerHTML = `<div>${said}</div>`;
     board.before(todo);
-    board.classList.toggle("is-find", !step && !selected); // (the words still in play glow, so the eye goes up there)
-    if (selected) row.querySelector(".dp-side-guess")?.classList.add("is-tut");
-    row.classList.add("is-solve");
-    row.classList.toggle("is-waiting", !!step);
-    // The letters it's about stand out, and it points at them.
-    if (!step?.on) return;
+    solveSaid = said;
+    const box = board.getBoundingClientRect(), w = todo.offsetWidth, el = point && point !== "all" ? wordEl(point) : null;
+    let left = (box.width - w) / 2;
+    if (el) {
+      el.classList.add("is-point");
+      const x = el.offsetLeft - board.offsetLeft + el.offsetWidth / 2;
+      left = Math.max(0, Math.min(box.width - w, x - w / 2));
+      todo.style.setProperty("--at", `${Math.max(20, Math.min(w - 20, x - left))}px`);
+    }
+    todo.style.marginLeft = `${left}px`;
+    const from = solveAt - (left + w / 2);
+    solveAt = left + w / 2;
+    if (fresh && !calm()) {
+      todo.animate([{ transform: `translateX(${Math.max(-60, Math.min(60, from))}px) scale(.94)`, opacity: 0 }, { transform: "none", opacity: 1 }],
+        { duration: 260, delay: board.classList.contains("is-deal") ? 420 : 0, easing: "cubic-bezier(.2,.9,.3,1.15)", fill: "backwards" });
+    }
+    return todo;
+  }
+  // What a color means, one at a time, right under the letters it's about.
+  let solveStep = 0; // 0: "we'll start in the middle of a game"; then color by color; then they play
+  const solveSteps = () => [
+    { lead: "We'll start in the middle of a game.", sub: "Your last guess: <b>SHILL</b>" },
+    { on: [0], kind: "correct", name: cap(colorName("hit")), lead: "right spot", sub: "The secret word starts with <b>S</b>." },
+    { on: [3], kind: "present", name: cap(colorName("near")), lead: "wrong spot", sub: "It has an <b>L</b>, but not 4th." },
+    { on: [1, 2, 4], kind: "absent", name: "Gray", lead: "not in the word", sub: "No <b>H</b>, no <b>I</b>, and no second <b>L</b>." }
+  ];
+  const solveStepHtml = step => `<div class="dp-solve-step"><div class="dp-solve-lead">${step.name ? `<b class="dp-solve-name is-${step.kind}">${step.name}</b> ` : ""}${step.lead}</div>
+    <div class="dp-solve-head">${step.sub}</div></div>`;
+  // The letters it's about stand out, and the pop-up's tip slides to them.
+  function solveLight(el, step) {
     const letters = [...document.querySelectorAll("#dpDrop .dp-row > *")];
-    letters.forEach((x, i) => x.classList.add(step.on.includes(i) ? "is-lit" : "is-dim"));
-    const at = step.on.map(i => letters[i]?.getBoundingClientRect()).filter(Boolean), box = board.getBoundingClientRect();
-    if (at.length) el.style.setProperty("--at", `${Math.max(26, Math.min(el.offsetWidth - 26, (at[0].left + at[at.length - 1].right) / 2 - (box.left + box.width / 2 - el.offsetWidth / 2)))}px`);
+    letters.forEach((x, i) => { x.classList.toggle("is-lit", !!step.on?.includes(i)); x.classList.toggle("is-dim", !!step.on && !step.on.includes(i)); });
+    el.querySelectorAll(".dp-solve-dots i").forEach((x, i) => x.classList.toggle("is-on", i <= solveStep));
+    const at = step.on && letters[step.on[step.on.length === 3 ? 1 : 0]], row = at?.parentElement;
+    if (!at) return;
+    const x = at.getBoundingClientRect().left + at.offsetWidth / 2, box = row.closest(".dp-board").getBoundingClientRect();
+    el.style.setProperty("--at", `${Math.max(26, Math.min(el.offsetWidth - 26, x - (box.left + box.width / 2 - el.offsetWidth / 2)))}px`);
+  }
+  function solveNext(el) {
+    solveStep++;
+    const step = solveSteps()[solveStep];
+    if (!step) { solveSaid = ""; return render(); }
+    el.querySelector(".dp-solve-step").outerHTML = solveStepHtml(step);
+    el.querySelector(".dp-solve-step").classList.add("is-in");
+    solveLight(el, step);
+  }
+  const solveLine = (tiles, text) => `<div class="dp-solve-line"><span>${tiles}</span><span>${text}</span></div>`;
+  let solveListed = ""; // (its lines come in one by one, once)
+  function solveList(el, head, lines, key) {
+    el.innerHTML = `<div class="dp-solve-head">${head}</div>${lines}`;
+    if (key !== solveListed) el.classList.add("is-lines");
+    el.querySelectorAll(".dp-solve-line").forEach((x, i) => x.style.setProperty("--i", i));
+    solveListed = key;
+  }
+  function solvePanel() {
+    const row = document.querySelector("#dailyPickRoot .dp-key-row"), board = document.querySelector("#dailyPickRoot .dp-board"), r = round();
+    if (!row || !board || r.solved) return;
+    solveDealt(board);
+    if (selected) row.querySelector(".dp-side-guess")?.classList.add("is-tut");
+    if (state.solvePart === 3) { if (!r.guesses.length && !r.struck.length && !selected) solveSay(board, "Your turn! Pick any word."); return; }
+    row.classList.add("is-solve");
+    if (state.solvePart === 2) return solveTwoPanel(row, r, board);
+    const wrong = r.guesses.length > 1 ? r.guesses[r.guesses.length - 1] : "";
+    if (selected || wrong || r.struck.length !== AD_PUZZLES.shill_slake.struck.length + 1) solveStep = 9; // (already playing)
+    const steps = solveSteps(), step = steps[solveStep], el = document.createElement("div");
+    el.className = `dp-solve${step ? " is-intro" : ""}`;
+    if (step) {
+      // Its place over the words is kept (nothing jumps), and says which part this is.
+      const part = document.createElement("div");
+      part.className = "dp-solve-part";
+      part.textContent = "How to play";
+      board.before(part);
+      el.innerHTML = `${solveStepHtml(step)}<button type="button" class="dp-solve-next">Next</button>
+        <div class="dp-solve-dots" aria-hidden="true">${steps.map(() => "<i></i>").join("")}</div>`;
+      if (board.classList.contains("is-deal")) el.classList.add("is-pop");
+      el.addEventListener("click", event => { event.stopPropagation(); solveNext(el); }); // (anywhere on it)
+      board.after(el);
+      row.classList.add("is-waiting");
+      return solveLight(el, step);
+    }
+    solveSay(board, selected ? "Now press <b>Guess</b>!" : "Can you find it? Tap it <b>twice</b>.", { point: selected ? "" : "all" });
+    board.classList.toggle("is-find", !selected); // (the words still in play glow)
+    const why = !wrong.includes("l") ? "it has no L" : `its L is ${wrong[3] === "l" ? "4th" : "5th"}`;
+    solveList(el, wrong ? `Not ${up(wrong)}: ${why}.` : "The secret word:",
+      solveLine(tile("s", "correct"), "Starts with <b>S</b>") + solveLine(tile("l", "present"), "Has an <b>L</b>, not 4th or 5th")
+      + solveLine(tile("h", "absent") + tile("i", "absent") + tile("l", "absent"), "No H, no I, no 2nd L"), `1${wrong}`);
+    board.after(el);
   }
   // Part 2: a whole game from the beginning (YACHT's grid). Any first word will do, YACHT
   // is suggested; then what its colors say, crossing out, and the rest is up to them.
-  async function startSolveTwo() {
-    const ad = AD_PUZZLES.yacht;
-    track("tutorial-two");
-    await startPractice({ showcase: true, ad: "solve2", grids: [{ mode: "full", answer: ad.answer, words: ad.words }] });
+  async function startSolvePart(part) {
+    const ad = part === 2 ? AD_PUZZLES.yacht : COACH_GRIDS[0];
+    track(`tutorial-part${part}`);
+    await startPractice({ showcase: true, ad: `solve${part}`, grids: [{ mode: "full", answer: ad.answer, words: ad.words }] });
     if (playMode !== "practice") return;
-    state.solveTut = state.solveTwo = true;
-    solveSaid = "";
+    state.solveTut = true;
+    state.solvePart = part;
+    solveSaid = solveListed = "";
+    solveDeal = "new";
     stopClock();
     render();
   }
   const anA = letter => `${/[aefhilmnorsx]/.test(letter) ? "an" : "a"} <b>${letter.toUpperCase()}</b>`;
   // What one guess's colors say, a short line per color.
   function solveClues(g, f) {
-    const line = (tiles, text) => `<div class="dp-solve-line"><span>${tiles}</span><span>${text}</span></div>`;
+    const line = solveLine;
     const at = kind => [...g].map((c, i) => i).filter(i => f[i] === kind), colored = new Set([...g].filter((c, i) => f[i] !== "absent"));
     const gray = [...new Set(at("absent").map(i => g[i]))];
     const rest = () => at("present").map(i => line(tile(g[i], "present"), `Has ${anA(g[i])}, not ${ORD[i]}`)).join("")
@@ -6616,47 +6684,49 @@ ${statsTabs(stats, diff)}
     for (const w of out) { const c = [...g].find(x => !colored.includes(x) && w.includes(x)); if (c) return { w, why: `has ${anA(c)}` }; }
     return null;
   }
-  function solveTwoPanel(row, r) {
+  function solveTwoPanel(row, r, board) {
     const p = puzzles[current], g = r.guesses[0], f = g ? feedback(g, p.answer) : null, n = r.guesses.length;
-    const board = document.querySelector("#dailyPickRoot .dp-board");
     const crossed = r.struck.filter(w => !r.guesses.includes(w));
     const wrongly = n ? crossed.find(w => r.guesses.every(x => fbKey(x, w) === fbKey(x, p.answer))) : "";
     const ex = n === 1 && !crossed.length ? solveOut(r, g, f) : null;
-    const said = selected ? "Now press <b>Guess</b>!"
+    solveSay(board, selected ? "Now press <b>Guess</b>!"
       : !n ? "Try YACHT first. Tap it <b>twice</b>."
       : wrongly ? `${up(wrongly)} still fits.<small>Tap it to bring it back.</small>`
       : ex ? `Now try to eliminate words.<small>${up(ex.w)} ${ex.why}: tap it <b>once</b>.</small>`
-      : coachLeft().length ? "Eliminate more words,<small>or tap one <b>twice</b> to guess it.</small>" : "Now guess!<small>Tap a word <b>twice</b>.</small>";
-    const todo = document.createElement("div");
-    todo.className = `dp-solve-do${n ? " is-two" : ""}${said !== solveSaid ? " is-new" : ""}`;
-    todo.setAttribute("role", "status");
-    todo.innerHTML = `<div>${said}</div>`;
-    board.before(todo);
-    solveSaid = said;
-    const point = selected ? "" : !n ? "yacht" : wrongly || ex?.w || "";
-    const pointed = point && wordEl(point);
-    if (pointed) {
-      // The bubble moves over the word's column and its tip points at it.
-      pointed.classList.add("is-point");
-      const box = board.getBoundingClientRect(), b = pointed.getBoundingClientRect(), x = b.left + b.width / 2 - box.left, w = todo.offsetWidth;
-      const left = Math.max(0, Math.min(box.width - w, x - w / 2));
-      todo.style.marginLeft = `${left}px`;
-      todo.style.setProperty("--at", `${Math.max(20, Math.min(w - 20, x - left))}px`);
-    } else todo.classList.add("is-plain"); // (about no word in particular: no tip)
-    if (selected) row.querySelector(".dp-side-guess")?.classList.add("is-tut");
+      : coachLeft().length ? "Eliminate more words,<small>or tap one <b>twice</b> to guess it.</small>" : "Now guess!<small>Tap a word <b>twice</b>.</small>",
+    { two: n > 0, point: selected ? "" : !n ? "yacht" : wrongly || ex?.w || "" });
+    // Before the first guess: five empty boxes, filled by the word they pick.
+    if (!n) {
+      const drop = $("dpDrop");
+      if (drop) drop.innerHTML = `<div class="dp-solve-slots${selected ? " is-full" : ""}">${[...(selected || "     ")].map((c, i) => `<i style="--i:${i}">${c.trim().toUpperCase()}</i>`).join("")}</div>`;
+      return;
+    }
     // The first guess's colors in words; after that, the game's own color key.
-    if (n > 1) return;
-    row.classList.add("is-solve");
-    if (!n) return;
+    if (n > 1) return row.classList.remove("is-solve");
     const el = document.createElement("div");
-    el.className = `dp-solve${state.solveShown ? "" : " is-pop is-late"}`;
-    if (!state.solveShown) setTimeout(() => { if (state) state.solveShown = true; }, 900);
-    el.innerHTML = `<div class="dp-solve-head">The secret word:</div>${solveClues(g, f)}`;
+    el.className = "dp-solve is-late";
+    solveList(el, "The secret word:", solveClues(g, f), `2${g}`);
     board.after(el);
   }
+  // The card after each part.
+  function solveDone() {
+    const part = state.solvePart;
+    const [title, text, go] = part === 1 ? ["Good job!", "Ok, now let's try one from the beginning.", "Let's go"]
+      : part === 2 ? [`You got it: ${up(puzzles[0].answer)}!`, "Do one more on your own, then today's puzzle.", "One more"]
+      : ["You're ready!", "Today's puzzle has 3 grids.", "Play today's puzzle"];
+    const bits = Array.from({ length: 18 }, (x, i) => { const a = (i / 18) * 6.283 + (i % 3) * .2, d = 62 + (i * 37) % 46; return `<i style="--x:${Math.round(Math.cos(a) * d)}px;--y:${Math.round(Math.sin(a) * d * .75)}px;--r:${(i * 83) % 360}deg;--c:${i % 3}"></i>`; }).join("");
+    return `<div class="dp-summary dp-coach-done dp-solve-done">
+        <div class="dp-solve-bar" aria-label="Part ${part} of ${SOLVE_PARTS} done">${Array.from({ length: SOLVE_PARTS }, (x, i) => `<i class="${i < part - 1 ? "is-on" : i === part - 1 ? "is-now" : ""}"></i>`).join("")}</div>
+        <div class="dp-solve-badge"><span class="dp-solve-bits" aria-hidden="true">${bits}</span><div class="dp-done-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+        <div class="dp-verdict">${title}</div>
+        <p class="dp-done-lead">${text}</p>
+        <button type="button" class="dp-next dp-brag dp-done-play" data-ad-done>${go}</button>
+        ${part === 2 ? `<button type="button" class="dp-link" data-solve-skip>Skip to today's puzzle</button>` : ""}
+      </div>`;
+  }
   // Solved: on to today's puzzle (the tips start there).
-  function adPuzzleDone() {
-    if (state.solveTut && !state.solveTwo && over()) return startSolveTwo();
+  function adPuzzleDone(skip) {
+    if (state.solveTut && !skip && state.solvePart < SOLVE_PARTS && over()) return startSolvePart(state.solvePart + 1);
     track("adpuzzle-next");
     if (state.solveTut) {
       try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch (e) { /* private mode */ }
@@ -7503,7 +7573,7 @@ ${statsTabs(stats, diff)}
       ? `You see which letters are in the word ${splitTile("a")}, not whether they're in the right spot.`
       : `You see how many letters are in the ${countChip("X", "correct")} right spot and ${countChip("Y", "present")} wrong spot, not which ones.`;
     card.innerHTML = `<div class="dp-rule-grid">Grid ${current + 1} of ${puzzles.length}${themeSuffix()}</div>
-      <p class="dp-tip-card">${text}</p>
+      ${TEST_SITE && store.get(ONB_KEY) === "solve" ? `<p class="dp-tip-new">${mode === "split" ? "Now the feedback is different" : "The feedback changes again"}</p>` : ""}<p class="dp-tip-card">${text}</p>
       <div class="dp-wd is-one" aria-hidden="true">
         <div class="dp-wd-grid">${["crane", "sloth", "trace"].map(w => `<span class="dp-wd-word" data-w="${w}">${w.toUpperCase()}</span>`).join("")}</div>
         <div class="dp-wd-bar"><span class="dp-wd-row">${"<i></i>".repeat(5)}</span><span class="dp-wd-go">Guess</span></div>
@@ -8391,6 +8461,7 @@ ${statsTabs(stats, diff)}
         return;
       }
       if (event.target.closest?.("[data-ad-done]")) return adPuzzleDone();
+      if (event.target.closest?.("[data-solve-skip]")) { track("tutorial-skip-free"); return adPuzzleDone(true); }
       const past = event.target.closest?.("[data-past-day]");
       if (past) { track("past-play"); return playArchive(past.dataset.pastDay); }
       if (event.target.closest?.("[data-past]")) return openPast();
