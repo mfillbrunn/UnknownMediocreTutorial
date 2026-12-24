@@ -1080,7 +1080,7 @@
     el.innerHTML = `<div class="dp-sv-card dp-bonus-card" role="dialog" aria-label="${isSpecial(state.date) ? "Christmas special" : "Surprise bonus grid"}">
       ${SIREN_SVG}<div class="dp-beep"><span>BEEP</span> <span>BOOP</span></div>
       <div class="dp-sv-h">${isSpecial(state.date) ? "Christmas special!" : "Surprise bonus grid!"}</div>
-      ${isSpecial(state.date) ? `<ul class="dp-bonus-rules"><li><b>No colors.</b> You get a hint about the secret word.</li><li>Guess, or ask for the next hint. Each one adds a point.</li><li>First a <b>practice grid</b>, then <b>3 grids that count</b>.</li><li>Fewest points tops the Christmas leaderboard.</li><li>No timer.</li></ul>`
+      ${isSpecial(state.date) ? `<ul class="dp-bonus-rules"><li><b>This grid is very different.</b> Instead of getting feedback on your letters, you get hints about the theme of the word.</li><li>Guess, or ask for the next hint. Each one adds a point.</li><li>First a <b>practice grid</b>, then <b>3 grids that count</b>.</li><li>No timer.</li></ul>`
         : bonusKindOf(state.date) === "numbers" ? `<ul class="dp-bonus-rules"><li>Guess like always, but with <b>5-digit numbers</b>.</li><li>Green: right digit, right spot. Yellow: in the number, another spot.</li><li>No timer.</li></ul>`
         : bonusKindOf(state.date) === "hints" ? `<ul class="dp-bonus-rules"><li><b>No colors.</b> You get a hint about the secret word.</li><li>Guess, or ask for the next hint. Each one adds a point.</li><li>Fewer points is better.</li><li>No timer.</li></ul>`
         : bonusKindOf(state.date) === "arrows" ? `<ul class="dp-bonus-rules"><li>Guess like always, but each letter shows an <b>arrow</b>.</li><li><b>&larr;</b> the secret's letter comes earlier in the alphabet, <b>&rarr;</b> later, <b>&ndash;</b> it's the same.</li><li>The alphabet is right under the cards.</li><li>No timer.</li></ul>`
@@ -3977,9 +3977,10 @@ ${statsTabs(stats, diff)}
     }
     // A grid just decided: once the big letters have turned, a win strikes out every word still standing, and a lost grid strikes
     // out what its clues ruled out (the words that still fit stay bright).
-    const showy = !coach && !state.solveTut && wordCards && (!kind || ["big", "small"].includes(kind)) && !(game === "speed" && !climb());
+    const sweeps = wordCards && (!kind || ["big", "small"].includes(kind)) && !(game === "speed" && !climb()); // (the tutorials too)
+    const showy = sweeps && !coach && !state.solveTut;
     const fits = lostHeld(r) ? cluesFit(puzzle, r) : null;
-    const gone = done && showy && decided?.r === r && (fits || !r.lost) ? words.filter(w => w !== secret && !r.guesses.includes(w) && !r.struck.includes(w) && !(fits && fits.includes(w))) : [];
+    const gone = done && sweeps && decided?.r === r && (fits || !r.lost) ? words.filter(w => w !== secret && !r.guesses.includes(w) && !r.struck.includes(w) && !(fits && fits.includes(w))) : [];
     const buttons = words.map((word, wi) => {
       const [gr, gc] = spots[wi] || [0, 0];
       // (No sliding: straight rows and columns are easiest to scan.)
@@ -5078,7 +5079,7 @@ ${statsTabs(stats, diff)}
       // the grid before.
       r.solvedAt = Math.round(elapsed());
       if (allSolved()) stopClock();
-      advanceTimer = setTimeout(nextPuzzle, state.solveTut ? (calm() ? 1200 : 2000) : game === "speed" && !climb() ? SPEED_ADVANCE_MS : ADVANCE_MS); // (Climb: the Daily's pace)
+      advanceTimer = setTimeout(nextPuzzle, state.solveTut && calm() ? 1200 : game === "speed" && !climb() ? SPEED_ADVANCE_MS : ADVANCE_MS); // (Climb: the Daily's pace)
     } else {
       if (!r.struck.includes(selected) && puzzles[current].words.includes(selected)) r.struck.push(selected);
       if (puzzles[current].kind === "themes") setTimeout(wrongX, 30);
@@ -6824,7 +6825,8 @@ ${statsTabs(stats, diff)}
   function solveFree(board) {
     const r = round();
     if (selected && !r.solved) document.querySelector("#dailyPickRoot .dp-side-guess")?.classList.add("is-tut");
-    if (r.guesses.length || r.struck.length || selected) { solveFx.key = "3"; return; }
+    // (Its place over the words stays once they've started, so nothing moves.)
+    if (r.guesses.length || r.struck.length || selected) { solveFx.key = "3"; return board.insertAdjacentHTML("beforebegin", `<div class="dp-ask is-one is-off"></div>`); }
     if (solveFx.key !== "3") { solveFx = { key: "3", at: Date.now(), late: 0, n: 0 }; board.classList.add("is-deal"); }
     board.style.setProperty("--t", "0ms");
     board.querySelectorAll(".dp-word").forEach((w, i) => w.style.setProperty("--k", i));
