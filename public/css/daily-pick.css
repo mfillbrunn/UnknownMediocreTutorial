@@ -3719,6 +3719,12 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 /* A pop-up with one button: in the middle. */
 .dp-sv-pick > button:only-child { grid-column: 1 / -1; justify-self: center; min-width: 50%; }
 
+/* Touch feedback on iPhone: a clear label over what can be tapped, with a hidden switch. */
+.dp-tick { position: absolute; inset: 0; z-index: 4; border-radius: inherit; cursor: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.dp-tick input { position: absolute; top: 0; left: 0; width: 1px; height: 1px; margin: 0; visibility: hidden; pointer-events: none; }
+.dp-tick.is-spent { inset: auto; width: 0; height: 0; pointer-events: none; }
+#dpGuess, .dp-solve-next { position: relative; }
+
 /* Tutorial 2. The secret word is five empty spots right under the last guess, and the
    guess's letters fall into them. Text is in bubbles that point at what they're about:
    on top of the words (.dp-ask), under a letter (.dp-lesson, in that letter's color), or

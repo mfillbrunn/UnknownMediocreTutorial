@@ -225,7 +225,7 @@
   // the Guess button in that spot).
   // firstPick (Tap mode): a grid's first guess picked with "double" taps like
   // every other pick (once crosses out, twice picks), or a "single" tap.
-  let settings = { colorblind: false, light: false, layout: "bottom", input: "tap", firstPick: "double", boardGrids: false, boardAvg: false, autoX: false, timer: "on" };
+  let settings = { colorblind: false, light: false, layout: "bottom", input: "tap", firstPick: "double", boardGrids: false, boardAvg: false, autoX: false, haptic: true, timer: "on" };
   try { settings = { ...settings, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)) }; } catch (e) { /* defaults */ }
   const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* private mode */ } };
   // Color-blind mode swaps green/yellow for orange/blue (as Wordle's high
@@ -1497,7 +1497,7 @@
       if (!b.pick || ((n >= 1000) === (b.pick >= 1000) && n > b.pick)) b.pick = n; // the best of the same set
       badgeSave(b);
       track(`badge-unlock-${n}`);
-      navigator.vibrate?.([10, 40, 18]);
+      buzz([10, 40, 18]);
       achRender(n);
       badgeSend(b.pick);
       badgeButtonUpdate();
@@ -2336,7 +2336,7 @@
       // Wrong: one more on the score (bring cards back and try again).
       r.misses = (r.misses || 0) + 1;
       typedMsg = `Not ${left[0].toUpperCase()}. +1`;
-      navigator.vibrate?.(60);
+      buzz(60);
       save();
       return render();
     }
@@ -2735,7 +2735,7 @@
     el.addEventListener("click", event => {
       if (event.target.closest("[data-reward-coin]") && !el.classList.contains("is-spun")) {
         el.classList.add("is-spun");
-        navigator.vibrate?.([10, 40, 18]);
+        buzz([10, 40, 18]);
         track("reward-claimed");
         setTimeout(() => { el.querySelector(".dp-reward-tap").hidden = true; el.querySelector(".dp-reward-after").hidden = false; }, 1300);
         return;
@@ -4117,6 +4117,48 @@ ${statsTabs(stats, diff)}
     root.innerHTML = `<div class="dp-board is-diamond${puzzle.slice ? " is-slice" : puzzle.throws ? " is-throw" : ""}${puzzle.abc ? " has-abc" : ""}${full ? " is-full" : ""}${huge ? " is-huge" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>${abcStrip}
       <div class="dp-center">${typed ? `${typedLog}<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards && !themesKind ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${themesKind ? "" : tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div><div class="dp-guess-pair">${neg || (state.solveTut && state.solvePart < 3) ? "" : resetButton(r)}${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>${neg ? "Pick" : "Guess"}</button>`}</div></div>` : `<div class="dp-key-row is-plain"><div class="dp-key">${key}</div>${resetButton(r)}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
     if (state.solveTut) solvePanel();
+    tickLabels();
+  }
+
+  // ---- Touch feedback --------------------------------------------------------
+  // Android vibrates. An iPhone's browser can't, but its own switch ticks when a finger
+  // flips it, also through a label: so each word that can be tapped, and Guess, has a
+  // clear label with a hidden switch. (Only a real tap ticks, nothing by itself.)
+  const buzz = pattern => { if (settings.haptic) navigator.vibrate?.(pattern); };
+  const canTick = () => isIOS() && "switch" in HTMLInputElement.prototype;
+  // A tap redraws the grid before its click arrives: the label must still be the same one,
+  // so they're kept and put back into the new cards.
+  const ticks = new Map();
+  function tickLabels() {
+    const root = $("dailyPickRoot");
+    if (!root || !canTick()) return;
+    const p = puzzles[current];
+    const on = settings.haptic && ["tap", "xbtn"].includes(settings.input) && !p?.slice && !p?.throws;
+    const spots = on ? [...root.querySelectorAll(".dp-word.is-tappable"), ...root.querySelectorAll("#dpGuess:not(:disabled), .dp-solve-next")] : [];
+    const used = new Set();
+    spots.forEach(el => {
+      const key = el.dataset.word || "guess";
+      used.add(key);
+      let label = ticks.get(key);
+      if (!label) {
+        label = document.createElement("label");
+        label.className = "dp-tick";
+        label.setAttribute("aria-hidden", "true");
+        label.innerHTML = `<input type="checkbox" switch tabindex="-1">`;
+        label.firstChild.addEventListener("click", event => event.stopPropagation());
+        ticks.set(key, label);
+      }
+      if (label.parentNode !== el) el.appendChild(label);
+    });
+    // (One that's no longer needed may be the one just tapped: it stays on the page, out of
+    // sight, until its click is through.)
+    ticks.forEach((label, key) => {
+      if (used.has(key)) return;
+      ticks.delete(key);
+      label.classList.add("is-spent");
+      $("dailyPickScreen").appendChild(label);
+      setTimeout(() => label.remove(), 60);
+    });
   }
 
   // ---- Tap to cross out, drag to the middle to guess ------------------------
@@ -4248,7 +4290,7 @@ ${statsTabs(stats, diff)}
         c.el.classList.remove("is-struck", "just-cut");
         c.el.style.removeProperty("--cd");
         c.el.classList.add(c.el.classList.contains("is-cut") ? "just-mend" : "just-freed");
-        navigator.vibrate?.(8);
+        buzz(8);
         cut.any = true;
         return;
       }
@@ -4261,7 +4303,7 @@ ${statsTabs(stats, diff)}
       c.el.classList.remove("is-selected");
       c.el.classList.add("is-struck", "is-cut", "just-cut");
       c.el.innerHTML = cutHtml(made, face);
-      navigator.vibrate?.(8);
+      buzz(8);
       cut.any = true;
     };
     const point = (x, y) => {
@@ -4357,7 +4399,7 @@ ${statsTabs(stats, diff)}
       }
       const r = round(), way = Math.sign(h.dy), far = innerHeight + 160, ms = Math.max(240, Math.min(480, far / Math.max(1.6, Math.abs(vy) * 1.3)));
       h.ghost.animate([{ transform: place(h), opacity: 1 }, { transform: `translate(${h.dx + vx * ms * 0.9}px, ${way * far}px) rotate(${(h.dx >= 0 ? 1 : -1) * way * 40}deg)`, opacity: 1 }], { duration: ms, easing: "cubic-bezier(.35,.1,.8,.8)", fill: "forwards" }).onfinish = () => h.ghost.remove();
-      navigator.vibrate?.(10);
+      buzz(10);
       if (!r.solved && !r.struck.includes(h.word) && !r.guesses.includes(h.word)) r.struck.push(h.word);
       if (selected === h.word) selected = "";
       save();
@@ -4473,7 +4515,7 @@ ${statsTabs(stats, diff)}
       const cut = cutFrom(c.pts, c.w, c.h);
       c.el.innerHTML = cutHtml(cut, c.el.innerHTML);
       c.el.classList.add("is-sliced", good ? "is-right" : "is-wrong");
-      navigator.vibrate?.(good ? 10 : 80);
+      buzz(good ? 10 : 80);
       if (!good) { rest.el.classList.add("is-meant"); return finish("wrong", c.word); }
       rest.el.classList.add("is-leaving");
       clues.push(c.word);
@@ -4607,7 +4649,7 @@ ${statsTabs(stats, diff)}
             d.completed = true;
             const word = d.word;
             end();
-            navigator.vibrate?.(15);
+            buzz(15);
             if (!round().solved && !round().guesses.includes(word)) { selected = word; guessSelected(); }
           }, HOLD_FILL);
         }, HOLD_DELAY);
@@ -4735,7 +4777,7 @@ ${statsTabs(stats, diff)}
     clearTimeout(sweepTimer);
     sweep = null;
     freed = new Set(back);
-    navigator.vibrate?.(8);
+    buzz(8);
     save();
     render();
     freed = null;
@@ -4753,7 +4795,7 @@ ${statsTabs(stats, diff)}
       // No picking here: a tap strikes a word out, or brings it back.
       const at = r.struck.indexOf(word);
       if (at >= 0) { r.struck.splice(at, 1); toggled = { word, kind: "freed" }; }
-      else { r.struck.push(word); toggled = { word, kind: "struck" }; navigator.vibrate?.(8); }
+      else { r.struck.push(word); toggled = { word, kind: "struck" }; buzz(8); }
       const finished = elimCheck();
       save();
       revealing = finished;
@@ -4798,7 +4840,7 @@ ${statsTabs(stats, diff)}
       } else {
         r.struck.push(word);
         toggled = { word, kind: "struck" };
-        navigator.vibrate?.(8);
+        buzz(8);
       }
     } else if (act === "strike") {
       // ✕: cross it out, or bring it back (↺).
@@ -4807,7 +4849,7 @@ ${statsTabs(stats, diff)}
         r.struck.push(word);
         if (selected === word) selected = "";
         toggled = { word, kind: "struck" };
-        navigator.vibrate?.(8);
+        buzz(8);
       }
     } else if (word === selected) {
       // ✓ again: unpick
@@ -4903,7 +4945,7 @@ ${statsTabs(stats, diff)}
     const kbd = $("dpKbd"), from = $("dpTypeDraft") || kbd;
     if (!kbd) return render();
     kbd.classList.remove("is-shake"); void kbd.offsetWidth; kbd.classList.add("is-shake");
-    navigator.vibrate?.(30);
+    buzz(30);
     document.querySelectorAll(".dp-type-float").forEach(e => e.remove());
     const b = from.getBoundingClientRect();
     const el = document.createElement("div");
@@ -7986,6 +8028,7 @@ ${statsTabs(stats, diff)}
     document.querySelectorAll('#dailyPickScreen input[name="dpLayout"]').forEach(el => { el.checked = el.value === settings.layout; });
     document.querySelectorAll('#dailyPickScreen input[name="dpInput"]').forEach(el => { el.checked = el.value === settings.input; });
     document.querySelectorAll('#dailyPickScreen input[name="dpFirstPick"]').forEach(el => { el.checked = el.value === settings.firstPick; });
+    document.querySelectorAll('#dailyPickScreen input[name="dpHaptic"]').forEach(el => { el.checked = el.value === (settings.haptic ? "on" : "off"); });
     document.querySelectorAll('#dailyPickScreen input[name="dpAutoX"]').forEach(el => { el.checked = el.value === (settings.autoX ? "on" : "off"); });
     document.querySelectorAll('#dailyPickScreen input[name="dpBoardGrids"]').forEach(el => { el.checked = el.value === (settings.boardGrids ? "on" : "off"); });
     document.querySelectorAll('#dailyPickScreen input[name="dpBoardAvg"]').forEach(el => { el.checked = el.value === (settings.boardAvg ? "on" : "off"); });
@@ -8016,6 +8059,14 @@ ${statsTabs(stats, diff)}
       timerNote();
       track(`timer-${settings.timer}`);
       showClock();
+      return;
+    }
+    if (event.target.name === "dpHaptic") {
+      settings.haptic = event.target.value === "on";
+      saveSettings();
+      tickLabels();
+      buzz(8);
+      track(`haptic-${event.target.value}`);
       return;
     }
     if (event.target.name === "dpAutoX") {
@@ -8327,6 +8378,13 @@ ${statsTabs(stats, diff)}
           </div>
           <p class="dp-setting-note" id="dpInputNote"></p>
         </div>
+        ${canTick() || (isAndroid() && navigator.vibrate) ? `<div class="dp-setting-group is-row">
+          <div class="dp-setting-label">Touch feedback</div>
+          <div class="dp-seg" role="radiogroup" aria-label="Touch feedback">
+            <label><input type="radio" name="dpHaptic" value="on"><span>On</span></label>
+            <label><input type="radio" name="dpHaptic" value="off"><span>Off</span></label>
+          </div>
+        </div>` : ""}
         ${TEST_SITE ? `<div class="dp-setting-group is-row">
           <div class="dp-setting-label">Auto cross-out</div>
           <div class="dp-seg" role="radiogroup" aria-label="Auto cross-out">
