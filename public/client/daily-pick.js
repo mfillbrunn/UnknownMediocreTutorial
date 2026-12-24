@@ -1942,6 +1942,7 @@
   function startClock() {
     if (game === "match" && !state?.startedAt) return; // a match's clock waits for Start
     if (advanceTimer === HELD) return; // a lost grid is being looked at
+    if (gx) return; // grid 2's or 3's colors are being explained
     // Never in a tab nobody is looking at (it starts when they come back).
     if (runningSince || statsPreview || document.hidden || over() || !$("dailyPickScreen")?.classList.contains("active") || helpOpen() || introOpen() || ruleOpen() || splashOpen()) return;
     runningSince = Date.now();
@@ -4160,6 +4161,7 @@ ${statsTabs(stats, diff)}
     root.innerHTML = `<div class="dp-board is-diamond${puzzle.slice ? " is-slice" : puzzle.throws ? " is-throw" : ""}${puzzle.abc ? " has-abc" : ""}${full ? " is-full" : ""}${huge ? " is-huge" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>${abcStrip}
       <div class="dp-center">${typed ? `${typedLog}<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards && !themesKind ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${themesKind ? "" : fits ? lostRow(secret, fits, revealing) : tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div><div class="dp-guess-pair">${neg || (state.solveTut && state.solvePart < 3) ? "" : resetButton(r)}${sideGuess || (wonHere ? `<button type="button" class="dp-next dp-side-guess is-won${revealing ? " is-new" : ""}" disabled><span>Guess</span><b role="status">Solved in ${r.guesses.length}!</b></button>` : `<button type="button" class="dp-next dp-side-guess" disabled>${neg ? "Pick" : "Guess"}</button>`)}</div></div>` : `<div class="dp-key-row is-plain"><div class="dp-key">${key}</div>${resetButton(r)}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
     if (state.solveTut) solvePanel();
+    gxShow();
     tickLabels();
   }
 
@@ -4866,7 +4868,7 @@ ${statsTabs(stats, diff)}
     if (tip && tip.stage !== "pick") tipHide();
     if (tutMsg?.drop) tutHide();
     if (coach && !coachAllows(word)) return;
-    if (solveBusy()) return solveNudge();
+    if (solveBusy() || gx) return solveNudge();
     if (ELIM_KINDS.includes(puzzles[current].kind) || puzzles[current].kind === "typed") {
       // No picking here: a tap strikes a word out, or brings it back.
       const at = r.struck.indexOf(word);
@@ -7328,27 +7330,70 @@ ${statsTabs(stats, diff)}
   // The first time a player guesses on grid 2 and on grid 3: what it says, on their own guess.
   const GRID_SEEN = { split: "umt.unstruck.splitSeen", counts: "umt.unstruck.countsSeen" };
   const gridNew = () => { const key = GRID_SEEN[puzzles[current]?.mode]; return !!key && !puzzles[current].kind && playMode === "daily" && !DEMO && !coach && !asLive() && firstDay() && !store.get(key); };
+  // It looks like Tutorial 2: the words dim, the letters it's about light up, and a bubble in
+  // their color points at them. It takes the place of the panel underneath, so nothing moves;
+  // the clock waits, and Next goes on. (Redrawn with the board: gx keeps the step.)
+  let gx = null; // { r, grid, steps, step, at }
   function gridExplain() {
     const r = round(), grid = current;
     if (!gridNew() || r.solved || r.guesses.length !== 1) return false;
-    const mode = puzzles[grid].mode;
-    const g = r.guesses[0], f = feedback(g, puzzles[grid].answer), of = on => [...new Set([...g].filter((c, i) => (f[i] !== "absent") === on))];
-    const has = of(true), no = of(false).filter(c => !has.includes(c)), tiles = a => `<span class="dp-say-tiles">${a.join("")}</span>`;
-    const [c, n] = fbCounts(g, puzzles[grid].answer);
-    const text = mode === "counts"
-      ? (c + n ? `The secret has <b>${c + n} ${c + n === 1 ? "letter" : "letters"}</b> of ${up(g)}:<br>${countChip(c, "correct")} right spot, ${countChip(n, "present")} wrong spot.` : `The secret has <b>none</b> of ${up(g)}'s letters.`)
-      : (has.length ? `${tiles(has.map(splitTile))} ${has.length === 1 ? "is" : "are"} <b>in the word</b>. Right or wrong spot? That's hidden.` : "")
-      + (no.length ? `${has.length ? "<br>" : ""}${tiles(no.map(c => tile(c, "absent")))} ${no.length === 1 ? "is" : "are"} not in the word.` : "")
-      + (simpleFirst() && !tutTaught ? "<br><b>Tap once</b> to cross a word out." : "");
+    const mode = puzzles[grid].mode, g = r.guesses[0], G = `<b>${g.toUpperCase()}</b>`, f = feedback(g, puzzles[grid].answer);
+    const list = (a, and) => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} ${and} ${a[a.length - 1]}`;
+    let steps;
+    if (mode === "counts") {
+      const [c, n] = fbCounts(g, puzzles[grid].answer), of = k => k ? `<b>${k}</b> ${k === 1 ? "letter" : "letters"} of ${G}` : `No letter of ${G}`;
+      steps = c + n ? [
+        { kind: "correct", on: [1], lead: `${cap(colorName("hit"))}: right spot`, sub: of(c) },
+        { kind: "present", on: [2], lead: `${cap(colorName("near"))}: wrong spot`, sub: of(n) },
+        { kind: "plain", on: [1, 2], lead: `The secret has ${c + n} ${c + n === 1 ? "letter" : "letters"} of ${g.toUpperCase()}`, sub: "Which? That's hidden" }
+      ] : [{ kind: "plain", on: [1, 2], lead: `No letter of ${g.toUpperCase()} is in the word`, sub: "A great clue!" }];
+    } else {
+      const at = on => [...g].map((x, k) => k).filter(k => (f[k] !== "absent") === on), yes = at(true), no = at(false);
+      const has = [...new Set(yes.map(k => g[k]))], bold = c => `<b>${c.toUpperCase()}</b>`;
+      const not = [...new Set(no.map(k => g[k]))].map(c => has.includes(c) ? `only ${["", "one", "two", "three"][yes.filter(k => g[k] === c).length]} ${bold(c)}` : `no ${bold(c)}`);
+      steps = [
+        yes.length && { kind: "plain", on: yes, lead: `${cap(colorName("hit"))}-${colorName("near")}: in the word`, sub: `${list(has.map(bold), "and")}, but the spot is hidden` },
+        no.length && { kind: "absent", on: no, lead: "Gray: not in the word", sub: cap(not.join(", ")) }
+      ].filter(Boolean);
+    }
     tutHide();
     setTimeout(() => {
-      if (current !== grid || r.guesses.length !== 1 || r.solved || round() !== r) return;
+      if (current !== grid || r.guesses.length !== 1 || r.solved || round() !== r || !gridNew()) return;
       store.set(GRID_SEEN[mode], "1");
-      tutTaught = true;
       track(`${mode}-explained`);
-      tutSay(text, { drop: true });
-    }, 900);
+      selected = "";
+      stopClock();
+      gx = { r, grid, steps, step: 0, at: Date.now() };
+      render();
+    }, 1000);
     return true;
+  }
+  function gxNext() {
+    if (!gx || Date.now() - gx.at < 320) return; // (a double tap never skips one)
+    gx.at = Date.now();
+    if (++gx.step < gx.steps.length) return render();
+    gx = null;
+    render();
+    startClock();
+    if (simpleFirst() && !tutTaught) { tutTaught = true; tutSay("Now <b>tap once</b> to cross out words that can't be it.<br>Tap a word <b>twice</b> to pick it.", { drop: true }); }
+  }
+  function gxShow() {
+    if (gx && (gx.r !== state?.rounds?.[current] || gx.r.solved)) gx = null;
+    const center = document.querySelector("#dailyPickRoot .dp-center"), step = gx && center && gx.steps[gx.step];
+    $("dailyPickScreen")?.classList.toggle("is-gx", !!step);
+    if (!step) return;
+    const letters = [...document.querySelectorAll("#dpDrop .dp-row > *")];
+    letters.forEach((x, i) => x.classList.add(step.on.includes(i) ? "is-lit" : "is-dim"));
+    const el = document.createElement("div");
+    el.className = `dp-gx${Date.now() - gx.at < 400 ? " is-fresh" : ""}`;
+    el.innerHTML = `<div class="dp-gx-say"><div class="dp-lesson is-${step.kind}" role="status"><b>${step.lead}</b><span>${step.sub}</span></div></div>
+      <button type="button" class="dp-next dp-solve-next">${gx.step === gx.steps.length - 1 ? "Got it" : "Next"}${gx.steps.length > 1 ? `<span class="dp-pips" aria-hidden="true">${gx.steps.map((x, i) => `<i class="${i <= gx.step ? "is-on" : ""}"></i>`).join("")}</span>` : ""}</button>`;
+    el.addEventListener("click", event => { event.stopPropagation(); gxNext(); });
+    center.appendChild(el);
+    const tip = el.querySelector(".dp-lesson"), box = tip.getBoundingClientRect(), t = step.on.map(i => letters[i]?.getBoundingClientRect()).filter(Boolean);
+    // (it points at one of its letters: the one nearest the middle)
+    const mid = box.left + box.width / 2, x = t.map(b => b.left + b.width / 2).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0];
+    if (x) tip.style.setProperty("--at", `${Math.max(20, Math.min(box.width - 20, x - box.left))}px`);
   }
   function tutAfterGuess() {
     if (gridExplain()) return;
@@ -7800,6 +7845,7 @@ ${statsTabs(stats, diff)}
   }
   function tipClear() {
     tutHide();
+    gx = null;
     $("dpTipSay")?.remove();
     $("dpTipHand")?.remove();
     tip = null;
