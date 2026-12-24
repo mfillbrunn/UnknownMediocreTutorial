@@ -3777,24 +3777,29 @@ ${statsTabs(stats, diff)}
       if (r === spotRow && !full) continue;
       spots.push([r, c]);
     }
+    // A win: once the big letters have turned, every word still standing is struck out
+    // (only shown: the saved cross-outs stay as the player left them).
+    const showy = !coach && wordCards && (!kind || ["big", "small"].includes(kind)) && !(game === "speed" && !climb());
+    const gone = done && !r.lost && showy && decided?.r === r ? words.filter(w => w !== secret && !r.guesses.includes(w) && !r.struck.includes(w)) : [];
     const buttons = words.map((word, wi) => {
       const [gr, gc] = spots[wi] || [0, 0];
       // (No sliding: straight rows and columns are easiest to scan.)
       const slide = 0;
-      const struck = r.struck.includes(word);
+      const going = gone.indexOf(word);
+      const struck = r.struck.includes(word) || going >= 0;
       const guessed = r.guesses.includes(word);
       // Words already guessed stay struck for good, so they can't be tapped.
       const disabled = done || guessed;
       const won = done && word === secret && !r.lost;
       const offered = kind === "choice" && !done && (r.offer || []).includes(word);
-      const snap = sweep?.has(word) ? " just-sweep" : freed?.has(word) ? " just-freed" : toggled && toggled.word === word ? ` just-${toggled.kind}` : "";
+      const snap = sweep?.has(word) || going >= 0 ? " just-sweep" : freed?.has(word) ? " just-freed" : toggled && toggled.word === word ? ` just-${toggled.kind}` : "";
       const fresh = revealing && word === lastGuess ? " just-guessed" : "";
       const classes = `dp-word${won ? " is-solved" : struck ? " is-struck" : ""}${guessed && !won ? " is-guessed" : ""}${word === selected ? " is-selected" : ""}${offered ? " is-offered" : ""}${done && r.lost && word === secret ? " is-lost-secret" : ""}${snap}${fresh}`;
       const shown = guessed && !won ? (wordCards ? cardFeedback(word) : face(word) + mini(word)) : face(word);
       // Tapping a card crosses the word out (or brings it back); dragging it
       // into the middle spot guesses it.
       const xStrip = settings.input === "xbtn" && !elim && !disabled ? `<span class="dp-xbtn" aria-hidden="true">${struck ? "↺" : "✕"}</span>` : "";
-      return `<div class="${classes}${disabled ? "" : " is-tappable"}${xStrip ? " has-xbtn" : ""}${slide > 0 ? " is-slid-down" : slide < 0 ? " is-slid-up" : ""}" data-word="${word}" data-slide="${slide}" style="${sweep?.has(word) ? `--sd:${sweep.get(word) - (Date.now() - sweepAt)}ms;` : ""}grid-row:${gr + 1};grid-column:${gc + 1}"${disabled ? " disabled" : ""} role="button" tabindex="${disabled ? -1 : 0}" aria-label="${name(word)}: ${settings.input === "xbtn" && !elim ? (struck ? "crossed out: tap the left side to bring it back" : "tap the left side to cross it out, the word to pick it") : settings.input === "tap" && !elim ? (word === selected ? "picked, tap to clear" : struck ? "crossed out, tap to pick" : "tap to cross out") : `tap to ${struck ? "bring it back" : "cross it out"}${elim ? "" : ", or drag it to the guessing spot"}`}">${xStrip}<span class="dp-card-face">${shown}</span></div>`;
+      return `<div class="${classes}${disabled ? "" : " is-tappable"}${xStrip ? " has-xbtn" : ""}${slide > 0 ? " is-slid-down" : slide < 0 ? " is-slid-up" : ""}" data-word="${word}" data-slide="${slide}" style="${going >= 0 ? `--sd:${Math.round(950 + going * Math.min(35, 560 / gone.length) - (Date.now() - decided.at))}ms;` : ""}${sweep?.has(word) ? `--sd:${sweep.get(word) - (Date.now() - sweepAt)}ms;` : ""}grid-row:${gr + 1};grid-column:${gc + 1}"${disabled ? " disabled" : ""} role="button" tabindex="${disabled ? -1 : 0}" aria-label="${name(word)}: ${settings.input === "xbtn" && !elim ? (struck ? "crossed out: tap the left side to bring it back" : "tap the left side to cross it out, the word to pick it") : settings.input === "tap" && !elim ? (word === selected ? "picked, tap to clear" : struck ? "crossed out, tap to pick" : "tap to cross out") : `tap to ${struck ? "bring it back" : "cross it out"}${elim ? "" : ", or drag it to the guessing spot"}`}">${xStrip}<span class="dp-card-face">${shown}</span></div>`;
     }).join("");
 
     const SPLIT_TILE = SPLIT_FILL;
@@ -4310,6 +4315,7 @@ ${statsTabs(stats, diff)}
     const first = state.rounds[0]?.guesses[0];
     if (first || (pick && current === 0)) puzzles[0].answer = first || pick;
   }
+  let decided = null; // the round just won, and when
   function guessSelected() {
     const r = round();
     // "Type a word": only a typed word is a guess (never a picked card).
@@ -4368,6 +4374,7 @@ ${statsTabs(stats, diff)}
       }
     }
     selected = "";
+    if (r.solved && !r.lost) decided = { r, at: Date.now() };
     elimCheck();
     save();
     if (game === "speed" && !survival() && !climb()) {
