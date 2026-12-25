@@ -158,6 +158,8 @@
   // counts), so the 30-word grid is full colors too. No clock, no guess limit;
   // the score is the total guesses (fewer is better).
   const CLIMB_FROM = "2026-12-21";
+  // Weeks from CLIMB_FROM on that are Survival instead, with their number (the same list is in worker/leaderboard.js).
+  const SURVIVAL_WEEKS = { "2026-12-28": 2 };
   // Climb's name, week by week (the week of Dec 21: "TINY").
   const CLIMB_NAMES = { "2026-12-21": "TINY" };
   const climbName = (week = speedWeek(today())) => CLIMB_NAMES[week] || "Climb";
@@ -170,7 +172,7 @@
   // Test lab (test site): a fresh Survival or Speed run, apart from the real week's.
   let labRun = null; // { event: "survival" | "speed", seed }
   let labNext = false;
-  const isClimb = week => (labRun ? labRun.event === "climb" : !!week && week >= CLIMB_FROM && !TOURNEY_WEEKS[week]);
+  const isClimb = week => (labRun ? labRun.event === "climb" : !!week && week >= CLIMB_FROM && !TOURNEY_WEEKS[week] && !SURVIVAL_WEEKS[week]);
   const isSurvival = week => (labRun ? labRun.event === "survival" : !!week && !isClimb(week) && (week >= SURVIVAL_FROM || TEST_SITE)); // the test site has Survival already
   // The weekly event's name this week (or for a given week).
   const weekName = (week = speedWeek(today())) => (labRun ? ({ survival: "Survival", climb: climbName(week) }[labRun.event] || "Speed") : TOURNEY_WEEKS[week] ? "Tournament"
@@ -269,8 +271,12 @@
   const speedWeek = date => (date >= WEEK_MONDAYS ? weekStart(date) : date === "2026-12-06" ? "2026-12-06"
     : addDays(date, -new Date(dayIndex(date) * 86400000).getUTCDay()));
   const msUntilNextSpeed = () => { const w = speedWeek(today()); let k = 1; while (k < 14 && speedWeek(addDays(today(), k)) === w) k++; return msUntilNextDay() + (k - 1) * 86400000; };
-  // Speed and Survival each count their own weeks from #1.
-  const speedNumber = week => Math.max(1, Math.floor((dayIndex(week) - dayIndex(week >= CLIMB_FROM ? CLIMB_FROM : week >= SURVIVAL_FROM ? SURVIVAL_FROM : SPEED_LAUNCH_WEEK)) / 7) + 1);
+  // Speed, Survival and Climb each count their own weeks from #1.
+  const speedNumber = week => {
+    if (SURVIVAL_WEEKS[week]) return SURVIVAL_WEEKS[week];
+    if (isClimb(week)) { let n = 0; for (let w = CLIMB_FROM; w <= week; w = addDays(w, 7)) if (isClimb(w)) n++; return n; }
+    return Math.max(1, Math.floor((dayIndex(week) - dayIndex(week >= SURVIVAL_FROM ? SURVIVAL_FROM : SPEED_LAUNCH_WEEK)) / 7) + 1);
+  };
   const weekStart = date => addDays(date, -((new Date(dayIndex(date) * 86400000).getUTCDay() + 6) % 7));
   const weekNumber = date => Math.round((dayIndex(date) - dayIndex(WEEKLY_LAUNCH)) / 7) + 1;
 
@@ -662,7 +668,7 @@
       groom happy heart honey jewel laugh lilac lover loves match mates music notes pairs peach pearl petal poems poets rings roses share sighs smile songs
       spark sweet swoon toast treat truly trust tulip unity waltz` }
   };
-  const THEME_PLAN = { "2026-12-06": "winter", "2026-12-20": "christmas", "2026-12-27": "christmas", "2027-02-14": "love" };
+  const THEME_PLAN = { "2026-12-06": "winter", "2026-12-20": "christmas", "2027-02-14": "love" };
   // Themes are Sunday's (words and background). A theme week: the days around it get the
   // theme's background on the end screen and the results only (not on the grids or words).
   const THEME_RESULTS = [{ from: "2026-12-21", to: "2026-12-26", key: "christmas" }];
