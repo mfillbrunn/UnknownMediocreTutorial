@@ -1,4 +1,13 @@
-<!doctype html><meta charset="utf-8"><title>Unstruck</title>
-<!-- The app opens the live site (capacitor.config.json: server.url). This page only shows if that can't load. -->
-<body style="margin:0;display:grid;place-items:center;height:100vh;background:#1b1a18;color:#f1ece2;font:17px system-ui,sans-serif;text-align:center">
-<p>Unstruck needs the internet to load today's puzzle.<br><br><a href="https://playunstruck.com/" style="color:#8fe0a3">Try again</a></p></body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Unstruck</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;box-sizing:border-box;background:#1b1a18;color:#f1ece2;font:17px/1.45 system-ui,sans-serif;text-align:center}
+.l{display:grid;grid-template-columns:44px 44px;gap:8px}.l i{height:44px;border-radius:10px;background:#3a3733;display:grid;place-items:center}.l i::after{content:"";width:22px;height:5px;border-radius:3px;background:#e5484d}.l i:last-child{background:#4f9b5c}.l i:last-child::after{display:none}
+b{font-size:21px}p{margin:0;opacity:.8}button{font:inherit;font-weight:800;padding:14px 30px;border:0;border-radius:12px;background:#f1ece2;color:#1b1a18}</style></head>
+<!-- The app opens the live site (capacitor.config.json: server.url). This page only shows when that can't load (server.errorPath). -->
+<body><div class="l"><i></i><i></i><i></i><i></i></div><b>You're offline</b><p>Connect to get today's puzzle.</p><button type="button" id="again">Try again</button>
+<script>
+  // The site the app was built for: the test build points at the test site.
+  var home = "https://playunstruck.com/";
+  function again() { location.replace(home); }
+  document.getElementById("again").addEventListener("click", again);
+  addEventListener("online", again); // back online: straight to the game
+</script></body></html>

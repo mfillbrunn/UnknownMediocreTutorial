@@ -1,0 +1,48 @@
+# Builds the Unstruck iPhone app (app/) and opens it on a simulated iPhone.
+# Runs when app/ changes, or by hand (Actions > iPhone app > Run workflow).
+# The screenshots are on the run's page under "Artifacts". This test build opens
+# the test site. To put the app on a real iPhone or in the App Store, it has to be
+# signed with an Apple Developer account (app/README.md).
+name: iPhone app
+on:
+  push:
+    paths: ["app/**", "!app/android/**", ".github/workflows/ios-app.yml"]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install
+        run: npm ci
+      - name: Point the test build at the test site
+        run: node scripts/test-build.mjs
+      - name: Sync
+        run: npx cap sync ios
+      - name: Build for the simulator
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+          test -d build/Build/Products/Debug-iphonesimulator/App.app
+      - name: Open it on a simulated iPhone
+        run: |
+          ID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const a=Object.entries(d).filter(([k])=>/iOS/.test(k)).flatMap(([k,v])=>v).filter(x=>/^iPhone 1[78]/.test(x.name));console.log(a.at(-1).udid)')
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
+          mkdir -p shots
+          xcrun simctl launch "$ID" com.playunstruck.app; sleep 25
+          xcrun simctl io "$ID" screenshot shots/iphone-open.png
+          xcrun simctl spawn "$ID" launchctl list | grep -i playunstruck
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-screenshots
+          path: app/shots

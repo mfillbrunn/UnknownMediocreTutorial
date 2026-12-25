@@ -2,11 +2,24 @@
   "appId": "com.playunstruck.app",
   "appName": "Unstruck",
   "webDir": "www",
+  "backgroundColor": "#1b1a18",
   "server": {
-    "url": "https://playunstruck.com/",
-    "allowNavigation": ["playunstruck.com", "www.playunstruck.com", "play-staging.unstruck.workers.dev"]
+    "url": "https://playunstruck.com",
+    "errorPath": "index.html",
+    "allowNavigation": [
+      "playunstruck.com",
+      "www.playunstruck.com",
+      "play-staging.unstruck.workers.dev"
+    ]
   },
   "plugins": {
-    "LocalNotifications": { "smallIcon": "ic_stat_unstruck", "iconColor": "#4f9b5c" }
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_unstruck",
+      "iconColor": "#4f9b5c"
+    }
   }
 }

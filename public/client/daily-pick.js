@@ -2152,7 +2152,7 @@
 
   // The tour's Home Screen step (phones only, when the tip line is there).
   function homeTourStep() {
-    if (DEMO || !standalonePage() || !(isIOS() || isAndroid()) || IN_HOME_APP) return [];
+    if (DEMO || !standalonePage() || !(isIOS() || isAndroid()) || IN_HOME_APP || IN_APP) return [];
     // (iPhone in Safari: the reminder card on the results already has these steps.)
     if (pushIosSteps() && $("dpRemind")) return [];
     const { arrow, where } = shareSpot();
@@ -2855,6 +2855,7 @@
   // ---- The Unstruck app (Android / iPhone): the same game inside an app, with
   // its own daily reminder scheduled on the phone (no browser settings involved).
   const IN_APP = (() => { try { return !!window.Capacitor?.isNativePlatform?.(); } catch (e) { return false; } })();
+  if (IN_APP) document.documentElement.classList.add("dp-in-app"); // (room for the notch and the bottom bar)
   const APP_REMIND_KEY = "umt.unstruck.appRemind"; // { on, hour, minute }
   const appRemind = () => { try { return JSON.parse(store.get(APP_REMIND_KEY)) || null; } catch (e) { return null; } };
   const appNotes = () => window.Capacitor?.Plugins?.LocalNotifications;
@@ -2882,7 +2883,7 @@
     if (!N) return say("Reminders need the latest version of the app.");
     try {
       const perm = await N.requestPermissions();
-      if (perm.display !== "granted") { track("app-remind-denied"); return say("Notifications are off for Unstruck. Turn them on in your phone's Settings, then Apps, then Unstruck."); }
+      if (perm.display !== "granted") { track("app-remind-denied"); return say(`Notifications are off for Unstruck. Turn them on in your phone's Settings, then Apps, then Unstruck${isIOS() ? ", then Notifications" : ""}.`); }
       store.set(APP_REMIND_KEY, JSON.stringify({ on: true, hour: 9, minute: 0 }));
       await appRemindSchedule();
       track("app-remind-on");
@@ -2890,6 +2891,27 @@
       setTimeout(() => $("dpRemind")?.remove(), 2200);
     } catch (e) { say("Couldn't turn them on. Try again in a moment."); }
   }
+  // First time in the app, with games on the website: the code from Settings brings them over.
+  // (On the welcome card, or under the game where there's none.)
+  function appBringLine() {
+    if (Object.keys(loadHistory()).length || $("dpAppBring")) return;
+    const card = document.querySelector(".dp-welcome-card"), under = document.querySelector("#dailyPickScreen .dp-card");
+    const line = `<button type="button" class="dp-link dp-app-bring" id="dpAppBring">Played before? Bring your streak</button>`;
+    if (card) card.insertAdjacentHTML("beforeend", line);
+    else if (under) under.insertAdjacentHTML("afterend", line);
+    $("dpAppBring")?.addEventListener("click", event => {
+      event.stopPropagation();
+      card?.closest(".dp-welcome")?.remove();
+      $("dpAppBring")?.remove();
+      openSettings();
+      const box = $("dpOtherDevices");
+      if (!box) return;
+      box.open = true;
+      box.scrollIntoView({ block: "center" });
+      xferMsg("On the website, open Settings, then Other devices, and tap Get a code. Enter it here.");
+    });
+  }
+  if (IN_APP) setTimeout(appBringLine, 1500);
   if (IN_APP) { setTimeout(appRemindSchedule, 1500); document.addEventListener("visibilitychange", () => { if (!document.hidden) appRemindSchedule(); }); }
   // On the website: the apps' store links (empty until they're published; the offer only shows with one).
   const APP_LINKS = { android: "", ios: "" };
@@ -4197,8 +4219,15 @@ ${statsTabs(stats, diff)}
   // Android vibrates. An iPhone's browser can't, but its own switch ticks when a finger
   // flips it, also through a label: so each word that can be tapped, and Guess, has a
   // clear label with a hidden switch. (Only a real tap ticks, nothing by itself.)
-  const buzz = pattern => { if (settings.haptic) navigator.vibrate?.(pattern); };
-  const canTick = () => isIOS() && "switch" in HTMLInputElement.prototype;
+  // In the app, the phone's own haptics: a light tap, a firmer one for longer buzzes, and a "done" for a pattern.
+  const appHaptics = () => (IN_APP && window.Capacitor?.Plugins?.Haptics) || null;
+  const buzz = pattern => {
+    if (!settings.haptic) return;
+    const H = appHaptics();
+    if (!H) return navigator.vibrate?.(pattern);
+    (Array.isArray(pattern) ? H.notification({ type: "SUCCESS" }) : H.impact({ style: pattern >= 30 ? "MEDIUM" : "LIGHT" })).catch(() => { /* none on this phone */ });
+  };
+  const canTick = () => isIOS() && !appHaptics() && "switch" in HTMLInputElement.prototype;
   // A tap redraws the grid before its click arrives: the label must still be the same one,
   // so they're kept and put back into the new cards.
   const ticks = new Map();
@@ -5643,7 +5672,7 @@ ${statsTabs(stats, diff)}
   // and an icon added from here starts with the streak, stats and unlocks.
   // (The address bar only shows the site's name, and Share sends a clean link.)
   function setMoveHash() {
-    if (!isIOS() || IN_HOME_APP || !standalonePage() || DEMO) return;
+    if (!isIOS() || IN_HOME_APP || IN_APP || !standalonePage() || DEMO) return;
     try {
       const out = {};
       for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^umt\./.test(k) && !PER_BROWSER.test(k)) out[k] = localStorage.getItem(k); }
@@ -5664,7 +5693,7 @@ ${statsTabs(stats, diff)}
   function homeHint() {
     if (END_SCREEN_ON) return ""; // (the first-day tour says it instead)
     if (game !== "daily" || playMode !== "daily" || DEMO || !standalonePage() || !over()) return "";
-    if (!(isIOS() || isAndroid()) || IN_HOME_APP) return "";
+    if (!(isIOS() || isAndroid()) || IN_HOME_APP || IN_APP) return "";
     // From the first finished day (ad visitors often only have the one).
     if (Object.keys(loadHistory()).length < 1) return "";
     let h;
@@ -5797,6 +5826,11 @@ ${statsTabs(stats, diff)}
 
   // The phone's share sheet, else the clipboard; the button says which.
   async function shareOut(text, button, label) {
+    // In the app: the phone's own share sheet (Android's app browser has none).
+    const sheet = IN_APP && window.Capacitor?.Plugins?.Share;
+    if (sheet) {
+      try { await sheet.share({ text }); return true; } catch (e) { if (/cancel/i.test(e?.message || "")) return false; }
+    }
     if (navigator.share) {
       try {
         await navigator.share({ text });
@@ -8572,7 +8606,7 @@ ${statsTabs(stats, diff)}
           </div>
           <p class="dp-setting-note" id="dpInputNote"></p>
         </div>
-        ${canTick() || (isAndroid() && navigator.vibrate) ? `<div class="dp-setting-group is-row">
+        ${canTick() || appHaptics() || (isAndroid() && navigator.vibrate) ? `<div class="dp-setting-group is-row">
           <div class="dp-setting-label">Touch feedback</div>
           <div class="dp-seg" role="radiogroup" aria-label="Touch feedback">
             <label><input type="radio" name="dpHaptic" value="on"><span>On</span></label>

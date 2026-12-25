@@ -3953,3 +3953,9 @@ body:has(.dp-welcome) .dp-know, body:has(.dp-welcome) .dp-ask, body:has(.dp-hell
 /* Tutorial 2: skip to today's puzzle. */
 .dp-solve-skip { position: absolute; left: 0; top: 50%; transform: translateY(-50%); z-index: 5; min-width: 44px; height: 44px; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 600; opacity: .65; cursor: pointer; }
 .dp-hello .dp-hello-skip { display: block; margin: 6px auto -8px; min-height: 44px; }
+
+/* ---- In the app (the page fills the whole screen): room for the notch and the bottom bar. */
+.dp-in-app body { box-sizing: border-box; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+.dp-in-app { -webkit-touch-callout: none; overscroll-behavior: none; }
+.dp-in-app .dp-ach, .dp-in-app .dp-survey, .dp-in-app .dp-welcome { padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.dp-app-bring { display: block; margin: 14px auto 4px; }
