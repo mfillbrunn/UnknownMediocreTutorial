@@ -3458,7 +3458,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
       ${game === "daily" ? "" : `<button type="button" class="dp-link" data-game="daily">Play today's Daily →</button>`}
       ${game === "daily" ? `<div class="dp-link-row">${DEMO ? `<button type="button" class="dp-link dp-past-link" data-demo-new>New game →</button>` : pastDays().length && !practiceUp ? `<button type="button" class="dp-link dp-past-link" id="dpPast" data-past>Play past games</button>` : ""}<button type="button" class="dp-link dp-past-link" data-bug>Report a bug</button></div>` : ""}
       ${TEST_SITE ? `<div class="dp-link-row">${LAB_PAGE ? `<button type="button" class="dp-link" data-lab-open>Test lab</button>` : ""}${game === "daily" ? `<button type="button" class="dp-link" data-test-survey="new">Test: new-player survey</button><button type="button" class="dp-link" data-test-survey="regular">Test: regular survey</button>` : ""}</div>
-      <div class="dp-link-row dp-test-onb">Test as a new player: <button type="button" class="dp-link" data-test-onb="live">Live now</button><button type="button" class="dp-link" data-test-onb="card">A card</button><button type="button" class="dp-link" data-test-onb="tips">B tips</button><button type="button" class="dp-link" data-test-onb="new">C new</button>${testBackup() ? `<button type="button" class="dp-link" data-test-restore>Restore my data</button>` : ""}</div>` : ""}
+      <div class="dp-link-row dp-test-onb">Test as a new player: <button type="button" class="dp-link" data-test-onb="solve">Live now</button><button type="button" class="dp-link" data-test-onb="card">A card</button><button type="button" class="dp-link" data-test-onb="tips">B tips</button><button type="button" class="dp-link" data-test-onb="new">C new</button>${testBackup() ? `<button type="button" class="dp-link" data-test-restore>Restore my data</button>` : ""}</div>` : ""}
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${game === "daily" ? CONTACT_NOBUG : CONTACT_HTML}</div></div>`;
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);
@@ -7364,7 +7364,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     if (document.querySelector(".dp-test-bar")) return;
     const bar = document.createElement("div");
     bar.className = "dp-test-bar";
-    bar.innerHTML = `<small>See it as a new player</small><button type="button" data-as="live">Tutorial 1 (live now)</button><button type="button" data-as="solve">Tutorial 2</button><button type="button" data-as="short">Tutorial 3 (short)</button>${testBackup() ? `<button type="button" data-as="">Back to my own game</button>` : ""}`;
+    bar.innerHTML = `<small>See it as a new player</small><button type="button" data-as="live">Tutorial 1 (old)</button><button type="button" data-as="solve">Tutorial 2 (live now)</button><button type="button" data-as="short">Tutorial 3 (short)</button>${testBackup() ? `<button type="button" data-as="">Back to my own game</button>` : ""}`;
     bar.addEventListener("click", event => { const b = event.target.closest("button"); if (b) b.dataset.as ? testAsNewPlayer(b.dataset.as) : testRestore(); });
     document.body.appendChild(bar);
   }, 0);
@@ -7392,7 +7392,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     let g = store.get(ONB_KEY);
     if (ONB_GROUPS.includes(g) || ["live", "solve", "short"].includes(g)) return g;
     if (DEMO || Object.keys(loadHistory()).length || introSeen()) return ""; // (not a brand-new player: unchanged, not counted)
-    g = (TEST_SITE && ONB_PARAM) || ONB_GROUPS[Math.floor(Math.random() * ONB_GROUPS.length)];
+    g = (TEST_SITE && ONB_PARAM) || "solve"; // (Tutorial 2, as on the live site; the others only by link)
     store.set(ONB_KEY, g);
     track(`onb-${g}`);
     if (g === "new") { settings.firstPick = "single"; saveSettings(); } // (a grid's first word: one tap picks it)
