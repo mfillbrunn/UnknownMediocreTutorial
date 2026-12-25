@@ -1047,7 +1047,7 @@
   const bonusSeen = () => { try { return JSON.parse(store.get(BONUS_SEEN_KEY) || "[]"); } catch (e) { return []; } };
   // Live: only on the days listed here (a surprise, not every day); the test site every day.
   const BONUS_DAYS = ["2026-12-10", ...Object.keys(BONUS_SCHEDULE)];
-  const bonusDue = () => BONUS4_ON && game === "daily" && playMode === "daily" && !DEMO && !bonusSeen().includes(state.date) && (TEST_SITE || BONUS_DAYS.includes(state.date));
+  const bonusDue = () => BONUS4_ON && game === "daily" && playMode === "daily" && !DEMO && !rookie() && !bonusSeen().includes(state.date) && (TEST_SITE || BONUS_DAYS.includes(state.date));
   // Yesterday's word that solved it all, for those who saw yesterday's bonus.
   const bonusYesterday = () => ""; // (the perfect word now shows right after solving)
   let endAfterBonus = false;
@@ -1072,7 +1072,7 @@
     <path class="dp-siren-dome" d="M28 82 V58 a32 32 0 0 1 64 0 V82 Z"/>
     <path class="dp-siren-shine" d="M40 60 a20 20 0 0 1 14 -18" fill="none" stroke-width="6" stroke-linecap="round"/>
     <rect class="dp-siren-base" x="16" y="82" width="88" height="16" rx="5"/></svg>`;
-  function bonusIntro() {
+  function bonusIntro(fromRow = false) {
     const seen = bonusSeen().filter(d => d >= addDays(today(), -9));
     store.set(BONUS_SEEN_KEY, JSON.stringify([...seen, state.date]));
     track("bonus-intro");
@@ -1085,7 +1085,7 @@
     el.innerHTML = `<div class="dp-sv-card dp-bonus-card" role="dialog" aria-label="${isSpecial(state.date) ? "Christmas special" : "Surprise bonus grid"}">
       ${SIREN_SVG}<div class="dp-beep"><span>BEEP</span> <span>BOOP</span></div>
       <div class="dp-sv-h">${isSpecial(state.date) ? "Christmas special!" : "Surprise bonus grid!"}</div>
-      ${isSpecial(state.date) ? `<ul class="dp-bonus-rules"><li><b>No colors.</b> You get a hint about the secret word.</li><li>Guess, or ask for the next hint. Each one adds a point.</li><li>First a <b>practice grid</b>, then <b>3 grids that count</b>.</li><li>Fewest points tops the Christmas leaderboard.</li><li>No timer.</li></ul>`
+      ${isSpecial(state.date) ? `<ul class="dp-bonus-rules"><li><b>This grid is very different.</b> Instead of getting feedback on your letters, you get hints about the theme of the word.</li><li>Guess, or ask for the next hint. Each one adds a point.</li><li>First a <b>practice grid</b>, then <b>3 grids that count</b>.</li><li>No timer.</li></ul>`
         : bonusKindOf(state.date) === "numbers" ? `<ul class="dp-bonus-rules"><li>Guess like always, but with <b>5-digit numbers</b>.</li><li>Green: right digit, right spot. Yellow: in the number, another spot.</li><li>No timer.</li></ul>`
         : bonusKindOf(state.date) === "hints" ? `<ul class="dp-bonus-rules"><li><b>No colors.</b> You get a hint about the secret word.</li><li>Guess, or ask for the next hint. Each one adds a point.</li><li>Fewer points is better.</li><li>No timer.</li></ul>`
         : bonusKindOf(state.date) === "arrows" ? `<ul class="dp-bonus-rules"><li>Guess like always, but each letter shows an <b>arrow</b>.</li><li><b>&larr;</b> the secret's letter comes earlier in the alphabet, <b>&rarr;</b> later, <b>&ndash;</b> it's the same.</li><li>The alphabet is right under the cards.</li><li>No timer.</li></ul>`
@@ -1096,9 +1096,9 @@
       const b = event.target.closest("[data-bonus]");
       if (!b) return;
       el.remove();
-      if (b.dataset.bonus === "skip") { track("bonus-skip"); endScreen(); return; }
+      if (b.dataset.bonus === "skip") { track("bonus-skip"); if (!fromRow) endScreen(); return; }
       track("bonus-play");
-      endAfterBonus = true;
+      endAfterBonus = !fromRow;
       open("bonus");
     });
     ($("dailyPickScreen") || document.body).appendChild(el);
@@ -1124,6 +1124,12 @@
     const device = boardDevice();
     if (device && !DEMO) boardPost("event", { device, name: `bonus-${vote}-${kind}` }).catch(() => { /* offline: skip */ });
   }
+  // The Christmas special's row in the results' events table: Play, or its points.
+  function specialRow(row) {
+    if (!BONUS4_ON || !isSpecial(state.date)) return "";
+    const done = bonusResult(state.date);
+    return row("", "Christmas special:", `<button type="button" class="${done ? "dp-evt-done" : "dp-evt-go"}" data-bonus-open>${done ? `${done.n} ${done.n === 1 ? "point" : "points"}` : "Play"}</button>`);
+  }
   // On the Daily's results: back into today's bonus if it's not finished, and
   // yesterday's word that solved it all.
   function bonusResultsLine() {
@@ -1131,7 +1137,7 @@
     const y = bonusYesterday();
     let b = slots.bonus.state;
     try { b = b || JSON.parse(store.get(GAMES.bonus.storeKey) || "null"); } catch (e) { /* none */ }
-    const open_ = bonusSeen().includes(state.date) && !(b && b.date === state.date && bonusFinished(b));
+    const open_ = !isSpecial(state.date) && bonusSeen().includes(state.date) && !(b && b.date === state.date && bonusFinished(b));
     return `${open_ ? `<button type="button" class="dp-next dp-side-btn dp-bonus-again" data-bonus-open>${isSpecial(state.date) ? "Christmas special" : "Bonus grid 4"}</button>` : ""}${y ? `<div class="dp-next-theme">Yesterday's bonus: <b>${y.toUpperCase()}</b> solved it in one word.</div>` : ""}`;
   }
   // The one everyday word that leaves only the secret, in its colors.
@@ -1298,6 +1304,9 @@
   // ---- Streaks and stats -------------------------------------------------
   // HISTORY_KEY holds { "YYYY-MM-DD": { score, time, grids: [n, n, n] } } for
   // every finished day on this device.
+  // A player's first day (no Daily before today): no weekly event, themes line,
+  // tournament or bonus grids yet, just the Daily.
+  const rookie = () => !Object.keys(loadHistory()).some(d => d !== (state?.date || today()));
   function loadHistory() {
     try { return JSON.parse(localStorage.getItem(G().historyKey)) || {}; } catch (e) { return {}; }
   }
@@ -2793,7 +2802,7 @@
   const REMIND_KEY = "umt.unstruck.remind";
   const emailIsOn = () => ["sent", "on"].includes(store.get(REMIND_KEY));
   const EMAIL_FORM = `<form class="dp-xfer-row dp-remind-form"><input class="dp-acct-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Email"><button type="submit" class="dp-next dp-xfer-btn">Remind me</button></form>`;
-  const EMAIL_BLURB = "A short email each morning when the new puzzle is ready. We only use your email for this reminder, nothing else.";
+  const EMAIL_BLURB = "We only use your email for this reminder, nothing else.";
   function remindCard() {
     if (!REMIND_ON || DEMO || game !== "daily" || playMode !== "daily" || !over()) return "";
     if (pushIsOn() || emailIsOn() || store.get(PUSH_ASK_KEY) === "no") return "";
@@ -2802,9 +2811,8 @@
     return `<div class="dp-remind" id="dpRemind">
       <div class="dp-remind-top"><div class="dp-remind-h">Want a daily reminder?</div><button type="button" class="dp-link dp-remind-no" data-remind-no>Not interested</button></div>
       ${!pushOffer() ? `<p>${EMAIL_BLURB}</p>${EMAIL_FORM}`
-        : `<p>${PUSH_BLURB}</p>
-      ${pushCan() && pushDenied() ? `<p>${pushBlocked()}</p><div class="dp-xfer-row">${emailBtn}</div>` : pushCan() ? `<div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-push-on>Turn on notifications</button>${emailBtn}</div>`
-        : `<p>On iPhone, they come from the Home Screen icon:</p>${iosSteps()}<div class="dp-xfer-row">${emailBtn}</div>`}`}
+        : `${pushCan() && pushDenied() ? `<p>${pushBlocked()}</p><div class="dp-xfer-row">${emailBtn}</div>` : pushCan() ? `<div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-push-on>Turn on notifications</button>${emailBtn}</div>`
+        : `<p>On iPhone, notifications come from the Home Screen icon:</p>${iosSteps()}<div class="dp-xfer-row">${emailBtn}</div>`}`}
       <p class="dp-remind-msg" id="dpRemindMsg" aria-live="polite"></p>
     </div>`;
   }
@@ -3006,7 +3014,7 @@
   }
   // The end screen's weekly event button (when there's one this week, not played yet).
   function endWeekly(t0) {
-    if (tourneyNow() || eventPaused()) return "";
+    if (rookie() || tourneyNow() || eventPaused()) return "";
     let done = null;
     try { done = (JSON.parse(localStorage.getItem(GAMES.speed.historyKey)) || {})[GAMES.speed.period()]; } catch (e) { /* none */ }
     if (done) return "";
@@ -3055,7 +3063,7 @@
       <div id="dpEndTn"></div>
       <div class="dp-end-btns es-rise" style="animation-delay:${t0 + 1400}ms"><button type="button" class="dp-next dp-brag" data-end="share">${SHARE_LABEL}</button><button type="button" class="dp-next dp-end-close" data-end="close">See stats &amp; leaderboard</button></div>
       ${endWeekly(t0)}
-      ${REMIND_ON && !pushIsOn() && !emailIsOn() && store.get(PUSH_ASK_KEY) !== "no" ? `<div class="dp-remind dp-end-remind es-rise" id="dpEndRemind" style="animation-delay:${t0 + 1300}ms"><div class="dp-remind-h">Want a reminder to come back?</div><p>A short email each morning when the new puzzle is ready.</p>${EMAIL_FORM}<p class="dp-remind-msg" aria-live="polite"></p></div>` : ""}
+      ${REMIND_ON && !pushIsOn() && !emailIsOn() && store.get(PUSH_ASK_KEY) !== "no" ? `<div class="dp-remind dp-end-remind es-rise" id="dpEndRemind" style="animation-delay:${t0 + 1300}ms"><div class="dp-remind-h">Want a reminder to come back?</div><p>${EMAIL_BLURB}</p>${EMAIL_FORM}<p class="dp-remind-msg" aria-live="polite"></p></div>` : ""}
     </div>`;
     el.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) { track("end-remind-submit"); remindSubmit(event); } });
     el.addEventListener("click", event => {
@@ -3332,7 +3340,7 @@ ${statsTabs(stats, diff)}
     if (DEMO || !tourneyNow() || game !== "daily" || playMode !== "daily" || $("dpTnIntro")) return;
     const week = speedWeek(today());
     if (store.get(TN_INTRO_KEY) === week) return;
-    if (!introSeen() && !Object.keys(loadHistory()).length) return; // a brand-new player: the tutorial first
+    if (rookie()) return; // a brand-new player: the Daily first
     if (ruleOpen() || helpOpen() || introOpen()) return;
     store.set(TN_INTRO_KEY, week);
     const el = document.createElement("div");
@@ -4136,12 +4144,27 @@ ${statsTabs(stats, diff)}
   // picked one. Guesses, and what they told you, stay.
   const crossedByHand = r => r.struck.filter(w => !r.guesses.includes(w));
   const canReset = r => !r.solved && !coach && !!(crossedByHand(r).length || selected || typedDraft);
-  const resetButton = r => `<button type="button" class="dp-reset" data-reset-marks aria-label="Reset: bring back the crossed-off words"${canReset(r) ? "" : " disabled"}><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0-15.5-2"/><path d="M4 4.5V9h4.5"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2"/><path d="M20 19.5V15h-4.5"/></g></svg></button>`;
+  // Right after a reset the same button takes it back, until something new is marked.
+  let resetWas = null;
+  const canUnreset = r => resetWas?.r === r && !r.solved && r.guesses.length === resetWas.guesses && !crossedByHand(r).length && !selected && !typedDraft;
+  const resetButton = r => (canUnreset(r) ? `<button type="button" class="dp-reset is-undo" data-reset-marks aria-label="Undo the reset"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M8.5 5L4 9.5 8.5 14M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
+    : `<button type="button" class="dp-reset" data-reset-marks aria-label="Reset: bring back the crossed-off words"${canReset(r) ? "" : " disabled"}><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0-15.5-2"/><path d="M4 4.5V9h4.5"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2"/><path d="M20 19.5V15h-4.5"/></g></svg></button>`);
   let freed = null; // the words just brought back (they pop in together)
   function resetMarks() {
     const r = round();
+    if (r && canUnreset(r)) {
+      const was = resetWas;
+      resetWas = null;
+      r.struck = [...new Set([...r.struck, ...was.struck])];
+      selected = was.selected;
+      typedDraft = was.draft;
+      navigator.vibrate?.(8);
+      save();
+      return render();
+    }
     if (!r || !canReset(r)) return;
     const back = crossedByHand(r);
+    resetWas = { r, guesses: r.guesses.length, struck: r.struck.slice(), selected, draft: typedDraft };
     r.struck = r.struck.filter(w => r.guesses.includes(w));
     selected = "";
     typedDraft = "";
@@ -4270,7 +4293,8 @@ ${statsTabs(stats, diff)}
     const d = $("dpTypeDraft"), m = $("dpTypeMsg");
     if (d) d.innerHTML = typedDraftTiles();
     if (m) m.textContent = "";
-    document.querySelector("[data-reset-marks]")?.toggleAttribute("disabled", !canReset(r));
+    const reset = document.querySelector("[data-reset-marks]");
+    if (reset) reset.outerHTML = resetButton(r);
   }
   function typedSubmit(event) {
     event?.preventDefault();
@@ -4722,7 +4746,7 @@ ${statsTabs(stats, diff)}
   // A new week's event glows in the table until the player opens it (Play or Rules).
   const EVENT_SEEN_KEY = "umt.unstruck.eventSeen";
   function eventsCard() {
-    if (game !== "daily" || playMode !== "daily" || DEMO || !state) return "";
+    if (game !== "daily" || playMode !== "daily" || DEMO || !state || rookie()) return "";
     const t = today();
     const dow = new Date(`${t}T12:00:00Z`).getUTCDay();
     const next = day => addDays(t, (day - dow + 7) % 7); // today, if it's that day
@@ -4740,6 +4764,7 @@ ${statsTabs(stats, diff)}
     const rows = `
       ${tourneyNow() ? ""
         : row(!sped && !eventPaused() && store.get(EVENT_SEEN_KEY) !== speedWeek(today()) ? " is-fresh" : "", "Weekly event:", eventPaused() ? `<span>${weekName()} <span class="dp-evt-soon">(tomorrow)</span></span>` : `${weekName()}${sped ? play("speed", isClimb(speedWeek(today())) ? `${sped.guesses} guesses` : `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play")}`)}
+      ${specialRow(row)}
       ${!tourneyNow() && TOURNEY_WEEKS[addDays(speedWeek(today()), 7)] ? row("", "Starting Monday:", `Tournament ${play("", "About").replace('data-game=""', "data-tourney-open")}`) : ""}
       ${themes ? row(sun === t ? " is-today" : "", "Sunday theme:", themesLine(themes)) : ""}
       ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday special 4th grid", fri !== t ? kind
@@ -7086,7 +7111,7 @@ ${statsTabs(stats, diff)}
       const kb = event.target.closest?.("[data-kb]");
       if (kb) return typedKey(kb.dataset.kb);
       if (event.target.closest?.("[data-bonus-back]")) return open("daily");
-      if (event.target.closest?.("[data-bonus-open]")) return open("bonus");
+      if (event.target.closest?.("[data-bonus-open]")) return isSpecial(state.date) && !bonusSeen().includes(state.date) ? bonusIntro(true) : open("bonus"); // its rules first
       // Taps on the board are handled with dragging (initDrag).
       if (event.target.closest?.(".dp-board")) return;
       const shareButton = event.target.closest?.("#dpBrag");
