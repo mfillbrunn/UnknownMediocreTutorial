@@ -2972,7 +2972,7 @@
   const REMIND_KEY = "umt.unstruck.remind";
   const emailIsOn = () => ["sent", "on"].includes(store.get(REMIND_KEY));
   const EMAIL_FORM = `<form class="dp-xfer-row dp-remind-form"><input class="dp-acct-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Email"><button type="submit" class="dp-next dp-xfer-btn">Remind me</button></form>`;
-  const EMAIL_BLURB = "A short email each morning when the new puzzle is ready. We only use your email for this reminder, nothing else.";
+  const EMAIL_BLURB = "We only use your email for this reminder, nothing else.";
   function remindCard() {
     if (!REMIND_ON || DEMO || game !== "daily" || playMode !== "daily" || !over()) return "";
     // In the app: its own reminder, one tap.
@@ -2999,8 +2999,7 @@
     return `<div class="dp-remind" id="dpRemind">
       <div class="dp-remind-top"><div class="dp-remind-h">Want a daily reminder?</div><button type="button" class="dp-link dp-remind-no" data-remind-no>Not interested</button></div>
       ${!pushOffer() ? `<p>${EMAIL_BLURB}</p>${EMAIL_FORM}`
-        : `<p>${PUSH_BLURB}</p>
-      ${pushCan() && pushDenied() ? `<p>${pushBlocked()}</p><div class="dp-xfer-row">${emailBtn}</div>` : pushCan() ? `<div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-push-on>Turn on notifications</button>${emailBtn}</div>`
+        : `${pushCan() && pushDenied() ? `<p>${pushBlocked()}</p><div class="dp-xfer-row">${emailBtn}</div>` : pushCan() ? `<div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-push-on>Turn on notifications</button>${emailBtn}</div>`
         : `<p>${EMAIL_BLURB}</p>${EMAIL_FORM}<details class="dp-remind-more"><summary>Or a notification instead (from the Home Screen icon)</summary>${iosSteps()}</details>`}`}
       <p class="dp-remind-msg" id="dpRemindMsg" aria-live="polite"></p>
     </div>`;
@@ -3254,7 +3253,7 @@
       <div id="dpEndTn"></div>
       <div class="dp-end-btns es-rise" style="animation-delay:${t0 + 1400}ms"><button type="button" class="dp-next dp-brag" data-end="share">${SHARE_LABEL}</button><button type="button" class="dp-next dp-end-close" data-end="close">See stats &amp; leaderboard</button></div>
       ${endWeekly(t0)}
-      ${REMIND_ON && !IN_APP && !pushIsOn() && !emailIsOn() && store.get(PUSH_ASK_KEY) !== "no" ? `<div class="dp-remind dp-end-remind es-rise" id="dpEndRemind" style="animation-delay:${t0 + 1300}ms"><div class="dp-remind-h">Want a reminder to come back?</div><p>A short email each morning when the new puzzle is ready.</p>${EMAIL_FORM}<p class="dp-remind-msg" aria-live="polite"></p></div>` : ""}
+      ${REMIND_ON && !IN_APP && !pushIsOn() && !emailIsOn() && store.get(PUSH_ASK_KEY) !== "no" ? `<div class="dp-remind dp-end-remind es-rise" id="dpEndRemind" style="animation-delay:${t0 + 1300}ms"><div class="dp-remind-h">Want a reminder to come back?</div><p>${EMAIL_BLURB}</p>${EMAIL_FORM}<p class="dp-remind-msg" aria-live="polite"></p></div>` : ""}
     </div>`;
     el.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) { track("end-remind-submit"); remindSubmit(event); } });
     el.addEventListener("click", event => {
