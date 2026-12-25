@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 jobs:
   build:
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 40
     defaults:
       run:
@@ -40,6 +40,8 @@ jobs:
           mkdir -p shots
           xcrun simctl launch "$ID" com.playunstruck.app; sleep 25
           xcrun simctl io "$ID" screenshot shots/iphone-open.png
+          # A small copy in the log, for where the artifacts can't be downloaded
+          sips -Z 1040 -s format jpeg -s formatOptions 70 shots/iphone-open.png --out s.jpg > /dev/null; base64 -i s.jpg | fold -w 1000 | sed 's|^|SHOT iphone-open |'; echo
           xcrun simctl spawn "$ID" launchctl list | grep -i playunstruck
       - uses: actions/upload-artifact@v4
         if: always()

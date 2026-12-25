@@ -61,6 +61,9 @@ jobs:
           adb shell cmd connectivity airplane-mode enable; sleep 3
           adb shell am start -W -n com.playunstruck.app/.MainActivity; sleep 12
           adb exec-out screencap -p > shots/android-offline.png
+          # Small copies in the log, for where the artifacts can't be downloaded
+          which convert > /dev/null || sudo apt-get install -y -q imagemagick > /dev/null
+          for f in shots/*.png; do convert "$f" -resize 480x -quality 70 s.jpg; base64 -w 1000 s.jpg | sed "s|^|SHOT $(basename "$f" .png) |"; done
           exit $STATUS
       - uses: actions/upload-artifact@v4
         if: always()
