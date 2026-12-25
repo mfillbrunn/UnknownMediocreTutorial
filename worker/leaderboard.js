@@ -11,6 +11,7 @@
 // must be humanly possible, one score per device per day (the first one),
 // and only so many new scores per network address per day.
 
+import { ROTATION_FROM, TOURNEY_WEEKS, rotationOf } from "./events.js";
 import { DurableObject } from "cloudflare:workers";
 import { makeVapid, endpointOk, sendPush } from "./push.js";
 import { Tourney } from "./tourney.js";
@@ -52,11 +53,12 @@ const SURVIVAL_FROM = "2026-12-07";
 const SURVIVAL_GRIDS = 25;
 // From CLIMB_FROM the weekly is Climb: 8 growing grids (2 to 30 words), no clock; fewest total guesses wins.
 const CLIMB_FROM = "2026-12-21";
-// Weeks from CLIMB_FROM on that are Survival instead (the same list is in public/client/daily-pick.js).
-const SURVIVAL_WEEKS = ["2026-12-28"];
-const isClimbWeek = week => week >= CLIMB_FROM && !SURVIVAL_WEEKS.includes(week);
+const isClimbWeek = week => week >= CLIMB_FROM && (week < ROTATION_FROM || rotationOf(week) === "climb");
+// Negative: a practice grid and 3 that count, picking words without giving the secret away; most picks wins.
+const isNegWeek = week => rotationOf(week) === "neg";
+const NEG_MOST = 3 * 16;
 const CLIMB_SIZES = [2, 6, 10, 14, 18, 22, 26, 30];
-const BADGES = [0, 1, 2, 5, 10, 20, 30, 50, 75, 100, 1005, 1010, 1020, 1030, 1050, 1075, 1100, 1200, 1365, 2001, 3001]; // 1000 + n: days played; 2001: Lucky; 3000 + n: won Tournament #n
+const BADGES = [0, 1, 2, 5, 10, 20, 30, 50, 75, 100, 1005, 1010, 1020, 1030, 1050, 1075, 1100, 1200, 1365, 2001, ...Object.values(TOURNEY_WEEKS).map(n => 3000 + n)]; // 1000 + n: days played; 2001: Lucky; 3000 + n: won Tournament #n
 const TRANSFER_MS = 15 * 60 * 1000;
 const SPEED_MAX_MS = 3 * 60 * 1000 + 15000; // the 3 minutes, plus a little slack
 
@@ -213,12 +215,13 @@ export class Leaderboard extends DurableObject {
     if (week !== easternWeek() && week !== easternWeek(-1)) return { error: "That week isn't open." };
     // From SURVIVAL_FROM the weekly is Survival: up to 25 grids, 3 guesses each, 3 lives, no clock.
     const climb = isClimbWeek(week);
-    const surv = !climb && (week >= SURVIVAL_FROM || testSite), grids = climb ? CLIMB_SIZES.length : surv ? SURVIVAL_GRIDS : SPEED_GRIDS;
-    if (!Number.isInteger(solved) || solved < 0 || solved > grids || (climb && solved !== grids)) return { error: "Bad score." };
-    const most = climb ? CLIMB_SIZES.slice(1).reduce((a, b) => a + b, 0) : surv ? SURVIVAL_GRIDS * 3 : SPEED_GRIDS * 16;
+    const neg = isNegWeek(week); // (solved and guesses are both its picks)
+    const surv = !climb && !neg && (week >= SURVIVAL_FROM || testSite), grids = neg ? NEG_MOST : climb ? CLIMB_SIZES.length : surv ? SURVIVAL_GRIDS : SPEED_GRIDS;
+    if (!Number.isInteger(solved) || solved < 0 || solved > grids || (climb && solved !== grids) || (neg && (solved < 3 || guesses !== solved))) return { error: "Bad score." };
+    const most = neg ? NEG_MOST : climb ? CLIMB_SIZES.slice(1).reduce((a, b) => a + b, 0) : surv ? SURVIVAL_GRIDS * 3 : SPEED_GRIDS * 16;
     // (Climb's first grid is a warm-up and isn't counted.)
     if (!Number.isInteger(guesses) || guesses < solved - (climb ? 1 : 0) || guesses > most) return { error: "Bad score." };
-    if (!Number.isInteger(timeMs) || timeMs < solved * 3000 || timeMs > (surv || climb ? 2 * 60 * 60 * 1000 : SPEED_MAX_MS)) return { error: "Bad time." };
+    if (!Number.isInteger(timeMs) || timeMs < solved * (neg ? 400 : 3000) || timeMs > (surv || climb || neg ? 2 * 60 * 60 * 1000 : SPEED_MAX_MS)) return { error: "Bad time." };
     const have = this.sql.exec(`SELECT 1 FROM speed WHERE week = ? AND device = ?`, week, device).toArray();
     if (have.length) return { ok: true, already: true };
     const fromIp = this.sql.exec(`SELECT COUNT(*) AS n FROM speed WHERE week = ? AND ip = ?`, week, ip).one().n;
@@ -234,6 +237,7 @@ export class Leaderboard extends DurableObject {
   speedBoard(week, device, testSite = false) {
     // Survival: ranked on grids survived alone; equal scores share a place.
     // Climb: ranked on total guesses alone (fewer is better); equal scores share a place.
+    // Negative: ranked on picks alone (more is better), so it's ordered like Survival.
     const climb = isClimbWeek(week);
     const surv = !climb && (week >= SURVIVAL_FROM || testSite);
     const order = climb ? `s.guesses, s.at` : surv ? `s.solved DESC, s.at` : `s.solved DESC, s.guesses, s.time_ms, s.at`;

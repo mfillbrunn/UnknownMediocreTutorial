@@ -1,3 +1,4 @@
+import { TOURNEY_WEEKS } from "./events.js";
 // worker/tourney.js: the weekly Tournament.
 //
 // One week, Monday to Sunday. Monday's draw takes everyone who finished
@@ -25,7 +26,7 @@
 // be tested on its own (see scripts in the scratchpad / server tests).
 
 // Week (its Monday) -> tournament number.
-export const TOURNEY_WEEKS = { "2026-12-14": 1 };
+export { TOURNEY_WEEKS };
 // A week's winner set by the owner (by name on the board), instead of whoever tops the table.
 const TOURNEY_WINNER_NAMES = { "2026-12-14": "dane" };
 export const MATCH_MS = 5 * 60 * 1000;

@@ -3229,16 +3229,16 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
   filter: drop-shadow(0 0 3px rgba(255,220,120,.35)); } /* (the bulbs blink on and off in three groups, taking turns: the SVG's animate) */
 @keyframes dp-twinkle { from { opacity: .78; } to { opacity: 1; } }
 
-/* Food: a faint tablecloth, with warm light falling unevenly on it. */
-#dailyPickScreen[data-bg="food"]:not(.dp-light) .dp-card.menu-center { border-color: rgba(255,150,110,.3) !important;
-  background:
-    radial-gradient(ellipse 60% 40% at 22% 18%, rgba(255,190,120,.10), transparent 70%),
-    radial-gradient(ellipse 50% 35% at 80% 62%, rgba(255,150,90,.08), transparent 70%),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='257' height='229' viewBox='0 0 257 229'><circle cx='69.0' cy='64.0' r='1.5' fill='%23ffcf9a' opacity='0.12'/><circle cx='154.9' cy='188.6' r='1.0' fill='%23ffcf9a' opacity='0.20'/><circle cx='201.0' cy='110.7' r='1.2' fill='%23ffcf9a' opacity='0.16'/><circle cx='40.1' cy='144.2' r='1.9' fill='%23ffcf9a' opacity='0.17'/><circle cx='215.8' cy='166.7' r='1.4' fill='%23ffcf9a' opacity='0.16'/><circle cx='92.8' cy='170.2' r='1.7' fill='%23ffcf9a' opacity='0.19'/><circle cx='176.4' cy='53.5' r='1.1' fill='%23ffcf9a' opacity='0.17'/><circle cx='96.6' cy='123.5' r='1.3' fill='%23ffcf9a' opacity='0.13'/><circle cx='49.9' cy='190.4' r='1.9' fill='%23ffcf9a' opacity='0.16'/><circle cx='133.5' cy='25.5' r='1.7' fill='%23ffcf9a' opacity='0.19'/></svg>") 0 0 / 257px 229px,
-    repeating-linear-gradient(0deg, rgba(220,60,50,.08) 0 18px, transparent 18px 36px),
-    repeating-linear-gradient(90deg, rgba(220,60,50,.08) 0 18px, transparent 18px 36px),
-    linear-gradient(180deg, #2a1c14, #1d140f) !important; }
-#dailyPickScreen[data-bg="food"]:not(.dp-light) .dp-card.menu-center::after { left: 0; right: 0; bottom: 0; height: 70px; background: linear-gradient(180deg, transparent, rgba(255,170,90,.08)); }
+/* Food: things to eat, scattered, with a fork, a knife and chopsticks between them. */
+#dailyPickScreen[data-bg="food"]:not(.dp-light) .dp-card.menu-center { border-color: rgba(255,190,120,.28) !important; background: linear-gradient(180deg, #2a211a, #1d1815) !important; }
+#dailyPickScreen[data-bg="food"]:not(.dp-light) .dp-card.menu-center::before { inset: 0; border-radius: inherit; opacity: .5; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='390' fill='none'%3E%3Cg transform='translate(38 40) rotate(-20)'%3E%3Cpath d='M-15-12Q0-20 15-12L0 20Z' fill='%23f0bb52'/%3E%3Cpath d='M-17-10Q0-22 17-10' stroke='%23b9743a' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='-4' cy='-6' r='3.6' fill='%23cf4a3b'/%3E%3Ccircle cx='5' cy='-2' r='3.2' fill='%23cf4a3b'/%3E%3Ccircle cx='-1' cy='7' r='2.8' fill='%23cf4a3b'/%3E%3C/g%3E%3Cg transform='translate(112 48) rotate(18)'%3E%3Cpath d='M-6-30V-17Q-6-11 0-11T6-17V-30M0-30V28' stroke='%23d6d9dd' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M0 2V28' stroke='%23d6d9dd' stroke-width='5' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(178 30) rotate(0)'%3E%3Ccircle r='15' fill='%23e9b935'/%3E%3Ccircle r='12.2' fill='%23fbeeb4'/%3E%3Cg fill='%23f2cc4c'%3E%3Cpath d='M0-1.5L-4-10.2Q0-11.6 4-10.2Z'/%3E%3Cpath d='M0-1.5L-4-10.2Q0-11.6 4-10.2Z' transform='rotate(60)'/%3E%3Cpath d='M0-1.5L-4-10.2Q0-11.6 4-10.2Z' transform='rotate(120)'/%3E%3Cpath d='M0-1.5L-4-10.2Q0-11.6 4-10.2Z' transform='rotate(180)'/%3E%3Cpath d='M0-1.5L-4-10.2Q0-11.6 4-10.2Z' transform='rotate(240)'/%3E%3Cpath d='M0-1.5L-4-10.2Q0-11.6 4-10.2Z' transform='rotate(300)'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(246 52) rotate(-14)'%3E%3Crect x='-17' y='0' width='34' height='11' rx='5.5' fill='%23f3eee2'/%3E%3Cpath d='M-19 3Q-16-11 0-11T19 3Q0-3-19 3Z' fill='%23ef7f55'/%3E%3Cpath d='M-9-8L-5-1M0-10L3-2M9-8L12 0' stroke='%23f9b795' stroke-width='2' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(310 48) rotate(24)'%3E%3Cpath d='M-6-34L-2 32M7-34L3 32' stroke='%23c4483a' stroke-width='3.6' stroke-linecap='round'/%3E%3Cpath d='M-6-34L-4.8-14M7-34L5.8-14' stroke='%23efc15c' stroke-width='3.6' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(74 112) rotate(0)'%3E%3Ccircle r='15' fill='%2322372c'/%3E%3Ccircle r='12' fill='%23f3eee2'/%3E%3Ccircle cx='-2.5' cy='-2' r='4' fill='%23ef7f55'/%3E%3Ccircle cx='4' cy='1' r='3.2' fill='%238cc06a'/%3E%3Ccircle cx='-1' cy='4.5' r='2.4' fill='%23f0c04f'/%3E%3C/g%3E%3Cg transform='translate(150 112) rotate(22)'%3E%3Cpath d='M0-19C8-19 8-8 12 1C17 13 9 20 0 20S-17 13-12 1C-8-8-8-19 0-19Z' fill='%234d7a3f'/%3E%3Cpath d='M0-15C5-15 6-5 9 3C12 12 7 16.5 0 16.5S-12 12-9 3C-6-5-5-15 0-15Z' fill='%23dbe08a'/%3E%3Ccircle cy='6' r='6.2' fill='%238f5a34'/%3E%3C/g%3E%3Cg transform='translate(216 122) rotate(-28)'%3E%3Cpath d='M-3-32Q7-24 5 2H-3Z' fill='%23d6d9dd'/%3E%3Cpath d='M0 6V29' stroke='%23a9714a' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M0 11V11.1M0 22V22.1' stroke='%23e8cfae' stroke-width='2.4' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(290 128) rotate(8)'%3E%3Ccircle cy='2' r='14' fill='%23d8503f'/%3E%3Cpath d='M0-9L-9-13L-6-6L-11-3L-2-5L0 2L2-5L11-3L6-6L9-13Z' fill='%235f9e55'/%3E%3Cpath d='M-8 1Q-8 8-3 11' stroke='%23f08a78' stroke-width='2.4' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(28 176) rotate(-8)'%3E%3Cpath d='M-18 4L10-12Q18-8 18 2V4Z' fill='%23f7d774'/%3E%3Cpath d='M-18 4H18V14H-18Z' fill='%23efbd45'/%3E%3Ccircle cx='-7' cy='9' r='2.6' fill='%23cf9a2c'/%3E%3Ccircle cx='6' cy='8' r='3.2' fill='%23cf9a2c'/%3E%3Ccircle cx='9' cy='-3' r='2.2' fill='%23dcab3d'/%3E%3C/g%3E%3Cg transform='translate(104 190) rotate(40)'%3E%3Cpath d='M-8-9Q0-14 8-9L1 20Q0 22-1 20Z' fill='%23ea8a3c'/%3E%3Cpath d='M0-11L-7-21M0-11L0-23M0-11L7-21' stroke='%236aa95c' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M-6-3H-1M1 3H5M-3 9H0' stroke='%23c56a24' stroke-width='1.8' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(176 190) rotate(160)'%3E%3Cpath d='M-15-12Q0-20 15-12L0 20Z' fill='%23f0bb52'/%3E%3Cpath d='M-17-10Q0-22 17-10' stroke='%23b9743a' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='-4' cy='-6' r='3.6' fill='%23cf4a3b'/%3E%3Ccircle cx='5' cy='-2' r='3.2' fill='%23cf4a3b'/%3E%3Ccircle cx='-1' cy='7' r='2.8' fill='%23cf4a3b'/%3E%3C/g%3E%3Cg transform='translate(250 204) rotate(-14)'%3E%3Cpath d='M-5 0H5L6 13Q0 17-6 13Z' fill='%23efe3cf'/%3E%3Cpath d='M-16 2Q-15-14 0-14T16 2Q0 6-16 2Z' fill='%23c26a4a'/%3E%3Ccircle cx='-6' cy='-5' r='2.6' fill='%23f0d9c4'/%3E%3Ccircle cx='5' cy='-7' r='2.2' fill='%23f0d9c4'/%3E%3Ccircle cx='8' cy='0' r='1.7' fill='%23f0d9c4'/%3E%3C/g%3E%3Cg transform='translate(318 206) rotate(-24)'%3E%3Cpath d='M-6-30V-17Q-6-11 0-11T6-17V-30M0-30V28' stroke='%23d6d9dd' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M0 2V28' stroke='%23d6d9dd' stroke-width='5' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(50 256) rotate(-38)'%3E%3Cpath d='M-6-34L-2 32M7-34L3 32' stroke='%23c4483a' stroke-width='3.6' stroke-linecap='round'/%3E%3Cpath d='M-6-34L-4.8-14M7-34L5.8-14' stroke='%23efc15c' stroke-width='3.6' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(122 262) rotate(-12)'%3E%3Ccircle cy='2' r='14' fill='%23d8503f'/%3E%3Cpath d='M0-9L-9-13L-6-6L-11-3L-2-5L0 2L2-5L11-3L6-6L9-13Z' fill='%235f9e55'/%3E%3Cpath d='M-8 1Q-8 8-3 11' stroke='%23f08a78' stroke-width='2.4' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(194 262) rotate(16)'%3E%3Crect x='-17' y='0' width='34' height='11' rx='5.5' fill='%23f3eee2'/%3E%3Cpath d='M-19 3Q-16-11 0-11T19 3Q0-3-19 3Z' fill='%23ef7f55'/%3E%3Cpath d='M-9-8L-5-1M0-10L3-2M9-8L12 0' stroke='%23f9b795' stroke-width='2' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(270 274) rotate(20)'%3E%3Ccircle r='15' fill='%23e9b935'/%3E%3Ccircle r='12.2' fill='%23fbeeb4'/%3E%3Cg fill='%23f2cc4c'%3E%3Cpath d='M0-1.5L-4-10.2Q0-11.6 4-10.2Z'/%3E%3Cpath d='M0-1.5L-4-10.2Q0-11.6 4-10.2Z' transform='rotate(60)'/%3E%3Cpath d='M0-1.5L-4-10.2Q0-11.6 4-10.2Z' transform='rotate(120)'/%3E%3Cpath d='M0-1.5L-4-10.2Q0-11.6 4-10.2Z' transform='rotate(180)'/%3E%3Cpath d='M0-1.5L-4-10.2Q0-11.6 4-10.2Z' transform='rotate(240)'/%3E%3Cpath d='M0-1.5L-4-10.2Q0-11.6 4-10.2Z' transform='rotate(300)'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(26 338) rotate(20)'%3E%3Cpath d='M-3-32Q7-24 5 2H-3Z' fill='%23d6d9dd'/%3E%3Cpath d='M0 6V29' stroke='%23a9714a' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M0 11V11.1M0 22V22.1' stroke='%23e8cfae' stroke-width='2.4' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(92 334) rotate(0)'%3E%3Ccircle r='15' fill='%2322372c'/%3E%3Ccircle r='12' fill='%23f3eee2'/%3E%3Ccircle cx='-2.5' cy='-2' r='4' fill='%23ef7f55'/%3E%3Ccircle cx='4' cy='1' r='3.2' fill='%238cc06a'/%3E%3Ccircle cx='-1' cy='4.5' r='2.4' fill='%23f0c04f'/%3E%3C/g%3E%3Cg transform='translate(158 336) rotate(12)'%3E%3Cpath d='M-18 4L10-12Q18-8 18 2V4Z' fill='%23f7d774'/%3E%3Cpath d='M-18 4H18V14H-18Z' fill='%23efbd45'/%3E%3Ccircle cx='-7' cy='9' r='2.6' fill='%23cf9a2c'/%3E%3Ccircle cx='6' cy='8' r='3.2' fill='%23cf9a2c'/%3E%3Ccircle cx='9' cy='-3' r='2.2' fill='%23dcab3d'/%3E%3C/g%3E%3Cg transform='translate(224 340) rotate(42)'%3E%3Cpath d='M-6-30V-17Q-6-11 0-11T6-17V-30M0-30V28' stroke='%23d6d9dd' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M0 2V28' stroke='%23d6d9dd' stroke-width='5' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(296 346) rotate(-24)'%3E%3Cpath d='M0-19C8-19 8-8 12 1C17 13 9 20 0 20S-17 13-12 1C-8-8-8-19 0-19Z' fill='%234d7a3f'/%3E%3Cpath d='M0-15C5-15 6-5 9 3C12 12 7 16.5 0 16.5S-12 12-9 3C-6-5-5-15 0-15Z' fill='%23dbe08a'/%3E%3Ccircle cy='6' r='6.2' fill='%238f5a34'/%3E%3C/g%3E%3C/svg%3E") 50% 0 / 340px 390px; }
+/* (Clear of the header; behind the words, the guess spot and the buttons only a hint of it; faint on the results.) */
+#dailyPickScreen[data-bg="food"]:not(.dp-light) .dp-card.menu-center::before { opacity: .62; -webkit-mask: linear-gradient(180deg, transparent 44px, #000 66px); mask: linear-gradient(180deg, transparent 44px, #000 66px); }
+#dailyPickScreen[data-bg="food"]:not(.dp-light) .dp-board .dp-word:not(.is-selected):not(.is-solved) { background: rgba(43,35,30,.8); }
+#dailyPickScreen[data-bg="food"]:not(.dp-light) .dp-board .dp-word.is-struck:not(.is-solved) { background: rgba(33,27,23,.86); }
+#dailyPickScreen[data-bg="food"]:not(.dp-light) #dpDrop, #dailyPickScreen[data-bg="food"]:not(.dp-light) .dp-key-row { background: rgba(33,27,23,.93); }
+#dailyPickScreen[data-bg="food"].is-results:not(.dp-light) .dp-card.menu-center::before { opacity: .13; }
+#dailyPickScreen[data-bg="food"]:not(.dp-light) .dp-center { background-color: rgba(33,27,23,.8); }
 
 /* French: the tricolore along the top, city lights here and there, a faint Eiffel Tower. */
 #dailyPickScreen[data-bg="french"]:not(.dp-light) .dp-card.menu-center { padding-top: 22px !important; border-color: rgba(140,170,255,.3) !important;
@@ -3501,3 +3501,235 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 
 /* No divider line between UNSTRUCK and the puzzle number. */
 .dp-title-grid, #dailyPickScreen.dp-light .dp-title-grid { border-left: 0; padding-left: 0; }
+
+/* The small bubble with a hand (dpTutSay). */
+#dpTipSay.dp-coach-say.is-small { padding: 9px 14px 6px; font-size: clamp(13.5px, 4vw, 15.5px); border-radius: 22px; }
+/* Group C's tutorial: the same thought bubble (taps go through it), a smaller one for a
+   short nudge, and the Guess button glowing once their first word is picked. */
+#dpTutSay.dp-coach-say { font-size: clamp(14.5px, 4.3vw, 17px); padding: 12px 16px 8px; }
+#dpTutSay.dp-coach-say.is-small { padding: 9px 14px 6px; font-size: clamp(13.5px, 4vw, 15.5px); border-radius: 22px; }
+#dpTutSay .dp-say-head { margin-bottom: 5px; }
+#dpTutSay .dp-say-tiles { white-space: nowrap; }
+#dailyPickScreen .dp-side-guess.is-tut:not(:disabled) { animation: dp-tut-glow 1.6s ease-in-out infinite; }
+@keyframes dp-tut-glow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--dp-hit) 0%, transparent); } 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--dp-hit) 55%, transparent); } }
+@media (prefers-reduced-motion: reduce) { #dailyPickScreen .dp-side-guess.is-tut { animation: none; } }
+.dp-neg-left b { font-size: 1.25em; }
+/* Negative: the last word looks like any other until the rest are struck, then turns green. */
+.dp-word.is-solved.is-later { animation: dp-later-green .55s cubic-bezier(.3,1.4,.5,1) var(--rd, 0ms) both; }
+@keyframes dp-later-green {
+  0% { background: var(--w-bg); border-color: var(--w-bd); color: var(--w-c); box-shadow: none; transform: none; }
+  45% { transform: scale(1.12); }
+}
+.dp-result.is-later { animation: dp-later-in .3s ease-out var(--rd, 0ms) both; }
+@keyframes dp-later-in { 0% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dp-word.is-solved.is-later { animation-duration: .01s; } }
+
+/* The tutorial. The secret word is five empty spots right under the last guess, and the
+   guess's letters fall into them. Text is in bubbles that point at what they're about:
+   on top of the words (.dp-ask), under a letter (.dp-lesson, in that letter's color), or
+   on top of Guess (.dp-press). --t: when the animations of the latest news begin. */
+#dailyPickScreen.is-solve-tut { --tw: 48px; --word-h: 50px; --drop-h: 56px; --spot-h: 44px; --low-h: 68px; --paper: #fffdf8; --ink: #24211d; --spot-bg: rgba(255,255,255,.045); --spot-bd: rgba(255,255,255,.2); --snap: cubic-bezier(.2,1.35,.4,1); }
+#dailyPickScreen.is-solve-tut.dp-light { --paper: #2b2925; --ink: #fffdf8; --spot-bg: #fffdf8; --spot-bd: #cfc4ae; }
+#dailyPickScreen.is-solve-tut .dp-title-grid { display: none; }
+#dailyPickScreen.is-solve-tut #dpClock { visibility: hidden; }
+#dailyPickScreen.is-solve-tut .dp-board { grid-template-rows: repeat(4, var(--word-h)) var(--drop-h) !important; grid-auto-rows: auto !important; }
+#dailyPickScreen.is-solve-tut .dp-word { height: var(--word-h); min-height: 0; padding-top: 0; padding-bottom: 0; }
+#dailyPickScreen.is-solve-tut .dp-drop { min-height: 0; height: var(--drop-h); margin: 0; padding: 0; background: none !important; border-color: transparent !important; }
+#dailyPickScreen.is-solve-tut .dp-drop .dp-row { margin: 0; gap: 4px; }
+#dailyPickScreen.is-solve-tut .dp-drop .dp-drop-row .dp-tile { flex: none; width: var(--tw); max-width: none; height: calc(var(--drop-h) - 8px); transition: none; }
+#dailyPickScreen.is-solve-tut .dp-tile.is-blank { background: var(--spot-bg); box-shadow: none; border: 0; }
+#dailyPickScreen.is-solve-tut .dp-center:has(.is-solve) { min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+.dp-key-row.is-solve { grid-template-columns: 1fr; }
+.dp-key-row.is-solve .dp-key, #dailyPickScreen.is-solve-tut .dp-center .dp-hint { display: none; }
+body:has(.dp-welcome) .dp-know, body:has(.dp-welcome) .dp-ask, body:has(.dp-hello) #dailyPickRoot .dp-word, body:has(.dp-hello) #dpDrop .dp-row, body:has(.dp-hello) #dailyPickRoot .dp-key-row { visibility: hidden; }
+
+/* The secret word. */
+.dp-know { position: relative; z-index: 2; width: 100%; margin: 4px auto 8px; text-align: center; color: inherit; }
+.dp-know.is-step { cursor: pointer; }
+.dp-know-cap { height: 18px; font-size: 13px; line-height: 16px; font-weight: 600; opacity: .72; }
+.dp-spots { display: flex; justify-content: center; gap: 4px; }
+.dp-spot { position: relative; box-sizing: border-box; display: grid; place-items: center; width: var(--tw); height: var(--spot-h); border-radius: 9px; background: var(--spot-bg); box-shadow: inset 0 0 0 1.5px var(--spot-bd); font-size: 24px; line-height: 1; }
+.dp-spot > * { grid-area: 1 / 1; }
+.dp-spot-q { font-weight: 700; font-size: 20px; opacity: .3; }
+.dp-spot.is-known .dp-spot-q, .dp-spot:has(.dp-spot-not) .dp-spot-q { opacity: 0; }
+.dp-spot-on, .dp-spot-off { z-index: 1; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 9px; background: var(--dp-hit); color: #fff; font-weight: 900; }
+.dp-spot-off { opacity: 0; background: var(--dp-miss); pointer-events: none; }
+.dp-spot.is-present .dp-spot-off { background: var(--dp-near); }
+.dp-spot-not { display: flex; gap: 3px; font-size: 21px; }
+.dp-spot-not:has(s + s) { gap: 7px; font-size: 14px; } .dp-spot-not:has(s + s) s::after { left: calc(50% - 10px); width: 20px; height: 2.5px; }
+.dp-spot-not s { position: relative; font-weight: 900; color: var(--dp-near); text-decoration: none; }
+.dp-spot-not s::after { content: ""; position: absolute; left: calc(50% - 15px); width: 30px; top: calc(50% - 1.5px); height: 3px; border-radius: 2px; background: #e5484d; transform: rotate(-48deg); }
+.is-fresh .dp-spot { --go: calc(var(--t) + var(--i) * 70ms); }
+.is-fresh .dp-spot.is-correct .dp-spot-on { animation: sv-land .46s var(--go) both; }
+.is-fresh .dp-spot.is-correct.is-known .dp-spot-q { animation: sv-gone .1s calc(var(--go) + .24s) both reverse; }
+.is-fresh .dp-spot.is-present .dp-spot-off { animation: sv-refuse .78s var(--go) both; }
+.is-fresh .dp-spot.is-absent .dp-spot-off { animation: sv-through .5s var(--go) both; }
+.is-fresh .dp-spot:is(.is-present, .is-absent) .dp-spot-not { animation: sv-solve-pop .26s var(--snap) calc(var(--go) + .56s) both; }
+.dp-know.is-open .dp-spot { animation: sv-rise .28s cubic-bezier(.2,.9,.3,1) calc(var(--t) + var(--k, 0) * 30ms) backwards; }
+.dp-know.is-open .dp-spot:nth-child(2) { --k: 1; } .dp-know.is-open .dp-spot:nth-child(3) { --k: 2; } .dp-know.is-open .dp-spot:nth-child(4) { --k: 3; } .dp-know.is-open .dp-spot:nth-child(5) { --k: 4; }
+@keyframes sv-land { 0% { opacity: 0; transform: translateY(var(--dy)); } 1% { opacity: 1; transform: translateY(var(--dy)); animation-timing-function: cubic-bezier(.5,0,.8,.4); } 55% { transform: none; } 70% { transform: translateY(2px) scale(1.09,.88); } 86% { transform: translateY(-2px) scale(.97,1.05); } 100% { transform: none; } }
+@keyframes sv-refuse { 0% { opacity: 0; transform: translateY(var(--dy)); } 1% { transform: translateY(var(--dy)); opacity: 1; animation-timing-function: cubic-bezier(.5,0,.8,.4); } 33% { transform: none; } 43% { transform: translateX(-6px) rotate(-5deg); } 54% { transform: translateX(6px) rotate(5deg); } 64% { transform: translateX(-4px) rotate(-3deg); } 74% { transform: none; opacity: 1; } 100% { transform: scale(.45); opacity: 0; } }
+@keyframes sv-through { 0% { opacity: 0; transform: translateY(var(--dy)); } 1% { transform: translateY(var(--dy)); opacity: 1; animation-timing-function: cubic-bezier(.45,0,.9,.6); } 60% { opacity: .9; } 100% { transform: translateY(40px) rotate(12deg) scale(.8); opacity: 0; } }
+@keyframes sv-gone { from { opacity: 0; } to { opacity: .3; } }
+@keyframes sv-rise { from { transform: translateY(12px); opacity: 0; } }
+@keyframes sv-solve-pop { from { transform: scale(.8); opacity: 0; } }
+
+/* Under it: the step's bubble, or the other letters, or "press Guess". One height, so Guess never moves. */
+.dp-know-low { position: relative; height: var(--low-h); margin-top: 12px; }
+.dp-lesson { position: relative; box-sizing: border-box; width: fit-content; min-width: 250px; height: 100%; margin: 0 auto; padding: 0 18px; display: flex; flex-direction: column; justify-content: center; gap: 2px; border-radius: 16px; background: var(--paper); color: var(--ink); font-size: 18px; line-height: 1.25; }
+.dp-lesson > b { font-weight: 800; } .dp-lesson > span b { font-weight: 900; }
+.dp-lesson::before { content: ""; position: absolute; left: var(--at, 50%); top: -6px; width: 16px; height: 16px; background: inherit; border-top-left-radius: 4px; transform: translateX(-50%) rotate(45deg); }
+.dp-lesson.is-correct { background: var(--dp-hit); color: #fff; }
+.dp-lesson.is-present { background: var(--dp-near); color: #1b1a18; } .dp-cb .dp-lesson.is-present { color: #fff; }
+.dp-lesson.is-absent { background: var(--dp-miss); color: #fff; }
+.is-fresh:not(.is-still) .dp-lesson { transform-origin: var(--at, 50%) -6px; animation: sv-solve-pop .28s var(--snap) .16s both; }
+.dp-know.is-shut .dp-know-cap, .dp-know.is-shut .dp-spots { visibility: hidden; }
+.dp-know.is-shut .dp-lesson { transform: translateY(calc(-1 * (var(--spot-h) + 20px))); }
+.is-shut.is-fresh:not(.is-still) .dp-lesson { animation: sv-shut-pop .3s var(--snap) .5s both; }
+@keyframes sv-shut-pop { from { transform: translateY(calc(-1 * (var(--spot-h) + 20px))) scale(.8); opacity: 0; } }
+#dailyPickScreen.is-solve-tut .dp-drop .is-dim { opacity: .22; }
+#dailyPickScreen.is-solve-tut .dp-drop .is-lit { box-shadow: 0 0 0 2.5px var(--paper); }
+.dp-tray { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 20px; min-height: 40px; }
+.dp-tray-set { display: flex; align-items: center; gap: 4px; }
+.dp-tray small { margin-right: 4px; font-size: 16px; font-weight: 600; opacity: .85; }
+.dp-tray i { box-sizing: border-box; min-width: 28px; height: 28px; padding: 0 6px; display: grid; place-items: center; border-radius: 7px; font-style: normal; font-weight: 800; font-size: 16px; color: #fff; background: var(--dp-miss); }
+.dp-tray i.is-present { background: var(--dp-near); color: #1b1a18; } .dp-cb .dp-tray i.is-present { color: #fff; }
+.dp-tray .is-many { gap: 3px; } .dp-tray .is-many i { min-width: 21px; height: 24px; padding: 0 4px; font-size: 14px; border-radius: 6px; }
+.is-fresh .dp-tray i { animation: sv-solve-pop .26s var(--snap) calc(var(--t) + 520ms + var(--k) * 45ms) both; }
+.is-fresh .dp-tray small { animation: sv-fade-in .2s calc(var(--t) + 480ms) both; }
+@keyframes sv-fade-in { from { opacity: 0; } }
+.dp-know .dp-tray i.is-why { box-shadow: 0 0 0 2.5px var(--paper); }
+.dp-press { position: absolute; left: 50%; bottom: 4px; width: max-content; padding: 9px 20px; border-radius: 14px; background: var(--paper); color: var(--ink); font-size: 18px; line-height: 1.25; transform: translateX(-50%); }
+.dp-press::after, .dp-ask-say::after { content: ""; position: absolute; left: var(--at, 50%); bottom: -5px; width: 14px; height: 14px; background: inherit; border-bottom-right-radius: 4px; transform: translateX(-50%) rotate(45deg); }
+.dp-press.is-new { transform-origin: 0 100%; animation: sv-press-in .3s var(--snap) both; }
+@keyframes sv-press-in { from { transform: translate(-50%, -14px); opacity: 0; } }
+
+/* The one button. */
+#dailyPickScreen.is-solve-tut .dp-side-guess { position: relative; height: 50px; margin: 0; transition: transform .12s ease; }
+#dailyPickScreen.is-solve-tut .dp-side-guess:active { transform: scale(.97); }
+.dp-solve-next { display: grid; place-content: center; justify-items: center; gap: 5px; line-height: 1; }
+.dp-pips { display: flex; gap: 4px; } .dp-pips i { width: 14px; height: 3px; border-radius: 2px; background: currentColor; opacity: .22; } .dp-pips i.is-on { opacity: .8; }
+
+/* What to do, over the words. */
+.dp-ask { height: 58px; margin: 0 0 11px; text-align: center; }
+.dp-ask-say { position: relative; isolation: isolate; box-sizing: border-box; width: fit-content; height: 100%; margin: 0 auto; padding: 0 18px; display: flex; flex-direction: column; justify-content: center; border-radius: 16px; background: var(--paper); color: var(--ink); font-size: 16px; line-height: 1.3; white-space: nowrap; transform-origin: var(--at, 50%) 100%; }
+.dp-ask-say::after { z-index: -1; } .dp-ask-say.is-plain::after { display: none; }
+.dp-ask-say > b { font-size: 18px; font-weight: 800; } .dp-ask-say > span { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.dp-ask.is-new .dp-ask-say { animation: sv-solve-pop .28s var(--snap) .06s both; }
+.dp-ask.is-new.is-late .dp-ask-say { animation-delay: 1.35s; }
+.dp-count { display: inline-block; min-width: 18px; margin-left: 5px; padding: 0 6px; border-radius: 99px; background: #e5484d; color: #fff; font-style: normal; font-size: 15px; line-height: 21px; }
+/* A fingertip that taps once, or twice. */
+.dp-tap { position: relative; display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: currentColor; opacity: .85; }
+.dp-tap::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px currentColor; opacity: 0; }
+.dp-tap.is-2 { animation: sv-tap-2 1.7s .5s infinite; } .dp-tap.is-2::after { animation: sv-ripple-2 1.7s .5s infinite; }
+.dp-tap.is-1 { animation: sv-tap-1 1.7s .5s infinite; } .dp-tap.is-1::after { animation: sv-ripple-1 1.7s .5s infinite; }
+#dailyPickScreen.is-solve-tut .dp-ask.is-late ~ .dp-board .dp-word > .dp-tap::after { animation-delay: 1.8s; }
+.dp-word > .dp-tap { position: absolute; z-index: 3; right: 3px; bottom: -7px; width: 20px; height: 20px; background: var(--paper); color: var(--paper); box-shadow: 0 2px 8px rgba(0,0,0,.5); opacity: 1; pointer-events: none; }
+@keyframes sv-tap-1 { 0%, 24%, 100% { transform: none; } 10% { transform: scale(.68); } }
+@keyframes sv-tap-2 { 0%, 14%, 34%, 100% { transform: none; } 7%, 24% { transform: scale(.68); } }
+@keyframes sv-ripple-1 { 0%, 10% { transform: scale(.7); opacity: 0; } 11% { opacity: .9; } 42%, 100% { transform: scale(2.3); opacity: 0; } }
+@keyframes sv-ripple-2 { 0%, 7% { transform: scale(.7); opacity: 0; } 8% { opacity: .9; } 23% { transform: scale(1.8); opacity: 0; } 24% { transform: scale(.7); opacity: 0; } 25% { opacity: .9; } 55%, 100% { transform: scale(2.3); opacity: 0; } }
+#dailyPickScreen.is-solve-tut .dp-word.is-point { overflow: visible; box-shadow: 0 0 0 2.5px var(--paper); }
+#dailyPickScreen.is-solve-tut .dp-ask.is-late ~ .dp-board .dp-word.is-point { animation: sv-point-in .2s 1.35s backwards; } .dp-ask.is-late ~ .dp-board .dp-word > .dp-tap { animation-name: sv-tap-late; animation-duration: 1.55s; animation-delay: 0s; animation-iteration-count: 1; }
+@keyframes sv-point-in { from { box-shadow: 0 0 0 0 transparent; } }
+@keyframes sv-tap-late { 0%, 88% { opacity: 0; } }
+
+/* The board. */
+#dailyPickScreen.is-solve-tut .is-deal .dp-word { animation: sv-deal .26s cubic-bezier(.2,.9,.3,1.1) calc(var(--t) + var(--k) * 18ms) backwards; }
+@keyframes sv-deal { from { transform: translateY(14px) scale(.9); opacity: 0; } }
+#dailyPickScreen.is-solve-tut .is-quiet .dp-word { opacity: .3; }
+#dailyPickScreen.is-solve-tut .is-find .dp-word:not(.is-struck):not(.is-guessed) { animation: sv-hop 2.8s calc(var(--ring) + var(--k) * 90ms) infinite; }
+@keyframes sv-hop { 0%, 17%, 100% { transform: none; box-shadow: 0 0 0 0 transparent; } 6% { transform: translateY(-5px); box-shadow: 0 0 0 2.5px var(--paper); } 12% { transform: translateY(1px); box-shadow: 0 0 0 2.5px var(--paper); } }
+
+/* Hello, with the logo. */
+.dp-hello { animation: sv-hello-in .34s cubic-bezier(.2,1.1,.4,1) both; }
+@keyframes sv-hello-in { from { transform: translateY(18px) scale(.96); opacity: 0; } }
+.dp-hello .dp-start-pitch { font-size: 18px; margin: 10px 0 20px; }
+
+/* Solved. */
+.dp-won { gap: 12px; box-sizing: border-box; min-height: min(540px, calc(100svh - 110px)); justify-content: center; animation: sv-fade-in .16s ease-out; }
+.dp-won .dp-link { animation: sv-rise .3s cubic-bezier(.2,.9,.3,1) .42s backwards; }
+#dailyPickScreen.is-solve-any .dp-won .dp-done-play, #dailyPickScreen .dp-hello .dp-start-play { border-radius: 14px; }
+/* the win: the letters flip, then the word on the board turns green */
+#dailyPickScreen.is-solve-any .dp-row.is-win .dp-tile { animation: dp-flip .36s ease-out backwards, dp-hop .5s ease-in-out; animation-delay: calc(var(--i) * 80ms), calc(560ms + var(--i) * 70ms); }
+#dailyPickScreen.is-solve-any .dp-word.is-solved.just-guessed { animation: sv-win .5s .6s cubic-bezier(.3,1.5,.5,1) backwards; }
+@keyframes sv-win { 0% { background: #f1ece2; color: #24211d; box-shadow: none; } 45% { transform: scale(1.1); } }
+/* (a quick double tap never shows the red line) */
+#dailyPickScreen.is-solve-any .dp-word.is-struck.just-struck::after { animation-delay: .16s; animation-fill-mode: backwards; }
+.dp-welcome.is-going { opacity: 0; transition: opacity .14s; }
+#dailyPickScreen.is-solve-any .dp-title-grid { display: none; } #dailyPickScreen.is-solve-any #dpClock { visibility: hidden; }
+#dailyPickScreen.is-solve-any.is-results .dp-trophy-btn { display: none; }
+#dailyPickScreen.is-solve-any #dpHelpBtn { display: none; }
+/* part 3 and grids 2 and 3 of the first Daily */
+.is-solve-any { --paper: #fffdf8; --ink: #24211d; --snap: cubic-bezier(.2,1.35,.4,1); } .is-solve-any.dp-light { --paper: #2b2925; --ink: #fffdf8; }
+.dp-ask.is-one { height: 40px; } .dp-ask.is-one .dp-ask-say { animation-delay: .35s; }
+#dailyPickScreen.is-solve-any .is-deal .dp-word { animation: sv-deal .26s cubic-bezier(.2,.9,.3,1.1) calc(var(--t) + var(--k) * 18ms) backwards; }
+.dp-won-row { display: flex; gap: 5px; margin: 6px 0 4px; }
+.dp-won-row b { display: grid; place-items: center; width: 50px; height: 54px; border-radius: 10px; background: var(--dp-hit); color: #fff; font-size: 28px; font-weight: 900; animation: sv-won-turn .34s cubic-bezier(.2,.9,.3,1.2) calc(var(--i) * 60ms) backwards, sv-won-hop .4s ease-out calc(.55s + var(--i) * 55ms); }
+@keyframes sv-won-turn { from { transform: perspective(400px) rotateX(-90deg); opacity: 0; } }
+@keyframes sv-won-hop { 40% { transform: translateY(-11px); } 75% { transform: translateY(1px) scale(1.03,.96); } }
+.dp-won .dp-verdict, .dp-won .dp-done-lead, .dp-won .dp-done-play { animation: sv-rise .3s cubic-bezier(.2,.9,.3,1) .3s backwards; } .dp-won .dp-done-lead { animation-delay: .36s; opacity: .85; } .dp-won .dp-done-play { animation-delay: .42s; margin-top: 8px; }
+
+@media (max-width: 350px), (max-height: 620px) {
+  #dailyPickScreen.is-solve-tut { --tw: 44px; --word-h: 42px; --drop-h: 46px; --spot-h: 36px; --low-h: 56px; }
+  .dp-know { margin: 0 auto 4px; } .dp-know-cap { height: 15px; line-height: 14px; font-size: 12px; } .dp-know-low { margin-top: 9px; } .dp-spot { font-size: 20px; }
+  .dp-lesson { padding: 0 12px; font-size: 15.5px; white-space: nowrap; } .dp-lesson.is-plain { font-size: 14.5px; } .dp-ask { height: 48px; margin-bottom: 9px; } .dp-ask-say { padding: 0 14px; font-size: 14.5px; } .dp-ask-say > b { font-size: 16px; }
+  .dp-press { padding: 6px 18px; font-size: 16px; } .dp-tray { min-height: 32px; gap: 4px 14px; } .dp-tray i { min-width: 24px; height: 24px; font-size: 14px; } .dp-tray small { font-size: 14px; }
+  #dailyPickScreen.is-solve-tut .dp-side-guess { height: 44px; }
+  .dp-won-row b { width: 44px; height: 48px; font-size: 25px; } .dp-won { gap: 9px; }
+  #dailyPickScreen .dp-drop .dp-drop-text { font-size: 12px !important; line-height: 1.3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dp-know *, .dp-ask *, .dp-tap, .dp-tap::after, .dp-hello, .dp-won *, #dailyPickScreen.is-solve-tut .dp-word, #dailyPickScreen.is-solve-tut .dp-word::after, #dailyPickScreen.is-solve-tut .dp-word *, #dailyPickScreen.is-solve-tut .dp-tile { animation: none !important; }
+  #dailyPickScreen.is-solve-tut .is-find .dp-word:not(.is-struck):not(.is-guessed) { box-shadow: 0 0 0 2px var(--paper); }
+}
+
+/* Grids 2 and 3, a new player's first guess: explained like the tutorial, in the panel's place. */
+#dailyPickScreen.is-gx { --paper: #fffdf8; --ink: #24211d; --snap: cubic-bezier(.2,1.35,.4,1); }
+#dailyPickScreen.is-gx.dp-light { --paper: #2b2925; --ink: #fffdf8; }
+#dailyPickScreen.is-gx .dp-board .dp-word { opacity: .3; }
+#dailyPickScreen.is-gx .dp-drop .is-dim { opacity: .22; } #dailyPickScreen.is-gx .dp-drop .is-lit { box-shadow: 0 0 0 2.5px var(--paper); }
+#dailyPickScreen.is-gx .dp-center { box-sizing: border-box; min-height: 94px; position: relative; background: none; border-color: transparent; box-shadow: none; }
+#dailyPickScreen.is-gx .dp-center > :not(.dp-gx) { visibility: hidden; }
+.dp-gx { position: absolute; z-index: 5; left: 0; right: 0; top: 0; }
+.dp-gx-say { height: 48px; margin-bottom: 7px; }
+.dp-gx .dp-lesson { isolation: isolate; font-size: 17px; line-height: 1.2; gap: 1px; white-space: nowrap; } .dp-gx .dp-lesson::before { display: none; }
+.dp-gx-tip { position: absolute; z-index: -1; top: -6px; width: 16px; height: 16px; background: inherit; border-top-left-radius: 4px; transform: translateX(-50%) rotate(45deg); }
+@media (max-width: 350px) { .dp-gx .dp-lesson { font-size: 15px; } }
+#dailyPickScreen.is-gx .dp-drop .dp-drop-row { overflow: visible; }
+.dp-gx .dp-next { width: 100%; height: 38px; min-height: 0; margin: 0; padding: 0; }
+.dp-gx.is-fresh .dp-lesson { transform-origin: var(--at, 50%) -6px; animation: sv-solve-pop .28s var(--snap) both; }
+@media (prefers-reduced-motion: reduce) { .dp-gx .dp-lesson { animation: none !important; } }
+/* The tutorial: skip to today's puzzle. */
+.dp-solve-skip { position: absolute; left: 0; top: 50%; transform: translateY(-50%); z-index: 5; min-width: 44px; height: 44px; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 600; opacity: .65; cursor: pointer; }
+.dp-hello .dp-hello-skip { display: block; margin: 6px auto -8px; min-height: 44px; }
+
+/* ---- Words left after each guess (end screen), the results' order, the reminder row ---- */
+.dp-trail { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 1px 3px; font-variant-numeric: tabular-nums; }
+.dp-trail i { font-style: normal; font-weight: 700; }
+.dp-trail em { font-style: normal; opacity: .55; font-size: .85em; }
+.dp-trail .is-hit { color: var(--dp-hit); font-weight: 900; }
+.dp-trail .is-x { color: #ff6b6f; font-weight: 900; }
+.dp-end-cnote:has(.dp-trail) { opacity: 1; }
+.dp-end .dp-next-theme { margin: 2px 0 0; text-align: center; font-size: 15px; opacity: 1; }
+#dailyPickScreen .dp-summary .dp-view { min-height: 44px; }
+#dailyPickScreen .dp-summary .dp-evt-go { min-height: 40px; padding: 8px 20px; }
+.dp-summary .dp-evt-row { min-height: 50px; }
+.dp-score-verdict.is-par { color: var(--dp-near); }
+#dailyPickScreen.dp-light .dp-score-verdict.is-par { color: #9a7410; }
+.dp-score-verdict.is-over { color: #b9b1a5; }
+#dailyPickScreen.dp-light .dp-score-verdict.is-over { color: #6f685d; }
+.dp-remind-row { width: 100%; box-sizing: border-box; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; background: rgba(255,255,255,.04); margin-top: 10px; }
+.dp-remind-row:not(:has(.dp-remind)) { display: none; }
+.dp-remind-row > summary { display: flex; align-items: center; justify-content: space-between; min-height: 50px; padding: 3px 14px 3px 12px; box-sizing: border-box; cursor: pointer; list-style: none; }
+.dp-remind-row > summary::-webkit-details-marker { display: none; }
+.dp-remind-row > summary b { color: var(--dp-near); }
+.dp-remind-row[open] > summary b { visibility: hidden; }
+.dp-remind-row .dp-remind { margin: 0; border: 0; background: none; padding-top: 2px; }
+#dailyPickScreen.dp-light .dp-remind-row { border-color: rgba(43,41,37,.14); background: rgba(43,41,37,.03); }
+#dailyPickScreen.dp-light .dp-remind-row > summary b { color: #9a7410; }
+#dailyPickScreen.dp-light .dp-remind-row .dp-remind { background: none; }
+.dp-survey .dp-sv-card { position: relative; }
+.dp-survey .dp-sv-card:has(> [data-sv-x]) .dp-sv-h { padding: 0 34px; }
+/* Swiping over words: sideways or any way on the board; the page still scrolls from anywhere else. */
+#dailyPickScreen.can-sweep .dp-board .dp-word { touch-action: pan-y; }
