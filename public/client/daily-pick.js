@@ -3834,7 +3834,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     if (!root) return;
     showClock();
     $("dailyPickScreen")?.classList.toggle("can-sweep", canSweep() && ["tap", "xbtn"].includes(settings.input));
-    $("dailyPickScreen")?.classList.toggle("is-solve-tut", !!state?.solveTut);
+    $("dailyPickScreen")?.classList.toggle("is-solve-tut", !!state?.solveTut && state.solvePart < 3);
     $("dailyPickScreen")?.classList.toggle("is-solve-any", !!state?.solveTut);
     // The tutorial: Skip sits at the top left the whole time (on the cards in between it's a link).
     if (!state?.solveTut || over()) $("dpSolveSkip")?.remove();
@@ -4338,7 +4338,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   // Right after a reset the same button takes it back, until something new is marked.
   let resetWas = null;
   const canUnreset = r => resetWas?.r === r && !r.solved && r.guesses.length === resetWas.guesses && !crossedByHand(r).length && !selected && !typedDraft;
-  const resetButton = r => state?.solveTut ? "" : (canUnreset(r) ? `<button type="button" class="dp-reset is-undo" data-reset-marks aria-label="Undo the reset"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M8.5 5L4 9.5 8.5 14M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
+  const resetButton = r => state?.solveTut && state.solvePart < 3 ? "" : (canUnreset(r) ? `<button type="button" class="dp-reset is-undo" data-reset-marks aria-label="Undo the reset"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M8.5 5L4 9.5 8.5 14M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
     : `<button type="button" class="dp-reset" data-reset-marks aria-label="Reset: bring back the crossed-off words"${canReset(r) ? "" : " disabled"}><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0-15.5-2"/><path d="M4 4.5V9h4.5"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2"/><path d="M20 19.5V15h-4.5"/></g></svg></button>`);
   let freed = null; // the words just brought back (they pop in together)
   function resetMarks() {
@@ -5927,27 +5927,34 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     setTimeout(() => { if (playMode === "practice" && !round().solved) { tip = { stage: "ad", ask: ad.ask, at: Date.now() }; tipShow(); } }, 300);
   }
   // ---- The tutorial ----------------------------------------------------------------
-  // One short game, nearly won: SPILT was the last guess, 4 words are left and one fits. What
-  // SPILT's colors say, then the player finds SLAKE. Then today's puzzle, with two small tips
-  // on grid 1 (shortTip); grids 2 and 3 are explained once, on their first guess (gridExplain).
+  // 1: a game nearly won. SPILT was the last guess, 4 words are left and one fits: a short
+  //    hello, what SPILT's colors say, and the player finds SLAKE.
+  // 2: a game from the beginning (YACHT's grid), with crossing out.
+  // 3: one on their own (or skip it), then today's puzzle.
+  // The short one ("short", new players of Dec 25, 2026): only the first of its games, without the lead-in, then today's puzzle
+  // with two small tips on grid 1 (shortTip); grids 2 and 3 are explained once, on their first guess.
   const shortTut = () => store.get(ONB_KEY) === "short";
+  const solveParts = () => (shortTut() ? 1 : 3);
   // A brand-new player (nothing played yet): they get the tutorial.
   function isNewcomer() {
-    if (shortTut()) return true;
+    if (store.get(ONB_KEY) === "solve") return true;
     if (DEMO || Object.keys(loadHistory()).length) return false;
-    store.set(ONB_KEY, "short");
-    track("onb-short");
+    store.set(ONB_KEY, "solve");
+    track("onb-solve");
     return true;
   }
   // (The ad's grid, with SPILT for SHILL: one L, so gray simply means "not in the word".)
   const SOLVE_START = { ...AD_PUZZLES.shill_slake, guess: "spilt", words: AD_PUZZLES.shill_slake.words.map(w => w === "shill" ? "spilt" : w) };
   const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   async function startSolveTut() {
+    const reached = Number(store.get(`${ONB_KEY}.part`)) || 1; // (a reload goes on with the part they were at)
+    if (reached > 1 && reached <= solveParts()) return startSolvePart(reached);
     const ad = SOLVE_START;
     track("tutorial-start");
     await startPractice({ showcase: true, ad: "solve", grids: [{ mode: "full", answer: ad.answer, words: ad.words }] });
     if (playMode !== "practice") return;
     state.solveTut = true;
+    state.solvePart = 1;
     solveStep = 0;
     solveFx = { key: "", at: 0, late: 0, n: 1 };
     state.rounds[0].guesses = [ad.guess];
@@ -5980,16 +5987,19 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   // time an animation began, so a tap in the middle of one never restarts or stops it.)
   let solveSaid = "", solveStep = 0; // 0: "we'll start in the middle of a game"; what a guess is good for; then green, yellow, gray; then they play
   let solveFx = { key: "", at: 0, late: 0, n: 0 };
+  let solveEarly = []; // words crossed out before the first guess (they don't count as "eliminating")
   // During the color steps a tap on a word does nothing but point at Next.
-  const solveBusy = () => !!state?.solveTut && solveStep < solveSteps().length && !over();
+  const solveBusy = () => !!state?.solveTut && state.solvePart === 1 && solveStep < solveSteps().length && !over();
   function solveNudge() {
     if (!calm()) document.querySelector(".dp-solve-next")?.animate([{ transform: "none" }, { transform: "scale(1.04)" }, { transform: "none" }], { duration: 220, easing: "ease-out" });
   }
   const solveSteps = () => [
+    { kind: "plain", at: 2, lead: "We'll start in the middle of a game.", sub: "Your last guess: <b>SPILT</b>" },
+    { kind: "plain", at: 2, lead: "Use it to find the secret word.", sub: "Its colors are your clues" },
     { kind: "correct", on: [0], at: 0, lead: `${cap(colorName("hit"))}: right spot`, sub: "It starts with <b>S</b>" },
     { kind: "present", on: [3], at: 3, lead: `${cap(colorName("near"))}: wrong spot`, sub: "It has an <b>L</b>, but not 4th" },
     { kind: "absent", on: [1, 2, 4], at: 2, lead: "Gray: not in the word", sub: "No <b>P</b>, no <b>I</b>, no <b>T</b>" }
-  ];
+  ].slice(shortTut() ? 2 : 0);
   // Everything the guesses say together. (only: just these letters of the last one, for the steps)
   function solveKnow(guesses, answer, only) {
     const spots = Array(5).fill(""), not = spots.map(() => new Set()), need = {}, most = {}, none = new Set();
@@ -6025,16 +6035,23 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   function solvePanel() {
     const row = document.querySelector("#dailyPickRoot .dp-key-row"), board = document.querySelector("#dailyPickRoot .dp-board");
     if (!row || !board) return;
-    const r = round(), answer = puzzles[current].answer, n = r.guesses.length, last = r.guesses[n - 1] || "", f = last ? feedback(last, answer) : [];
-    if (selected || n > 1 || r.struck.length !== SOLVE_START.struck.length + 1) solveStep = 9; // (already playing)
-    const steps = solveSteps(), step = steps[solveStep];
-    const key = `${Math.min(solveStep, 5)}${n}`;
+    if (state.solvePart === 3) return solveFree(board);
+    const r = round(), two = state.solvePart === 2, answer = puzzles[current].answer, n = r.guesses.length, last = r.guesses[n - 1] || "", f = last ? feedback(last, answer) : [];
+    if (!two && (selected || n > 1 || r.struck.length !== SOLVE_START.struck.length + 1)) solveStep = 9; // (already playing)
+    const steps = two ? [] : solveSteps(), step = steps[solveStep], intro = !two && !solveStep && !shortTut();
+    const key = `${two}${Math.min(solveStep, 5)}${n}`;
     if (key !== solveFx.key) solveFx = { key, at: Date.now(), late: n > solveFx.n ? 840 : 0, n };
     const ago = Date.now() - solveFx.at, fresh = ago < 2600;
     board.style.setProperty("--t", `${solveFx.late - ago}ms`);
+    // The board: dealt at the start of a game; crossed out in a quick run when it starts in the middle.
     board.style.setProperty("--ring", `${-(Date.now() % 2800)}ms`); // (the glow goes on where it was, whatever is redrawn)
-    board.classList.toggle("is-quiet", !!step);
-    board.classList.toggle("is-find", !step && !selected && !r.solved);
+    if (fresh && (intro || (two && !n))) {
+      board.classList.add(intro ? "is-cascade" : "is-deal");
+      let k = 0;
+      board.querySelectorAll(".dp-word").forEach((w, i) => w.style.setProperty("--k", intro ? (w.matches(".is-struck") ? k++ : 0) : i));
+    }
+    board.classList.toggle("is-quiet", !!step && !intro);
+    board.classList.toggle("is-find", !two && !step && !selected && !r.solved);
     if (board.matches(".is-find")) board.querySelectorAll(".dp-word:not(.is-struck)").forEach((w, i) => w.style.setProperty("--k", i));
     if (!n) $("dpDrop").innerHTML = `<div class="dp-row dp-drop-row" aria-hidden="true">${"<span class=\"dp-tile is-blank\"></span>".repeat(5)}</div>`;
     // What to do, over the words.
@@ -6047,11 +6064,11 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     board.before(todo);
     // The secret word, and under it what the step says, the letters, or "press Guess".
     const el = document.createElement("div");
-    el.className = `dp-solve dp-know${fresh ? " is-fresh" : ""}${step ? " is-step" : ""}${step && ago > 700 ? " is-still" : ""}`;
+    el.className = `dp-solve dp-know${fresh ? " is-fresh" : ""}${intro ? " is-shut" : ""}${step ? " is-step" : ""}${fresh && (solveStep === 1 || two && !n) ? " is-open" : ""}${step && ago > 700 ? " is-still" : ""}`;
     el.style.setProperty("--t", `${solveFx.late - ago}ms`);
     const upto = step ? steps.slice(0, solveStep + 1).flatMap(x => x.on || []) : null;
     const know = solveKnow(r.guesses, answer, upto), before = solveKnow(r.guesses.slice(0, -1), answer).spots;
-    const on = step ? step.on || [] : n === 1 ? [] : last ? [0, 1, 2, 3, 4] : [];
+    const on = step ? step.on || [] : !two && n === 1 ? [] : last ? [0, 1, 2, 3, 4] : [];
     const press = say?.press ? `<div class="dp-press${solveSaid !== "press" ? " is-new" : ""}">Now press <b>Guess</b></div>` : "";
     el.innerHTML = `<div class="dp-know-cap">The secret word</div>${solveSpots(know, last, f, on, before)}
       <div class="dp-know-low">${step ? `<div class="dp-lesson is-${step.kind}" role="status"><b>${step.lead}</b><span>${step.sub}</span></div>` : press || (n && !r.solved ? solveTray(know, say?.why) : "")}</div>`;
@@ -6088,39 +6105,94 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   // What to say now, one thing at a time.
   function solveSay(r, n, last, f, answer) {
     if (selected) return { press: true };
-    const name = w => w.toUpperCase();
-    const start = SOLVE_START.struck;
+    const two = state.solvePart === 2, name = w => w.toUpperCase();
+    if (!n) solveEarly = r.struck.slice();
+    const start = two ? (n ? solveEarly : []) : SOLVE_START.struck;
     const crossed = r.struck.filter(w => !r.guesses.includes(w) && !start.includes(w));
     // One tap where two were asked for: the word is crossed out now, and one more tap picks it.
-    if (crossed.length === 1 && crossed[0] === r.struck[r.struck.length - 1]) return { html: `<b>Tap ${name(crossed[0])} again</b><span>One tap crosses out, two pick</span>`, point: crossed[0], taps: 1, again: true };
+    if ((two ? !n : true) && crossed.length === 1 && crossed[0] === r.struck[r.struck.length - 1]) return { html: `<b>Tap ${name(crossed[0])} again</b><span>One tap crosses out, two pick</span>`, point: crossed[0], taps: 1, again: true };
     const wrongly = n ? r.struck.find(w => !r.guesses.includes(w) && r.guesses.every(x => fbKey(x, w) === fbKey(x, answer))) : "";
     if (wrongly) return { html: `<b>${name(wrongly)} still fits</b><span>Tap it to bring it back</span>`, point: wrongly, taps: 1, again: true };
-    const why = n < 2 ? "" : !last.includes("l") ? "it has no L" : `its L is ${last[3] === "l" ? "4th" : "5th"}`;
-    return { html: why ? `<b>Not ${name(last)}: ${why}</b><span>Try another. Tap it twice</span>` : `<b>Can you find it?</b><span>Use the clues, then tap it twice ${solveTap(2)}</span>` };
+    if (!two) {
+      const why = n < 2 ? "" : !last.includes("l") ? "it has no L" : `its L is ${last[3] === "l" ? "4th" : "5th"}`;
+      return { html: why ? `<b>Not ${name(last)}: ${why}</b><span>Try another. Tap it twice</span>` : `<b>Can you find it?</b><span>Use the clues, then tap it twice ${solveTap(2)}</span>` };
+    }
+    if (!n) return { html: "<b>Try YACHT first</b><span>Tap it twice</span>", point: "yacht", taps: 2 };
+    const ex = !crossed.length && n === 1 ? solveOut(r, last, f) : null;
+    if (ex) return { html: `<b>Now try to eliminate words</b><span>${name(ex.w)} ${ex.why}: tap it once</span>`, point: ex.w, taps: 1, why: ex.c.toUpperCase() };
+    const left = coachLeft().length;
+    return { html: left ? `<b>Eliminate more words <i class="dp-count">${left}</i></b><span>Or tap one twice to guess it</span>` : "<b>Now guess!</b><span>Tap a word twice</span>" };
   }
-  // Solved: the word turns up tile by tile, and on to today's puzzle.
+  // Part 3: on their own, on the game's normal board. One line until they start.
+  function solveFree(board) {
+    const r = round();
+    if (selected && !r.solved) document.querySelector("#dailyPickRoot .dp-side-guess")?.classList.add("is-tut");
+    // (Its place over the words stays once they've started, so nothing moves.)
+    if (r.guesses.length || r.struck.length || selected) { solveFx.key = "3"; return board.insertAdjacentHTML("beforebegin", `<div class="dp-ask is-one is-off"></div>`); }
+    if (solveFx.key !== "3") { solveFx = { key: "3", at: Date.now(), late: 0, n: 0 }; board.classList.add("is-deal"); }
+    board.style.setProperty("--t", "0ms");
+    board.querySelectorAll(".dp-word").forEach((w, i) => w.style.setProperty("--k", i));
+    board.insertAdjacentHTML("beforebegin", `<div class="dp-ask is-one${solveSaid === "free" ? "" : " is-new"}" role="status"><div class="dp-ask-say is-plain"><b>Your turn! Tap any word twice</b></div></div>`);
+    solveSaid = "free";
+  }
+  // Part 2: a whole game from the beginning (YACHT's grid); part 3: one on their own.
+  async function startSolvePart(part) {
+    const ad = part === 2 ? AD_PUZZLES.yacht : COACH_GRIDS[0];
+    track(`tutorial-part${part}`);
+    store.set(`${ONB_KEY}.part`, part);
+    await startPractice({ showcase: true, ad: `solve${part}`, grids: [{ mode: "full", answer: ad.answer, words: ad.words }] });
+    if (playMode !== "practice") return;
+    state.solveTut = true;
+    state.solvePart = part;
+    solveEarly = [];
+    solveSaid = "";
+    solveFx = { key: "", at: 0, late: 0, n: 0 };
+    stopClock();
+    render();
+  }
+  const anA = letter => `${/[aefhilmnorsx]/.test(letter) ? "an" : "a"} ${letter.toUpperCase()}`;
+  // A word to cross out, with the plainest reason there is (top row first: the bubble is right above it).
+  function solveOut(r, g, f) {
+    const p = puzzles[current], colored = [...g].filter((c, i) => f[i] !== "absent");
+    const out = p.words.filter(w => !r.struck.includes(w) && !r.guesses.includes(w) && fbKey(g, w) !== f.join());
+    for (const some of [out.filter(w => p.words.indexOf(w) < 4), out]) {
+      for (const w of some) { const c = colored.find(x => !w.includes(x)); if (c) return { w, c, why: `has no ${c.toUpperCase()}` }; }
+      for (const w of some) { const c = [...g].find(x => !colored.includes(x) && w.includes(x)); if (c) return { w, c, why: `has ${anA(c)}` }; }
+    }
+    return null;
+  }
+  // The card after each part: the word turns up tile by tile; after the last, what the daily's grids show.
   function solveDone() {
-    const word = puzzles[0].answer.toUpperCase();
+    const part = state.solvePart, end = part === solveParts(), word = puzzles[0].answer.toUpperCase();
+    const short = shortTut();
+    const [title, text, go] = short ? ["You got it!", "That's how it works. Now the real one.", "Play today's puzzle"] : part === 1 ? ["Good job!", "Ok, now let's try one from the beginning.", "Let's go"]
+      : part === 2 ? ["You got it!", "Now one on your own.", "One more"] : ["You're ready!", "Today's puzzle has 3 grids:", "Play today's puzzle"];
+    const grids = [["All colors", `<i class="is-hit"></i><i class="is-near"></i><i></i>`], ["Letters,<br>no spots", `<i class="is-half"></i><i class="is-half"></i><i></i>`], ["Just<br>counts", `<i class="is-hit is-round">2</i><i class="is-near is-round">1</i>`]];
     return `<div class="dp-summary dp-coach-done dp-won">
+      ${short ? "" : `<div class="dp-won-bar" role="img" aria-label="Part ${part} of ${solveParts()} done">${Array.from({ length: solveParts() }, (x, i) => `<i class="${i < part - 1 ? "is-on" : i === part - 1 ? "is-now" : ""}"></i>`).join("")}</div>`}
       <div class="dp-won-row" role="img" aria-label="${word}">${[...word].map((c, i) => `<b style="--i:${i}">${c}</b>`).join("")}</div>
-      <div class="dp-verdict">You got it!</div>
-      <p class="dp-done-lead">That's how it works. Now the real one.</p>
-      <button type="button" class="dp-next dp-brag dp-done-play" data-ad-done>Play today's puzzle</button>
+      <div class="dp-verdict">${title}</div>
+      <p class="dp-done-lead">${text}</p>
+      ${end && !short ? `<div class="dp-won-grids">${grids.map(([t, s], i) => `<div style="--i:${i}"><small>Grid ${i + 1}</small><span aria-hidden="true">${s}</span><p>${t}</p></div>`).join("")}</div>` : ""}
+      <button type="button" class="dp-next dp-brag dp-done-play" data-ad-done>${go}</button>
+      ${!end ? `<button type="button" class="dp-link" data-solve-skip>Skip to today's puzzle</button>` : ""}
     </div>`;
   }
   // Skip, from anywhere in the tutorial: straight into today's grid 1.
   function solveSkip(from) {
     if (!state?.solveTut) return;
-    track(`tutorial-skip-${from || "game"}`);
+    track(`tutorial-skip-${from || (over() ? `after${state.solvePart}` : `part${state.solvePart}`)}`);
     adTrack("tutorial-skip");
     adPuzzleDone(true);
   }
   // Solved: on to today's puzzle (the tips start there).
   function adPuzzleDone(skip) {
+    if (state.solveTut && !skip && state.solvePart < solveParts() && over()) return startSolvePart(state.solvePart + 1);
     track("adpuzzle-next");
     if (state.solveTut) {
       try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch (e) { /* private mode */ }
       if (!skip) track("tutorial-done");
+      store.set(`${ONB_KEY}.part`, 0);
       ruleSeen("full");
       dailyState.announced = dailyState.announced || [];
       dailyState.announced[0] = true; // (grid 1 is the kind they just solved)
@@ -6352,7 +6424,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   // A new player's first day: on grids 2 and 3, one bubble once they've
   // picked their first word there, on what's different.
   const NEW_TIPS_KEY = "umt.unstruck.newTipsDay";
-  const ONB_KEY = "umt.unstruck.onboard"; // (a new player's way in: "short", the tutorial)
+  const ONB_KEY = "umt.unstruck.onboard"; // (a new player's way in: "solve", the tutorial, or "short", its first part)
   // ---- A small bubble with a hand, over the game (taps go through it) ---------------------
   let tutMsg = null; // the bubble up now: { text, hand (a function: what the hand points at), small, drop (any tap sends it off), at }
   function tutSay(text, opts = {}) {
@@ -6388,7 +6460,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   }
   // The first time a player guesses on grid 2 and on grid 3: what it says, on their own guess.
   const GRID_SEEN = { split: "umt.unstruck.splitSeen", counts: "umt.unstruck.countsSeen" };
-  const gridNew = () => { const key = GRID_SEEN[puzzles[current]?.mode]; return !!key && !puzzles[current].kind && playMode === "daily" && !DEMO && !coach && shortTut() && firstDay() && !store.get(key); };
+  const gridNew = () => { const key = GRID_SEEN[puzzles[current]?.mode]; return !!key && !puzzles[current].kind && playMode === "daily" && !DEMO && !coach && ["solve", "short"].includes(store.get(ONB_KEY)) && firstDay() && !store.get(key); };
   // It looks like the tutorial: the words dim, the letters it's about light up, and a bubble in
   // their color points at them. It takes the place of the panel underneath, so nothing moves;
   // the clock waits, and Next goes on. (Redrawn with the board: gx keeps the step.)
@@ -6848,11 +6920,13 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     const card = $("dpRuleCard");
     card.dataset.sure = "";
     card.dataset.tap = "1";
-    const text = mode === "split"
+    const solver = store.get(ONB_KEY) === "solve"; // (after the tutorial: shorter, and says that it's different now)
+    const text = solver ? (mode === "split" ? `${splitTile("a")} is in the word.<br>Right or wrong spot? That's hidden.` : `Only counts: ${countChip("X", "correct")} right spot,<br>${countChip("Y", "present")} wrong spot.`)
+      : mode === "split"
       ? `You see which letters are in the word ${splitTile("a")}, not whether they're in the right spot.`
       : `You see how many letters are in the ${countChip("X", "correct")} right spot and ${countChip("Y", "present")} wrong spot, not which ones.`;
     card.innerHTML = `<div class="dp-rule-grid">Grid ${current + 1} of ${puzzles.length}${themeSuffix()}</div>
-      <p class="dp-tip-card">${text}</p>
+      ${solver ? `<p class="dp-tip-new">${mode === "split" ? "Now the feedback is different" : "The feedback changes again"}</p>` : ""}<p class="dp-tip-card">${text}</p>
       <div class="dp-wd is-one" aria-hidden="true">
         <div class="dp-wd-grid">${["crane", "sloth", "trace"].map(w => `<span class="dp-wd-word" data-w="${w}">${w.toUpperCase()}</span>`).join("")}</div>
         <div class="dp-wd-bar"><span class="dp-wd-row">${"<i></i>".repeat(5)}</span><span class="dp-wd-go">Guess</span></div>

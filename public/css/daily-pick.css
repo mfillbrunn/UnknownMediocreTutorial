@@ -3637,6 +3637,11 @@ body:has(.dp-welcome) .dp-know, body:has(.dp-welcome) .dp-ask, body:has(.dp-hell
 /* The board. */
 #dailyPickScreen.is-solve-tut .is-deal .dp-word { animation: sv-deal .26s cubic-bezier(.2,.9,.3,1.1) calc(var(--t) + var(--k) * 18ms) backwards; }
 @keyframes sv-deal { from { transform: translateY(14px) scale(.9); opacity: 0; } }
+.is-cascade .dp-word.is-struck:not(.is-guessed)::after { animation: dp-strike .2s cubic-bezier(.3,.9,.4,1.1) calc(var(--t) + 80ms + var(--k) * 34ms) both; }
+.is-cascade .dp-word.is-struck:not(.is-guessed) .dp-card-face { animation: sv-dim .2s calc(var(--t) + 80ms + var(--k) * 34ms) both; }
+#dailyPickScreen.dp-light .is-cascade .dp-word .dp-card-face { --lit: #2b2925; }
+@keyframes sv-dim { from { color: var(--lit, #f1ece2); } }
+.is-cascade .dp-drop .dp-tile { animation: dp-flip .3s ease-out calc(var(--t) + var(--i) * 45ms) backwards; }
 #dailyPickScreen.is-solve-tut .is-quiet .dp-word { opacity: .3; }
 #dailyPickScreen.is-solve-tut .is-find .dp-word:not(.is-struck):not(.is-guessed) { animation: sv-hop 2.8s calc(var(--ring) + var(--k) * 90ms) infinite; }
 @keyframes sv-hop { 0%, 17%, 100% { transform: none; box-shadow: 0 0 0 0 transparent; } 6% { transform: translateY(-5px); box-shadow: 0 0 0 2.5px var(--paper); } 12% { transform: translateY(1px); box-shadow: 0 0 0 2.5px var(--paper); } }
@@ -3648,6 +3653,12 @@ body:has(.dp-welcome) .dp-know, body:has(.dp-welcome) .dp-ask, body:has(.dp-hell
 
 /* Solved. */
 .dp-won { gap: 12px; box-sizing: border-box; min-height: min(540px, calc(100svh - 110px)); justify-content: center; animation: sv-fade-in .16s ease-out; }
+.dp-won-bar { display: flex; gap: 6px; width: 132px; margin: 0 auto 10px; }
+.dp-won-bar i { position: relative; flex: 1; height: 5px; overflow: hidden; border-radius: 3px; background: rgba(236,228,214,.18); }
+#dailyPickScreen.dp-light .dp-won-bar i { background: rgba(43,41,37,.14); }
+.dp-won-bar i.is-on::after, .dp-won-bar i.is-now::after { content: ""; position: absolute; inset: 0; border-radius: 3px; background: var(--dp-hit); }
+.dp-won-bar i.is-now::after { transform-origin: left; animation: sv-fill .4s ease-out .35s backwards; }
+@keyframes sv-fill { from { transform: scaleX(0); } }
 .dp-won .dp-link { animation: sv-rise .3s cubic-bezier(.2,.9,.3,1) .42s backwards; }
 #dailyPickScreen.is-solve-any .dp-won .dp-done-play, #dailyPickScreen .dp-hello .dp-start-play { border-radius: 14px; }
 /* the win: the letters flip, then the word on the board turns green */
@@ -3664,11 +3675,20 @@ body:has(.dp-welcome) .dp-know, body:has(.dp-welcome) .dp-ask, body:has(.dp-hell
 .is-solve-any { --paper: #fffdf8; --ink: #24211d; --snap: cubic-bezier(.2,1.35,.4,1); } .is-solve-any.dp-light { --paper: #2b2925; --ink: #fffdf8; }
 .dp-ask.is-one { height: 40px; } .dp-ask.is-one .dp-ask-say { animation-delay: .35s; }
 #dailyPickScreen.is-solve-any .is-deal .dp-word { animation: sv-deal .26s cubic-bezier(.2,.9,.3,1.1) calc(var(--t) + var(--k) * 18ms) backwards; }
+.dp-tip-new { margin: 0 0 6px; font-size: 21px; font-weight: 800; text-wrap: balance; }
 .dp-won-row { display: flex; gap: 5px; margin: 6px 0 4px; }
 .dp-won-row b { display: grid; place-items: center; width: 50px; height: 54px; border-radius: 10px; background: var(--dp-hit); color: #fff; font-size: 28px; font-weight: 900; animation: sv-won-turn .34s cubic-bezier(.2,.9,.3,1.2) calc(var(--i) * 60ms) backwards, sv-won-hop .4s ease-out calc(.55s + var(--i) * 55ms); }
 @keyframes sv-won-turn { from { transform: perspective(400px) rotateX(-90deg); opacity: 0; } }
 @keyframes sv-won-hop { 40% { transform: translateY(-11px); } 75% { transform: translateY(1px) scale(1.03,.96); } }
 .dp-won .dp-verdict, .dp-won .dp-done-lead, .dp-won .dp-done-play { animation: sv-rise .3s cubic-bezier(.2,.9,.3,1) .3s backwards; } .dp-won .dp-done-lead { animation-delay: .36s; opacity: .85; } .dp-won .dp-done-play { animation-delay: .42s; margin-top: 8px; }
+.dp-won-grids { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(100%, 330px); }
+.dp-won-grids > div { padding: 10px 4px; border-radius: 12px; background: rgba(255,255,255,.06); animation: sv-rise .3s cubic-bezier(.2,.9,.3,1) calc(.42s + var(--i) * 80ms) backwards; }
+#dailyPickScreen.dp-light .dp-won-grids > div { background: #f4efe4; }
+.dp-won-grids small { font-size: 13px; font-weight: 700; opacity: .75; } .dp-won-grids p { margin: 0; min-height: 36px; display: grid; place-items: center; font-size: 14px; line-height: 1.25; font-weight: 600; }
+.dp-won-grids span { display: flex; justify-content: center; gap: 3px; margin: 8px 0; }
+.dp-won-grids i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--dp-miss); color: #fff; font-style: normal; font-weight: 900; font-size: 14px; }
+.dp-won-grids .is-hit { background: var(--dp-hit); } .dp-won-grids .is-near { background: var(--dp-near); color: #1b1a18; } .dp-won-grids .is-round { border-radius: 50%; }
+.dp-won-grids .is-half { background: linear-gradient(135deg, var(--dp-hit) 0 49%, rgba(0,0,0,.2) 49% 51%, var(--dp-near) 51% 100%); }
 
 @media (max-width: 350px), (max-height: 620px) {
   #dailyPickScreen.is-solve-tut { --tw: 44px; --word-h: 42px; --drop-h: 46px; --spot-h: 36px; --low-h: 56px; }
