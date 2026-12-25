@@ -1067,7 +1067,7 @@
     <path class="dp-siren-dome" d="M28 82 V58 a32 32 0 0 1 64 0 V82 Z"/>
     <path class="dp-siren-shine" d="M40 60 a20 20 0 0 1 14 -18" fill="none" stroke-width="6" stroke-linecap="round"/>
     <rect class="dp-siren-base" x="16" y="82" width="88" height="16" rx="5"/></svg>`;
-  function bonusIntro() {
+  function bonusIntro(fromRow = false) {
     const seen = bonusSeen().filter(d => d >= addDays(today(), -9));
     store.set(BONUS_SEEN_KEY, JSON.stringify([...seen, state.date]));
     track("bonus-intro");
@@ -1091,9 +1091,9 @@
       const b = event.target.closest("[data-bonus]");
       if (!b) return;
       el.remove();
-      if (b.dataset.bonus === "skip") { track("bonus-skip"); endScreen(); return; }
+      if (b.dataset.bonus === "skip") { track("bonus-skip"); if (!fromRow) endScreen(); return; }
       track("bonus-play");
-      endAfterBonus = true;
+      endAfterBonus = !fromRow;
       open("bonus");
     });
     ($("dailyPickScreen") || document.body).appendChild(el);
@@ -1119,6 +1119,12 @@
     const device = boardDevice();
     if (device && !DEMO) boardPost("event", { device, name: `bonus-${vote}-${kind}` }).catch(() => { /* offline: skip */ });
   }
+  // The Christmas special's row in the results' events table: Play, or its points.
+  function specialRow(row) {
+    if (!BONUS4_ON || !isSpecial(state.date)) return "";
+    const done = bonusResult(state.date);
+    return row("", "Christmas special:", `<button type="button" class="${done ? "dp-evt-done" : "dp-evt-go"}" data-bonus-open>${done ? `${done.n} ${done.n === 1 ? "point" : "points"}` : "Play"}</button>`);
+  }
   // On the Daily's results: back into today's bonus if it's not finished, and
   // yesterday's word that solved it all.
   function bonusResultsLine() {
@@ -1126,7 +1132,7 @@
     const y = bonusYesterday();
     let b = slots.bonus.state;
     try { b = b || JSON.parse(store.get(GAMES.bonus.storeKey) || "null"); } catch (e) { /* none */ }
-    const open_ = bonusSeen().includes(state.date) && !(b && b.date === state.date && bonusFinished(b));
+    const open_ = !isSpecial(state.date) && bonusSeen().includes(state.date) && !(b && b.date === state.date && bonusFinished(b));
     return `${open_ ? `<button type="button" class="dp-next dp-side-btn dp-bonus-again" data-bonus-open>${isSpecial(state.date) ? "Christmas special" : "Bonus grid 4"}</button>` : ""}${y ? `<div class="dp-next-theme">Yesterday's bonus: <b>${y.toUpperCase()}</b> solved it in one word.</div>` : ""}`;
   }
   // The one everyday word that leaves only the secret, in its colors.
@@ -5710,6 +5716,7 @@ ${statsTabs(stats, diff)}
     const rows = `
       ${tourneyNow() ? ""
         : row(!sped && !eventPaused() && store.get(EVENT_SEEN_KEY) !== speedWeek(today()) ? " is-fresh" : "", "Weekly event:", eventPaused() ? `<span>${weekName()} <span class="dp-evt-soon">(tomorrow)</span></span>` : `${weekName()}${sped ? play("speed", isClimb(speedWeek(today())) ? `${sped.guesses} guesses` : `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play")}`)}
+      ${specialRow(row)}
       ${!tourneyNow() && TOURNEY_WEEKS[addDays(speedWeek(today()), 7)] ? row("", "Starting Monday:", `Tournament ${play("", "About").replace('data-game=""', "data-tourney-open")}`) : ""}
       ${themes ? row(sun === t ? " is-today" : "", "Sunday theme:", themesLine(themes)) : ""}
       ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday special 4th grid", fri !== t ? kind
@@ -8924,7 +8931,7 @@ ${statsTabs(stats, diff)}
       const kb = event.target.closest?.("[data-kb]");
       if (kb) return typedKey(kb.dataset.kb);
       if (event.target.closest?.("[data-bonus-back]")) return open("daily");
-      if (event.target.closest?.("[data-bonus-open]")) return open("bonus");
+      if (event.target.closest?.("[data-bonus-open]")) return isSpecial(state.date) && !bonusSeen().includes(state.date) ? bonusIntro(true) : open("bonus"); // its rules first
       // Taps on the board are handled with dragging (initDrag).
       if (event.target.closest?.(".dp-board")) return;
       const shareButton = event.target.closest?.("#dpBrag");
