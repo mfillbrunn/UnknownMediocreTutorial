@@ -13,6 +13,8 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- The bars behind the clock and the home line take this color. -->
+        <item name="android:windowBackground">@color/game_background</item>
     </style>
 
 
