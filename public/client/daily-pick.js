@@ -120,7 +120,7 @@
   // The test copy of the site (play-staging…, or a local copy): new things show there first.
   const TEST_SITE = /(^|[.-])staging[.-]|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
   // Test site: ?new shows the game as a brand-new player sees it on the live site
-  // (?new=2: tutorial 2, "solve"; ?new=card, tips or new: the older ones being tested). This browser's game
+  // (?new=2: tutorial 2, "solve"; ?new=3: tutorial 3, "short": one short game, then today's; ?new=card, tips or new: the older ones being tested). This browser's game
   // data is put aside first (same browser id), before anything here reads it;
   // "Back to my own game" puts it back (testRestore).
   const TEST_BACKUP_KEY = "unstruck-test.backup"; // (not umt.*: never synced)
@@ -132,7 +132,7 @@
       if (!localStorage.getItem(TEST_BACKUP_KEY)) localStorage.setItem(TEST_BACKUP_KEY, JSON.stringify(Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)]))));
       keys.forEach(k => localStorage.removeItem(k));
       localStorage.removeItem("unstruck-lab.speed");
-      history.replaceState(null, "", `${location.pathname}?onboard=${as === "2" ? "solve" : ["card", "tips", "new", "solve"].includes(as) ? as : "live"}${location.hash}`); // (the hash can carry the feedback chat's code)
+      history.replaceState(null, "", `${location.pathname}?onboard=${as === "2" ? "solve" : as === "3" ? "short" : ["card", "tips", "new", "solve", "short"].includes(as) ? as : "live"}${location.hash}`); // (the hash can carry the feedback chat's code)
     }
   } catch (e) { /* storage blocked */ }
   const SPEED_GRIDS = 10;
@@ -152,17 +152,23 @@
   const survivalCap = i => (survLives() === 1 ? (i < 3 ? 5 : i < 6 ? 4 : i < 9 ? 3 : 2) : SURVIVAL_CAP);
   // The Tournament (test site first): a week of 1-on-1 matches, each 3 new
   // grids in 5 minutes, fewest guesses wins (the server side: worker/tourney.js).
+  // The weekly event from ROTATION_FROM: these take turns, a new one every Monday, each with
+  // its own count (the same list is in worker/events.js; change both).
+  const ROTATION_FROM = "2026-12-28";
+  const ROTATION = ["survival", "tourney", "climb", "neg"];
+  const rotationOf = week => (week >= ROTATION_FROM ? ROTATION[Math.round((Date.parse(week) - Date.parse(ROTATION_FROM)) / 604800000) % ROTATION.length] : "");
+  // A tournament week (its Monday) -> its number: the first was the week of Dec 14.
   const TOURNEY_WEEKS = { "2026-12-14": 1 };
+  for (let k = 0, n = 2; k < 260; k++) {
+    const week = new Date(Date.parse(ROTATION_FROM) + k * 604800000).toISOString().slice(0, 10);
+    if (rotationOf(week) === "tourney") TOURNEY_WEEKS[week] = n++;
+  }
   // From CLIMB_FROM the weekly event is Climb: 8 grids that grow (2, 6, 10, ... 30 words). The 2-word
   // grid has full colors; from the 6-word one the feedback cycles grid 1, 2, 3 (full colors, split,
   // counts), so the 30-word grid is full colors too. No clock, no guess limit;
   // the score is the total guesses (fewer is better).
   const CLIMB_FROM = "2026-12-21";
-  // Weeks from CLIMB_FROM on that are Survival instead, with their number (the same list is in worker/leaderboard.js).
-  const SURVIVAL_WEEKS = { "2026-12-28": 2 };
-  // Climb's name, week by week (the week of Dec 21: "TINY").
-  const CLIMB_NAMES = { "2026-12-21": "TINY" };
-  const climbName = (week = speedWeek(today())) => CLIMB_NAMES[week] || "Climb";
+  const climbName = () => "TINY";
   const CLIMB_SIZES = [2, 6, 10, 14, 18, 22, 26, 30];
   const climbLevel = i => (i === 0 ? 0 : (i - 1) % 3);
   const MATCH_MS = 5 * 60 * 1000;
@@ -172,11 +178,12 @@
   // Test lab (test site): a fresh Survival or Speed run, apart from the real week's.
   let labRun = null; // { event: "survival" | "speed", seed }
   let labNext = false;
-  const isClimb = week => (labRun ? labRun.event === "climb" : !!week && week >= CLIMB_FROM && !TOURNEY_WEEKS[week] && !SURVIVAL_WEEKS[week]);
-  const isSurvival = week => (labRun ? labRun.event === "survival" : !!week && !isClimb(week) && (week >= SURVIVAL_FROM || TEST_SITE)); // the test site has Survival already
+  const isClimb = week => (labRun ? labRun.event === "climb" : !!week && week >= CLIMB_FROM && (week < ROTATION_FROM || rotationOf(week) === "climb"));
+  const isNeg = week => !labRun && !!week && rotationOf(week) === "neg";
+  const isSurvival = week => (labRun ? labRun.event === "survival" : !!week && !isClimb(week) && !isNeg(week) && (week >= SURVIVAL_FROM || TEST_SITE)); // the test site has Survival already
   // The weekly event's name this week (or for a given week).
   const weekName = (week = speedWeek(today())) => (labRun ? ({ survival: "Survival", climb: climbName(week) }[labRun.event] || "Speed") : TOURNEY_WEEKS[week] ? "Tournament"
-    : isClimb(week) ? climbName(week) : isSurvival(week) || eventPaused(week) ? "Survival" : "Speed");
+    : isClimb(week) ? climbName(week) : isNeg(week) ? "Negative" : isSurvival(week) || eventPaused(week) ? "Survival" : "Speed");
   const tourneyNow = () => !!TOURNEY_WEEKS[speedWeek(today())];
   // Sunday Dec 6: no weekly event ("preparing"); Survival #1 starts Monday Dec 7.
   // (The test site keeps Survival playable.)
@@ -227,7 +234,7 @@
   // the Guess button in that spot).
   // firstPick (Tap mode): a grid's first guess picked with "double" taps like
   // every other pick (once crosses out, twice picks), or a "single" tap.
-  let settings = { colorblind: false, light: false, layout: "bottom", input: "tap", firstPick: "double", boardGrids: false, boardAvg: false, autoX: false, haptic: true, timer: "on" };
+  let settings = { colorblind: false, light: false, layout: "bottom", input: "tap", firstPick: "double", boardGrids: false, boardAvg: false, autoX: false, haptic: true, swipe: true, timer: "on" };
   try { settings = { ...settings, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)) }; } catch (e) { /* defaults */ }
   const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* private mode */ } };
   // Color-blind mode swaps green/yellow for orange/blue (as Wordle's high
@@ -273,9 +280,12 @@
   const msUntilNextSpeed = () => { const w = speedWeek(today()); let k = 1; while (k < 14 && speedWeek(addDays(today(), k)) === w) k++; return msUntilNextDay() + (k - 1) * 86400000; };
   // Speed, Survival and Climb each count their own weeks from #1.
   const speedNumber = week => {
-    if (SURVIVAL_WEEKS[week]) return SURVIVAL_WEEKS[week];
-    if (isClimb(week)) { let n = 0; for (let w = CLIMB_FROM; w <= week; w = addDays(w, 7)) if (isClimb(w)) n++; return n; }
-    return Math.max(1, Math.floor((dayIndex(week) - dayIndex(week >= SURVIVAL_FROM ? SURVIVAL_FROM : SPEED_LAUNCH_WEEK)) / 7) + 1);
+    const count = is => { let n = 0; for (let w = SURVIVAL_FROM; w <= week; w = addDays(w, 7)) if (is(w)) n++; return Math.max(1, n); };
+    if (TOURNEY_WEEKS[week]) return TOURNEY_WEEKS[week];
+    if (isClimb(week)) return count(isClimb);
+    if (isNeg(week)) return count(isNeg);
+    if (week >= SURVIVAL_FROM) return count(w => isSurvival(w) && !TOURNEY_WEEKS[w]);
+    return Math.max(1, Math.floor((dayIndex(week) - dayIndex(SPEED_LAUNCH_WEEK)) / 7) + 1);
   };
   const weekStart = date => addDays(date, -((new Date(dayIndex(date) * 86400000).getUTCDay() + 6) % 7));
   const weekNumber = date => Math.round((dayIndex(date) - dayIndex(WEEKLY_LAUNCH)) / 7) + 1;
@@ -353,7 +363,7 @@
     speed: {
       // Weekly: one set of grids from Monday to Sunday, numbered from #1.
       get storeKey() { return labRun ? "unstruck-lab.speed" : "umt.unstruck.speed.w1"; }, get historyKey() { return labRun ? "unstruck-lab.speedHistory" : "umt.unstruck.speedHistoryW"; }, par: 0, step: 7,
-      period: () => speedWeek(today()), number: speedNumber, get title() { return `Unstruck ${weekName() === "Survival" || isClimb(speedWeek(today())) ? weekName() : "Speed"}`; }, unit: "week", scoreLabel: "grids solved",
+      period: () => speedWeek(today()), number: speedNumber, get title() { return `Unstruck ${weekName() !== "Tournament" ? weekName() : "Speed"}`; }, unit: "week", scoreLabel: "grids solved",
       next: () => msUntilNextSpeed(), get nextLabel() { return `Next ${weekName(addDays(speedWeek(today()), 7))} in`; }
     },
     // A Tournament match: 3 grids, 5 minutes, saved per match (and played once).
@@ -739,7 +749,21 @@
   // on the grids from EXTRA_FROM (earlier days keep their exact grids).
   const EXTRA_FROM = "2026-12-06";
   const EXTRA_WORDS = "bands banks beads bears beers bells belts bikes bills birds blogs boats bones books boots boxes bucks bulbs buses cakes camps cards carts cases cells chats chefs chips clubs coats coins cooks cords crabs crops cubes dates decks desks diets docks dolls doors drums ducks dunes edges exams facts farms feeds films fires flags flats flies foods forks forms frogs fuels games gates gears gifts girls goals goats goods hands heads heels herbs hikes hills holes homes hooks hopes horns hours icons ideas items jeans jokes jumps kings kites knees lakes lamps lanes lines lions lists loads loans locks loops lungs malls masks meals meats menus miles minds mines moods moons nails names necks nests notes pages pains pairs pants parks parts pears pills pipes plans poems pools posts pumps rails rains rides rings roads rocks roles roofs rooms roots ropes roses ruins rules sails sales salts sands scars seats seeds shoes shops shots signs sinks sites sizes skies slots socks songs soups spots stars suits tales tanks tapes tasks taxes teams tents tests texts tiles tires toads tools trees trips tubes twins units views vines votes wages walks walls waves wells winds wines wings wives woods words yards years zones".split(" ");
-  function buildDay(pool, date) {
+  // Hand-checked grids: from GRID_PICKS_FROM, grid 2 is one where hiding the spot really
+  // leaves more words (at least half the time), and grid 1 is never one of the few too hard
+  // ones. Trying boards takes too long on a phone, so scripts/pick-grids.mjs does it ahead
+  // of time: these say which try to use, day by day from GRID_PICKS_START (grid 1: one
+  // character a day, grid 2: two, base 36; Sundays with a theme: 0). After the last one,
+  // grids are as before: run the script again before then, or when the word list changes.
+  const GRID_PICKS_START = "2026-12-26";
+  const GRID_PICKS_FROM = TEST_SITE ? GRID_PICKS_START : "2027-01-04";
+  const GRID_PICKS = ["1000000000001100001001002000100000100000000000000000010000000000000000000002000000000000100000000000000000000000000000000000000000000000000000010000000000000000000000000000001000010000000000000001000001000001000000110000000000010000000000000000000000000000001000000000000001000000000010000010100000000000000000000000000000000000000100000000000000000000000000000000100000000000000000010000000000000001", "1u000i0220090e0t000116020z061b000l01040i0g06000n070y1a121u000t1k2c0g0a03000b0o0s0m0e1m000j080i1m2d1j000m0a0b0m0014001800230g2j0v00042f0j0x050n002b4f161n1u0a000s0a1205010b00040z0f030k0g00330y0t040000002s1n2k090l0k000804080n1b0300130f0c0u1y0c000y160b26070f00050k0h1g190h000n01000e0p0e00041o1g2h0a0o0008061j0c080n003a1t1n16080m00080103051y0b001o0n4j2i0p0e001q1q2r170d0k000h0q1t2t2r0r0000070m1p1h12002x050o0s0p0p002d1k0m000n0a000l040q232z08001g15091a0i2e002b040p025s0f001j110i0b0r0d001k0e14080q01000m0i1s0r0u1l0035010g2g0h12000d1m072n1909001k3r1904070j000y1r150o220s0001012c0k0e02001c1a090k0026000f0919090i1p000b091417202d00182c0u062j0i000x111h4y0g06000b0f1u1u0x0e001e0i290y0k0j001v010m00080v00051a0u040z16000k1n0x1s0j1x0003010m2z181o00011i140k0f0c00080n0p0s0908004d0g0t080t2m000k1218070e1j002h1s0l16170d"]; // (made by scripts/pick-grids.mjs)
+  function gridPick(date, i) {
+    const at = date >= GRID_PICKS_FROM && i < 2 ? dayIndex(date) - dayIndex(GRID_PICKS_START) : -1;
+    const text = at < 0 ? "" : GRID_PICKS[i].slice(at * (i + 1), (at + 1) * (i + 1));
+    return text ? parseInt(text, 36) : -1;
+  }
+  function buildDay(pool, date, pickOf = gridPick) {
     const themes = dayThemes(date);
     const wordsOnly = THEME_WORDS_ONLY[date] ? themeOf(THEME_WORDS_ONLY[date], date) : null;
     const clean = words => [...new Set(words.filter(w => /^[a-z0-9]{5}$/.test(w)))].sort();
@@ -750,9 +774,10 @@
       const theme = themes?.[i];
       const list = theme ? clean(theme.list) : wordsOnly ? clean(wordsOnly.list) : normal;
       const level = Math.min(i, LEVELS.length - 1);
-      const seed = `griddle-4:${date}${DAY_RESEEDS[date] ? `:r${DAY_RESEEDS[date]}` : ""}:${i + 1}`;
+      const pick = themes || wordsOnly ? -1 : pickOf(date, i); // -1: not picked
+      const seed = `griddle-4:${date}${DAY_RESEEDS[date] ? `:r${DAY_RESEEDS[date]}` : ""}:${i + 1}${pick > 0 ? `:p${pick}` : ""}`;
       const recipe = pickRecipe(mulberry32(hash(`${seed}:recipe`)));
-      const letters = i < 2 && !themes && !wordsOnly && (LETTERS_PREVIEW || (date >= LETTERS_FROM && mulberry32(hash(`${seed}:letters`))() < LETTERS_ODDS));
+      const letters = i < (pick >= 0 ? 1 : 2) && !themes && !wordsOnly && (LETTERS_PREVIEW || (date >= LETTERS_FROM && mulberry32(hash(`${seed}:letters`))() < LETTERS_ODDS));
       const puzzle = letters ? buildLetterGrid(list, seed, taken, LEVELS[level].mode)
         : buildPuzzle(list, seed, taken, recipe, date >= BIG_GRID_FROM ? BIG_GRID : WORD_COUNT);
       puzzle.words.forEach(w => taken.add(w));
@@ -793,6 +818,12 @@
       const puzzle = buildPuzzle(pool, seed, taken, pickRecipe(mulberry32(hash(`${seed}:recipe`))), n);
       puzzle.words.forEach(w => taken.add(w));
       return { ...puzzle, ...LEVELS[climbLevel(i)] };
+    });
+    // Negative: a practice grid, then one with each feedback.
+    if (isNeg(date)) return [0, 0, 1, 2].map((lv, i) => {
+      const puzzle = buildNegative(pool, `unstruck-negative-1:${date}:${i + 1}`, LEVELS[lv].mode, taken);
+      puzzle.words.forEach(w => taken.add(w));
+      return puzzle;
     });
     if (isSurvival(date)) return Array.from({ length: SURVIVAL_GRIDS }, (_, i) => {
       const seed = `unstruck-survival-1:${date}${labRun ? `:lab-${labRun.seed}` : ""}:${i + 1}`;
@@ -1076,6 +1107,7 @@
   function bonusIntro(fromRow = false) {
     const seen = bonusSeen().filter(d => d >= addDays(today(), -9));
     store.set(BONUS_SEEN_KEY, JSON.stringify([...seen, state.date]));
+    popTook();
     track("bonus-intro");
     if (bonusKindOf(state.date) === "hints") loadHintsBonus(state.date);
     else setTimeout(() => { try { buildBonus(wordList, state.date); } catch (e) { /* built on Play */ } }, 600);
@@ -1394,14 +1426,15 @@
   }
   const PLAY_BADGES_ON = TEST_SITE; // Play rewards: on the test site only for now
   // Special badges (test site for now): Lucky, for solving a grid on a 1-in-3 guess or luckier.
-  const LUCKY = 2001, LUCKY_KEY = "umt.unstruck.lucky";
-  const SPECIAL_BADGES = [{ n: LUCKY, name: "Lucky", how: "Solve a grid with a 1-in-3 guess" }, { n: 3001, name: "Tournament winner #1", how: "Win Tournament #1" }];
+  const LUCKY = 2001, LUCKY_KEY = "umt.unstruck.lucky", LUCKY_DUE = "umt.unstruck.luckyDue";
+  const SPECIAL_BADGES = [{ n: LUCKY, name: "Lucky", how: "Solve a grid with a 1-in-3 guess" }, ...Object.values(TOURNEY_WEEKS).map(k => ({ n: 3000 + k, name: `Tournament winner #${k}`, how: `Win Tournament #${k}` }))];
+  for (const k of Object.values(TOURNEY_WEEKS)) if (k > 1) BADGE_ART[3000 + k] = { ...BADGE_ART[3001], num: BADGE_ART[3001].num.replace(">#1<", `>#${k}<`) };
   // Tournaments won on this device (their numbers; the server says so after the week).
   const tourneyWins = () => { try { return JSON.parse(store.get(TOURNEY_WINS_KEY) || "[]"); } catch (e) { return []; } };
   const ALL_BADGES = [...(PLAY_BADGES_ON ? [...BADGES, ...PLAYED_BADGES, ...SKILL_BADGES] : BADGES), ...SPECIAL_BADGES];
   // The tournament's badge is a surprise: on live only its winner sees it in the window (the test site always shows it).
   // (Lucky only once it's earned; the test site shows the tournament badges locked too.)
-  const specialShown = () => SPECIAL_BADGES.filter(x => badgeEarned(x.n) || (TEST_SITE && x.n > 3000));
+  const specialShown = () => SPECIAL_BADGES.filter(x => badgeEarned(x.n) || (TEST_SITE && x.n === 3001));
   const BADGE_KEY = "umt.unstruck.badges";
   const badgeSvg = (n, plain, cls = "") => BADGE_ART[n] ? `<svg class="dp-badge-svg ${cls}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${BADGE_ART[n][plain ? "plain" : "num"]}</svg>` : "";
   function badgeDefs() {
@@ -1674,7 +1707,7 @@
     const key = `umt.unstruck.speedSent.${state.date}`;
     try { if (localStorage.getItem(key)) return; } catch (e) { return; }
     try {
-      const res = await boardPost("score", { game: "speed", week: state.date, device: boardDevice(), solved: weekScore(), guesses: totalGuesses(), timeMs: Math.round(Math.min(elapsed(), survival() || climb() ? 7200000 : SPEED_MS + 10000)) });
+      const res = await boardPost("score", { game: "speed", week: state.date, device: boardDevice(), solved: weekScore(), guesses: totalGuesses(), timeMs: Math.round(Math.min(elapsed(), survival() || climb() || negative() ? 7200000 : SPEED_MS + 10000)) });
       if (res.ok || res.error) localStorage.setItem(key, "1");
     } catch (e) { /* offline: tried again next time */ }
   }
@@ -1730,10 +1763,11 @@
     const perGrid = !speed && !special && settings.boardGrids;
     const survBoard = speed && isSurvival(game === "speed" ? state.date : speedWeek(today())); // ranked on grids alone
     const climbBoard = speed && isClimb(game === "speed" ? state.date : speedWeek(today())); // ranked on guesses alone
+    const negBoard = speed && isNeg(game === "speed" ? state.date : speedWeek(today())); // ranked on picks alone
     const gridCells = r => (r.grids || []).slice(0, 3).map(n => `<span class="dp-lb-g">${n}</span>`).join("");
     const row = r => `<div class="dp-lb-row${r.me ? " is-me" : ""}${medal(r.rank)}"><span class="dp-lb-rank">${r.rank}</span>
       <span class="dp-lb-name">${r.name ? esc(r.name) : `<span class="dp-lb-anon">—</span>`}${(r.me ? badgeStore().pick : r.badge) ? badgeSvg(r.me ? badgeStore().pick : r.badge, true, "dp-lb-badge") : ""}${r.me ? ` <em>you</em>` : ""}</span>
-      ${special ? `<span class="dp-lb-score">${r.guesses}</span><span class="dp-lb-time"></span>` : speed ? (climbBoard ? `<span class="dp-lb-score">${r.guesses}</span><span class="dp-lb-time"></span>` : `<span class="dp-lb-score">${r.solved}</span><span class="dp-lb-time">${survBoard ? "" : r.guesses}</span>`) : `${perGrid ? gridCells(r) : ""}<span class="dp-lb-score">${r.guesses}</span><span class="dp-lb-time">${formatTime(r.timeMs)}</span>`}</div>`;
+      ${special ? `<span class="dp-lb-score">${r.guesses}</span><span class="dp-lb-time"></span>` : speed ? (climbBoard ? `<span class="dp-lb-score">${r.guesses}</span><span class="dp-lb-time"></span>` : `<span class="dp-lb-score">${r.solved}</span><span class="dp-lb-time">${survBoard || negBoard ? "" : r.guesses}</span>`) : `${perGrid ? gridCells(r) : ""}<span class="dp-lb-score">${r.guesses}</span><span class="dp-lb-time">${formatTime(r.timeMs)}</span>`}</div>`;
     // Today's averages over everyone on the board (from the server), above it.
     const avg = !speed && settings.boardAvg && boardData.avg?.n ? `<div class="dp-lb-avg"><span class="dp-lb-avg-label">Average · ${boardData.avg.n} ${boardData.avg.n === 1 ? "player" : "players"}</span>
       <div class="dp-lb-avg-cells">${boardData.avg.grids.map((g, i) => `<span><small>${GRID_ICON(i)}</small><b>${g.toFixed(1)}</b></span>`).join("")}<span class="is-total"><small>Total</small><b>${boardData.avg.total.toFixed(1)}</b></span></div></div>` : "";
@@ -1745,7 +1779,7 @@
     // The title sits in the column-header row, over the rank and name columns.
     const title = speed ? `${weekName(game === "speed" ? state.date : speedWeek(today()))} #${speedNumber(game === "speed" ? state.date : speedWeek(today()))} · top ${BOARD_SHOWN}` : special ? "Christmas special" : `Today's top ${BOARD_SHOWN}`;
     const lead = `<span class="dp-lb-htitle">${speed ? title.replace(/ · (top \d+)$/, '<span class="dp-lb-long"> · $1</span>') : special ? `Top ${BOARD_SHOWN}` : `<span class="dp-lb-long">Today's </span>Top ${BOARD_SHOWN}`}</span><span></span>`;
-    const head = speed ? `<div class="dp-lb-head">${lead}${climbBoard ? `<span>Guesses</span><span></span>` : survBoard ? `<span>Grids</span><span></span>` : `<span>Grids</span><span>Guesses</span>`}</div>`
+    const head = speed ? `<div class="dp-lb-head">${lead}${climbBoard ? `<span>Guesses</span><span></span>` : negBoard ? `<span>Picks</span><span></span>` : survBoard ? `<span>Grids</span><span></span>` : `<span>Grids</span><span>Guesses</span>`}</div>`
       : special ? `<div class="dp-lb-head">${lead}<span>Points</span><span></span></div>`
       : perGrid ? `<div class="dp-lb-head">${lead}<span>${GRID_ICON(0)}</span><span>${GRID_ICON(1)}</span><span>${GRID_ICON(2)}</span><span>Total</span><span>Time</span></div>`
       : `<div class="dp-lb-head">${lead}<span>Guesses</span><span>Time</span></div>`;
@@ -1864,9 +1898,10 @@
   // plain word grids 1-3 only, never practice or while the tutorial runs.
   const survival = () => game === "speed" && !!state && isSurvival(state.date);
   const climb = () => game === "speed" && !!state && isClimb(state.date);
+  const negative = () => game === "speed" && !!state && isNeg(state.date);
   const survivedCount = () => state.rounds.filter(r => r.solved && !r.lost).length;
   const livesLeft = () => survLives() - state.rounds.filter(r => r.lost).length;
-  const weekScore = () => (survival() ? survivedCount() : solvedCount());
+  const weekScore = () => (negative() ? totalGuesses() : survival() ? survivedCount() : solvedCount());
   const capOf = (i = current) => (survival() ? survivalCap(i) : (game === "daily" && playMode !== "practice" && !coach && state?.date >= CAPS_FROM || game === "match")
     && i < GRID_CAPS.length && puzzles[i] && !puzzles[i].kind && ["full", "split", "counts"].includes(puzzles[i].mode) ? GRID_CAPS[i] : null);
   // No earlier Daily on this device: today is the player's first.
@@ -1874,9 +1909,9 @@
   // A first-time player (no day played before today): only the Daily, no weekly events or special grids yet.
   const rookie = () => !asLive() && !Object.keys(loadHistory()).some(d => d !== (state?.date || today()));
   const firstDay = () => game === "daily" && Object.keys(loadHistory()).filter(d => d < state.date).length < 3;
-  const capLine = (i = current) => (capOf(i) ? `Max guesses: ${capOf(i)}` : "");
+  const capLine = (i = current) => (capOf(i) && !(game === "daily" && firstDay()) ? `Max guesses: ${capOf(i)}` : "");
   // (Climb's first grid, 2 words, is a warm-up: its guesses don't count.)
-  const totalGuesses = () => state.rounds.reduce((sum, r, i) => sum + (i === 0 && climb() ? 0 : gridScore(r)), 0);
+  const totalGuesses = () => state.rounds.reduce((sum, r, i) => sum + (i === 0 && (climb() || negative()) ? 0 : gridScore(r)), 0);
   // A grid's name: Grid 2, or its kind (Flags, Autopilot, ...).
   const gridLabel = i => (puzzles[i]?.kind && KIND_INFO[puzzles[i].kind] ? KIND_INFO[puzzles[i].kind].label : `Grid ${i + 1}`);
 
@@ -1909,7 +1944,7 @@
     const clock = $("dpClock");
     if (!clock) return;
     $("dailyPickScreen")?.classList.toggle("is-first-game", firstGame());
-    clock.hidden = (over() && !advanceTimer) || statsPreview || !timerShown() || game === "bonus" || puzzles?.[current]?.kind === "typed" || climb(); // (Climb: no clock)
+    clock.hidden = (over() && !advanceTimer) || statsPreview || !timerShown() || game === "bonus" || puzzles?.[current]?.kind === "typed" || climb() || negative(); // (these have no clock)
     // Survival has no clock: its lives show there instead, as hearts.
     if (survival()) {
       const left = Math.max(0, livesLeft());
@@ -1928,7 +1963,7 @@
       if (left <= 0 && !state.timeUp && state.startedAt && ticker) timeUp();
       return;
     }
-    if (game !== "speed" || climb()) {
+    if (game !== "speed" || climb() || negative()) {
       clock.textContent = formatTime(elapsed());
       clock.classList.remove("is-low");
       return;
@@ -2000,7 +2035,7 @@
     if (game === "bonus") title.innerHTML = `Unstruck <span class="dp-title-grid">${!isSpecial(state?.date) ? "Bonus" : !grid ? "Special" : grid === 1 ? "Practice" : `Grid ${grid - 1}/${SPECIAL_GRIDS}`}</span>`;
     else if (game === "sunday" && grid) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 4 · ${gridLabel(0)}</span>`;
     else if (playMode === "practice" && state?.showcase) title.innerHTML = `Unstruck <span class="dp-title-grid">Grid 1/3</span>`;
-    else if (playMode === "practice" && state?.lab?.id === "neg" && grid) title.innerHTML = `Unstruck <span class="dp-title-grid">${grid === 1 ? "Practice" : `Grid ${grid - 1}/3`}</span>`;
+    else if ((negative() || playMode === "practice" && state?.lab?.id === "neg") && grid) title.innerHTML = `Unstruck <span class="dp-title-grid">${grid === 1 ? "Practice" : `Grid ${grid - 1}/3`}</span>`;
     else if (playMode === "practice" && state?.lab) title.innerHTML = `Unstruck <span class="dp-title-grid">Lab${puzzles.length > 1 && grid ? ` ${grid}/${puzzles.length}` : ""}</span>`;
     else if (playMode === "practice") title.innerHTML = `Unstruck <span class="dp-title-grid">Practice${puzzles.length > 1 && grid ? ` ${grid}/${puzzles.length}` : ""}</span>`;
     else title.innerHTML = grid ? `Unstruck <span class="dp-title-grid">${kind} ${grid}/${puzzles.length}</span>` : `Unstruck${number}`;
@@ -2112,7 +2147,7 @@
   }
 
   // Overall (stats and score chart) or Details (averages by grid).
-  let summaryView = "overall";
+  let summaryView = "board";
 
   function detailsTable() {
     const d = computeDetails();
@@ -2150,7 +2185,7 @@
       ...($("dpPast") ? [{ target: "#dpPast", near: "above", text: `<b>Want to practice?</b> Play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"} here, with no guess limits. They don't count toward your streak or stats.` }] : []),
       { target: "#dpSettingsBtn", near: "below", big: true, text: "<b>Settings:</b> want a more relaxed game? You can hide or turn off the timer here, and change other things any time." }
     ], later: [
-      ...($("dpRemind") ? [{ target: "#dpRemind", text: "<b>Want a nudge each morning?</b> Sign up for a daily reminder here." }] : []),
+      ...($("dpRemind") ? [{ target: $("dpRemindRow") ? "#dpRemindRow" : "#dpRemind", text: "<b>Want a nudge each morning?</b> Sign up for a daily reminder here." }] : []),
       ...homeTourStep()
     ] };
     setTimeout(tourShow, 500);
@@ -2412,7 +2447,10 @@
     setTimeout(() => luckyFloat(word), 1050); // (once the card has turned)
     if (left < 3) return;
     track("lucky", `1 in ${left}`);
-    if (!store.get(LUCKY_KEY)) setTimeout(() => luckyPop(left), 1900);
+    if (store.get(LUCKY_KEY)) return;
+    store.set(LUCKY_KEY, today()); // (the badge's card waits for the end screen)
+    store.set(LUCKY_DUE, String(left));
+    badgeButtonUpdate();
   }
   // A green "Lucky!" that floats up from the winning word.
   function luckyFloat(word) {
@@ -2427,35 +2465,45 @@
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 2600);
   }
-  function luckyPop(left) {
-    const first = !store.get(LUCKY_KEY);
-    if (first) store.set(LUCKY_KEY, today());
+  // Its card, once, when it's the day's pop-up.
+  const luckyDue = () => Number(store.get(LUCKY_DUE)) || 0;
+  function luckyPop() {
+    const left = luckyDue();
+    store.set(LUCKY_DUE, "0");
+    popTook();
     badgeDefs();
     const el = document.createElement("div");
-    el.className = first ? "dp-survey" : "dp-lucky-toast";
-    el.innerHTML = first ? `<div class="dp-sv-card dp-sv-ask dp-lucky-card" role="dialog" aria-label="Lucky"><span class="dp-lucky-art">${badgeSvg(LUCKY)}</span>
+    el.id = "dpLucky";
+    el.className = "dp-survey";
+    el.innerHTML = `<div class="dp-sv-card dp-sv-ask dp-lucky-card" role="dialog" aria-label="Lucky"><span class="dp-lucky-art">${badgeSvg(LUCKY)}</span>
         <div class="dp-sv-h">Lucky!</div><p class="dp-sv-thanks">That was a 1-in-${left} guess. You earned the <b>Lucky</b> badge!</p>
-        <div class="dp-sv-pick"><button type="button" class="is-on" data-lucky-ok>Nice!</button></div></div>`
-      : `<span class="dp-lucky-mini">${badgeSvg(LUCKY)}</span><b>Lucky!</b> 1 in ${left}`;
+        <div class="dp-sv-pick"><button type="button" class="is-on" data-lucky-ok>Nice!</button></div></div>`;
     ($("dailyPickScreen") || document.body).appendChild(el);
-    if (first) { el.addEventListener("click", e => { if (e.target.closest("[data-lucky-ok]") || e.target === el) { el.remove(); badgeButtonUpdate(); } }); badgeButtonUpdate(); }
-    else setTimeout(() => el.remove(), 2200);
+    el.addEventListener("click", e => { if (e.target.closest("[data-lucky-ok]") || e.target === el) { el.remove(); badgeButtonUpdate(); } });
   }
 
   // The first time a player beats par (counted from Dec 7): a well done and
   // an offer to share. Then the survey, if it's due.
   const UNDER_PAR_KEY = "umt.unstruck.underParShown";
   function afterResults() {
-    if (DEMO || game !== "daily" || playMode !== "daily" || !over() || $("dpSurvey") || $("dpReward") || $("dpUnderPar") || $("dpPushPop") || tour) return;
-    // From a player's second day: the daily notification, offered once.
-    if (Object.keys(loadHistory()).length >= 2 && pushPop()) return;
+    if (DEMO || game !== "daily" || playMode !== "daily" || !over() || $("dpSurvey") || $("dpReward") || $("dpUnderPar") || $("dpPushPop") || tour || !popFree() || winnerNewsDue()) return;
+    if (luckyDue()) return luckyPop();
     // A great day (under par, or in the top 20% today): the trophy and a
     // nudge to share, at most once a week, from a player's second day.
     // (Usually it already came up on the end screen.)
     if (Object.keys(loadHistory()).length >= 2 && bragDue() && bragChecked !== state.date && !state.rounds.some(r => r.lost)) { bragByRank(); return; }
-    surveyMaybe();
+    afterTrophy();
+  }
+  // No trophy today: from a player's second day the reminder, offered once; else the survey.
+  function afterTrophy() {
+    if (popFree() && !(Object.keys(loadHistory()).length >= 2 && pushPop())) surveyMaybe();
   }
 
+  // One pop-up a day at most once the Daily's done, in this order: a special event, a new badge,
+  // the trophy, the reminder, the survey. The rest wait for another day.
+  const POP_KEY = "umt.unstruck.popDay";
+  const popFree = () => store.get(POP_KEY) !== today() && !["dpSurvey", "dpReward", "dpUnderPar", "dpPushPop", "dpWinNews", "dpTnIntro", "dpTnNudge", "dpBonusIntro", "dpCapsNews", "dpLucky"].some(id => $(id));
+  const popTook = () => store.set(POP_KEY, today());
   const BRAG_KEY = "umt.unstruck.bragLast";
   const bragDue = () => { const last = store.get(BRAG_KEY) || store.get(UNDER_PAR_KEY); return !last || dayIndex(state.date) - dayIndex(last) >= 7; };
   // All three grids beaten: the trophy, with the best thing to say about the
@@ -2503,7 +2551,8 @@
     const b = await board;
     if (busy()) return;
     const words = bragWords(n, par, place(b), isNew);
-    if (words) bragShow(words); else surveyMaybe();
+    if (!popFree()) return;
+    if (words) bragShow(words); else afterTrophy();
   }
   // New players (their first few days) also get it at par, or for 10 guesses or fewer.
   const BRAG_NEW_DAYS = 5;
@@ -2554,6 +2603,7 @@
   // sparkles, and confetti bursting out of the cup.
   function bragShow(words, onClose) {
     store.set(BRAG_KEY, state.date);
+    popTook();
     surveyMaybe(); // only notes a due survey for next time (no pile-up)
     track(`brag-shown-${words.kind}`);
     const el = document.createElement("div");
@@ -2605,7 +2655,7 @@
   }
   // Once per player: after their first finished Survival run.
   function surveySurvival() {
-    if (DEMO || !survival() || !over() || $("dpSurvey")) return;
+    if (DEMO || !survival() || !over() || !popFree()) return;
     let seen = {};
     try { seen = JSON.parse(localStorage.getItem(SURVEY_KEY) || "{}"); } catch (e) { return; }
     if (seen.survival || seen.new || seen.regular) return; // not after the daily survey either
@@ -2617,12 +2667,14 @@
   // ok to answer a few questions? A no just says thanks.
   const FACE = mood => `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="${mood === "yes" ? "#f4c64a" : "#9aa4b2"}"/><circle cx="23" cy="27" r="3.6" fill="#2b2925"/><circle cx="41" cy="27" r="3.6" fill="#2b2925"/>${mood === "yes" ? `<path d="M20 38 Q32 50 44 38" stroke="#2b2925" stroke-width="4" fill="none" stroke-linecap="round"/>` : `<path d="M21 46 Q32 36 43 46" stroke="#2b2925" stroke-width="4" fill="none" stroke-linecap="round"/>`}</svg>`;
   function surveyPop(kind) {
+    popTook();
     track(`survey-shown-${kind}`);
     const el = document.createElement("div");
     el.id = "dpSurvey";
     el.className = "dp-survey";
+    surveyCloses(el, kind);
     if (kind !== "survival") {
-      el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="Quick question">
+      el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="Quick question">${SV_X}
         <div class="dp-sv-h">Did you enjoy playing Unstruck?</div>
         <div class="dp-sv-faces"><button type="button" data-face="yes" aria-label="Yes">${FACE("yes")}<span>Yes</span></button><button type="button" data-face="no" aria-label="No">${FACE("no")}<span>Not really</span></button></div></div>`;
       el.addEventListener("click", function pickFace(event) {
@@ -2639,8 +2691,13 @@
     ($("dailyPickScreen") || document.body).appendChild(el);
     surveyAsk(el, kind, "");
   }
+  // The X and a tap outside close it, whatever step it's on.
+  const SV_X = `<button type="button" class="dp-up-x" data-sv-x aria-label="Close">&#10005;</button>`;
+  const surveyCloses = (el, kind) => el.addEventListener("click", event => {
+    if (event.target === el || event.target.closest("[data-sv-x]")) { track(`survey-decline-${kind}`); el.remove(); }
+  });
   // One tap (most players skip a longer survey): will they be back? Sent at
-  // once; "Tell us more" then opens the full questions, for those who want.
+  // once, and that's it; the full questions are a link, for those who want.
   const SURVEY_TAP = {
     new: ["Will you play again tomorrow?", [["yes", "Yes"], ["maybe", "Maybe"], ["no", "No"]]],
     regular: ["Will you keep playing?", [["yes", "Every day"], ["maybe", "Sometimes"], ["no", "Probably not"]]],
@@ -2648,50 +2705,31 @@
   };
   function surveyAsk(el, kind, enjoyed) {
     const [q, opts] = SURVEY_TAP[kind] || SURVEY_TAP.regular;
-    el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="Quick question">
+    el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="Quick question">${SV_X}
       <div class="dp-sv-h">${q}</div>
       <div class="dp-sv-pick dp-sv-tap">${opts.map(([v, l]) => `<button type="button" data-tap="${v}">${l}</button>`).join("")}</div>
-      <button type="button" class="dp-link dp-sv-later" data-tap-skip>Not now</button></div>`;
-    el.addEventListener("click", function onTap(event) {
-      if (event.target.closest("[data-tap-skip]")) { track(`survey-decline-${kind}`); return el.remove(); }
+      <button type="button" class="dp-link dp-sv-later" data-tap-more>More questions (1 min)</button></div>`;
+    el.addEventListener("click", event => {
+      if (event.target.closest("[data-tap-more]")) { track(`survey-accept-${kind}`); el.remove(); return surveyForm(kind, enjoyed, ""); }
       const b = event.target.closest("[data-tap]");
       if (!b) return;
-      el.removeEventListener("click", onTap);
-      const next = b.dataset.tap;
-      track(`survey-tap${next}-${kind}`);
-      boardPost("survey", { device: boardDevice(), kind, answers: { ...(enjoyed ? { enjoyed } : {}), next } }).catch(() => {});
-      el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-sv-h">Thank you!</div><p class="dp-sv-thanks">That really helps.</p>
-        <div class="dp-sv-pick"><button type="button" data-more="no">Done</button><button type="button" class="is-on" data-more="yes">Tell us more (1 min)</button></div>`;
-      el.addEventListener("click", event2 => {
-        const m = event2.target.closest("[data-more]");
-        if (!m) return;
-        el.remove();
-        if (m.dataset.more === "yes") { track(`survey-accept-${kind}`); surveyForm(kind, enjoyed, next); }
-      });
+      track(`survey-tap${b.dataset.tap}-${kind}`);
+      boardPost("survey", { device: boardDevice(), kind, answers: { ...(enjoyed ? { enjoyed } : {}), next: b.dataset.tap } }).catch(() => {});
+      el.remove();
     });
   }
-  // "Not really": first a gentle why (free text), then the offer of the full
-  // questions (without "will you come back?").
+  // "Not really": a gentle why (free text), and that's it.
   function surveyWhy(el, kind) {
-    el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="Quick question">
+    el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="Quick question">${SV_X}
       <div class="dp-sv-h">Sorry to hear that</div>
       <label class="dp-sv-q"><span class="dp-sv-label" style="text-align:center">Would you mind telling me why you didn't enjoy the game?</span><textarea data-why rows="3" maxlength="500" placeholder="Optional"></textarea></label>
-      <div class="dp-sv-pick"><button type="button" data-why-go="skip">Skip</button><button type="button" class="is-on" data-why-go="send">Send</button></div></div>`;
-    el.addEventListener("click", function onWhy(event) {
-      const b = event.target.closest("[data-why-go]");
-      if (!b) return;
-      el.removeEventListener("click", onWhy);
-      const why = b.dataset.whyGo === "send" ? (el.querySelector("[data-why]")?.value || "").trim() : "";
+      <div class="dp-sv-pick"><button type="button" class="is-on" data-why-go>Send</button></div></div>`;
+    el.addEventListener("click", event => {
+      if (!event.target.closest("[data-why-go]")) return;
+      const why = (el.querySelector("[data-why]")?.value || "").trim();
       boardPost("survey", { device: boardDevice(), kind, answers: { enjoyed: "no", ...(why ? { whynot: why } : {}) } }).catch(() => {});
       track(`survey-${why ? "why" : "whyskip"}-${kind}`);
-      el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-sv-h">Thank you!</div><p class="dp-sv-thanks">That really helps make it better.</p>
-        <div class="dp-sv-pick"><button type="button" data-more="no">Done</button><button type="button" class="is-on" data-more="yes">A few more questions (1 min)</button></div>`;
-      el.addEventListener("click", event2 => {
-        const m = event2.target.closest("[data-more]");
-        if (!m) return;
-        el.remove();
-        if (m.dataset.more === "yes") { track(`survey-accept-${kind}`); surveyForm(kind, "no", "", why); }
-      });
+      el.remove();
     });
   }
   function surveyForm(kind, enjoyed, next, whynot) {
@@ -2714,7 +2752,8 @@
     const el = document.createElement("div");
     el.id = "dpSurvey";
     el.className = "dp-survey";
-    el.innerHTML = `<div class="dp-sv-card" role="dialog" aria-label="Quick survey">
+    surveyCloses(el, kind);
+    el.innerHTML = `<div class="dp-sv-card" role="dialog" aria-label="Quick survey">${SV_X}
       <div class="dp-sv-h">${kind === "new" ? "How was your first day?" : kind === "survival" ? "How was Survival?" : "Quick check-in"}</div>
       ${steps.map((h, i) => `<div class="dp-sv-step" data-step="${i}"${i ? " hidden" : ""}>${h}</div>`).join("")}
       <div class="dp-sv-foot"><button type="button" class="dp-link" data-sv="back">Not now</button><span class="dp-sv-dots">${steps.map((_, i) => `<i class="${i ? "" : "is-on"}"></i>`).join("")}</span><button type="button" class="dp-next" data-sv="next">Next</button></div>
@@ -2738,8 +2777,7 @@
       if (!Object.keys(a).length) { track(`survey-skip-${kind}`); return el.remove(); }
       boardPost("survey", { device: boardDevice(), kind, answers: a }).catch(() => {});
       track(`survey-sent-${kind}`);
-      el.querySelector(".dp-sv-card").innerHTML = `<div class="dp-sv-h">Thank you!</div><p class="dp-sv-thanks">This really helps make Unstruck better.</p>`;
-      setTimeout(() => el.remove(), 1800);
+      el.remove();
     };
     el.addEventListener("click", event => {
       const t = event.target;
@@ -2766,6 +2804,7 @@
   function rewardPop() {
     if (store.get(REWARD_KEY) || $("dpReward")) return;
     store.set(REWARD_KEY, "1");
+    popTook();
     badgeDefs();
     track("reward-shown");
     const el = document.createElement("div");
@@ -2796,7 +2835,7 @@
 
   // Overall | Leaderboard | Details, for the results and the stats preview.
   function statsTabs(stats, diff) {
-    if (summaryView === "board" && boardDay1()) summaryView = "overall";
+    if (summaryView === "board" && !(boardOn() && game === "daily" && !boardDay1())) summaryView = "overall";
     const stat = (value, label) => `<div class="dp-stat"><b>${value}</b><span>${label}</span></div>`;
     return `<div class="dp-views" role="tablist">
         <button type="button" class="dp-view${summaryView === "overall" ? " is-on" : ""}" data-view="overall" role="tab">Overall</button>
@@ -2839,11 +2878,11 @@
     const detail = `<span>${diff === 0 ? `(even with par ${par})` : `(${relToPar(diff)} vs par ${par})`}</span>`;
     if (games <= 3 && diff > 0) {
       const lost = state.rounds.filter(r => r.lost).length;
-      return `<div class="dp-score-verdict ${lost ? "is-over" : "is-good"}">${lost ? `${state.rounds.length - lost} of ${state.rounds.length} grids solved` : `All ${state.rounds.length} grids solved!`}</div>
+      return `<div class="dp-score-verdict ${firstSolved(diff) ? "is-good" : "is-over"}">${lost ? `${state.rounds.length - lost} of ${state.rounds.length} grids solved` : `All ${state.rounds.length} grids solved!`}</div>
         <div class="dp-score-learn">Par is ${par}. It gets easier once the clues click.</div>`;
     }
-    if (games <= 3) return `<div class="dp-score-verdict is-good">${golfTerm(diff)}${games === 1 ? " on your first day!" : "!"} ${detail}</div>`;
-    return `<div class="dp-score-verdict ${diff <= 0 ? "is-good" : "is-over"}">${golfTerm(diff)} ${detail}</div>`;
+    if (games <= 3) return `<div class="dp-score-verdict ${diff ? "is-good" : "is-par"}">${golfTerm(diff)}${games === 1 ? " on your first day!" : "!"} ${detail}</div>`;
+    return `<div class="dp-score-verdict ${diff < 0 ? "is-good" : diff ? "is-over" : "is-par"}">${golfTerm(diff)} ${detail}</div>`;
   }
 
   // ---- Daily reminder: a phone notification each morning ------------------------
@@ -3001,6 +3040,11 @@
   const emailIsOn = () => ["sent", "on"].includes(store.get(REMIND_KEY));
   const EMAIL_FORM = `<form class="dp-xfer-row dp-remind-form"><input class="dp-acct-in" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Email"><button type="submit" class="dp-next dp-xfer-btn">Remind me</button></form>`;
   const EMAIL_BLURB = "We only use your email for this reminder, nothing else.";
+  // On the results it's one row; its steps open after a tap.
+  function remindRow() {
+    const card = remindCard();
+    return card && `<details class="dp-remind-row" id="dpRemindRow"><summary><span>Reminder</span><b>Turn on</b></summary>${card}</details>`;
+  }
   function remindCard() {
     if (!REMIND_ON || DEMO || game !== "daily" || playMode !== "daily" || !over()) return "";
     // In the app: its own reminder, one tap.
@@ -3173,6 +3217,7 @@
   function pushPop() {
     const ask = store.get(PUSH_ASK_KEY);
     if (!pushOffer() || pushDenied() || ask === "no" || ask === "asked" || (ask === "steps" && !pushCan())) return false;
+    popTook();
     const can = pushCan();
     store.set(PUSH_ASK_KEY, can ? "asked" : "steps");
     track(`pushpop-shown-${can ? "button" : "steps"}`);
@@ -3237,6 +3282,13 @@
     // (The same row as on the results: "Weekly event: Climb  Rules  Play".)
     return `<div class="dp-evt dp-end-evt es-rise" style="animation-delay:${t0 + 1200}ms"><div class="dp-evt-row"><span class="dp-evt-k">Weekly event:</span><span class="dp-evt-v">${weekName()}<button type="button" class="dp-evt-go" data-end="weekly">Play</button></span></div></div>`;
   }
+  // The words that were still possible after each guess: 16 → 3 → 1 (the secret), or a red X if lost.
+  function leftTrail(p, r) {
+    const left = r.guesses.map((g, k) => p.words.filter(w => r.guesses.slice(0, k + 1).every(x => modeKey(p, x, w) === modeKey(p, x, p.answer)) && (w === p.answer || !r.guesses.slice(0, k + 1).includes(w))).length);
+    const steps = [p.words.length, ...left].map(n => `<i>${n}</i>`);
+    if (r.lost) steps.push(`<i class="is-x">&#10005;</i>`); else steps[steps.length - 1] = `<i class="is-hit">1</i>`;
+    return `<span class="dp-trail" role="img" aria-label="Words left after each guess: ${[p.words.length, ...left].join(", ")}${r.lost ? ", out of guesses" : ""}">${steps.join("<em>→</em>")}</span>`;
+  }
   // A player's first day, over par, every grid solved: that's what counts, not the par.
   const firstSolved = diff => game === "daily" && diff > 0 && !state.rounds.some(r => r.lost) && Object.keys(loadHistory()).length <= 1;
   function endScreen() {
@@ -3253,14 +3305,13 @@
     const lost = state.rounds.map((r, i) => (r.lost ? i + 1 : 0)).filter(Boolean);
     const sub = first ? "All 3 grids on your first day" : `${diff < 0 ? `${-diff} under par ${par}` : diff === 0 ? `Even with par ${par}` : `${diff} over par ${par}`}${lost.length ? (lost.length === state.rounds.length ? " · every grid ran out of guesses" : ` · grid${lost.length > 1 ? "s" : ""} ${lost.join(" and ")} ran out of guesses`) : ""}`;
     const C = 2 * Math.PI * 66, drawn = Math.round(C * (diff <= 0 || first ? 1 : Math.max(.25, par / total)));
-    const rules = { full: "Full colors", split: "Split colors", counts: "Counts only" };
     // The three grids, and a bonus grid 4 (the surprise one, or Friday's) as a fourth box once played.
     let fri = null;
     try { fri = (JSON.parse(store.get(GAMES.sunday.historyKey) || "{}"))[state.date] || null; } catch (e) { /* none */ }
     const bz = bonusResult(state.date) || (fri ? { kind: fridaySpecial(state.date)?.kind || "", n: fri.score } : null);
     const cards = state.rounds.map((r, i) => `<div class="dp-end-card es-rise${r.lost ? " is-lost" : ""}" style="animation-delay:${t0 + 800 + 120 * i}ms">
         <span class="dp-end-cname">${gridLabel(i).toUpperCase()}</span><b>${gridScore(r)}</b>
-        <span class="dp-end-cnote">${r.lost ? "Out of guesses (+2)" : rules[puzzles[i].mode] || ""}</span></div>`).join("")
+        <span class="dp-end-cnote">${leftTrail(puzzles[i], r)}</span></div>`).join("")
       + (bz ? `<div class="dp-end-card is-bonus es-rise" style="animation-delay:${t0 + 1160}ms"><span class="dp-end-cname">${bz.special ? "SPECIAL" : "BONUS"}</span><b>${bz.n}</b>
         <span class="dp-end-cnote">${bz.special ? "Christmas" : bz.kind ? bonusLabel(bz.kind) : "Grid 4"}</span></div>` : "");
     const el = document.createElement("div");
@@ -3279,6 +3330,7 @@
         <div><b class="es-pop" style="animation-delay:${t0 + 500}ms">${total}</b><span>guesses</span></div></div>
       <div class="dp-end-cards${bz ? " is-four" : ""}">${cards}</div>
       <div id="dpEndTn"></div>
+      ${tomorrowTease().replace('class="dp-next-theme"', `class="dp-next-theme es-rise" style="animation-delay:${t0 + 1200}ms"`)}
       <div class="dp-end-btns es-rise" style="animation-delay:${t0 + 1400}ms"><button type="button" class="dp-next dp-brag" data-end="share">${SHARE_LABEL}</button><button type="button" class="dp-next dp-end-close" data-end="close">See stats &amp; leaderboard</button></div>
       ${endWeekly(t0)}
       ${REMIND_ON && !IN_APP && !pushIsOn() && !emailIsOn() && store.get(PUSH_ASK_KEY) !== "no" ? `<div class="dp-remind dp-end-remind es-rise" id="dpEndRemind" style="animation-delay:${t0 + 1300}ms"><div class="dp-remind-h">Want a reminder to come back?</div><p>${EMAIL_BLURB}</p>${EMAIL_FORM}<p class="dp-remind-msg" aria-live="polite"></p></div>` : ""}
@@ -3330,10 +3382,12 @@
     track("end-shown");
     // From a player's second day: the daily reminder pop-up, on the end screen
     // once it's had a few seconds to be seen (only if they haven't seen it yet).
-    const afterIn = () => { if (Object.keys(loadHistory()).length >= 2) setTimeout(() => { if ($("dpEnd") && !tour && !$("dpPushPop") && !$("dpSurvey") && !$("dpUnderPar")) pushPop(); }, t0 + 4500); };
+    const badge = luckyDue() && popFree() && !winnerNewsDue();
+    if (badge) setTimeout(() => { if ($("dpEnd") && !tour && popFree()) luckyPop(); }, t0 + 1900);
+    const afterIn = () => { if (Object.keys(loadHistory()).length >= 2) setTimeout(() => { if ($("dpEnd") && !tour && popFree() && !winnerNewsDue()) pushPop(); }, t0 + 4500); };
     // A great day (day 2 on): the trophy first, before the score; the end
     // screen waits underneath and plays once it's closed.
-    if (Object.keys(loadHistory()).length >= 2 && bragDue() && !state.rounds.some(r => r.lost) && !tour) {
+    if (!badge && Object.keys(loadHistory()).length >= 2 && bragDue() && !state.rounds.some(r => r.lost) && !tour && popFree() && !winnerNewsDue()) {
       let released = false;
       bragByRank({ el, release: () => { if (released) return; released = true; el.classList.remove("is-held"); afterIn(); } });
     } else afterIn();
@@ -3393,11 +3447,11 @@
       </div>
       ${END_SCREEN_ON && game === "daily" ? "" : `<div class="dp-grid-scores">${grids}</div>`}
       <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button>${game === "daily" && EXPERIMENTAL_BUTTON && (WEEKLY_ENABLED || SPEED_ENABLED) ? `<button type="button" class="dp-next dp-side-btn" id="dpExperimental">Experimental</button>` : ""}</div>
-      ${remindCard()}
-      ${bonusResultsLine()}
       ${practiceUp ? `<button type="button" class="dp-practice-btn" id="dpPast" data-past><b>Practice</b><span>Play the last ${pastDays().length} ${pastDays().length === 1 ? "day" : "days"}, no guess limits</span></button>` : ""}
-${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
 ${statsTabs(stats, diff)}
+      ${bonusResultsLine()}
+${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
+      ${remindRow()}
       <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
       ${accountsOn() && game === "daily" && !acct.user ? `<div class="dp-acct-nudge">Keep your streak on any device: <button type="button" class="dp-link" data-acct-open>make a free account</button></div>` : ""}
       ${homeHint()}
@@ -3463,7 +3517,7 @@ ${statsTabs(stats, diff)}
   function renderSpeedSummary(root) {
     recordSpeed();
     setTitle(0);
-    if (climb()) return renderClimbSummary(root);
+    if (climb() || negative()) return renderClimbSummary(root);
     const solved = weekScore();
     const stats = computeStats();
     const days = Object.values(loadHistory());
@@ -3492,7 +3546,7 @@ ${statsTabs(stats, diff)}
         ${stat(stats.average ? stats.average.toFixed(1) : "–", "Average")}
       </div>
       ${boardOn() ? `<div class="dp-pane dp-pane-board dp-speed-board" data-pane="board"></div>` : ""}
-      <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b>${tomorrowTease()}</div>
+      <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
       <button type="button" class="dp-link" data-game="daily">Back to today's Daily →</button>
       ${TEST_SITE ? `<button type="button" class="dp-link" data-test-reset>Test site: reset this week's run</button>` : ""}
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
@@ -3504,16 +3558,17 @@ ${statsTabs(stats, diff)}
 
   // Climb's results: total guesses, and each grid's (by its size).
   function renderClimbSummary(root) {
-    const cells = state.rounds.map((r, i) => `<span class="dp-speed-cell${i ? " is-solved" : ""}">${r.guesses.length}<small>${CLIMB_SIZES[i]}</small></span>`).join("");
+    const neg = negative(), n = totalGuesses();
+    const cells = state.rounds.map((r, i) => `<span class="dp-speed-cell${i ? " is-solved" : ""}">${r.guesses.length}<small>${neg ? i || "Practice" : CLIMB_SIZES[i]}</small></span>`).join("");
     root.innerHTML = `<div class="dp-summary">
       <div class="dp-score">
         <div class="dp-score-main is-one">
-          <div><div class="dp-score-num">${totalGuesses()}</div><div class="dp-score-label">guesses</div></div>
+          <div><div class="dp-score-num">${n}</div><div class="dp-score-label">${neg ? (n === 1 ? "pick" : "picks") : "guesses"}</div></div>
         </div>
-        <div class="dp-score-verdict is-good">You climbed all ${CLIMB_SIZES.length}!</div>
+        <div class="dp-score-verdict is-good">${neg ? `You lasted ${n} ${n === 1 ? "pick" : "picks"}!` : `You climbed all ${CLIMB_SIZES.length}!`}</div>
       </div>
       <div class="dp-speed-cells">${cells}</div>
-      <div class="dp-speed-note">Guesses for each grid. The small number is its size in words. The 2-word warm-up doesn't count.</div>
+      <div class="dp-speed-note">${neg ? "Picks in each grid: more is better. Practice doesn't count." : "Guesses for each grid. The small number is its size in words. The 2-word warm-up doesn't count."}</div>
       <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button></div>
       ${boardOn() ? `<div class="dp-pane dp-pane-board dp-speed-board" data-pane="board"></div>` : ""}
       <div class="dp-countdown">${G().nextLabel} <b id="dpCountdown">${formatCountdown(G().next())}</b></div>
@@ -3563,6 +3618,7 @@ ${statsTabs(stats, diff)}
     if (rookie()) return; // a brand-new player: the Daily first
     if (ruleOpen() || helpOpen() || introOpen()) return;
     store.set(TN_INTRO_KEY, week);
+    popTook();
     const el = document.createElement("div");
     el.id = "dpTnIntro";
     el.className = "dp-ach dp-tnintro";
@@ -3614,6 +3670,8 @@ ${statsTabs(stats, diff)}
       head = "Your tournament matches are waiting!";
       text = `You haven't played any of your ${left} matches yet. Play one ${d.dayNo === 2 ? "<b>today</b>" : "by the end of <b>Wednesday</b>"}, or your spot goes to another player.`;
     } else return;
+    if (!popFree()) return;
+    popTook();
     const el = document.createElement("div");
     el.id = "dpTnNudge";
     el.className = "dp-ach dp-tnintro";
@@ -3635,13 +3693,14 @@ ${statsTabs(stats, diff)}
   // hands the winner their badge (the trophy lights up), so it reaches them without opening the window.
   const WINNER_NEWS = { week: "2026-12-14", from: "2026-12-21", to: "2026-12-27", name: "Dane", number: 1 };
   const WINNER_NEWS_KEY = "umt.unstruck.winnerNews";
+  // (Not on a player's first day: they've no idea what the tournament was.)
+  const winnerNewsDue = () => today() >= WINNER_NEWS.from && today() <= WINNER_NEWS.to && store.get(WINNER_NEWS_KEY) !== WINNER_NEWS.week && Object.keys(loadHistory()).length > 1;
   async function maybeWinnerNews() {
-    const t = today();
-    if (t < WINNER_NEWS.from || t > WINNER_NEWS.to || store.get(WINNER_NEWS_KEY) === WINNER_NEWS.week) return;
-    if (Object.keys(loadHistory()).length <= 1) return; // (not on a player's first day: they've no idea what the tournament was)
+    if (!winnerNewsDue() || !popFree()) return;
     if (game !== "daily" || playMode !== "daily" || !over() || $("dpEnd") || $("dpWinNews") || $("dpSurvey") || $("dpTnIntro") || $("dpTnNudge") || $("dpBonusIntro") || bonusDue() || endAfterBonus || ruleOpen() || helpOpen()) return;
     const d = await tourneyFetch(WINNER_NEWS.week);
-    if (game !== "daily" || playMode !== "daily" || $("dpEnd") || $("dpWinNews") || $("dpBonusIntro")) return; // (moved on meanwhile: next time)
+    if (game !== "daily" || playMode !== "daily" || $("dpEnd") || !popFree() || ruleOpen() || helpOpen() || ($("dpTn") && !$("dpTn").hidden)) return; // (moved on meanwhile: next time)
+    popTook();
     store.set(WINNER_NEWS_KEY, WINNER_NEWS.week);
     const me = !!(d?.won || []).includes(WINNER_NEWS.number) || tourneyWins().includes(WINNER_NEWS.number);
     const el = document.createElement("div");
@@ -3926,6 +3985,7 @@ ${statsTabs(stats, diff)}
     const root = $("dailyPickRoot");
     if (!root) return;
     showClock();
+    $("dailyPickScreen")?.classList.toggle("can-sweep", canSweep() && ["tap", "xbtn"].includes(settings.input));
     $("dailyPickScreen")?.classList.toggle("is-solve-tut", !!state?.solveTut && state.solvePart < 3);
     $("dailyPickScreen")?.classList.toggle("is-solve-any", !!state?.solveTut);
     // Tutorial 2: Skip sits at the top left the whole time (on the cards in between it's a link).
@@ -4064,8 +4124,8 @@ ${statsTabs(stats, diff)}
       ? swatch("var(--dp-hit)", "Same color, same spot") + swatch("var(--dp-near)", "Color is elsewhere") + swatch("var(--dp-miss)", "Color not in it")
       : {
         full: swatch("var(--dp-hit)", "Right spot") + swatch("var(--dp-near)", "Wrong spot") + swatch("var(--dp-miss)", "Not in word"),
-        split: swatch(SPLIT_TILE, "In word, spot hidden") + swatch("var(--dp-miss)", "Not in word"),
-        counts: swatch("var(--dp-hit)", "Count in right spot", true) + swatch("var(--dp-near)", "Count in wrong spot", true)
+        split: swatch(SPLIT_TILE, "In the word") + swatch("var(--dp-miss)", "Not in word"),
+        counts: swatch("var(--dp-hit)", "Right spot", true) + swatch("var(--dp-near)", "Wrong spot", true)
       }[mode];
 
     // The latest guess, large. Right after a guess its tiles flip in one by
@@ -4160,7 +4220,7 @@ ${statsTabs(stats, diff)}
     const guessButton = "";
     const pickName = !selected ? "" : pics ? name(selected) : paints ? paintRow(selected, "dp-paints dp-paints-inline") : selected.toUpperCase();
     // One guess left before the grid's limit: the Guess button says so.
-    const lastOne = !done && !!capOf() && r.guesses.length === capOf() - 1 && !simpleFirst(); // (group C's first day: no limit talk)
+    const lastOne = !done && !!capOf() && r.guesses.length === capOf() - 1 && !(game === "daily" && firstDay()); // (a player's first 3 days: no limit yet)
     if (!done && r.graced && !simpleFirst()) hint = `<span class="dp-grace">Normally that was your last guess (max ${capOf() || GRID_CAPS[current]}). For now, we don't count it.</span>`;
     if (lastOne && !tapping) hint = `<span class="dp-last-warn">Last guess!</span>`;
     if (neg) {
@@ -4702,6 +4762,53 @@ ${statsTabs(stats, diff)}
       <p>For the first two, slice either one.</p><div class="dp-sv-pick"><button type="button" class="is-on" data-fall="start">Start</button></div>`);
   }
 
+  // ---- Swipe across words to cross them off (tap modes; Settings > Swipe) ----
+  // It starts once the finger reaches a second word (less is still a tap). It never picks a
+  // word, and never brings one back.
+  const canSweep = () => TEST_SITE && settings.swipe && !coach && !solveBusy() && !gx && !(simpleFirst() && !round()?.guesses.length) && !round()?.solved
+    && !puzzles[current]?.slice && !puzzles[current]?.throws && puzzles[current]?.kind !== "neg" && !ELIM_KINDS.includes(puzzles[current]?.kind);
+  let sweeping = false;
+  function sweepMove(d, event) {
+    if (!d.sweep) {
+      if (d.noSweep || (d.noSweep = !canSweep())) return;
+      const over = cardAt(event.clientX, event.clientY);
+      if (!over || over.dataset.word === d.word) return;
+      sweeping = true;
+      d.sweep = { x: d.x, y: d.y, cards: [...document.querySelectorAll("#dailyPickRoot .dp-word:not([disabled])")].map(el => ({ el, b: cardSpot(el) })) };
+      if (tip && tip.stage !== "pick") tipHide();
+      if (tutMsg?.drop) tutHide();
+    }
+    const sw = d.sweep, r = round();
+    ((event.getCoalescedEvents?.() || []).concat(event)).forEach(e => {
+      // Small steps, so a fast swipe doesn't jump over a word.
+      const n = Math.max(1, Math.ceil(Math.hypot(e.clientX - sw.x, e.clientY - sw.y) / 6)), x0 = sw.x, y0 = sw.y;
+      for (let k = 0; k <= n; k++) {
+        const x = x0 + (e.clientX - x0) * k / n, y = y0 + (e.clientY - y0) * k / n;
+        const c = sw.cards.find(o => !o.done && x >= o.b.left && x <= o.b.left + o.b.w && y >= o.b.top && y <= o.b.top + o.b.h);
+        if (!c) continue;
+        c.done = true;
+        const word = c.el.dataset.word;
+        if (r.guesses.includes(word) || word === selected || r.struck.includes(word)) continue;
+        r.struck.push(word);
+        // Shown right away; the board is drawn again when the finger lifts.
+        c.el.classList.remove("just-struck", "just-freed");
+        c.el.classList.add("is-struck", "just-struck");
+        buzz(8);
+      }
+      sw.x = e.clientX; sw.y = e.clientY;
+    });
+  }
+  function sweepDone() {
+    lastTap = null;
+    sweeping = false;
+    save();
+    if (!store.get("umt.unstruck.swiped")) { store.set("umt.unstruck.swiped", "1"); track("swiped"); }
+    // (The last word's line is still being drawn: a moment before the board is.)
+    const r = round();
+    setTimeout(() => { if (round() === r && !r.solved && !sweeping) render(); }, 230);
+    if (tip?.stage === "pick" && r.struck.length) tipClear();
+  }
+
   function initDrag() {
     const root = $("dailyPickRoot");
     initSlice(root);
@@ -4774,7 +4881,8 @@ ${statsTabs(stats, diff)}
         if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 9) return;
         // Words in an elimination grid can't be guessed by hand, and in
         // tap mode nothing is dragged.
-        if (ELIM_KINDS.includes(puzzles[current]?.kind) || settings.input === "tap" || settings.input === "xbtn") return;
+        if (settings.input === "tap" || settings.input === "xbtn") return sweepMove(drag, event);
+        if (ELIM_KINDS.includes(puzzles[current]?.kind)) return;
         drag.moved = true;
         const b = drag.card.getBoundingClientRect();
         const ghost = drag.card.cloneNode(true);
@@ -4798,6 +4906,7 @@ ${statsTabs(stats, diff)}
       if (!drag || event.pointerId !== drag.id) return;
       const { word, moved } = drag;
       const drag0 = drag.card;
+      if (drag.sweep) { end(); return sweepDone(); }
       if (drag.hold) {
         // A quick tap crosses out; a hold let go early (or slid off) does nothing.
         const tapped = !drag.ring && !drag.canceled && !drag.completed;
@@ -4821,7 +4930,7 @@ ${statsTabs(stats, diff)}
       }
     };
     root.addEventListener("pointerup", finish);
-    root.addEventListener("pointercancel", end);
+    root.addEventListener("pointercancel", () => { const swept = drag?.sweep; end(); if (swept) sweepDone(); });
     // No long-press menu on the cards (hold mode).
     root.addEventListener("contextmenu", event => { if (event.target.closest?.(".dp-board")) event.preventDefault(); });
   }
@@ -5010,6 +5119,14 @@ ${statsTabs(stats, diff)}
     // Grid 3's example: gone once it's crossed out (or any other word is).
     if (tip?.stage === "pick" && round().struck.includes(word)) tipClear();
     maybePressTip();
+    sweepTip(word);
+  }
+  // Swiping, said once: to a player who's been here before, after crossing off a few one by one.
+  function sweepTip(word) {
+    if (!canSweep() || settings.input !== "tap" || game !== "daily" || playMode !== "daily" || firstGame() || tip || tutMsg || gx || selected || !round().struck.includes(word)) return;
+    if (store.get("umt.unstruck.swiped") || store.get("umt.unstruck.swipeTip") || crossedByHand(round()).length < 3) return;
+    store.set("umt.unstruck.swipeTip", "1");
+    tutSay("<b>Tip:</b> swipe sideways to cross off several.", { drop: true, small: true });
   }
 
   // ---- "Type a word" (a Friday special's grid 4) --------------------------------
@@ -5170,7 +5287,7 @@ ${statsTabs(stats, diff)}
     if (puzzles[current]?.kind === "neg") negAfterPick(r);
     save();
     if (TEST_SITE && settings.autoX && !["typed", "neg"].includes(puzzles[current]?.kind) && !r.solved) setTimeout(() => autoCross(r), 1350);
-    if (game === "speed" && !survival() && !climb()) {
+    if (game === "speed" && !survival() && !climb() && !negative()) {
       // Two seconds off, shown on the clock.
       const clock = $("dpClock");
       clock?.classList.remove("is-penalty");
@@ -5223,17 +5340,23 @@ ${statsTabs(stats, diff)}
   }
 
   // One row per puzzle: a white square per wrong guess, then the green one.
-  // On the Daily's results the day before a special: what's coming.
+  // On the end screen, the day before something special: what's coming.
   function tomorrowTease() {
-    if (game !== "daily" || playMode !== "daily" || DEMO || !state) return "";
-    const t = dayThemes(addDays(state.date, 1)), fri = fridaySpecial(addDays(state.date, 1));
-    return t ? `<div class="dp-next-theme">Tomorrow: <b>${themeDayName(addDays(state.date, 1))}</b>, ${themesLine(t)} grids</div>`
-      : fri ? `<div class="dp-next-theme">Tomorrow: <b>Friday special</b>, a bonus grid 4 (${fri.label})</div>` : "";
+    if (game !== "daily" || playMode !== "daily" || DEMO || !state || state.date !== today()) return "";
+    const next = addDays(state.date, 1), themes = dayThemes(next), week = speedWeek(next);
+    const what = themes ? `${isSunday(next) ? `${themes[0].short} Sunday` : themeDayName(next)}`
+      : next === week && !eventPaused(week) ? `a new event, ${weekName(week)}` : "";
+    return what ? `<div class="dp-next-theme">Tomorrow: <b>${what}</b></div>` : "";
   }
   // The Sunday themes of the day being played (Daily or a past one), if any.
   const dayThemes_ = () => ((game === "daily" || game === "archive") && playMode !== "practice" && state ? dayThemes(state.date) : null);
   function shareText() {
     const link = ARCHIVE ? `${location.origin}/` : location.origin + location.pathname.replace(/index\.html$/, "");
+    if (negative()) {
+      const n = totalGuesses();
+      return [`Unstruck Negative #${G().number(state.date)}`, `Lasted ${n} ${n === 1 ? "pick" : "picks"}`,
+        state.rounds.slice(1).map((r, i) => `Grid ${i + 1}: ${(settings.colorblind ? "🟧" : "🟩").repeat(r.guesses.length)} ${r.guesses.length}`).join("\n"), link].join("\n");
+    }
     if (climb()) {
       const green = settings.colorblind ? "🟧" : "🟩";
       return [
@@ -5728,7 +5851,7 @@ ${statsTabs(stats, diff)}
   }
 
   // Under Share on the Daily's results: the week's events, each with its day
-  // (Sunday's themes, the weekly Speed, Friday's bonus grid 4).
+  // (a Sunday's own themes, the weekly Speed, Friday's bonus grid 4).
   // A new week's event glows in the table until the player opens it (Play or Rules).
   const EVENT_SEEN_KEY = "umt.unstruck.eventSeen";
   function eventsCard() {
@@ -5736,7 +5859,7 @@ ${statsTabs(stats, diff)}
     const t = today();
     const dow = new Date(`${t}T12:00:00Z`).getUTCDay();
     const next = day => addDays(t, (day - dow + 7) % 7); // today, if it's that day
-    const sun = next(0), fri = next(5), themes = dayThemes(sun), bonus = fridaySpecial(fri);
+    const fri = next(5), themes = dayThemes(t), bonus = fridaySpecial(fri);
     let done = null;
     try { done = (JSON.parse(localStorage.getItem(GAMES.sunday.historyKey)) || {})[t]; } catch (e) { /* none */ }
     let sped = null;
@@ -5749,10 +5872,10 @@ ${statsTabs(stats, diff)}
     const kind = bonus && TRY_KINDS[bonus.kind] ? `<button type="button" class="dp-evt-try" data-try="${bonus.kind}">${name} <small>(try me)</small></button>` : name;
     const rows = `
       ${tourneyNow() ? ""
-        : row(!sped && !eventPaused() && store.get(EVENT_SEEN_KEY) !== speedWeek(today()) ? " is-fresh" : "", "Weekly event:", eventPaused() ? `<span>${weekName()} <span class="dp-evt-soon">(tomorrow)</span></span>` : `${weekName()}${sped ? play("speed", isClimb(speedWeek(today())) ? `${sped.guesses} guesses` : `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play")}`)}
+        : row(!sped && !eventPaused() && store.get(EVENT_SEEN_KEY) !== speedWeek(today()) ? " is-fresh" : "", "Weekly event:", eventPaused() ? `<span>${weekName()} <span class="dp-evt-soon">(tomorrow)</span></span>` : `${weekName()}${sped ? play("speed", isClimb(speedWeek(today())) ? `${sped.guesses} guesses` : isNeg(speedWeek(today())) ? `${sped.score} ${sped.score === 1 ? "pick" : "picks"}` : `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play")}`)}
       ${specialRow(row)}
       ${!tourneyNow() && TOURNEY_WEEKS[addDays(speedWeek(today()), 7)] ? row("", "Starting Monday:", `Tournament ${play("", "About").replace('data-game=""', "data-tourney-open")}`) : ""}
-      ${themes ? row(sun === t ? " is-today" : "", "Sunday theme:", themesLine(themes)) : ""}
+      ${themes ? row(" is-today", "Sunday theme:", themesLine(themes)) : ""}
       ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday special 4th grid", fri !== t ? kind
         : done ? play("sunday", `${name}: ${done.score} ${done.score === 1 ? "guess" : "guesses"}`, "dp-evt-done") : `${kind}${play("sunday", "Play")}`)}
 `;
@@ -6072,8 +6195,8 @@ ${statsTabs(stats, diff)}
     counts: [["grid", "11"]]
   };
   const BANNER_TEXT = {
-    full: () => `Green right spot, yellow wrong spot`,
-    split: () => `Green or yellow, you don't know which`,
+    full: () => `${cap(colorName("hit"))} right spot, ${colorName("near")} wrong spot`,
+    split: () => `${cap(colorName("hit"))} or ${colorName("near")}, you don't know which`,
     counts: ex => `${ex[1][0]} right spot, ${ex[1][1]} wrong spot. Not which letters.`
   };
   function bannerExample(mode) {
@@ -6083,7 +6206,7 @@ ${statsTabs(stats, diff)}
     const tiles = mode === "counts"
       ? `<span class="dp-ban-word">${ex[0].toUpperCase()}</span>${countChip(ex[1][0], "correct")}${countChip(ex[1][1], "present")}`
       : [...ex[0]].map((l, i) => ex[1][i] === "s" ? `<span class="dp-say-tile" style="background:${SPLIT_FILL}">${l.toUpperCase()}</span>` : `<span class="dp-say-tile is-${ex[1][i] === "o" ? "absent" : kind[ex[1][i]]}">${l.toUpperCase()}</span>`).join("");
-    return `${themeBadge()}<span class="dp-ban-row">${tiles}<span class="dp-ban-n">${current + 1}/${puzzles.length}</span></span><span class="dp-ban-r">${BANNER_TEXT[mode](ex)}</span>${capOf() ? `<span class="dp-ban-cap">${capLine()}</span>` : ""}`;
+    return `${themeBadge()}<span class="dp-ban-row">${tiles}<span class="dp-ban-n">${current + 1}/${puzzles.length}</span></span><span class="dp-ban-r">${BANNER_TEXT[mode](ex)}</span>${capLine() ? `<span class="dp-ban-cap">${capLine()}</span>` : ""}`;
   }
   // A Sunday theme grid's words: said wherever the grid is announced.
   const themeBadge = () => (puzzles[current]?.theme ? `<span class="dp-ban-theme">${puzzles[current].theme.label}</span>` : "");
@@ -6096,7 +6219,7 @@ ${statsTabs(stats, diff)}
     const example = game === "daily" && BANNER_EXAMPLES[mode];
     banner.classList.remove("is-showing", "is-leaving", "is-ex", "is-fly");
     banner.style.transform = banner.style.opacity = "";
-    banner.innerHTML = game === "bonus" ? (current ? `<b>Grid ${current}/${SPECIAL_GRIDS}</b><span>${current === 1 ? "Now it counts. Good luck!" : "Fewer points is better."}</span>` : `<b>Practice grid</b><span>This one doesn't count.</span>`) : example ? bannerExample(mode) : `<b>Grid ${current + 1}${themeSuffix()}</b><span>${BANNER_LINES[mode]()}</span>${capOf() ? `<span class="dp-ban-cap">${capLine()}</span>` : ""}`;
+    banner.innerHTML = game === "bonus" ? (current ? `<b>Grid ${current}/${SPECIAL_GRIDS}</b><span>${current === 1 ? "Now it counts. Good luck!" : "Fewer points is better."}</span>` : `<b>Practice grid</b><span>This one doesn't count.</span>`) : example ? bannerExample(mode) : `<b>Grid ${current + 1}${themeSuffix()}</b><span>${BANNER_LINES[mode]()}</span>${capLine() ? `<span class="dp-ban-cap">${capLine()}</span>` : ""}`;
     banner.hidden = false;
     banner.classList.toggle("is-ex", !!example);
     // Over the middle of the grid (the drop zone for the older banner).
@@ -6154,18 +6277,18 @@ ${statsTabs(stats, diff)}
     const special = dailyLike() && !["full", "split", "counts"].includes(puzzles[current].mode) && !!WEEKLY_RULES[puzzles[current].mode];
     const rule = SET_GAMES.includes(game) ? WEEKLY_RULES[puzzles[current].kind]?.()
       : special ? WEEKLY_RULES[puzzles[current].mode]()
-      : game === "speed" ? (current === 0 ? (climb() ? CLIMB_START : survival() ? survivalRule() : SPEED_RULE) : null)
+      : game === "speed" ? (current === 0 ? (climb() ? CLIMB_START : negative() ? NEG_RULE.replace(/^<p>|<\/p>$/g, "") : survival() ? survivalRule() : SPEED_RULE) : null)
       : game === "match" ? (current === 0 && !state.startedAt ? matchRule() : null) : RULES[puzzles[current].mode]?.();
     state.announced = state.announced || [];
     // A match's card shows until Start is pressed (its 5 minutes begin then, not before), even when they left with it up.
     if (playMode !== "daily" || r.guesses.length || (state.announced[current] && !(game === "match" && !state.startedAt)) || over()) return;
-    if ((survival() || climb()) && current > 0) { state.announced[current] = true; save(); return showBanner(); }
+    if ((survival() || climb() || negative()) && current > 0) { state.announced[current] = true; save(); return showBanner(); }
     if (game === "match" && (current > 0 || state.startedAt)) { state.announced[current] = true; save(); return showBanner(); }
     // Grids 2 and 3: a short tip the first time, the banner after that.
     if (dailyLike() && !special && ["split", "counts"].includes(puzzles[current].mode)) {
       state.announced[current] = true;
       save();
-      return ruleSeen(puzzles[current].mode) ? showBanner() : simpleFirst() ? tutGridStart(puzzles[current].mode) : tipStart(puzzles[current].mode);
+      return ruleSeen(puzzles[current].mode) || shortTut() ? showBanner() : simpleFirst() ? tutGridStart(puzzles[current].mode) : tipStart(puzzles[current].mode);
     }
     // The Daily: a banner, or the full rule the first time it comes up.
     if (dailyLike() && (special ? newRuleSeen(puzzles[current].mode) : !rule || ruleSeen(puzzles[current].mode))) {
@@ -6178,7 +6301,7 @@ ${statsTabs(stats, diff)}
     save();
     stopClock();
     $("dpRuleCard").dataset.sure = SET_GAMES.includes(game) || special ? "1" : "";
-    $("dpRuleCard").innerHTML = `<div class="dp-rule-grid">${game === "speed" ? (climb() ? climbName(state.date) : survival() ? `Survival · ${SURVIVAL_GRIDS} grids` : `Speed · ${SPEED_GRIDS} grids`) : game === "match" ? `${matchRun?.lab ? "Practice tournament" : `Tournament #${matchRun?.number || 1}`} · ${matchRun?.standin ? "Free grid" : "Match"}` : game === "sunday" ? `Friday special · Grid 4 · ${gridLabel(current)}` : `${SET_GAMES.includes(game) ? `Experimental · ${gridLabel(current)} · ` : ""}Grid ${current + 1} of ${puzzles.length}${special ? ` · ${KIND_INFO[puzzles[current].mode]?.label || ""} · new` : themeSuffix()}`}</div>
+    $("dpRuleCard").innerHTML = `<div class="dp-rule-grid">${game === "speed" ? (climb() ? climbName(state.date) : negative() ? "Negative" : survival() ? `Survival · ${SURVIVAL_GRIDS} grids` : `Speed · ${SPEED_GRIDS} grids`) : game === "match" ? `${matchRun?.lab ? "Practice tournament" : `Tournament #${matchRun?.number || 1}`} · ${matchRun?.standin ? "Free grid" : "Match"}` : game === "sunday" ? `Friday special · Grid 4 · ${gridLabel(current)}` : `${SET_GAMES.includes(game) ? `Experimental · ${gridLabel(current)} · ` : ""}Grid ${current + 1} of ${puzzles.length}${special ? ` · ${KIND_INFO[puzzles[current].mode]?.label || ""} · new` : themeSuffix()}`}</div>
       <p>${rule}</p>
       <div class="dp-rule-foot"><button id="dpRuleClose" class="dp-next" type="button">${game === "match" ? "Start the clock" : game === "speed" ? "Start" : "Got it"}</button></div>`;
     $("dpRule").hidden = false;
@@ -6372,9 +6495,26 @@ ${statsTabs(stats, diff)}
 
   // Off the start screen: the tutorial for newcomers, else the clock and the
   // grid's banner (or its rule, the first time).
+  // A player's 4th day: the guess limits start to count, said once before grid 1.
+  const CAPS_NEWS_KEY = "umt.unstruck.capsNews";
+  const capsNewsDue = () => game === "daily" && playMode === "daily" && !DEMO && introSeen() && !store.get(CAPS_NEWS_KEY) && !!capOf(0)
+    && Object.keys(loadHistory()).filter(d => d < state.date).length === 3 && !state.rounds.some(r => r.guesses.length);
+  function capsNews() {
+    store.set(CAPS_NEWS_KEY, "1");
+    track("caps-news");
+    const el = document.createElement("div");
+    el.id = "dpCapsNews";
+    el.className = "dp-survey";
+    el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="New today"><div class="dp-sv-h">New today</div>
+      <p class="dp-sv-thanks">Max <b>${GRID_CAPS[0]}, ${GRID_CAPS[1]} and ${GRID_CAPS[2]}</b> guesses</p>
+      <div class="dp-sv-pick"><button type="button" class="is-on" data-caps-ok>Got it</button></div></div>`;
+    el.addEventListener("click", event => { if (event.target === el || event.target.closest("[data-caps-ok]")) { el.remove(); beginPlay(); } });
+    ($("dailyPickScreen") || document.body).appendChild(el);
+  }
   function beginPlay() {
+    if (capsNewsDue()) return capsNews();
     const onb = game === "daily" && playMode === "daily" && !introSeen() ? onboardGroup() : "";
-    if (onb === "solve") return startSolveTut();
+    if (onb === "solve" || onb === "short") return startSolveTut();
     if (onb === "card") {
       // A: the opening card, then play (no tips).
       try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch (e) { /* private mode */ }
@@ -6700,13 +6840,16 @@ ${statsTabs(stats, diff)}
   //    hello, what SPILT's colors say, and the player finds SLAKE.
   // 2: a game from the beginning (YACHT's grid), with crossing out.
   // 3: one on their own (or skip it), then today's puzzle.
-  const SOLVE_PARTS = 3;
+  // Tutorial 3 ("short"): only the first of its games, without the lead-in, then today's puzzle
+  // with two small tips on grid 1 (shortTip); grids 2 and 3 are explained once, on their first guess.
+  const shortTut = () => store.get(ONB_KEY) === "short";
+  const solveParts = () => (shortTut() ? 1 : 3);
   // (The ad's grid, with SPILT for SHILL: one L, so gray simply means "not in the word".)
   const SOLVE_START = { ...AD_PUZZLES.shill_slake, guess: "spilt", words: AD_PUZZLES.shill_slake.words.map(w => w === "shill" ? "spilt" : w) };
   const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   async function startSolveTut() {
     const reached = Number(store.get(`${ONB_KEY}.part`)) || 1; // (a reload goes on with the part they were at)
-    if (reached > 1 && reached <= SOLVE_PARTS) return startSolvePart(reached);
+    if (reached > 1 && reached <= solveParts()) return startSolvePart(reached);
     const ad = SOLVE_START;
     track("tutorial-start");
     await startPractice({ showcase: true, ad: "solve", grids: [{ mode: "full", answer: ad.answer, words: ad.words }] });
@@ -6747,7 +6890,7 @@ ${statsTabs(stats, diff)}
   let solveFx = { key: "", at: 0, late: 0, n: 0 };
   let solveEarly = []; // words crossed out before the first guess (they don't count as "eliminating")
   // During the color steps a tap on a word does nothing but point at Next.
-  const solveBusy = () => !!state?.solveTut && state.solvePart === 1 && solveStep < 5 && !over();
+  const solveBusy = () => !!state?.solveTut && state.solvePart === 1 && solveStep < solveSteps().length && !over();
   function solveNudge() {
     if (!calm()) document.querySelector(".dp-solve-next")?.animate([{ transform: "none" }, { transform: "scale(1.04)" }, { transform: "none" }], { duration: 220, easing: "ease-out" });
   }
@@ -6757,7 +6900,7 @@ ${statsTabs(stats, diff)}
     { kind: "correct", on: [0], at: 0, lead: `${cap(colorName("hit"))}: right spot`, sub: "It starts with <b>S</b>" },
     { kind: "present", on: [3], at: 3, lead: `${cap(colorName("near"))}: wrong spot`, sub: "It has an <b>L</b>, but not 4th" },
     { kind: "absent", on: [1, 2, 4], at: 2, lead: "Gray: not in the word", sub: "No <b>P</b>, no <b>I</b>, no <b>T</b>" }
-  ];
+  ].slice(shortTut() ? 2 : 0);
   // Everything the guesses say together. (only: just these letters of the last one, for the steps)
   function solveKnow(guesses, answer, only) {
     const spots = Array(5).fill(""), not = spots.map(() => new Set()), need = {}, most = {}, none = new Set();
@@ -6796,7 +6939,7 @@ ${statsTabs(stats, diff)}
     if (state.solvePart === 3) return solveFree(board);
     const r = round(), two = state.solvePart === 2, answer = puzzles[current].answer, n = r.guesses.length, last = r.guesses[n - 1] || "", f = last ? feedback(last, answer) : [];
     if (!two && (selected || n > 1 || r.struck.length !== SOLVE_START.struck.length + 1)) solveStep = 9; // (already playing)
-    const steps = two ? [] : solveSteps(), step = steps[solveStep], intro = !two && !solveStep;
+    const steps = two ? [] : solveSteps(), step = steps[solveStep], intro = !two && !solveStep && !shortTut();
     const key = `${two}${Math.min(solveStep, 5)}${n}`;
     if (key !== solveFx.key) solveFx = { key, at: Date.now(), late: n > solveFx.n ? 840 : 0, n };
     const ago = Date.now() - solveFx.at, fresh = ago < 2600;
@@ -6921,16 +7064,17 @@ ${statsTabs(stats, diff)}
   }
   // The card after each part: the word turns up tile by tile; after the last, what the daily's grids show.
   function solveDone() {
-    const part = state.solvePart, end = part === SOLVE_PARTS, word = puzzles[0].answer.toUpperCase();
-    const [title, text, go] = part === 1 ? ["Good job!", "Ok, now let's try one from the beginning.", "Let's go"]
+    const part = state.solvePart, end = part === solveParts(), word = puzzles[0].answer.toUpperCase();
+    const short = shortTut();
+    const [title, text, go] = short ? ["You got it!", "That's how it works. Now the real one.", "Play today's puzzle"] : part === 1 ? ["Good job!", "Ok, now let's try one from the beginning.", "Let's go"]
       : part === 2 ? ["You got it!", "Now one on your own.", "One more"] : ["You're ready!", "Today's puzzle has 3 grids:", "Play today's puzzle"];
     const grids = [["All colors", `<i class="is-hit"></i><i class="is-near"></i><i></i>`], ["Letters,<br>no spots", `<i class="is-half"></i><i class="is-half"></i><i></i>`], ["Just<br>counts", `<i class="is-hit is-round">2</i><i class="is-near is-round">1</i>`]];
     return `<div class="dp-summary dp-coach-done dp-won">
-      <div class="dp-won-bar" role="img" aria-label="Part ${part} of ${SOLVE_PARTS} done">${Array.from({ length: SOLVE_PARTS }, (x, i) => `<i class="${i < part - 1 ? "is-on" : i === part - 1 ? "is-now" : ""}"></i>`).join("")}</div>
+      ${short ? "" : `<div class="dp-won-bar" role="img" aria-label="Part ${part} of ${solveParts()} done">${Array.from({ length: solveParts() }, (x, i) => `<i class="${i < part - 1 ? "is-on" : i === part - 1 ? "is-now" : ""}"></i>`).join("")}</div>`}
       <div class="dp-won-row" role="img" aria-label="${word}">${[...word].map((c, i) => `<b style="--i:${i}">${c}</b>`).join("")}</div>
       <div class="dp-verdict">${title}</div>
       <p class="dp-done-lead">${text}</p>
-      ${end ? `<div class="dp-won-grids">${grids.map(([t, s], i) => `<div style="--i:${i}"><small>Grid ${i + 1}</small><span aria-hidden="true">${s}</span><p>${t}</p></div>`).join("")}</div>` : ""}
+      ${end && !short ? `<div class="dp-won-grids">${grids.map(([t, s], i) => `<div style="--i:${i}"><small>Grid ${i + 1}</small><span aria-hidden="true">${s}</span><p>${t}</p></div>`).join("")}</div>` : ""}
       <button type="button" class="dp-next dp-brag dp-done-play" data-ad-done>${go}</button>
       ${!end ? `<button type="button" class="dp-link" data-solve-skip>Skip to today's puzzle</button>` : ""}
     </div>`;
@@ -6944,7 +7088,7 @@ ${statsTabs(stats, diff)}
   }
   // Solved: on to today's puzzle (the tips start there).
   function adPuzzleDone(skip) {
-    if (state.solveTut && !skip && state.solvePart < SOLVE_PARTS && over()) return startSolvePart(state.solvePart + 1);
+    if (state.solveTut && !skip && state.solvePart < solveParts() && over()) return startSolvePart(state.solvePart + 1);
     track("adpuzzle-next");
     if (state.solveTut) {
       try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch (e) { /* private mode */ }
@@ -7220,7 +7364,7 @@ ${statsTabs(stats, diff)}
     if (document.querySelector(".dp-test-bar")) return;
     const bar = document.createElement("div");
     bar.className = "dp-test-bar";
-    bar.innerHTML = `<small>See it as a new player</small><button type="button" data-as="live">Tutorial 1 (live now)</button><button type="button" data-as="solve">Tutorial 2</button>${testBackup() ? `<button type="button" data-as="">Back to my own game</button>` : ""}`;
+    bar.innerHTML = `<small>See it as a new player</small><button type="button" data-as="live">Tutorial 1 (live now)</button><button type="button" data-as="solve">Tutorial 2</button><button type="button" data-as="short">Tutorial 3 (short)</button>${testBackup() ? `<button type="button" data-as="">Back to my own game</button>` : ""}`;
     bar.addEventListener("click", event => { const b = event.target.closest("button"); if (b) b.dataset.as ? testAsNewPlayer(b.dataset.as) : testRestore(); });
     document.body.appendChild(bar);
   }, 0);
@@ -7243,10 +7387,10 @@ ${statsTabs(stats, diff)}
   // ?onboard=live what new players get on the live site today: the welcome card, then the tips.
   const ONB_KEY = "umt.unstruck.onboard";
   const ONB_GROUPS = ["card", "tips", "new"];
-  const ONB_PARAM = (() => { try { const v = new URLSearchParams(location.search).get("onboard"); return ONB_GROUPS.includes(v) || (TEST_SITE && ["live", "solve"].includes(v)) ? v : ""; } catch (e) { return ""; } })();
+  const ONB_PARAM = (() => { try { const v = new URLSearchParams(location.search).get("onboard"); return ONB_GROUPS.includes(v) || (TEST_SITE && ["live", "solve", "short"].includes(v)) ? v : ""; } catch (e) { return ""; } })();
   function onboardGroup() {
     let g = store.get(ONB_KEY);
-    if (ONB_GROUPS.includes(g) || ["live", "solve"].includes(g)) return g;
+    if (ONB_GROUPS.includes(g) || ["live", "solve", "short"].includes(g)) return g;
     if (DEMO || Object.keys(loadHistory()).length || introSeen()) return ""; // (not a brand-new player: unchanged, not counted)
     g = (TEST_SITE && ONB_PARAM) || ONB_GROUPS[Math.floor(Math.random() * ONB_GROUPS.length)];
     store.set(ONB_KEY, g);
@@ -7373,6 +7517,7 @@ ${statsTabs(stats, diff)}
     if (tutc.step === "clue" && tutc.clue) return tutClueSay(tutc.clue);
   }
   function tutAfterTap(word) {
+    if (shortEx && word === shortEx && round().struck.includes(word)) { shortEx = ""; return shortTip(500); }
     if (!tutc || !simpleFirst() || current !== 0 || !["clue", "more", "go"].includes(tutc.step)) return;
     const r = round(), p = puzzles[current];
     const fits = !r.guesses.some(g => fbKey(g, word) !== fbKey(g, p.answer));
@@ -7404,11 +7549,12 @@ ${statsTabs(stats, diff)}
     const list = (a, and) => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} ${and} ${a[a.length - 1]}`;
     let steps;
     if (mode === "counts") {
-      const [c, n] = fbCounts(g, puzzles[grid].answer), of = k => k ? `<b>${k}</b> ${k === 1 ? "letter" : "letters"} of ${G}` : `No letter of ${G}`;
+      const [c, n] = fbCounts(g, puzzles[grid].answer), count = countsExample(), of = k => k ? `<b>${k}</b> ${k === 1 ? "letter" : "letters"} of ${G}` : `No letter of ${G}`;
       steps = c + n ? [
         { kind: "correct", on: [1], lead: `${cap(colorName("hit"))}: right spot`, sub: of(c) },
         { kind: "present", on: [2], lead: `${cap(colorName("near"))}: wrong spot`, sub: of(n) },
-        { kind: "plain", on: [1, 2], lead: `The secret has ${c + n} ${c + n === 1 ? "letter" : "letters"} of ${g.toUpperCase()}`, sub: "Which? That's hidden" }
+        // (counting is the trick: a word that shares another number of letters is out)
+        { kind: "plain", on: [1, 2], lead: `The secret has ${c + n} ${c + n === 1 ? "letter" : "letters"} of ${g.toUpperCase()}`, sub: count && count.shares !== count.secretShares ? `<b>${count.word.toUpperCase()}</b> has ${count.shares || "none"}, so it's out` : "Which? That's hidden" }
       ] : [{ kind: "plain", on: [1, 2], lead: `No letter of ${g.toUpperCase()} is in the word`, sub: "A great clue!" }];
     } else {
       const at = on => [...g].map((x, k) => k).filter(k => (f[k] !== "absent") === on), yes = at(true), no = at(false);
@@ -7460,8 +7606,39 @@ ${statsTabs(stats, diff)}
     tip.style.setProperty("--at", `${at[0]}px`);
     tip.insertAdjacentHTML("beforeend", at.filter((x, i) => !i || (x > 14 && x < box.width - 14)).map(x => `<i class="dp-gx-tip" style="left:${x}px"></i>`).join(""));
   }
+  // Tutorial 3, today's grid 1: up to two words the player's own guess rules out, each for a
+  // different kind of reason ("ROBOT has no A", then "SKATE doesn't end in T").
+  let shortSeen = []; // the kinds of reason shown so far
+  let shortEx = "";
+  function shortTip(wait) {
+    const r = round(), grid = current, n = r.guesses.length;
+    if (!shortTut() || game !== "daily" || playMode !== "daily" || grid !== 0 || !n || r.solved || shortSeen.length > 1 || !firstDay() || Object.keys(loadHistory()).some(d => d !== state.date)) return;
+    const p = puzzles[0], g = r.guesses[n - 1], f = feedback(g, p.answer);
+    const open = p.words.filter(w => !r.guesses.includes(w) && !r.struck.includes(w) && w !== p.answer);
+    let ex = null;
+    for (const kind of ["present", "correct", "absent"]) {
+      if (ex || shortSeen.includes(kind)) continue;
+      for (const w of open) {
+        const why = whyOut(w, g, f, kind), i = why && kind === "correct" ? [...g].findIndex((c, k) => f[k] === "correct" && w[k] !== c) : -1;
+        // (a plain reason only: the letter's missing, the start or the end is wrong, or it has a gray letter)
+        if (!why || (kind === "present" && w.includes(why.letter)) || (kind === "correct" && ![0, 4].includes(i))) continue;
+        const L = why.letter.toUpperCase();
+        ex = { w, kind, text: kind === "present" ? `has no ${tile(L, kind)}` : kind === "absent" ? `has ${/[aefhilmnorsx]/i.test(L) ? "an" : "a"} ${tile(L, kind)}` : `doesn't ${i ? "end in" : "start with"} ${tile(L, kind)}` };
+        break;
+      }
+    }
+    if (!ex) return;
+    setTimeout(() => {
+      if (state?.rounds?.[0] !== r || current !== 0 || r.guesses.length !== n || r.solved || r.struck.includes(ex.w) || selected) return;
+      shortSeen.push(ex.kind);
+      shortEx = ex.w;
+      track(`short-tip${shortSeen.length}`);
+      tutSay(`<b>${up(ex.w)} ${ex.text}</b><br>${shortSeen.length === 1 ? "Tap it once to cross it out." : "So it's out too."}`, { hand: () => r.struck.includes(ex.w) ? null : wordEl(ex.w), drop: true, small: true });
+    }, wait);
+  }
   function tutAfterGuess() {
     if (gridExplain()) return;
+    shortTip(1000);
     if (!simpleFirst()) return;
     const r = round(), grid = current;
     tutHide();
@@ -7871,7 +8048,7 @@ ${statsTabs(stats, diff)}
         <div class="dp-wd-grid">${["crane", "sloth", "trace"].map(w => `<span class="dp-wd-word" data-w="${w}">${w.toUpperCase()}</span>`).join("")}</div>
         <div class="dp-wd-bar"><span class="dp-wd-row">${"<i></i>".repeat(5)}</span><span class="dp-wd-go">Guess</span></div>
         <span class="dp-wd-hand">${HAND_HTML}</span>
-      </div>${capOf() ? `<p class="dp-tip-cap">${capLine()}</p>` : ""}
+      </div>${capLine() ? `<p class="dp-tip-cap">${capLine()}</p>` : ""}
       <div class="dp-rule-foot"><button id="dpRuleClose" class="dp-next" type="button">Got it</button><small class="dp-tip-tap">or tap anywhere</small></div>`;
     card.classList.add("is-demo");
     $("dpRule").hidden = false;
@@ -8263,6 +8440,7 @@ ${statsTabs(stats, diff)}
     document.querySelectorAll('#dailyPickScreen input[name="dpInput"]').forEach(el => { el.checked = el.value === settings.input; });
     document.querySelectorAll('#dailyPickScreen input[name="dpFirstPick"]').forEach(el => { el.checked = el.value === settings.firstPick; });
     document.querySelectorAll('#dailyPickScreen input[name="dpHaptic"]').forEach(el => { el.checked = el.value === (settings.haptic ? "on" : "off"); });
+    document.querySelectorAll('#dailyPickScreen input[name="dpSwipe"]').forEach(el => { el.checked = el.value === (settings.swipe ? "on" : "off"); });
     document.querySelectorAll('#dailyPickScreen input[name="dpAutoX"]').forEach(el => { el.checked = el.value === (settings.autoX ? "on" : "off"); });
     document.querySelectorAll('#dailyPickScreen input[name="dpBoardGrids"]').forEach(el => { el.checked = el.value === (settings.boardGrids ? "on" : "off"); });
     document.querySelectorAll('#dailyPickScreen input[name="dpBoardAvg"]').forEach(el => { el.checked = el.value === (settings.boardAvg ? "on" : "off"); });
@@ -8301,6 +8479,12 @@ ${statsTabs(stats, diff)}
       tickLabels();
       buzz(8);
       track(`haptic-${event.target.value}`);
+      return;
+    }
+    if (event.target.name === "dpSwipe") {
+      settings.swipe = event.target.value === "on";
+      saveSettings();
+      track(`swipe-${event.target.value}`);
       return;
     }
     if (event.target.name === "dpAutoX") {
@@ -8627,6 +8811,14 @@ ${statsTabs(stats, diff)}
           </div>
         </div>
         <p class="dp-setting-note" style="margin-top:-6px">After each guess, the words it rules out cross themselves out.</p>` : ""}
+        ${TEST_SITE ? `<div class="dp-setting-group is-row">
+          <div class="dp-setting-label">Swipe to cross out</div>
+          <div class="dp-seg" role="radiogroup" aria-label="Swipe to cross out">
+            <label><input type="radio" name="dpSwipe" value="off"><span>Off</span></label>
+            <label><input type="radio" name="dpSwipe" value="on"><span>On</span></label>
+          </div>
+        </div>
+        <p class="dp-setting-note" style="margin-top:-6px">Slide sideways over words to cross them all out.</p>` : ""}
         <div class="dp-setting-group is-row" id="dpFirstPickGroup">
           <div class="dp-setting-label">First pick of a grid</div>
           <div class="dp-seg" role="radiogroup" aria-label="First pick of a grid">
@@ -8668,17 +8860,15 @@ ${statsTabs(stats, diff)}
       </div>
       <div id="dpHelp" class="dp-help" role="dialog" aria-modal="true" aria-labelledby="dpHelpTitle" hidden>
         <h3 id="dpHelpTitle">How to play</h3>
-        <p>Find the <b>secret word</b> among the 16.</p>
-        <p>${clk(`<b>Tap a word twice</b> to pick it, then press <b>Guess</b>. Your guess shows how close it is.<br><b>Tap a word once</b> to cross it out when it can't be the secret.`)}</p>
+        <p>Find the <b>secret word</b> among 16.</p>
+        <p>${clk(`<b>Tap twice</b> to pick, then <b>Guess</b>.<br><b>Tap once</b> to cross out words that don't fit.`)}</p>
         <ul class="dp-help-grids">
-          <li><b>Grid 1:</b> <span class="dp-help-chip" style="background:var(--dp-hit)"></span> right spot, <span class="dp-help-chip" style="background:var(--dp-near)"></span> wrong spot, <span class="dp-help-chip" style="background:var(--dp-miss)"></span> not in the word.</li>
-          <li><b>Grid 2:</b> <span class="dp-help-chip" style="background:${SPLIT_CHIP}"></span> in the word, but the spot isn't shown.</li>
-          <li><b>Grid 3:</b> only counts: <i class="dp-rule-count is-correct">2</i> right spot, <i class="dp-rule-count is-present">1</i> wrong spot, not which letters.</li>
+          <li><b>Grid 1:</b> <span class="dp-help-chip" style="background:var(--dp-hit)"></span> right spot, <span class="dp-help-chip" style="background:var(--dp-near)"></span> wrong spot, <span class="dp-help-chip" style="background:var(--dp-miss)"></span> not in word</li>
+          <li><b>Grid 2:</b> <span class="dp-help-chip" style="background:${SPLIT_CHIP}"></span> in the word, spot hidden</li>
+          <li><b>Grid 3:</b> <i class="dp-rule-count is-correct">2</i> right spot, <i class="dp-rule-count is-present">1</i> wrong spot</li>
         </ul>
-        <p>Your score is your guesses across all three grids (par is ${DAY_PAR}). Three new grids every day.</p>
-        <p>You get <b>${GRID_CAPS[0]}, ${GRID_CAPS[1]} and ${GRID_CAPS[2]} guesses</b> on grids 1, 2 and 3. Run out and the grid is lost: it counts as the limit + ${CAP_PENALTY}.</p>
-        <p><b>Sunday specials:</b> grids 2 and 3 each take their words from a theme (a language, winter, food, even numbers). New ones each week.</p>
-        ${BONUS_ON ? `<p><b>Friday specials:</b> a bonus <b>grid 4</b> with a twist (arrows, flags, a bigger grid...). A new one each week.</p>` : ""}
+        <p>Max guesses: <b>${GRID_CAPS.join(", ")}</b>. Run out: limit + ${CAP_PENALTY}.</p>
+        <p>Score: total guesses. Par ${DAY_PAR}.</p>
         ${EXPERIMENTAL_BUTTON && WEEKLY_ENABLED ? `<p><b>Experimental</b> (the button next to Share once you've finished the Daily) has two extras. <b>Flags · Colors · Arrows</b>, new every Monday, is three different grids: <b>Flags</b>, where each flag is split into a grid of colors; <b>Colors</b>, rows of five paints where a paint matches a tile when they have a color in common (white, red and pink all match pink); and <b>Arrows</b>, words where each letter's arrow points to the secret's letter in the alphabet. Each grid explains itself when it starts.</p>` : ""}
         ${EXPERIMENTAL_BUTTON && TWISTS_ENABLED ? `<p><b>One letter · Autopilot · Pick two</b> (also under Experimental, new every Monday): word grids with a twist. <b>One letter</b> shows feedback for just one letter per guess, in turn. In <b>Autopilot</b> the game guesses for you every 10 seconds while you strike words out, and in <b>Pick two</b> you choose between two words it offers. In both, you solve it when only the secret is left, and lose if you strike the secret out. Each grid explains itself when it starts.</p>` : ""}
         ${EXPERIMENTAL_BUTTON && SPEED_ENABLED ? `<p><b>Speed</b> (also under Experimental): 3 minutes to solve as many of the day's ${SPEED_GRIDS} grids as you can, all with full feedback. Every guess costs 2 seconds, right or wrong.</p>` : ""}
@@ -8762,12 +8952,12 @@ ${statsTabs(stats, diff)}
         const card = $("dpRuleCard");
         card.dataset.sure = "";
         delete card.dataset.tap;
-        const climbing = isClimb(speedWeek(today()));
-        card.innerHTML = `<div class="dp-rule-grid">${climbing ? climbName() : `Survival · ${SURVIVAL_GRIDS} grids`}</div><p>${climbing ? CLIMB_RULE : survivalRule()}</p>
+        const climbing = isClimb(speedWeek(today())), neg = isNeg(speedWeek(today()));
+        card.innerHTML = `<div class="dp-rule-grid">${climbing ? climbName() : neg ? "Negative" : `Survival · ${SURVIVAL_GRIDS} grids`}</div>${neg ? NEG_RULE : `<p>${climbing ? CLIMB_RULE : survivalRule()}</p>`}
           <div class="dp-rule-foot dp-try-foot"><button type="button" class="dp-next" data-try-close>Got it</button></div>`;
         $("dpRule").hidden = false;
         card.scrollTop = 0;
-        track(climbing ? "climb-rules" : "survival-rules");
+        track(climbing ? "climb-rules" : neg ? "negative-rules" : "survival-rules");
         return;
       }
       if (event.target.closest?.("[data-ad-done]")) return adPuzzleDone();
