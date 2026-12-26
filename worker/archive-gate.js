@@ -410,9 +410,9 @@ ${loggedIn ? `<form method="post" action="/admin" style="margin:18px 0 0"><input
 `;
   const evalBody = () => `<h1>Evaluation</h1>
 <h2>Tutorial test (Reddit ads)</h2>
-<p class="muted">New players from a Reddit ad get one of the three at random. Each step: how many got that far, and the share of everyone who got that tutorial. Compare "Finished all three grids". Under about 200 players each, a difference can be luck. Today is included. Back the next day counts once that day is over. Updated every 10 minutes.</p>
+<p class="muted">New players from a Reddit ad get one of the three at random. "Old, 3× grid 1" is the old tutorial with grid 1's colors on all three grids that day, and the usual grids from the next day (it replaced the short tutorial on Dec 26). Each step: how many got that far, and the share of everyone who got that tutorial. Compare "Finished all three grids". Under about 200 players each, a difference can be luck. Today is included. Back the next day counts once that day is over. Updated every 10 minutes.</p>
 ${TT.map(g => {
-  const kinds = [["solve", "Tutorial 2"], ["short", "Short"], ["old", "Old"]];
+  const kinds = [["solve", "Tutorial 2"], ["old", "Old"], ["easy", "Old, 3× grid 1"]];
   const n = kinds.reduce((a, [k]) => a + g[k].started, 0);
   const cell = (v, of, note = pct(v, of)) => `<td>${v}<br><span class="muted" style="white-space:nowrap">${note}</span></td>`;
   const steps = [["Opened landing page", "started"], ["Started tutorial", "tutStart"], ["Completed tutorial", "tutDone"], ["Skipped tutorial", "tutSkip"], ["Made first guess independently", "own"], ["Solved grid 1", "g1"], ["Solved grid 2", "g2"], ["Finished all three grids", "finished", "sum"]];

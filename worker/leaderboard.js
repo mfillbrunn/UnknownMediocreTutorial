@@ -262,8 +262,9 @@ export class Leaderboard extends DurableObject {
     return { week, total, top, me, name: nameRow?.name || "" };
   }
 
-  submit({ day, device, grids, timeMs }, ip) {
-    // A grid over its guess limit was lost: kept for the stats, never ranked.
+  submit({ day, device, grids, timeMs, easy }, ip) {
+    // A grid over its guess limit was lost: kept for the stats, never ranked. So is an easy first
+    // day (grid 1's feedback on all three grids): not on the board or in the day's average.
     if (day !== easternDate() && day !== easternDate(-1)) return { error: "That day isn't open." };
     if (!Array.isArray(grids) || grids.length !== 3 || !grids.every(n => Number.isInteger(n) && n >= 1 && n <= 16)) return { error: "Bad score." };
     if (!Number.isInteger(timeMs) || timeMs < MIN_MS_PER_GRID * 3 || timeMs > MAX_MS) return { error: "Bad time." };
@@ -282,7 +283,7 @@ export class Leaderboard extends DurableObject {
     // (now a player's first 3 days played)
     const newToday = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE device = ? AND day < ?`, device, day).one().n < 3;
     this.sql.exec(`INSERT INTO scores (day, device, guesses, time_ms, grids, ip, at, ranked) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      day, device, guesses, timeMs, grids.join(","), ip, Date.now(), soon || (lostGrid(day, grids) && !newToday) ? 0 : 1);
+      day, device, guesses, timeMs, grids.join(","), ip, Date.now(), soon || easy === true || (lostGrid(day, grids) && !newToday) ? 0 : 1);
     if (this.bc?.day === day) this.boardAdd(this.sql.exec(`SELECT s.device, s.guesses, s.time_ms AS timeMs, s.grids, s.at, s.ranked, n.name, n.badge FROM scores s
       LEFT JOIN names n ON n.device = s.device WHERE s.day = ? AND s.device = ?`, day, device).toArray()[0]);
     // Old days go after a while; the board is about today.
@@ -654,7 +655,7 @@ export class Leaderboard extends DurableObject {
     if (this.tt && Date.now() - this.tt.at < 10 * 60 * 1000) return this.tt.data;
     const over = easternDate(-1);
     const STEPS = ["tutStart", "tutDone", "tutSkip", "own", "g1", "g2", "finished"];
-    const empty = source => ({ source, ...Object.fromEntries(["solve", "short", "old"].map(k => [k, { started: 0, ...Object.fromEntries(STEPS.map(x => [x, 0])), backOf: 0, back: 0 }])) });
+    const empty = source => ({ source, ...Object.fromEntries(["solve", "old", "easy"].map(k => [k, { started: 0, ...Object.fromEntries(STEPS.map(x => [x, 0])), backOf: 0, back: 0 }])) });
     const all = empty("*"), ads = {};
     try {
       const did = (name, as) => `EXISTS (SELECT 1 FROM events x WHERE x.day = e.day AND x.name = '${name}' AND x.device = e.device) AS ${as}`;
@@ -665,7 +666,7 @@ export class Leaderboard extends DurableObject {
           EXISTS (SELECT 1 FROM scores s WHERE s.day = e.day AND s.device = e.device) AS finished,
           (EXISTS (SELECT 1 FROM visits v WHERE v.day = date(e.day, '+1 day') AND v.device = e.device)
             OR EXISTS (SELECT 1 FROM scores s WHERE s.day = date(e.day, '+1 day') AND s.device = e.device)) AS back
-        FROM events e WHERE e.day >= '2026-12-26' AND e.name IN ('tut-solve', 'tut-short', 'tut-old')`).toArray();
+        FROM events e WHERE e.day >= '2026-12-26' AND e.name IN ('tut-solve', 'tut-old', 'tut-easy')`).toArray();
       for (const r of rows) for (const group of [all, ads[r.ad] ||= empty(r.ad)]) {
         const t = group[r.name.slice(4)];
         t.started++;
@@ -673,7 +674,7 @@ export class Leaderboard extends DurableObject {
         if (r.day < over) { t.backOf++; t.back += r.back; }
       }
     } catch (e) { /* no events yet */ }
-    const size = g => g.solve.started + g.short.started + g.old.started;
+    const size = g => g.solve.started + g.old.started + g.easy.started;
     const data = [all, ...Object.values(ads).sort((a, b) => size(b) - size(a))];
     this.tt = { at: Date.now(), data };
     return data;
