@@ -1280,7 +1280,7 @@
   // show: the survey and the daily reminder's yes / no.
   // (The first-day steps too, for the admin's funnel by source: Play, the tutorial, the first
   // guess of their own, grids 1 and 2. Once per browser a day.)
-  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|solved-grid-[12]$|onb-|clue-|simple-)/;
+  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|solved-grid-[12]$|onb-|clue-|simple-|tut-(solve|short|old)$)/;
   const eventsSent = new Set();
   function track(name, title) {
     if (DEMO) return;
@@ -7388,12 +7388,16 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   const ONB_KEY = "umt.unstruck.onboard";
   const ONB_GROUPS = ["card", "tips", "new"];
   const ONB_PARAM = (() => { try { const v = new URLSearchParams(location.search).get("onboard"); return ONB_GROUPS.includes(v) || (TEST_SITE && ["live", "solve", "short"].includes(v)) ? v : ""; } catch (e) { return ""; } })();
+  const fromAd = () => { try { const ad = JSON.parse(localStorage.getItem(AD_KEY) || "null"); return !!ad && ad.src === "reddit" && ad.day === today(); } catch (e) { return false; } };
   function onboardGroup() {
     let g = store.get(ONB_KEY);
     if (ONB_GROUPS.includes(g) || ["live", "solve", "short"].includes(g)) return g;
     if (DEMO || Object.keys(loadHistory()).length || introSeen()) return ""; // (not a brand-new player: unchanged, not counted)
-    g = (TEST_SITE && ONB_PARAM) || "solve"; // (Tutorial 2, as on the live site; the others only by link)
+    // (Tutorial 2, as on the live site. A visitor from a Reddit ad: one of the three at random.)
+    const ad = !ONB_PARAM && fromAd();
+    g = (TEST_SITE && ONB_PARAM) || (ad ? ["solve", "short", "live"][Math.floor(Math.random() * 3)] : "solve");
     store.set(ONB_KEY, g);
+    if (ad && store.get(ONB_KEY) === g) track(`tut-${g === "live" ? "old" : g}`); // (admin, Tutorial test)
     track(`onb-${g}`);
     if (g === "new") { settings.firstPick = "single"; saveSettings(); } // (a grid's first word: one tap picks it)
     return g;

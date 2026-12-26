@@ -657,6 +657,33 @@ export class Leaderboard extends DurableObject {
     this.fn = { at: Date.now(), data };
     return data;
   }
+  // The tutorial test: visitors from a Reddit ad get one of three tutorials at random when they
+  // first open the game (events tut-...). What each group did that day, and whether they came back the next
+  // (only days whose next day is over). Kept for 10 minutes.
+  tutorialTest() {
+    if (this.tt && Date.now() - this.tt.at < 10 * 60 * 1000) return this.tt.data;
+    const over = easternDate(-1);
+    const data = {};
+    for (const k of ["solve", "short", "old"]) data[k] = { started: 0, tutDone: 0, tutSkip: 0, g1: 0, finished: 0, backOf: 0, back: 0 };
+    try {
+      const rows = this.sql.exec(`SELECT e.day, e.name,
+          EXISTS (SELECT 1 FROM events x WHERE x.day = e.day AND x.name = 'tutorial-done' AND x.device = e.device) AS tutDone,
+          EXISTS (SELECT 1 FROM events x WHERE x.day = e.day AND x.name >= 'tutorial-skip-' AND x.name < 'tutorial-skip.' AND x.device = e.device) AS tutSkip,
+          EXISTS (SELECT 1 FROM events x WHERE x.day = e.day AND x.name = 'solved-grid-1' AND x.device = e.device) AS g1,
+          EXISTS (SELECT 1 FROM scores s WHERE s.day = e.day AND s.device = e.device) AS finished,
+          (EXISTS (SELECT 1 FROM visits v WHERE v.day = date(e.day, '+1 day') AND v.device = e.device)
+            OR EXISTS (SELECT 1 FROM scores s WHERE s.day = date(e.day, '+1 day') AND s.device = e.device)) AS back
+        FROM events e WHERE e.day >= '2026-12-26' AND e.name IN ('tut-solve', 'tut-short', 'tut-old')`).toArray();
+      for (const r of rows) {
+        const t = data[r.name.slice(4)];
+        t.started++;
+        for (const k of ["tutDone", "tutSkip", "g1", "finished"]) t[k] += r[k];
+        if (r.day < over) { t.backOf++; t.back += r.back; }
+      }
+    } catch (e) { /* no events yet */ }
+    this.tt = { at: Date.now(), data };
+    return data;
+  }
   // Retention, the last 30 days (New York days): who comes back, and how often players play.
   // One read of ~5 weeks of rows, kept for 30 minutes (the admin shares the game's database).
   retentionStats() {
