@@ -1285,7 +1285,7 @@
   // show: the survey and the daily reminder's yes / no.
   // (The first-day steps too, for the admin's funnel by source: Play, the tutorial, the first
   // guess of their own, grids 1 and 2. Once per browser a day.)
-  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|solved-grid-[12]$)/;
+  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|solved-grid-[12]$|tut-(solve|short|old)$)/;
   const eventsSent = new Set();
   function track(name, title) {
     if (DEMO) return;
@@ -5931,17 +5931,22 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   //    hello, what SPILT's colors say, and the player finds SLAKE.
   // 2: a game from the beginning (YACHT's grid), with crossing out.
   // 3: one on their own (or skip it), then today's puzzle.
-  // The short one ("short", new players of Dec 25, 2026): only the first of its games, without the lead-in, then today's puzzle
+  // The short one ("short", some visitors from ads): only the first of its games, without the lead-in, then today's puzzle
   // with two small tips on grid 1 (shortTip); grids 2 and 3 are explained once, on their first guess.
   const shortTut = () => store.get(ONB_KEY) === "short";
   const solveParts = () => (shortTut() ? 1 : 3);
   // A brand-new player (nothing played yet): they get the tutorial.
+  // Test for visitors from a Reddit ad: one of three at random, kept for this browser, and counted
+  // as tut-... (admin, Tutorial test): "solve" (Tutorial 2), "short", or "old" (tips on today's grid 1).
+  const fromAd = () => { try { const ad = JSON.parse(localStorage.getItem(AD_KEY) || "null"); return !!ad && ad.src === "reddit" && ad.day === today(); } catch (e) { return false; } };
   function isNewcomer() {
-    if (store.get(ONB_KEY) === "solve") return true;
-    if (DEMO || Object.keys(loadHistory()).length) return false;
-    store.set(ONB_KEY, "solve");
-    track("onb-solve");
-    return true;
+    const had = store.get(ONB_KEY);
+    if (had === "solve" || had === "short") return true;
+    if (had === "old" || DEMO || Object.keys(loadHistory()).length) return false;
+    const ad = fromAd(), pick = ad ? ["solve", "short", "old"][Math.floor(Math.random() * 3)] : "solve";
+    store.set(ONB_KEY, pick);
+    if (ad && store.get(ONB_KEY) === pick) track(`tut-${pick}`);
+    return pick !== "old";
   }
   // (The ad's grid, with SPILT for SHILL: one L, so gray simply means "not in the word".)
   const SOLVE_START = { ...AD_PUZZLES.shill_slake, guess: "spilt", words: AD_PUZZLES.shill_slake.words.map(w => w === "shill" ? "spilt" : w) };
@@ -6424,7 +6429,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   // A new player's first day: on grids 2 and 3, one bubble once they've
   // picked their first word there, on what's different.
   const NEW_TIPS_KEY = "umt.unstruck.newTipsDay";
-  const ONB_KEY = "umt.unstruck.onboard"; // (a new player's way in: "solve", the tutorial, or "short", its first part)
+  const ONB_KEY = "umt.unstruck.onboard"; // (a new player's way in: "solve", the tutorial, "short", its first part, or "old", tips on today's grid 1)
   // ---- A small bubble with a hand, over the game (taps go through it) ---------------------
   let tutMsg = null; // the bubble up now: { text, hand (a function: what the hand points at), small, drop (any tap sends it off), at }
   function tutSay(text, opts = {}) {

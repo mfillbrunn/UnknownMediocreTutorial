@@ -365,6 +365,7 @@ async function adminKey(stub, loggedIn) {
   const K = await stub.keyStats();
   const RT = await stub.retentionStats();
   const FN = await stub.funnelStats();
+  const TT = await stub.tutorialTest();
   const BV = await stub.bonusVotes();
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : "–");
@@ -402,6 +403,16 @@ ${days.map(d => `<tr><td>${esc(short(d.day))}</td><td>${d.players}</td><td>${d.n
 ${Object.keys(BV).length ? Object.entries(BV).map(([k, v]) => `<tr><td>${esc({ typed: "Typing", numbers: "Numbers", flags: "Flags", hints: "Hints", arrows: "Arrows" }[k] || k)}</td><td>${v.like}</td><td>${v.nolike}</td><td>${pct(v.like, v.like + v.nolike)}</td></tr>`).join("") : `<tr><td class="muted" colspan="4">No answers yet.</td></tr>`}
 </table></div>
 <p class="muted">Asked after a bonus grid is solved. One answer per browser a day. All time.</p>
+<h2>Tutorial test (Reddit ads)</h2>
+<div class="wrap"><table><tr><th></th><th>Tutorial 2</th><th>Short</th><th>Old</th></tr>
+${[["Got this tutorial", t => t.started],
+  ["Finished the tutorial", t => [t.tutDone, t.started]],
+  ["Skipped the tutorial", t => [t.tutSkip, t.started]],
+  ["Solved grid 1", t => [t.g1, t.started]],
+  ["Finished their first daily", t => [t.finished, t.started], "sum"],
+  ["Back the next day", t => [t.back, t.backOf], "sum"]].map(([l, f, c]) => `<tr${c ? ` class="${c}"` : ""}><td>${l}</td>${["solve", "short", "old"].map(k => { const v = f(TT[k]); return `<td>${Array.isArray(v) ? `${pct(v[0], v[1])}<br><span class="muted" style="white-space:nowrap">${v[0]} of ${v[1]}</span>` : v}</td>`; }).join("")}</tr>`).join("")}
+</table></div>
+<p class="muted">New players from a Reddit ad get one of the three at random. Compare the two bold rows: the short one is always easier to finish. Under about 200 players each, a difference can be luck. Today is included. Back the next day counts once that day is over. Updated every 10 minutes.</p>
 <h2>First-day funnel by source</h2>
 <p class="muted">New players on their first day, by the ad link of their first visit (none: shares, search, direct). Each step: how many got that far, and the share of everyone who opened it. Days that are over only. Updated every 30 minutes.</p>
 ${(() => {
