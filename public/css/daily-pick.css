@@ -1771,12 +1771,12 @@ body.dp-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 
 /* Crossed-out words sink (darker than the card); guessed words stay up,
    so the two read apart at a glance. */
-#dailyPickScreen .dp-board .dp-word.is-struck:not(.is-guessed):not(.is-solved):not(.just-sweep) {
+#dailyPickScreen .dp-board .dp-word.is-struck:not(.is-guessed):not(.is-solved):not(.just-sweep):not(.just-again) {
   background: rgba(0,0,0,.3) !important; border-color: rgba(255,255,255,.05) !important; box-shadow: inset 0 1px 3px rgba(0,0,0,.25) !important;
 }
 /* Guessed words sit down with the crossed-out ones, a shade lighter. */
 #dailyPickScreen .dp-board .dp-word.is-guessed:not(.is-solved) { background: rgba(0,0,0,.17) !important; border-color: rgba(255,255,255,.07) !important; box-shadow: inset 0 1px 3px rgba(0,0,0,.2) !important; }
-#dailyPickScreen.dp-light .dp-board .dp-word.is-struck:not(.is-guessed):not(.is-solved):not(.just-sweep) {
+#dailyPickScreen.dp-light .dp-board .dp-word.is-struck:not(.is-guessed):not(.is-solved):not(.just-sweep):not(.just-again) {
   background: #e9e2d3 !important; border-color: #ddd4c3 !important; box-shadow: inset 0 1px 3px rgba(80,60,20,.1) !important;
 }
 #dailyPickScreen.dp-light .dp-board .dp-word.is-guessed:not(.is-solved) { background: #efe9dc !important; border-color: #e0d8c7 !important; box-shadow: inset 0 1px 3px rgba(80,60,20,.08) !important; }
@@ -2861,7 +2861,30 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
   55% { opacity: 1; filter: blur(0); }
   100% { transform: scaleX(1); opacity: 1; box-shadow: 0 0 6px rgba(255,100,100,.45); }
 }
-@media (prefers-reduced-motion: reduce) { .dp-word.just-sweep, .dp-word.just-sweep::after { animation: none; } }
+/* Typing, solved: the keyboard's keys fade out where they are and the result shows there. */
+#dailyPickScreen.has-kbd .dp-drop.is-wide .dp-drop-row .dp-tile:not(.dp-count-tile) { flex: none; box-sizing: border-box; width: min(52px, calc(var(--kbd-tile, 52px) * 1.45 - 14px)); height: min(52px, calc(var(--kbd-tile, 52px) * 1.45 - 14px)); font-size: min(28px, calc(var(--kbd-tile, 52px) * .54)) !important; border-radius: 9px; }
+.dp-kbd.is-over { position: relative; pointer-events: none; }
+.dp-kbd.is-over .dp-kb-row { opacity: 0; animation: dp-kbd-off .25s ease-out backwards; }
+.dp-kbd-won { position: absolute; inset: 0; display: grid; place-items: center; font-size: 24px; font-weight: 800; animation: es-rise .35s ease-out 1s backwards; }
+@keyframes dp-kbd-off { from { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dp-kbd.is-over .dp-kb-row, .dp-kbd-won { animation: none; } }
+/* Typing, solved: the words are crossed off already, so each lights up for a moment and is struck again. */
+.dp-word.just-again { animation: dp-again .75s linear var(--sd, 0ms) both; }
+.dp-word.just-again::after { animation: dp-again-line .75s linear var(--sd, 0ms); }
+@keyframes dp-again {
+  0%, 100% { transform: none; color: var(--x-c); background-color: var(--x-bg); border-color: var(--x-bd); }
+  22%, 60% { color: var(--w-c); background-color: var(--w-bg); border-color: var(--w-bd); }
+  34% { transform: scale(1.04); }
+  60% { transform: none; }
+}
+@keyframes dp-again-line {
+  0% { transform: none; opacity: 1; }
+  20% { transform: none; opacity: 0; }
+  21% { transform: scaleX(0); opacity: 0; animation-timing-function: cubic-bezier(.3,.7,.3,1); }
+  45% { opacity: 1; }
+  66%, 100% { transform: scaleX(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .dp-word.just-sweep, .dp-word.just-sweep::after { animation: none; } .dp-word.just-again, .dp-word.just-again::after { animation-duration: .01s; animation-delay: 0s; } }
 
 /* While the end screen is up: the results under it stay hidden, and the
    first-day tour's bubble and hand sit above it. */
@@ -3023,7 +3046,6 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-type-msg:empty { display: none; }
 .dp-type-msg.is-shake { animation: dp-type-shake .35s; }
 @keyframes dp-type-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
-.dp-type-solved { font-size: 22px; letter-spacing: .12em; }
 .dp-kbd { width: 100%; max-width: 500px; margin: 8px auto 0; display: flex; flex-direction: column; gap: 6px; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .dp-kb-row { display: flex; gap: 5px; justify-content: center; }
 .dp-kb-key { flex: 1 1 0; max-width: 44px; height: 50px; padding: 0; border: 0; border-radius: 7px; font: inherit; font-weight: 800; font-size: 16px; color: #f1ece2; background: #4a4640; cursor: pointer; -webkit-tap-highlight-color: transparent; }
