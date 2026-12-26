@@ -107,11 +107,11 @@ async function adminLoggedIn(request, password) {
   return !!got && sameText(got.slice(ADMIN_COOKIE.length + 1), await adminToken(password));
 }
 // The admin tabs: "" (scores), "key" and "stats"; anything else is the scores.
-const adminView = v => (v === "key" || v === "survey" || v === "notify" || v === "bugs" || v === "tourney" ? v : v === "stats" ? "key" : "");
+const adminView = v => (v === "key" || v === "eval" || v === "survey" || v === "notify" || v === "bugs" || v === "tourney" ? v : v === "stats" ? "key" : "");
 const adminHref = v => (adminView(v) ? `/admin?view=${adminView(v)}` : "/admin");
 function adminTabs(on, loggedIn) {
   const tab = (v, label) => `<a href="${adminHref(v)}" style="text-decoration:none;padding:6px 12px;border-radius:999px;${v === on ? "background:#f1ece2;color:#1b1a18" : "color:#f1ece2;border:1px solid #34312d"}">${label}</a>`;
-  return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px">${tab("key", "Key stats")}${tab("", "Scores")}${tab("survey", "Survey")}${tab("notify", "Notifications")}${tab("bugs", "Bugs")}${tab("tourney", "Tournament")}${adminLoginBar(loggedIn, on)}</div>`;
+  return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px">${tab("key", "Key stats")}${tab("eval", "Evaluation")}${tab("", "Scores")}${tab("survey", "Survey")}${tab("notify", "Notifications")}${tab("bugs", "Bugs")}${tab("tourney", "Tournament")}${adminLoginBar(loggedIn, on)}</div>`;
 }
 function adminLogin(status, message, back = "") {
   return page(status, "Admin log in", `${message ? `<p>${message}</p>` : ""}
@@ -165,6 +165,7 @@ async function admin(request, env) {
   }
   if (url.searchParams.get("view") === "login") return adminLogin(200, "", url.searchParams.get("back"));
   if (url.searchParams.get("view") === "key" || url.searchParams.get("view") === "stats") return adminKey(stub, loggedIn);
+  if (url.searchParams.get("view") === "eval") return adminKey(stub, loggedIn, true);
   if (url.searchParams.get("view") === "survey") return adminSurvey(stub, loggedIn);
   if (url.searchParams.get("view") === "notify") return adminNotify(stub, loggedIn);
   if (url.searchParams.get("view") === "bugs") return adminBugs(stub, loggedIn);
@@ -359,14 +360,16 @@ ${adminTabs("tourney", loggedIn)}${body}</body></html>`, { headers: { "Content-T
 }
 
 // ---- /admin?view=key: a few key numbers (the last 7 days) -------------------
+// And /admin?view=eval (Evaluation): the tutorial test, the first-day funnel, retention, ads, the survey.
 // Kept small on purpose: each look at the admin reads from the same database
 // the game uses (with a daily limit), so this reads one week, once per 10 minutes.
-async function adminKey(stub, loggedIn) {
+async function adminKey(stub, loggedIn, evaluation = false) {
   const K = await stub.keyStats();
-  const RT = await stub.retentionStats();
-  const FN = await stub.funnelStats();
-  const TT = await stub.tutorialTest();
-  const BV = await stub.bonusVotes();
+  // (Each tab reads only what it shows.)
+  const RT = evaluation && await stub.retentionStats();
+  const FN = evaluation && await stub.funnelStats();
+  const TT = evaluation && await stub.tutorialTest();
+  const BV = !evaluation && await stub.bonusVotes();
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : "–");
   const short = d => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -378,12 +381,12 @@ async function adminKey(stub, loggedIn) {
   const adAll = ad.reduce((t, a) => ({ visitors: t.visitors + a.visitors, played: t.played + a.played, finished: t.finished + a.finished }), { visitors: 0, played: 0, finished: 0 });
   const adRow = (label, a, cls = "") => `<tr${cls ? ` class="${cls}"` : ""}><td>${label}</td><td>${a.visitors}</td><td>${pct(a.played, a.visitors)}</td><td>${pct(a.finished, a.visitors)}</td></tr>`;
   const sv = (t, label) => `<tr><td>${label}</td><td>${t.n}</td><td>${pct(t.enjoyYes, t.enjoyYes + t.enjoyNo)}</td><td>${t.yes} / ${t.maybe} / ${t.no}</td></tr>`;
-  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unstruck key stats</title>
+  const head = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unstruck ${evaluation ? "evaluation" : "key stats"}</title>
 <style>body{margin:0;padding:16px;background:#1b1a18;color:#f1ece2;font:14px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif}h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:22px 0 8px}.muted{opacity:.6}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;max-width:720px}.tile{background:#24221f;border:1px solid #34312d;border-radius:12px;padding:10px 12px}.tile b{display:block;font-size:22px}.tile span{opacity:.65;font-size:12.5px}
 table{border-collapse:collapse;width:100%;max-width:720px;font-size:14px}td,th{padding:7px 6px;border-bottom:1px solid #34312d;text-align:right}td:first-child,th:first-child{text-align:left}th{opacity:.6;font-weight:600}tr.dim td{opacity:.6}tr.sum td{font-weight:800;border-top:2px solid #4a4640}.wrap{overflow-x:auto}</style></head><body>
-${adminTabs("key", loggedIn)}
-<h1>Key stats</h1>
+${adminTabs(evaluation ? "eval" : "key", loggedIn)}`;
+  const keyBody = () => `<h1>Key stats</h1>
 <p class="muted">The last 7 days (New York days), ${esc(short(K.from))} to ${esc(short(K.to))}. Updated every 10 minutes.</p>
 <div class="tiles">
   <div class="tile"><b>${K.everyone}</b><span>players ever (browsers that opened the game)</span></div>
@@ -403,6 +406,9 @@ ${days.map(d => `<tr><td>${esc(short(d.day))}</td><td>${d.players}</td><td>${d.n
 ${Object.keys(BV).length ? Object.entries(BV).map(([k, v]) => `<tr><td>${esc({ typed: "Typing", numbers: "Numbers", flags: "Flags", hints: "Hints", arrows: "Arrows" }[k] || k)}</td><td>${v.like}</td><td>${v.nolike}</td><td>${pct(v.like, v.like + v.nolike)}</td></tr>`).join("") : `<tr><td class="muted" colspan="4">No answers yet.</td></tr>`}
 </table></div>
 <p class="muted">Asked after a bonus grid is solved. One answer per browser a day. All time.</p>
+${loggedIn ? `<form method="post" action="/admin" style="margin:18px 0 0"><input type="hidden" name="action" value="report"><input type="hidden" name="back" value="key"><button type="submit">Email me this week's numbers now</button> <span class="muted">(they also come by themselves every Monday morning)</span></form>` : ""}
+`;
+  const evalBody = () => `<h1>Evaluation</h1>
 <h2>Tutorial test (Reddit ads)</h2>
 <div class="wrap"><table><tr><th></th><th>Tutorial 2</th><th>Short</th><th>Old</th></tr>
 ${[["Got this tutorial", t => t.started],
@@ -452,7 +458,7 @@ ${RT.sources.length ? RT.sources.map(x => `<tr><td>${x.source ? esc(x.source) : 
 ${RT.days.buckets.map(b => `<tr><td>${b.lo === b.hi ? b.lo : `${b.lo}-${b.hi}`}</td><td>${b.n}</td><td>${pct(b.n, RT.days.players)}</td></tr>`).join("")}
 </table></div>
 <p class="muted">Days played: days they finished the Daily. Reminder: phone notifications or email turned on now.</p>
-<h2>Ads</h2>
+<h2>Ads (last 7 days)</h2>
 <div class="wrap"><table><tr><th>Ad</th><th>Visitors</th><th>Pressed Play</th><th>Finished</th></tr>
 ${ad.length ? ad.map(a => adRow(esc(a.ad), a)).join("") + adRow("All ads", adAll, "sum") : `<tr><td class="muted" colspan="4">No ad visitors this week.</td></tr>`}
 ${noAd ? adRow("Not from an ad", noAd, "dim") : ""}
@@ -462,7 +468,8 @@ ${noAd ? adRow("Not from an ad", noAd, "dim") : ""}
 <div class="wrap"><table><tr><th></th><th>Answers</th><th>Enjoyed it</th><th>Back: yes / maybe / no</th></tr>
 ${sv(K.survey.new, "New players")}${sv(K.survey.regular, "Regulars")}</table></div>
 <p class="muted">All time. The written answers are on the Survey tab.</p>
-${loggedIn ? `<form method="post" action="/admin" style="margin:18px 0 0"><input type="hidden" name="action" value="report"><input type="hidden" name="back" value="key"><button type="submit">Email me this week's numbers now</button> <span class="muted">(they also come by themselves every Monday morning)</span></form>` : ""}
+`;
+  const html = `${head}${evaluation ? evalBody() : keyBody()}
 </body></html>`;
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
 }
