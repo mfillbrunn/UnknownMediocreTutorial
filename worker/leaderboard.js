@@ -658,29 +658,34 @@ export class Leaderboard extends DurableObject {
     return data;
   }
   // The tutorial test: visitors from a Reddit ad get one of three tutorials at random when they
-  // first open the game (events tut-...). What each group did that day, and whether they came back the next
-  // (only days whose next day is over). Kept for 10 minutes.
+  // first open the game (events tut-...). Each step of that day, as in the funnel, and whether they
+  // came back the next (only days whose next day is over): for all ads together ("*") and for each
+  // ad (the utm_content of that visit). Kept for 10 minutes.
   tutorialTest() {
     if (this.tt && Date.now() - this.tt.at < 10 * 60 * 1000) return this.tt.data;
     const over = easternDate(-1);
-    const data = {};
-    for (const k of ["solve", "short", "old"]) data[k] = { started: 0, tutDone: 0, tutSkip: 0, g1: 0, finished: 0, backOf: 0, back: 0 };
+    const STEPS = ["tutStart", "tutDone", "tutSkip", "own", "g1", "g2", "finished"];
+    const empty = source => ({ source, ...Object.fromEntries(["solve", "short", "old"].map(k => [k, { started: 0, ...Object.fromEntries(STEPS.map(x => [x, 0])), backOf: 0, back: 0 }])) });
+    const all = empty("*"), ads = {};
     try {
+      const did = (name, as) => `EXISTS (SELECT 1 FROM events x WHERE x.day = e.day AND x.name = '${name}' AND x.device = e.device) AS ${as}`;
       const rows = this.sql.exec(`SELECT e.day, e.name,
-          EXISTS (SELECT 1 FROM events x WHERE x.day = e.day AND x.name = 'tutorial-done' AND x.device = e.device) AS tutDone,
+          COALESCE((SELECT v.ad FROM visits v WHERE v.day = e.day AND v.device = e.device), '') AS ad,
+          ${did("tutorial-start", "tutStart")}, ${did("tutorial-done", "tutDone")}, ${did("own-guess", "own")}, ${did("solved-grid-1", "g1")}, ${did("solved-grid-2", "g2")},
           EXISTS (SELECT 1 FROM events x WHERE x.day = e.day AND x.name >= 'tutorial-skip-' AND x.name < 'tutorial-skip.' AND x.device = e.device) AS tutSkip,
-          EXISTS (SELECT 1 FROM events x WHERE x.day = e.day AND x.name = 'solved-grid-1' AND x.device = e.device) AS g1,
           EXISTS (SELECT 1 FROM scores s WHERE s.day = e.day AND s.device = e.device) AS finished,
           (EXISTS (SELECT 1 FROM visits v WHERE v.day = date(e.day, '+1 day') AND v.device = e.device)
             OR EXISTS (SELECT 1 FROM scores s WHERE s.day = date(e.day, '+1 day') AND s.device = e.device)) AS back
         FROM events e WHERE e.day >= '2026-12-26' AND e.name IN ('tut-solve', 'tut-short', 'tut-old')`).toArray();
-      for (const r of rows) {
-        const t = data[r.name.slice(4)];
+      for (const r of rows) for (const group of [all, ads[r.ad] ||= empty(r.ad)]) {
+        const t = group[r.name.slice(4)];
         t.started++;
-        for (const k of ["tutDone", "tutSkip", "g1", "finished"]) t[k] += r[k];
+        for (const k of STEPS) t[k] += r[k];
         if (r.day < over) { t.backOf++; t.back += r.back; }
       }
     } catch (e) { /* no events yet */ }
+    const size = g => g.solve.started + g.short.started + g.old.started;
+    const data = [all, ...Object.values(ads).sort((a, b) => size(b) - size(a))];
     this.tt = { at: Date.now(), data };
     return data;
   }

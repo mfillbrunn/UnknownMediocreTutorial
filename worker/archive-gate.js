@@ -410,15 +410,18 @@ ${loggedIn ? `<form method="post" action="/admin" style="margin:18px 0 0"><input
 `;
   const evalBody = () => `<h1>Evaluation</h1>
 <h2>Tutorial test (Reddit ads)</h2>
-<div class="wrap"><table><tr><th></th><th>Tutorial 2</th><th>Short</th><th>Old</th></tr>
-${[["Got this tutorial", t => t.started],
-  ["Finished the tutorial", t => [t.tutDone, t.started]],
-  ["Skipped the tutorial", t => [t.tutSkip, t.started]],
-  ["Solved grid 1", t => [t.g1, t.started]],
-  ["Finished their first daily", t => [t.finished, t.started], "sum"],
-  ["Back the next day", t => [t.back, t.backOf], "sum"]].map(([l, f, c]) => `<tr${c ? ` class="${c}"` : ""}><td>${l}</td>${["solve", "short", "old"].map(k => { const v = f(TT[k]); return `<td>${Array.isArray(v) ? `${pct(v[0], v[1])}<br><span class="muted" style="white-space:nowrap">${v[0]} of ${v[1]}</span>` : v}</td>`; }).join("")}</tr>`).join("")}
-</table></div>
-<p class="muted">New players from a Reddit ad get one of the three at random. Compare the two bold rows: the short one is always easier to finish. Under about 200 players each, a difference can be luck. Today is included. Back the next day counts once that day is over. Updated every 10 minutes.</p>
+<p class="muted">New players from a Reddit ad get one of the three at random. Each step: how many got that far, and the share of everyone who got that tutorial. Compare "Finished all three grids". Under about 200 players each, a difference can be luck. Today is included. Back the next day counts once that day is over. Updated every 10 minutes.</p>
+${TT.map(g => {
+  const kinds = [["solve", "Tutorial 2"], ["short", "Short"], ["old", "Old"]];
+  const n = kinds.reduce((a, [k]) => a + g[k].started, 0);
+  const cell = (v, of, note = pct(v, of)) => `<td>${v}<br><span class="muted" style="white-space:nowrap">${note}</span></td>`;
+  const steps = [["Opened landing page", "started"], ["Started tutorial", "tutStart"], ["Completed tutorial", "tutDone"], ["Skipped tutorial", "tutSkip"], ["Made first guess independently", "own"], ["Solved grid 1", "g1"], ["Solved grid 2", "g2"], ["Finished all three grids", "finished", "sum"]];
+  return `<details open><summary style="font-weight:700;margin:14px 0 6px;cursor:pointer">${g.source === "*" ? "All ads together" : g.source ? `Ad: ${esc(g.source)}` : "Ad without a name"} <span class="muted" style="font-weight:400">(${n} ${n === 1 ? "player" : "players"})</span></summary>
+<div class="wrap"><table><tr><th>Step</th>${kinds.map(([, l]) => `<th>${l}</th>`).join("")}</tr>
+${steps.map(([l, k, c]) => `<tr${c ? ` class="${c}"` : ""}><td>${l}</td>${kinds.map(([t]) => cell(g[t][k], g[t].started)).join("")}</tr>`).join("")}
+<tr><td>Back the next day</td>${kinds.map(([t]) => cell(g[t].back, g[t].backOf, `${pct(g[t].back, g[t].backOf)} of ${g[t].backOf}`)).join("")}</tr>
+</table></div></details>`;
+}).join("")}
 <h2>First-day funnel by source</h2>
 <p class="muted">New players on their first day, by the ad link of their first visit (none: shares, search, direct). Each step: how many got that far, and the share of everyone who opened it. Days that are over only. Updated every 30 minutes.</p>
 ${(() => {
