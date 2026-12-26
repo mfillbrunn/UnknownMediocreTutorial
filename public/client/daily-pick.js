@@ -120,7 +120,7 @@
   // The test copy of the site (play-staging…, or a local copy): new things show there first.
   const TEST_SITE = /(^|[.-])staging[.-]|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
   // Test site: ?new shows the game as a brand-new player sees it on the live site
-  // (?new=2: tutorial 2, "solve"; ?new=3: tutorial 3, "short": one short game, then today's; ?new=card, tips or new: the older ones being tested). This browser's game
+  // (?new=2: tutorial 2, "solve"; ?new=3: tutorial 3, "short": one short game, then today's; ?new=4: tutorial 4, "one": the old tips, and grid 1's feedback on all three grids on the first day; ?new=card, tips or new: the older ones being tested). This browser's game
   // data is put aside first (same browser id), before anything here reads it;
   // "Back to my own game" puts it back (testRestore).
   const TEST_BACKUP_KEY = "unstruck-test.backup"; // (not umt.*: never synced)
@@ -132,7 +132,7 @@
       if (!localStorage.getItem(TEST_BACKUP_KEY)) localStorage.setItem(TEST_BACKUP_KEY, JSON.stringify(Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)]))));
       keys.forEach(k => localStorage.removeItem(k));
       localStorage.removeItem("unstruck-lab.speed");
-      history.replaceState(null, "", `${location.pathname}?onboard=${as === "2" ? "solve" : as === "3" ? "short" : ["card", "tips", "new", "solve", "short"].includes(as) ? as : "live"}${location.hash}`); // (the hash can carry the feedback chat's code)
+      history.replaceState(null, "", `${location.pathname}?onboard=${as === "2" ? "solve" : as === "3" ? "short" : as === "4" ? "one" : ["card", "tips", "new", "solve", "short", "one"].includes(as) ? as : "live"}${location.hash}`); // (the hash can carry the feedback chat's code)
     }
   } catch (e) { /* storage blocked */ }
   const SPEED_GRIDS = 10;
@@ -1345,7 +1345,7 @@
     const history = loadHistory();
     if (history[state.date]) return;
     history[state.date] = {
-      score: totalGuesses(), time: timerOff() ? null : Math.round(elapsed()), grids: state.rounds.map(gridScore),
+      score: totalGuesses(), time: timerOff() ? null : Math.round(elapsed()), grids: state.rounds.map(gridScore), ...(state.easy ? { easy: true } : {}),
       gridTimes: timerOff() ? state.rounds.map(() => null) : gridTimes(), ...(timerOff() ? { untimed: true } : {})
     };
     track("finished", golfTerm(totalGuesses() - G().par));
@@ -1691,7 +1691,7 @@
   let boardSending = null;
   function boardSubmit() { return boardSending || (boardSending = boardSubmitNow().finally(() => { boardSending = null; })); }
   async function boardSubmitNow() {
-    if (!boardOn() || !boardDevice() || !over()) return;
+    if (!boardOn() || !boardDevice() || !over() || state.easy) return;
     const key = `umt.unstruck.boardSent.${state.date}${BOARD_RESETS[state.date] ? `.r${BOARD_RESETS[state.date]}` : ""}`;
     try { if (localStorage.getItem(key)) return; } catch (e) { return; }
     const day = state.date;
@@ -2864,7 +2864,8 @@
   }
   // (Was: a player's first finished day had no leaderboard yet. Since Dec 10
   // everyone sees it from day 1.)
-  const boardDay1 = () => false;
+  // (Tutorial 4's easy first day: its scores can't be compared, so the leaderboard opens the day after.)
+  const boardDay1 = () => game === "daily" && !!state?.easy;
   async function dayAvgLoad() {
     const el = $("dpDayAvg");
     if (!el) return;
@@ -6179,7 +6180,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     try {
       const seen = JSON.parse(localStorage.getItem(RULES_SEEN_KEY)) || {};
       if (seen[mode]) return true;
-      if (Object.keys(JSON.parse(localStorage.getItem(HISTORY_KEY)) || {}).length) return true;
+      if (Object.values(JSON.parse(localStorage.getItem(HISTORY_KEY)) || {}).some(d => !d.easy)) return true; // (after an easy first day, grids 2 and 3 are still new)
       seen[mode] = 1;
       localStorage.setItem(RULES_SEEN_KEY, JSON.stringify(seen));
     } catch (e) { /* private mode: show it */ }
@@ -6374,10 +6375,11 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
       if (which === "daily" || which === "archive") {
         slot.state = load();
         slot.puzzles = buildDay(wordList, period);
+        if (slot.state.easy) slot.puzzles = easyGrids(slot.puzzles);
         // Progress saved on an older version of a day's grids (words no
         // longer in them) starts the day over.
         const fits = slot.state.rounds.every((r, i) => [...r.guesses, ...r.struck].every(w => slot.puzzles[i]?.words.includes(w)));
-        if (!fits) slot.state = { date: period, rounds: slot.puzzles.map(() => ({ guesses: [], struck: [], solved: false })) };
+        if (!fits) slot.state = { date: period, rounds: slot.puzzles.map(() => ({ guesses: [], struck: [], solved: false })), ...(slot.state.easy ? { easy: true } : {}) };
       } else if (which === "mini") {
         slot.puzzles = buildMini(wordList, period);
         slot.state = load(PUZZLE_COUNT);
@@ -6525,6 +6527,12 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     if (capsNewsDue()) return capsNews();
     const onb = game === "daily" && playMode === "daily" && !introSeen() ? onboardGroup() : "";
     if (onb === "solve" || onb === "short") return startSolveTut();
+    if (onb === "one") easyDay();
+    // The day after an easy first day: grids 2 and 3 are new, so they come with their tips.
+    if (game === "daily" && playMode === "daily" && !state.easy && introSeen()) {
+      const before = Object.values(loadHistory());
+      if (before.length === 1 && before[0].easy) store.set(NEW_TIPS_KEY, state.date);
+    }
     if (onb === "card") {
       // A: the opening card, then play (no tips).
       try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch (e) { /* private mode */ }
@@ -7374,7 +7382,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     if (document.querySelector(".dp-test-bar")) return;
     const bar = document.createElement("div");
     bar.className = "dp-test-bar";
-    bar.innerHTML = `<small>See it as a new player</small><button type="button" data-as="live">Tutorial 1 (old)</button><button type="button" data-as="solve">Tutorial 2 (live now)</button><button type="button" data-as="short">Tutorial 3 (short)</button>${testBackup() ? `<button type="button" data-as="">Back to my own game</button>` : ""}`;
+    bar.innerHTML = `<small>See it as a new player</small><button type="button" data-as="live">Tutorial 1 (old)</button><button type="button" data-as="solve">Tutorial 2 (live now)</button><button type="button" data-as="short">Tutorial 3 (short)</button><button type="button" data-as="one">Tutorial 4 (easy first day)</button>${testBackup() ? `<button type="button" data-as="">Back to my own game</button>` : ""}`;
     bar.addEventListener("click", event => { const b = event.target.closest("button"); if (b) b.dataset.as ? testAsNewPlayer(b.dataset.as) : testRestore(); });
     document.body.appendChild(bar);
   }, 0);
@@ -7397,11 +7405,11 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   // ?onboard=live what new players get on the live site today: the welcome card, then the tips.
   const ONB_KEY = "umt.unstruck.onboard";
   const ONB_GROUPS = ["card", "tips", "new"];
-  const ONB_PARAM = (() => { try { const v = new URLSearchParams(location.search).get("onboard"); return ONB_GROUPS.includes(v) || (TEST_SITE && ["live", "solve", "short"].includes(v)) ? v : ""; } catch (e) { return ""; } })();
+  const ONB_PARAM = (() => { try { const v = new URLSearchParams(location.search).get("onboard"); return ONB_GROUPS.includes(v) || (TEST_SITE && ["live", "solve", "short", "one"].includes(v)) ? v : ""; } catch (e) { return ""; } })();
   const fromAd = () => { try { const ad = JSON.parse(localStorage.getItem(AD_KEY) || "null"); return !!ad && ad.src === "reddit" && ad.day === today(); } catch (e) { return false; } };
   function onboardGroup() {
     let g = store.get(ONB_KEY);
-    if (ONB_GROUPS.includes(g) || ["live", "solve", "short"].includes(g)) return g;
+    if (ONB_GROUPS.includes(g) || ["live", "solve", "short", "one"].includes(g)) return g;
     if (DEMO || Object.keys(loadHistory()).length || introSeen()) return ""; // (not a brand-new player: unchanged, not counted)
     // (Tutorial 2, as on the live site. A visitor from a Reddit ad: one of the three at random.)
     const ad = !ONB_PARAM && fromAd();
@@ -7412,7 +7420,18 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     if (g === "new") { settings.firstPick = "single"; saveSettings(); } // (a grid's first word: one tap picks it)
     return g;
   }
-  const asLive = () => TEST_SITE && store.get(ONB_KEY) === "live";
+  // Tutorial 4 ("one"): the old tips on today's grid 1, and all three grids of the first day show
+  // grid 1's feedback. The usual three kinds from the next day.
+  const easyGrids = list => list.map(p => ({ ...p, ...LEVELS[0] }));
+  function easyDay() {
+    if (state.easy || state.rounds.some(r => r.guesses.length)) return;
+    state.easy = true;
+    puzzles = easyGrids(puzzles);
+    slots.daily = { ...slots.daily, puzzles, state };
+    save();
+    render();
+  }
+  const asLive = () => TEST_SITE && ["live", "one"].includes(store.get(ONB_KEY));
   // The new tutorial's first game (the Daily, before or just after it's finished).
   const simpleFirst = () => game === "daily" && playMode === "daily" && !DEMO && store.get(ONB_KEY) === "new"
     && Object.keys(loadHistory()).filter(d => d !== state?.date).length === 0;
