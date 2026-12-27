@@ -1280,7 +1280,7 @@
   // show: the survey and the daily reminder's yes / no.
   // (The first-day steps too, for the admin's funnel by source: Play, the tutorial, the first
   // guess of their own, grids 1 and 2. Once per browser a day.)
-  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|first-(open|start|tap|guess)$|solved-grid-[12]$|onb-|clue-|simple-|tut-(solve|short|old|easy)$)/;
+  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|first-(open|start|tap|guess)$|solved-grid-[12]$|onb-|clue-|simple-|tut-(solve|short|old|easy)$|step-)/;
   const eventsSent = new Set();
   function track(name, title) {
     if (DEMO) return;
@@ -1301,7 +1301,7 @@
   const eventPost = body => fetch(`${API()}/api/event`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true });
   const EVENTS_KEY = "unstruck.eventsLater"; // steps that couldn't be sent (not umt.*: never synced)
   const eventsWaiting = () => { try { return JSON.parse(localStorage.getItem(EVENTS_KEY)) || []; } catch (e) { return []; } };
-  const eventsLater = list => { try { if (list.length) localStorage.setItem(EVENTS_KEY, JSON.stringify(list.slice(-20))); else localStorage.removeItem(EVENTS_KEY); } catch (e) { /* storage blocked */ } };
+  const eventsLater = list => { try { if (list.length) localStorage.setItem(EVENTS_KEY, JSON.stringify(list.slice(-60))); else localStorage.removeItem(EVENTS_KEY); } catch (e) { /* storage blocked */ } };
   function eventsRetry() {
     const list = eventsWaiting(), device = boardDevice();
     if (!list.length || !device || DEMO) return;
@@ -1314,6 +1314,16 @@
   const FIRST_KEY = "unstruck.firstDay";
   function firstOpen() { try { localStorage.setItem(FIRST_KEY, today()); } catch (e) { return; } track("first-open"); }
   function firstStep(step) { try { if (localStorage.getItem(FIRST_KEY) === (slots.daily?.state?.date || today())) track(`first-${step}`); } catch (e) { /* storage blocked */ } }
+
+  // The tutorial test (ad visitors), step by step inside each tutorial (admin, Evaluation): only on
+  // the day they got their tutorial. t1-t3: Tutorial 2's games; g1-g3: the day's grids.
+  const STEPS_KEY = "unstruck.stepsDay";
+  function logStep(name) { try { if (localStorage.getItem(STEPS_KEY) === (slots.daily?.state?.date || today())) track(`step-${name}`); } catch (e) { /* storage blocked */ } }
+  const stepAt = () => (state?.solveTut ? `t${state.solvePart}` : playMode === "daily" && game === "daily" ? `g${current + 1}` : "");
+  // Crossed a word out, after a guess (not the first tap of a double tap: that's looked at a moment later).
+  function stepCross(r, at) {
+    if (at && r.guesses.length && r.struck.some(w => !r.guesses.includes(w) && !(at === "t1" && SOLVE_START.struck.includes(w)))) logStep(`${at}-cross`);
+  }
 
   // Visitors from an ad (a link with ?utm_source=...): their arrival, then
   // each step of their first day (Play, tutorial, finishing), counted apart
@@ -4011,6 +4021,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     const root = $("dailyPickRoot");
     if (!root) return;
     showClock();
+    if (selected && stepAt()) logStep(`${stepAt()}-pick`);
     $("dailyPickScreen")?.classList.toggle("can-sweep", canSweep() && ["tap", "xbtn"].includes(settings.input));
     $("dailyPickScreen")?.classList.toggle("is-solve-tut", !!state?.solveTut && state.solvePart < 3);
     $("dailyPickScreen")?.classList.toggle("is-solve-any", !!state?.solveTut);
@@ -5055,6 +5066,8 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     if (tutMsg?.drop) tutHide();
     if (coach && !coachAllows(word)) return;
     if (solveBusy() || gx) return solveNudge();
+    const at = stepAt();
+    if (at) { logStep(`${at}-tap`); setTimeout(stepCross, 1200, r, at); }
     if (ELIM_KINDS.includes(puzzles[current].kind) || puzzles[current].kind === "typed") {
       // No picking here: a tap strikes a word out, or brings it back.
       const at = r.struck.indexOf(word);
@@ -5270,7 +5283,14 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     if (playMode === "daily" && totalGuesses() === 0) { track("started"); if (REF_VIA) track(`via-${REF_VIA}-play`); }
     if (state.adPuzzle) track("adpuzzle-guessed");
     climbWarmup(selected);
+    const at = stepAt();
+    stepCross(r, at);
     r.guesses.push(selected);
+    if (at) {
+      logStep(`${at}-guess`);
+      if (r.guesses.length > (at === "t1" ? 2 : 1)) logStep(`${at}-again`);
+      if (selected === puzzles[current].answer) logStep(`${at}-solved`);
+    }
     if (selected === puzzles[current].answer) {
       luckyCheck(r);
       r.solved = true;
@@ -6919,6 +6939,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
       if (!event.target.closest(".dp-start-play") || el.classList.contains("is-going")) return;
       track("welcome-closed");
       firstStep("start");
+      logStep("start");
       el.classList.add("is-going");
       setTimeout(() => { el.remove(); solveSaid = ""; solveFx.key = ""; if (state?.solveTut) render(); }, 150);
     });
@@ -7026,7 +7047,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     const letters = [...document.querySelectorAll("#dpDrop .dp-row > *")], spot = el.querySelector(".dp-spot");
     if (letters[0]) el.style.setProperty("--dy", `${Math.round(letters[0].closest(".dp-row").getBoundingClientRect().top - spot.getBoundingClientRect().top)}px`);
     if (step) {
-      const next = () => { if (Date.now() - solveFx.at < 320) return; solveStep++; render(); }; // (a double tap never skips one)
+      const next = () => { if (Date.now() - solveFx.at < 320) return; solveStep++; logStep(`t1-next${solveStep}`); render(); }; // (a double tap never skips one)
       guess.outerHTML = `<button type="button" class="dp-next dp-side-guess dp-solve-next">${solveStep === steps.length - 1 ? "Got it" : "Next"}<span class="dp-pips" aria-hidden="true">${steps.map((x, i) => `<i class="${i <= solveStep ? "is-on" : ""}"></i>`).join("")}</span></button>`;
       row.querySelector(".dp-solve-next").addEventListener("click", event => { event.stopPropagation(); next(); });
       el.addEventListener("click", event => { event.stopPropagation(); next(); }); // (anywhere on it)
@@ -7083,6 +7104,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   async function startSolvePart(part) {
     const ad = part === 2 ? AD_PUZZLES.yacht : COACH_GRIDS[0];
     track(`tutorial-part${part}`);
+    logStep(`t${part}-start`);
     store.set(`${ONB_KEY}.part`, part);
     await startPractice({ showcase: true, ad: `solve${part}`, grids: [{ mode: "full", answer: ad.answer, words: ad.words }] });
     if (playMode !== "practice") return;
@@ -7319,12 +7341,12 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
       <button type="button" class="dp-next dp-start-play">Let's go</button></div>`;
     let done = false;
     const timers = [];
-    const close = () => { if (done) return; done = true; timers.forEach(clearTimeout); track("welcome-closed"); firstStep("start"); el.remove(); then(); };
+    const close = () => { if (done) return; done = true; timers.forEach(clearTimeout); track("welcome-closed"); firstStep("start"); logStep("start"); el.remove(); then(); };
     let demo = null;
     // A tap on the picture ("How to play") plays it; anywhere else closes the card.
     el.addEventListener("click", event => {
       event.stopPropagation();
-      if (event.target.closest(".dp-wd")) { if (demo?.play()) track("welcome-demo-play"); return; }
+      if (event.target.closest(".dp-wd")) { if (demo?.play()) { track("welcome-demo-play"); logStep("demo"); } return; }
       close();
     });
     ($("dailyPickScreen") || document.body).appendChild(el);
@@ -7440,7 +7462,11 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     const ad = !ONB_PARAM && fromAd();
     g = (TEST_SITE && ONB_PARAM) || (ad ? ["solve", "live", "easy"][Math.floor(Math.random() * 3)] : "solve");
     store.set(ONB_KEY, g);
-    if (ad && store.get(ONB_KEY) === g) track(`tut-${g === "live" ? "old" : g}`); // (admin, Tutorial test)
+    if (ad && store.get(ONB_KEY) === g) {
+      track(`tut-${g === "live" ? "old" : g}`); // (admin, Tutorial test)
+      try { localStorage.setItem(STEPS_KEY, slots.daily?.state?.date || today()); } catch (e) { /* storage blocked */ }
+      logStep("on");
+    }
     track(`onb-${g}`);
     if (g === "new") { settings.firstPick = "single"; saveSettings(); } // (a grid's first word: one tap picks it)
     return g;
