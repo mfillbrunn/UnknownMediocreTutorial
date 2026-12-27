@@ -2367,8 +2367,13 @@
     if (p.bonus) track("bonus-solved", `${bonusScore(r)} words`);
     stopClock();
     save();
+    // The win, as on the daily's grids: the word turns over in green, then the lines run across the grid.
+    decided = { r, at: Date.now() };
+    sweep = null;
+    advanceTimer = setTimeout(nextPuzzle, ADVANCE_MS + 400); // (before drawing: without it the results come up right away)
+    revealing = true;
     render();
-    advanceTimer = setTimeout(nextPuzzle, ADVANCE_MS + 400);
+    revealing = false;
   }
   let sweep = null, sweepTimer = 0, sweepAt = 0; // word -> delay (ms) while a swoosh runs, and when it began
 
@@ -3924,6 +3929,8 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     // (only shown: the saved cross-outs stay as the player left them).
     const showy = !coach && wordCards && (!kind || ["big", "small"].includes(kind)) && !(game === "speed" && !climb());
     const gone = done && !r.lost && showy && decided?.r === r ? words.filter(w => w !== secret && !r.guesses.includes(w) && !r.struck.includes(w)) : [];
+    // (Typing: every other word is crossed off by then, so they light up and are struck once more.)
+    const again = typed && done && !r.lost && decided?.r === r ? words.filter(w => w !== secret) : [];
     const buttons = words.map((word, wi) => {
       const [gr, gc] = spots[wi] || [0, 0];
       // (No sliding: straight rows and columns are easiest to scan.)
@@ -3935,15 +3942,15 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
       const disabled = done || guessed;
       const won = done && word === secret && !r.lost;
       const offered = kind === "choice" && !done && (r.offer || []).includes(word);
-      const snap = sweep?.has(word) || going >= 0 ? " just-sweep" : freed?.has(word) ? " just-freed" : toggled && toggled.word === word ? ` just-${toggled.kind}` : "";
-      const fresh = revealing && word === lastGuess ? " just-guessed" : "";
+      const snap = sweep?.has(word) || going >= 0 ? " just-sweep" : again.includes(word) ? " just-again" : freed?.has(word) ? " just-freed" : toggled && toggled.word === word ? ` just-${toggled.kind}` : "";
+      const fresh = revealing && word === (typed && done ? secret : lastGuess) ? " just-guessed" : "";
       const later = won && kind === "neg" && negWait() > -600; // (green only after the others are struck)
       const classes = `dp-word${won ? ` is-solved${later ? " is-later" : ""}` : struck ? " is-struck" : ""}${guessed && !won ? " is-guessed" : ""}${word === selected ? " is-selected" : ""}${offered ? " is-offered" : ""}${done && r.lost && word === secret ? " is-lost-secret" : ""}${snap}${fresh}`;
       const shown = guessed && !won ? (wordCards ? cardFeedback(word) : face(word) + mini(word)) : face(word);
       // Tapping a card crosses the word out (or brings it back); dragging it
       // into the middle spot guesses it.
       const xStrip = settings.input === "xbtn" && !elim && kind !== "neg" && !disabled ? `<span class="dp-xbtn" aria-hidden="true">${struck ? "↺" : "✕"}</span>` : "";
-      return `<div class="${classes}${disabled ? "" : " is-tappable"}${xStrip ? " has-xbtn" : ""}${slide > 0 ? " is-slid-down" : slide < 0 ? " is-slid-up" : ""}" data-word="${word}" data-slide="${slide}" style="${later ? `--rd:${negWait()}ms;` : ""}${going >= 0 ? `--sd:${Math.round(950 + going * Math.min(35, 560 / gone.length) - (Date.now() - decided.at))}ms;` : ""}${sweep?.has(word) ? `--sd:${sweep.get(word) - (Date.now() - sweepAt)}ms;` : ""}grid-row:${gr + 1};grid-column:${gc + 1}"${disabled ? " disabled" : ""} role="button" tabindex="${disabled ? -1 : 0}" aria-label="${name(word)}: ${settings.input === "xbtn" && !elim ? (struck ? "crossed out: tap the left side to bring it back" : "tap the left side to cross it out, the word to pick it") : settings.input === "tap" && !elim ? (word === selected ? "picked, tap to clear" : struck ? "crossed out, tap to pick" : "tap to cross out") : `tap to ${struck ? "bring it back" : "cross it out"}${elim ? "" : ", or drag it to the guessing spot"}`}">${xStrip}<span class="dp-card-face">${shown}</span></div>`;
+      return `<div class="${classes}${disabled ? "" : " is-tappable"}${xStrip ? " has-xbtn" : ""}${slide > 0 ? " is-slid-down" : slide < 0 ? " is-slid-up" : ""}" data-word="${word}" data-slide="${slide}" style="${later ? `--rd:${negWait()}ms;` : ""}${going >= 0 ? `--sd:${Math.round(950 + going * Math.min(35, 560 / gone.length) - (Date.now() - decided.at))}ms;` : ""}${again.includes(word) ? `--sd:${950 + again.indexOf(word) * 35 - (Date.now() - decided.at)}ms;` : ""}${sweep?.has(word) ? `--sd:${sweep.get(word) - (Date.now() - sweepAt)}ms;` : ""}grid-row:${gr + 1};grid-column:${gc + 1}"${disabled ? " disabled" : ""} role="button" tabindex="${disabled ? -1 : 0}" aria-label="${name(word)}: ${settings.input === "xbtn" && !elim ? (struck ? "crossed out: tap the left side to bring it back" : "tap the left side to cross it out, the word to pick it") : settings.input === "tap" && !elim ? (word === selected ? "picked, tap to clear" : struck ? "crossed out, tap to pick" : "tap to cross out") : `tap to ${struck ? "bring it back" : "cross it out"}${elim ? "" : ", or drag it to the guessing spot"}`}">${xStrip}<span class="dp-card-face">${shown}</span></div>`;
     }).join("");
 
     const SPLIT_TILE = SPLIT_FILL;
@@ -4005,9 +4012,9 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     } else if (done && r.lost) {
       hint = `<strong class="dp-result is-lost${revealing ? " is-new" : ""}">You struck out the secret, ${secret.toUpperCase()}.</strong> ${allSolved() ? "" : "Next grid…"}`;
     } else if (done && elim && !r.guesses.includes(secret)) {
-      hint = `<strong class="dp-result${revealing ? " is-new" : ""}">Only the secret was left: solved in ${r.guesses.length}!</strong> ${allSolved() ? "" : "Next grid…"}`;
+      hint = typed ? "" : `<strong class="dp-result${revealing ? " is-new" : ""}">Only the secret was left: solved in ${r.guesses.length}!</strong> ${allSolved() ? "" : "Next grid…"}`;
     } else if (done) {
-      hint = `<strong class="dp-result${revealing ? " is-new" : ""}">Solved in ${r.guesses.length}!</strong> ${allSolved() ? "" : "Next grid…"}`;
+      hint = typed ? "" : `<strong class="dp-result${revealing ? " is-new" : ""}">Solved in ${r.guesses.length}!</strong> ${allSolved() ? "" : "Next grid…"}`;
     } else if (elim) {
       hint = kind === "auto" ? "Strike out the words you've ruled out" : "Pick one to guess, strike out the rest you've ruled out";
       if (kind === "choice") action = `<div class="dp-pick-two">${(r.offer || []).map(w => `<button type="button" class="dp-next dp-pick" data-pick="${w}">${w.toUpperCase()}</button>`).join("")}</div>`;
@@ -4069,9 +4076,9 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     // The words typed so far with their colors, in a box of their own (always there, one
     // size, so nothing moves; past 8 words it scrolls, and opens at the newest).
     const typedLog = !typed ? "" : `<div class="dp-typed-log${r.guesses.length > 6 ? " is-many" : ""}" id="dpTypedLog">${r.guesses.length ? r.guesses.map(w =>
-      `<span class="dp-typed-word${w === lastGuess ? " is-last" : ""}${revealing && w === lastGuess ? " is-new" : ""}">${shownResult(w).map((f, i) => `<i class="is-${f}" style="--i:${i}">${w[i].toUpperCase()}</i>`).join("")}</span>`).join("") : "<small>Your words and their colors show up here</small>"}</div>`;
+      `<span class="dp-typed-word${w === lastGuess ? " is-last" : ""}${revealing && !done && w === lastGuess ? " is-new" : ""}">${shownResult(w).map((f, i) => `<i class="is-${f}" style="--i:${i}">${w[i].toUpperCase()}</i>`).join("")}</span>`).join("") : "<small>Your words and their colors show up here</small>"}</div>`;
     if (typed) requestAnimationFrame(() => { const log = $("dpTypedLog"); if (log) log.scrollTop = log.scrollHeight; });
-    const inMiddle = themesKind ? themePanel : typed ? (done ? (lastGuess ? tiles(lastGuess) : "").replace('class="dp-row', 'class="dp-row dp-drop-row') || `<b class="dp-type-solved">${secret.toUpperCase()}</b>` : typedDraftHtml)
+    const inMiddle = themesKind ? themePanel : typed ? (done ? tiles(secret).replace('class="dp-row', 'class="dp-row dp-drop-row') : typedDraftHtml)
       : guessButton || (lastGuess && wordCards ? tiles(lastGuess).replace('class="dp-row', 'class="dp-row dp-drop-row') : `<span class="dp-drop-text">${clk(dropText)}</span>`);
     // With 16 words the third row is free, so the spot takes all of it.
     const middle = `<div class="dp-drop${themesKind ? " is-hints" : ""}${lastGuess && wordCards && !guessButton ? " has-guess" : ""}${guessButton ? " has-button" : ""}${full ? "" : " is-wide"}${bottom ? " is-bottom" : ""}" id="dpDrop" style="grid-row:${spotRow + 1};grid-column:${full ? "2 / 4" : `1 / ${cols + 1}`}">${inMiddle}</div>`;
@@ -4084,7 +4091,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     // Arrows with the alphabet: A to Z under the cards, to read the arrows by.
     const abcStrip = puzzle.abc ? `<div class="dp-abc" aria-hidden="true">${["abcdefghijklm", "nopqrstuvwxyz"].map(row => `<div class="dp-abc-row">${[...row].map(c => `<span>${c.toUpperCase()}</span>`).join("")}</div>`).join("")}</div>` : "";
     root.innerHTML = `<div class="dp-board is-diamond${puzzle.abc ? " has-abc" : ""}${full ? " is-full" : ""}${huge ? " is-huge" : ""}${boardRows === 4 ? " is-rows4" : ""}${pics ? ` is-pics is-${kind}` : kind ? ` is-${kind}` : ""}" style="${pics ? `--ratio:${info.ratio}` : ""}">${buttons}${middle}${autoCount}</div>${abcStrip}
-      <div class="dp-center">${typed ? `${typedLog}<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards && !themesKind ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${themesKind ? "" : tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div><div class="dp-guess-pair">${resetButton(r)}${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div></div>` : `<div class="dp-key-row is-plain"><div class="dp-key">${key}</div>${resetButton(r)}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
+      <div class="dp-center">${typed ? `${typedLog}<div class="dp-type-msg" id="dpTypeMsg">${typedMsg}</div>${done && !again.length ? "" : typedKeyboard(r, secret)}` : `${lastGuess && !wordCards && !themesKind ? `<div class="dp-last">Last guess</div>${tiles(lastGuess)}` : ""}${themesKind ? "" : tapping ? `<div class="dp-key-row"><div class="dp-key is-stacked">${key}</div><div class="dp-guess-pair">${resetButton(r)}${sideGuess || `<button type="button" class="dp-next dp-side-guess" disabled>Guess</button>`}</div></div>` : `<div class="dp-key-row is-plain"><div class="dp-key">${key}</div>${resetButton(r)}</div>`}`}${hint || action ? `<div class="dp-hint">${hint}</div>${action}` : ""}</div>${exit}`;
     if (tutMsg) requestAnimationFrame(tutShow);
     if (state.solveTut) solvePanel();
     gxShow();
@@ -4483,13 +4490,16 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     const key = ch => ch === "+" ? `<button type="button" class="dp-kb-key is-wide" data-kb="enter">Enter</button>`
       : ch === "-" ? `<button type="button" class="dp-kb-key is-wide" data-kb="back" aria-label="Delete">&#9003;</button>`
       : `<button type="button" class="dp-kb-key${best[ch] ? ` is-${best[ch]}` : ""}" data-kb="${ch}">${ch.toUpperCase()}</button>`;
-    return `<div class="dp-kbd" id="dpKbd">${KB_ROWS.map(row => `<div class="dp-kb-row">${[...row].map(key).join("")}</div>`).join("")}</div>`;
+    // (Solved: its keys fade and the result takes their place, so the grid above doesn't move.)
+    const over = r.solved ? `<strong class="dp-kbd-won" role="status">Solved in ${r.guesses.length}!</strong>` : "";
+    return `<div class="dp-kbd${over ? " is-over" : ""}" id="dpKbd">${over}${KB_ROWS.map(row => `<div class="dp-kb-row">${[...row].map(key).join("")}</div>`).join("")}</div>`;
   }
   // With the keyboard on screen, shrink the cards until the grid, the words
   // typed so far and the keyboard all fit in the window.
   function kbdFit() {
     const screen = $("dailyPickScreen"), kbd = $("dpKbd");
     screen?.classList.toggle("has-kbd", !!kbd);
+    if (kbd?.classList.contains("is-over")) return; // (as it was)
     if (!screen || !kbd) { screen?.style.removeProperty("--kbd-tile"); return; }
     const board = document.querySelector("#dailyPickRoot .dp-board");
     const rows = Math.ceil((board?.querySelectorAll(".dp-word").length || 16) / 4) + 1.45; // (the typing row is taller)
