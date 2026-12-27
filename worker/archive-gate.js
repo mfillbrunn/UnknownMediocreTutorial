@@ -408,29 +408,32 @@ ${Object.keys(BV).length ? Object.entries(BV).map(([k, v]) => `<tr><td>${esc({ t
 <p class="muted">Asked after a bonus grid is solved. One answer per browser a day. All time.</p>
 ${loggedIn ? `<form method="post" action="/admin" style="margin:18px 0 0"><input type="hidden" name="action" value="report"><input type="hidden" name="back" value="key"><button type="submit">Email me this week's numbers now</button> <span class="muted">(they also come by themselves every Monday morning)</span></form>` : ""}
 `;
+  // A new player's first day: the rows, and what each is a share of (the first minute: only the players it was recorded for).
+  const FIRST_ROWS = [["Went past the welcome card", "welcome"], ["Tapped a word", "tap"], ["Made a guess", "guess"], ["Finished the tutorial", "tutDone"], ["Skipped the tutorial", "tutSkip"], ["Solved grid 1", "g1"], ["Solved grid 2", "g2"], ["Finished all three grids", "finished", "sum"]];
+  const firstOf = (x, k, all) => (!["welcome", "tap", "guess"].includes(k) || x.timed === all ? [all] : [x.timed, x.timed ? `${pct(x[k], x.timed)} of ${x.timed}` : "–"]);
   const evalBody = () => `<h1>Evaluation</h1>
 <h2>Tutorial test (Reddit ads)</h2>
-<p class="muted">New players from a Reddit ad get one of the three at random. "Old, 3× grid 1" is the old tutorial with grid 1's colors on all three grids that day, and the usual grids from the next day (it replaced the short tutorial on Dec 26). Each step: how many got that far, and the share of everyone who got that tutorial. Compare "Finished all three grids". Under about 200 players each, a difference can be luck. Today is included. Back the next day counts once that day is over. Updated every 10 minutes.</p>
+<p class="muted">New players from a Reddit ad get one of the three at random. "Old, 3× grid 1" is the old tutorial with grid 1's colors on all three grids that day, and the usual grids from the next day (it replaced the short tutorial on Dec 26). Each step: how many got that far, and the share of everyone who got that tutorial. Compare "Finished all three grids". The welcome card, the first tap and the first guess (tutorial guesses count) are recorded from Dec 27: "of" says how many players that is. Under about 200 players each, a difference can be luck. Today is included. Back the next day counts once that day is over. Updated every 10 minutes.</p>
 ${TT.map(g => {
   const kinds = [["solve", "Tutorial 2"], ["old", "Old"], ["easy", "Old, 3× grid 1"]];
   const n = kinds.reduce((a, [k]) => a + g[k].started, 0);
   const cell = (v, of, note = pct(v, of)) => `<td>${v}<br><span class="muted" style="white-space:nowrap">${note}</span></td>`;
-  const steps = [["Opened landing page", "started"], ["Started tutorial", "tutStart"], ["Completed tutorial", "tutDone"], ["Skipped tutorial", "tutSkip"], ["Made first guess independently", "own"], ["Solved grid 1", "g1"], ["Solved grid 2", "g2"], ["Finished all three grids", "finished", "sum"]];
+  const steps = [["Opened the game", "started"], ...FIRST_ROWS];
   return `<details open><summary style="font-weight:700;margin:14px 0 6px;cursor:pointer">${g.source === "*" ? "All ads together" : g.source ? `Ad: ${esc(g.source)}` : "Ad without a name"} <span class="muted" style="font-weight:400">(${n} ${n === 1 ? "player" : "players"})</span></summary>
 <div class="wrap"><table><tr><th>Step</th>${kinds.map(([, l]) => `<th>${l}</th>`).join("")}</tr>
-${steps.map(([l, k, c]) => `<tr${c ? ` class="${c}"` : ""}><td>${l}</td>${kinds.map(([t]) => cell(g[t][k], g[t].started)).join("")}</tr>`).join("")}
+${steps.map(([l, k, c]) => `<tr${c ? ` class="${c}"` : ""}><td>${l}</td>${kinds.map(([t]) => cell(g[t][k], ...firstOf(g[t], k, g[t].started))).join("")}</tr>`).join("")}
 <tr><td>Back the next day</td>${kinds.map(([t]) => cell(g[t].back, g[t].backOf, `${pct(g[t].back, g[t].backOf)} of ${g[t].backOf}`)).join("")}</tr>
 </table></div></details>`;
 }).join("")}
 <h2>First-day funnel by source</h2>
-<p class="muted">New players on their first day, by the ad link of their first visit (none: shares, search, direct). Each step: how many got that far, and the share of everyone who opened it. Days that are over only. Updated every 30 minutes.</p>
+<p class="muted">New players on their first day, by the ad link of their first visit (none: shares, search, direct). Each step: how many got that far, and the share of everyone who opened it (the welcome card, first tap and first guess are recorded from Dec 27: a share of the players since). Days that are over only. Updated every 30 minutes.</p>
 ${(() => {
   const name = x => (x.source === "*" ? "<b>All sources</b>" : x.source ? esc(x.source) : "No ad");
-  const cell = (n, of) => `${n}<br><span class="muted">${pct(n, of)}</span>`;
-  const steps = [["opened", "Opened landing page"], ["play", "Pressed Play"], ["tutStart", "Started tutorial"], ["tutEnd", "Completed or skipped tutorial"], ["own", "Made first guess independently"], ["g1", "Solved grid 1"], ["g2", "Solved grid 2"], ["finished", "Finished all three grids"]];
-  const table = (rows, keys) => `<div class="wrap"><table><tr><th>Step</th>${rows.map(x => `<th>${name(x)}</th>`).join("")}</tr>${steps.filter(([k]) => keys.includes(k)).map(([k, l]) => `<tr><td>${l}</td>${rows.map(x => `<td>${cell(x[k], x.opened)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+  const cell = (n, of, note = pct(n, of)) => `${n}<br><span class="muted" style="white-space:nowrap">${note}</span>`;
+  const steps = [["Opened the game", "opened"], ["Went on from the start screen", "play"], ...FIRST_ROWS];
+  const table = (rows, keys) => `<div class="wrap"><table><tr><th>Step</th>${rows.map(x => `<th>${name(x)}</th>`).join("")}</tr>${steps.filter(([, k]) => keys.includes(k)).map(([l, k, c]) => `<tr${c ? ` class="${c}"` : ""}><td>${l}</td>${rows.map(x => `<td>${cell(x[k], ...firstOf(x, k, x.opened))}</td>`).join("")}</tr>`).join("")}</table></div>`;
   return `<h3 style="font-size:14px;margin:14px 0 6px">Every step: new players since ${esc(short(FN.from))}</h3>
-${FN.recent[0].opened ? table(FN.recent, steps.map(([k]) => k)) : `<p class="muted">The tutorial, own-guess and grid steps are saved from ${esc(short(FN.from))}: the first full day shows here tomorrow.</p>`}
+${FN.recent[0].opened ? table(FN.recent, steps.map(([, k]) => k).filter(k => k !== "play")) : `<p class="muted">The tutorial and grid steps are saved from ${esc(short(FN.from))}: the first full day shows here tomorrow.</p>`}
 <h3 style="font-size:14px;margin:14px 0 6px">All time (since ${esc(short(FN.first))}): the steps saved from the start</h3>
 ${table(FN.allTime, ["opened", "play", "finished"])}`;
 })()}

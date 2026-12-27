@@ -34,6 +34,19 @@ export function easternDate(offsetDays = 0) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
 
+// A new player's first day, step by step (Evaluation). A later step always counts the ones before it,
+// so one that never arrived (a lost connection, a reload during the tutorial) doesn't leave a hole.
+// The first minute (welcome, tap, guess) is only known from Dec 27, 2026 on: "timed" is how many
+// players it was recorded for, and those three count only them.
+const FIRST_STEPS = ["timed", "welcome", "tap", "guess", "tutDone", "tutSkip", "g1", "g2", "finished"];
+function firstSteps(has, done) {
+  const finished = !!done, g2 = finished || has("solved-grid-2"), g1 = g2 || has("solved-grid-1");
+  const own = g1 || has("own-guess"); // (their own guess on the day's puzzle: the tutorial is behind them)
+  const tutSkip = !has("tutorial-done") && has("tutorial-skip"), tutDone = has("tutorial-done") || (own && !tutSkip);
+  const timed = has("first-open"), guess = own || tutDone || has("first-guess"), tap = guess || has("first-tap"), welcome = tap || tutSkip || has("first-start");
+  return { timed, welcome: timed && welcome, tap: timed && tap, guess: timed && guess, tutDone, tutSkip, g1, g2, finished };
+}
+
 // The Sunday that starts the Speed week a day falls in.
 // The weekly event's week: Sunday to Saturday at first (Speed); Sunday Dec 6 on its own (no event)
 // then Monday to Sunday from Dec 7 (Survival). Same as the game.
@@ -604,10 +617,11 @@ export class Leaderboard extends DurableObject {
       return out;
     } catch (e) { return {}; }
   }
-  event(device, name) {
-    const day = easternDate();
+  event(device, name, puzzleDay) {
+    const now = easternDate();
+    const day = puzzleDay === easternDate(-1) ? puzzleDay : now; // (a game that ran past midnight stays on its day)
     // At most 300 different names a day (against junk), counted in memory.
-    if (this.evDay !== day) { this.evDay = day; this.evNames = new Set(); this.sql.exec(`DELETE FROM events WHERE day < ?`, easternDate(-400)); }
+    if (this.evDay !== now) { this.evDay = now; this.evNames = new Set(); this.sql.exec(`DELETE FROM events WHERE day < ?`, easternDate(-400)); }
     if (!this.evNames.has(name)) { if (this.evNames.size >= 300) return { ok: true }; this.evNames.add(name); }
     this.sql.exec(`INSERT OR IGNORE INTO events (day, name, device) VALUES (?, ?, ?)`, day, name, device);
     return { ok: true };
@@ -627,14 +641,19 @@ export class Leaderboard extends DurableObject {
       FROM people p LEFT JOIN visits v ON v.day = p.first_day AND v.device = p.device WHERE p.first_day < ?`, today).toArray(); // (today's still going)
     const ev = new Set();
     try {
-      for (const r of this.sql.exec(`SELECT day, name, device FROM events WHERE day >= ? AND day < ? AND (name IN ('splash-play', 'tutorial-start', 'tutorial-done', 'own-guess', 'solved-grid-1', 'solved-grid-2') OR name LIKE 'tutorial-skip-%')`, FUNNEL_FROM, today).toArray())
-        ev.add(`${r.day}|${r.device}|${r.name.startsWith("tutorial-skip-") ? "tutorial-done" : r.name}`);
+      for (const r of this.sql.exec(`SELECT day, name, device FROM events WHERE day >= ? AND day < ? AND (name IN ('splash-play', 'tutorial-done', 'own-guess', 'solved-grid-1', 'solved-grid-2', 'first-open', 'first-start', 'first-tap', 'first-guess') OR name LIKE 'tutorial-skip-%')`, FUNNEL_FROM, today).toArray())
+        ev.add(`${r.day}|${r.device}|${r.name.startsWith("tutorial-skip-") ? "tutorial-skip" : r.name}`);
     } catch (e) { /* no events yet */ }
     const has = (p, name) => ev.has(`${p.day}|${p.device}|${name}`);
     const steps = (list, full) => {
-      const out = { opened: list.length, play: list.filter(p => p.played || has(p, "splash-play")).length, finished: list.filter(p => p.done).length };
-      if (full) Object.assign(out, { tutStart: list.filter(p => has(p, "tutorial-start")).length, tutEnd: list.filter(p => has(p, "tutorial-done")).length,
-        own: list.filter(p => has(p, "own-guess")).length, g1: list.filter(p => has(p, "solved-grid-1")).length, g2: list.filter(p => has(p, "solved-grid-2")).length });
+      const out = { opened: list.length, play: list.filter(p => p.played || has(p, "splash-play") || p.done).length, finished: list.filter(p => p.done).length };
+      if (full) {
+        Object.assign(out, Object.fromEntries(FIRST_STEPS.map(k => [k, 0])));
+        for (const p of list) {
+          const s = firstSteps(name => has(p, name), p.done);
+          for (const k of FIRST_STEPS) out[k] += s[k];
+        }
+      }
       return out;
     };
     const bySource = (list, full) => {
@@ -654,15 +673,15 @@ export class Leaderboard extends DurableObject {
   tutorialTest() {
     if (this.tt && Date.now() - this.tt.at < 10 * 60 * 1000) return this.tt.data;
     const over = easternDate(-1);
-    const STEPS = ["tutStart", "tutDone", "tutSkip", "own", "g1", "g2", "finished"];
+    const STEPS = FIRST_STEPS;
     const empty = source => ({ source, ...Object.fromEntries(["solve", "old", "easy"].map(k => [k, { started: 0, ...Object.fromEntries(STEPS.map(x => [x, 0])), backOf: 0, back: 0 }])) });
     const all = empty("*"), ads = {};
     try {
       const did = (name, as) => `EXISTS (SELECT 1 FROM events x WHERE x.day = e.day AND x.name = '${name}' AND x.device = e.device) AS ${as}`;
       const rows = this.sql.exec(`SELECT e.day, e.name,
           COALESCE((SELECT v.ad FROM visits v WHERE v.day = e.day AND v.device = e.device), '') AS ad,
-          ${did("tutorial-start", "tutStart")}, ${did("tutorial-done", "tutDone")}, ${did("own-guess", "own")}, ${did("solved-grid-1", "g1")}, ${did("solved-grid-2", "g2")},
-          EXISTS (SELECT 1 FROM events x WHERE x.day = e.day AND x.name >= 'tutorial-skip-' AND x.name < 'tutorial-skip.' AND x.device = e.device) AS tutSkip,
+          ${["first-open", "first-start", "first-tap", "first-guess", "tutorial-done", "own-guess", "solved-grid-1", "solved-grid-2"].map(n => did(n, n.replaceAll("-", "_"))).join(", ")},
+          EXISTS (SELECT 1 FROM events x WHERE x.day = e.day AND x.name >= 'tutorial-skip-' AND x.name < 'tutorial-skip.' AND x.device = e.device) AS tutorial_skip,
           EXISTS (SELECT 1 FROM scores s WHERE s.day = e.day AND s.device = e.device) AS finished,
           (EXISTS (SELECT 1 FROM visits v WHERE v.day = date(e.day, '+1 day') AND v.device = e.device)
             OR EXISTS (SELECT 1 FROM scores s WHERE s.day = date(e.day, '+1 day') AND s.device = e.device)) AS back
@@ -670,7 +689,8 @@ export class Leaderboard extends DurableObject {
       for (const r of rows) for (const group of [all, ads[r.ad] ||= empty(r.ad)]) {
         const t = group[r.name.slice(4)];
         t.started++;
-        for (const k of STEPS) t[k] += r[k];
+        const s = firstSteps(name => !!r[name.replaceAll("-", "_")], r.finished);
+        for (const k of STEPS) t[k] += s[k];
         if (r.day < over) { t.backOf++; t.back += r.back; }
       }
     } catch (e) { /* no events yet */ }
@@ -1059,7 +1079,7 @@ export async function handleApi(request, env) {
     if (url.pathname === "/api/event") {
       const name = typeof body.name === "string" ? body.name : "";
       if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(name)) return json({ error: "Bad request." }, 400);
-      return json(await stub.event(body.device, name));
+      return json(await stub.event(body.device, name, body.day));
     }
     if (url.pathname === "/api/tourney") {
       const res = await stub.tourneyAct(body, /staging/.test(url.hostname));
