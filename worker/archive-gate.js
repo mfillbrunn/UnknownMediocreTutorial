@@ -384,7 +384,7 @@ async function adminKey(stub, loggedIn, evaluation = false) {
   const head = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unstruck ${evaluation ? "evaluation" : "key stats"}</title>
 <style>body{margin:0;padding:16px;background:#1b1a18;color:#f1ece2;font:14px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif}h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:22px 0 8px}.muted{opacity:.6}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;max-width:720px}.tile{background:#24221f;border:1px solid #34312d;border-radius:12px;padding:10px 12px}.tile b{display:block;font-size:22px}.tile span{opacity:.65;font-size:12.5px}
-table{border-collapse:collapse;width:100%;max-width:720px;font-size:14px}td,th{padding:7px 6px;border-bottom:1px solid #34312d;text-align:right}td:first-child,th:first-child{text-align:left}th{opacity:.6;font-weight:600}tr.dim td{opacity:.6}tr.sum td{font-weight:800;border-top:2px solid #4a4640}.wrap{overflow-x:auto}</style></head><body>
+table{border-collapse:collapse;width:100%;max-width:720px;font-size:14px}td,th{padding:7px 6px;border-bottom:1px solid #34312d;text-align:right}td:first-child,th:first-child{text-align:left}th{opacity:.6;font-weight:600}tr.dim td{opacity:.6}tr.sum td{font-weight:800;border-top:2px solid #4a4640}.wrap{overflow-x:auto}.steps tr.part td{font-weight:700;padding-top:16px;color:#e8b83a}.steps td:first-child{padding-left:10px}.steps tr.part td:first-child{padding-left:0}.steps .most{color:#ff8a80;font-weight:700}</style></head><body>
 ${adminTabs(evaluation ? "eval" : "key", loggedIn)}`;
   const keyBody = () => `<h1>Key stats</h1>
 <p class="muted">The last 7 days (New York days), ${esc(short(K.from))} to ${esc(short(K.to))}. Updated every 10 minutes.</p>
@@ -419,11 +419,23 @@ ${TT.map(g => {
   const n = kinds.reduce((a, [k]) => a + g[k].started, 0);
   const cell = (v, of, note = pct(v, of)) => `<td>${v}<br><span class="muted" style="white-space:nowrap">${note}</span></td>`;
   const steps = [["Opened the game", "started"], ...FIRST_ROWS];
-  return `<details open><summary style="font-weight:700;margin:14px 0 6px;cursor:pointer">${g.source === "*" ? "All ads together" : g.source ? `Ad: ${esc(g.source)}` : "Ad without a name"} <span class="muted" style="font-weight:400">(${n} ${n === 1 ? "player" : "players"})</span></summary>
+  return `<details${g.source === "*" ? " open" : ""}><summary style="font-weight:700;margin:14px 0 6px;cursor:pointer">${g.source === "*" ? "All ads together" : g.source ? `Ad: ${esc(g.source)}` : "Ad without a name"} <span class="muted" style="font-weight:400">(${n} ${n === 1 ? "player" : "players"})</span></summary>
 <div class="wrap"><table><tr><th>Step</th>${kinds.map(([, l]) => `<th>${l}</th>`).join("")}</tr>
 ${steps.map(([l, k, c]) => `<tr${c ? ` class="${c}"` : ""}><td>${l}</td>${kinds.map(([t]) => cell(g[t][k], ...firstOf(g[t], k, g[t].started))).join("")}</tr>`).join("")}
 <tr><td>Back the next day</td>${kinds.map(([t]) => cell(g[t].back, g[t].backOf, `${pct(g[t].back, g[t].backOf)} of ${g[t].backOf}`)).join("")}</tr>
 </table></div></details>`;
+}).join("")}
+<h2>Inside each tutorial, step by step</h2>
+<p class="muted">The same ad players, one tutorial at a time, from Dec 27 (afternoon) on. "Got here": how many, and the share of all who opened it. "Left here": this was the last thing they did (or are doing right now). A step in <i>italics</i> is optional.</p>
+${[["solve", "Tutorial 2", "Skipped the tutorial"], ["old", "Old", "Hid the tips"], ["easy", "Old, 3× grid 1", "Hid the tips"]].map(([k, name, skip]) => {
+  const t = TT[0].inside[k], most = Math.max(...t.steps.map(x => (x.key === "g3-solved" ? 0 : x.left)));
+  const of = v => `<td>${v}<br><span class="muted">${pct(v, t.n)}</span></td>`;
+  const head = l => `<tr class="part"><td colspan="3">${l}</td></tr>`;
+  return `<details open><summary style="font-weight:700;margin:14px 0 6px;cursor:pointer">${name} <span class="muted" style="font-weight:400">(${t.n} ${t.n === 1 ? "player" : "players"})</span></summary>
+${t.n ? `<div class="wrap"><table class="steps"><tr><th>Step</th><th>Got here</th><th>Left here</th></tr>
+${t.steps.map(x => (!x.key ? head(x.label) : `<tr><td>${x.opt ? `<i>${x.label}</i>` : x.label}</td>${of(x.n)}${x.opt || x.key === "g3-solved" ? "<td></td>" : x.left ? of(x.left).replace("<td>", x.left === most ? `<td class="most">` : "<td>") : `<td class="muted">0</td>`}</tr>`)).join("")}
+${head(skip)}${t.skips.map(x => `<tr><td>${x.label}</td>${of(x.n)}<td></td></tr>`).join("")}
+</table></div>` : `<p class="muted">Nobody yet since these steps are recorded.</p>`}</details>`;
 }).join("")}
 <h2>First-day funnel by source</h2>
 <p class="muted">New players on their first day, by the ad link of their first visit (none: shares, search, direct). Each step: how many got that far, and the share of everyone who opened it (the welcome card, first tap and first guess are recorded from Dec 27: a share of the players since). Days that are over only. Updated every 30 minutes.</p>

@@ -47,6 +47,46 @@ function firstSteps(has, done) {
   return { timed, welcome: timed && welcome, tap: timed && tap, guess: timed && guess, tutDone, tutSkip, g1, g2, finished };
 }
 
+// Inside each tutorial, step by step (Evaluation): [what, key], a heading (no key), or [what, key, "opt"]
+// for something they can do but don't have to. "at" is where the day's own grids begin.
+const gameSteps = (at, more = []) => [["Tapped a word", `${at}-tap`], ["Picked a word (tapped it twice)", `${at}-pick`], ["Pressed Guess", `${at}-guess`], ...more, ["Solved it", `${at}-solved`]];
+const crossStep = at => ["Crossed a word out", `${at}-cross`, "opt"];
+const dayGrids = [["Grid 2"], ["Made a guess", "g2-guess"], ["Solved it", "g2-solved"], ["Grid 3"], ["Made a guess", "g3-guess"], ["Solved it: finished the day", "g3-solved"]];
+const oldSteps = [["Welcome card"], ["Opened the game", "on"], ["Watched the example", "demo", "opt"], ["Tapped Let's go", "start"],
+  ["Grid 1, with the tips"], ...gameSteps("g1", [crossStep("g1"), ["Guessed again (or already had it)", "g1-again"]]), ...dayGrids];
+const TUT_PATHS = {
+  solve: [["Welcome card"], ["Opened the game", "on"], ["Tapped Get started", "start"],
+    ["The explanation (Next, 5 times)"], ["“We'll start in the middle”", "t1-next1"], ["“Use it to find the secret word”", "t1-next2"], ["“Green: right spot”", "t1-next3"], ["“Yellow: wrong spot”", "t1-next4"], ["“Gray: not in the word”", "t1-next5"],
+    ["Practice game 1 (half played)"], ...gameSteps("t1"),
+    ["Practice game 2 (with help)"], ["Started it", "t2-start"], ...gameSteps("t2", [crossStep("t2")]),
+    ["Practice game 3 (on their own)"], ["Started it", "t3-start"], ...gameSteps("t3", [crossStep("t3")]),
+    ["Today's grid 1"], ["Got to it (tutorial finished or skipped)", "day"], ["Made a guess", "g1-guess"], crossStep("g1"), ["Solved it", "g1-solved"], ...dayGrids],
+  old: oldSteps, easy: oldSteps
+};
+const TUT_SKIPS = {
+  solve: [["On the welcome card", ["hello"]], ["During practice game 1", ["part1"]], ["After practice game 1", ["after1"]], ["During practice game 2", ["part2"]], ["After practice game 2", ["after2"]], ["During practice game 3", ["part3", "after3"]]],
+  old: [["Before picking a word", ["pick"]], ["With a word picked", ["guess"]], ["After the first guess", ["wait", "cross"]], ["Later in grid 1", ["free"]]]
+};
+TUT_SKIPS.easy = TUT_SKIPS.old;
+// Which of its steps one player reached (a later step counts the ones before it; the day's grids
+// count Tutorial 2's only if it wasn't skipped), and the last one they got to.
+function tutSteps(kind, names, r) {
+  const has = new Set(names), path = TUT_PATHS[kind].filter(x => x[1]), main = path.filter(x => !x[2]).map(x => x[1]);
+  if (r.solved_grid_1) has.add("g1-solved");
+  if (r.solved_grid_2) has.add("g2-solved");
+  if (r.finished) has.add("g3-solved");
+  if (r.own_guess) has.add("g1-guess");
+  const day = main.indexOf("day"), skipped = names.some(n => n.startsWith("skip-"));
+  if (day >= 0 && (r.tutorial_done || skipped || main.slice(day).some(k => has.has(k)))) has.add("day");
+  let on = false;
+  for (let i = main.length - 1; i >= 0; i--) {
+    if (i === day - 1 && skipped) on = false;
+    on = on || has.has(main[i]);
+    if (on) has.add(main[i]);
+  }
+  return { has, last: main.findLast(k => has.has(k)) };
+}
+
 // The Sunday that starts the Speed week a day falls in.
 // The weekly event's week: Sunday to Saturday at first (Speed); Sunday Dec 6 on its own (no event)
 // then Monday to Sunday from Dec 7 (Survival). Same as the game.
@@ -676,9 +716,10 @@ export class Leaderboard extends DurableObject {
     const STEPS = FIRST_STEPS;
     const empty = source => ({ source, ...Object.fromEntries(["solve", "old", "easy"].map(k => [k, { started: 0, ...Object.fromEntries(STEPS.map(x => [x, 0])), backOf: 0, back: 0 }])) });
     const all = empty("*"), ads = {};
+    const inside = Object.fromEntries(Object.keys(TUT_PATHS).map(k => [k, { n: 0, steps: TUT_PATHS[k].map(([label, key = "", opt = ""]) => ({ label, key, opt, n: 0, left: 0 })), skips: TUT_SKIPS[k].map(([label, at]) => ({ label, at, n: 0 })) }]));
     try {
       const did = (name, as) => `EXISTS (SELECT 1 FROM events x WHERE x.day = e.day AND x.name = '${name}' AND x.device = e.device) AS ${as}`;
-      const rows = this.sql.exec(`SELECT e.day, e.name,
+      const rows = this.sql.exec(`SELECT e.day, e.name, e.device,
           COALESCE((SELECT v.ad FROM visits v WHERE v.day = e.day AND v.device = e.device), '') AS ad,
           ${["first-open", "first-start", "first-tap", "first-guess", "tutorial-done", "own-guess", "solved-grid-1", "solved-grid-2"].map(n => did(n, n.replaceAll("-", "_"))).join(", ")},
           EXISTS (SELECT 1 FROM events x WHERE x.day = e.day AND x.name >= 'tutorial-skip-' AND x.name < 'tutorial-skip.' AND x.device = e.device) AS tutorial_skip,
@@ -693,8 +734,23 @@ export class Leaderboard extends DurableObject {
         for (const k of STEPS) t[k] += s[k];
         if (r.day < over) { t.backOf++; t.back += r.back; }
       }
+      // The steps inside each tutorial (from Dec 27 on), read by day and name (the table's own order).
+      const days = [...new Set(rows.map(r => r.day))].sort().slice(-60), marks = days.map(() => "?").join(", ");
+      const mine = {};
+      if (days.length) for (const [from, cut] of [["step-", 5], ["tutorial-skip-", 9]]) {
+        for (const x of this.sql.exec(`SELECT day, device, name FROM events WHERE day IN (${marks}) AND name >= '${from}' AND name < '${from.slice(0, -1)}.'`, ...days)) (mine[`${x.day} ${x.device}`] ||= []).push(x.name.slice(cut));
+      }
+      for (const r of rows) {
+        const names = mine[`${r.day} ${r.device}`] || [], kind = r.name.slice(4), t = inside[kind];
+        if (!names.includes("on")) continue; // (their steps weren't recorded)
+        const { has, last } = tutSteps(kind, names, r);
+        t.n++;
+        for (const x of t.steps) if (x.key) { x.n += has.has(x.key); x.left += last === x.key; }
+        for (const x of t.skips) x.n += x.at.some(k => names.includes(`skip-${k}`));
+      }
     } catch (e) { /* no events yet */ }
     const size = g => g.solve.started + g.old.started + g.easy.started;
+    all.inside = inside;
     const data = [all, ...Object.values(ads).sort((a, b) => size(b) - size(a))];
     this.tt = { at: Date.now(), data };
     return data;
