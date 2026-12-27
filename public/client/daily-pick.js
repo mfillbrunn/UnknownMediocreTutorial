@@ -1280,7 +1280,7 @@
   // show: the survey and the daily reminder's yes / no.
   // (The first-day steps too, for the admin's funnel by source: Play, the tutorial, the first
   // guess of their own, grids 1 and 2. Once per browser a day.)
-  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|solved-grid-[12]$|onb-|clue-|simple-|tut-(solve|short|old|easy)$)/;
+  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|first-(open|start|tap|guess)$|solved-grid-[12]$|onb-|clue-|simple-|tut-(solve|short|old|easy)$)/;
   const eventsSent = new Set();
   function track(name, title) {
     if (DEMO) return;
@@ -1291,9 +1291,29 @@
       const device = boardDevice();
       if (!ev || !device || eventsSent.has(ev) || !DB_EVENTS.test(ev)) return;
       eventsSent.add(ev);
-      boardPost("event", { device, name: ev }).catch(() => { /* offline: skip */ });
+      // (The puzzle's day, so a game that runs past midnight stays one day. Offline: sent with the next visit.)
+      const day = slots.daily?.state?.date || today();
+      eventPost({ device, name: ev, day }).catch(() => eventsLater([...eventsWaiting(), { name: ev, day }]));
     } catch (e) { /* never break the game */ }
   }
+
+  // (keepalive: still sent when the player leaves right after)
+  const eventPost = body => fetch(`${API()}/api/event`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true });
+  const EVENTS_KEY = "unstruck.eventsLater"; // steps that couldn't be sent (not umt.*: never synced)
+  const eventsWaiting = () => { try { return JSON.parse(localStorage.getItem(EVENTS_KEY)) || []; } catch (e) { return []; } };
+  const eventsLater = list => { try { if (list.length) localStorage.setItem(EVENTS_KEY, JSON.stringify(list.slice(-20))); else localStorage.removeItem(EVENTS_KEY); } catch (e) { /* storage blocked */ } };
+  function eventsRetry() {
+    const list = eventsWaiting(), device = boardDevice();
+    if (!list.length || !device || DEMO) return;
+    eventsLater([]);
+    list.filter(x => dayIndex(today()) - dayIndex(x.day) <= 1).forEach(x => eventPost({ device, name: x.name, day: x.day }).catch(() => eventsLater([...eventsWaiting(), x])));
+  }
+  window.addEventListener("online", eventsRetry);
+  // A new player's first minute, for the admin's Evaluation tab: opened the game, went past the
+  // welcome card, tapped a word, made a guess (the tutorial's games count too). Only on their first day.
+  const FIRST_KEY = "unstruck.firstDay";
+  function firstOpen() { try { localStorage.setItem(FIRST_KEY, today()); } catch (e) { return; } track("first-open"); }
+  function firstStep(step) { try { if (localStorage.getItem(FIRST_KEY) === (slots.daily?.state?.date || today())) track(`first-${step}`); } catch (e) { /* storage blocked */ } }
 
   // Visitors from an ad (a link with ?utm_source=...): their arrival, then
   // each step of their first day (Play, tutorial, finishing), counted apart
@@ -5030,6 +5050,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   function onWordClick(word, act = "pick") {
     const r = round();
     if (r.solved || r.guesses.includes(word)) return;
+    firstStep("tap");
     if (tip && tip.stage !== "pick") tipHide();
     if (tutMsg?.drop) tutHide();
     if (coach && !coachAllows(word)) return;
@@ -5244,6 +5265,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     coachBeforeGuess();
     if (game === "match" && !state.startedAt) matchBegin(); // (the 5 minutes can't be skipped: a first guess starts them)
     const coachGuess = !!coach;
+    firstStep("guess");
     if (playMode === "daily" && game === "daily" && !coachGuess) track("own-guess"); // (a guess of their own, not one the tutorial walks them through)
     if (playMode === "daily" && totalGuesses() === 0) { track("started"); if (REF_VIA) track(`via-${REF_VIA}-play`); }
     if (state.adPuzzle) track("adpuzzle-guessed");
@@ -6467,6 +6489,8 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
       loadTracked = true;
       const kind = !introSeen() && !Object.keys(loadHistory()).length ? "new" : over() ? "finished" : totalGuesses() > 0 || (state.elapsed || 0) > 0 ? "inprogress" : "unplayed";
       track(`load-${kind}`);
+      if (kind === "new") firstOpen();
+      setTimeout(eventsRetry, 4000);
       setTimeout(pushSync, 3000);
       if (REF_VIA) track(`via-${REF_VIA}-open`);
       if (FRIEND) track("arrive-friend", `friend scored ${FRIEND.score}`);
@@ -6891,9 +6915,10 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
       <button type="button" class="dp-link dp-hello-skip" data-hello-skip>Skip to today's puzzle</button></div>`;
     el.addEventListener("click", event => { 
       event.stopPropagation();
-      if (event.target.closest("[data-hello-skip]") && !el.classList.contains("is-going")) { el.remove(); return solveSkip("hello"); }
+      if (event.target.closest("[data-hello-skip]") && !el.classList.contains("is-going")) { firstStep("start"); el.remove(); return solveSkip("hello"); }
       if (!event.target.closest(".dp-start-play") || el.classList.contains("is-going")) return;
       track("welcome-closed");
+      firstStep("start");
       el.classList.add("is-going");
       setTimeout(() => { el.remove(); solveSaid = ""; solveFx.key = ""; if (state?.solveTut) render(); }, 150);
     });
@@ -7294,7 +7319,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
       <button type="button" class="dp-next dp-start-play">Let's go</button></div>`;
     let done = false;
     const timers = [];
-    const close = () => { if (done) return; done = true; timers.forEach(clearTimeout); track("welcome-closed"); el.remove(); then(); };
+    const close = () => { if (done) return; done = true; timers.forEach(clearTimeout); track("welcome-closed"); firstStep("start"); el.remove(); then(); };
     let demo = null;
     // A tap on the picture ("How to play") plays it; anywhere else closes the card.
     el.addEventListener("click", event => {
