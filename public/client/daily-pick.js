@@ -3135,12 +3135,12 @@
     // (The same row as on the results: "Weekly event: Climb  Rules  Play".)
     return `<div class="dp-evt dp-end-evt es-rise" style="animation-delay:${t0 + 1200}ms"><div class="dp-evt-row"><span class="dp-evt-k">Weekly event:</span><span class="dp-evt-v">${weekName()}<button type="button" class="dp-evt-go" data-end="weekly">Play</button></span></div></div>`;
   }
-  // The words that were still possible after each guess: 16 → 3 → 1 (the secret), or a red X if lost.
+  // The words that were still possible after each guess: 16 → 3 → a check (solved), or a red X if lost.
   function leftTrail(p, r) {
     const left = r.guesses.map((g, k) => p.words.filter(w => r.guesses.slice(0, k + 1).every(x => modeKey(p, x, w) === modeKey(p, x, p.answer)) && (w === p.answer || !r.guesses.slice(0, k + 1).includes(w))).length);
     const steps = [p.words.length, ...left].map(n => `<i>${n}</i>`);
-    if (r.lost) steps.push(`<i class="is-x">&#10005;</i>`); else steps[steps.length - 1] = `<i class="is-hit">1</i>`;
-    return `<span class="dp-trail" role="img" aria-label="Words left after each guess: ${[p.words.length, ...left].join(", ")}${r.lost ? ", out of guesses" : ""}">${steps.join("<em>→</em>")}</span>`;
+    if (r.lost) steps.push(`<i class="is-x">&#10005;</i>`); else steps[steps.length - 1] = `<i class="is-hit">&#10003;</i>`;
+    return `<span class="dp-trail" role="img" aria-label="Words left after each guess: ${[p.words.length, ...left].join(", ")}${r.lost ? ", out of guesses" : ", solved"}">${steps.join("<em>→</em>")}</span>`;
   }
   function endScreen() {
     const par = G().par, total = totalGuesses(), diff = total - par;
