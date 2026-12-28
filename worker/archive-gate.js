@@ -292,7 +292,10 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:6px;borde
   html += `<tr><td>Says they've played</td><td>–</td><td>${times(groups.regular)}</td></tr>`;
   html += `<tr><td>Picked (what would bring them back / make it better)</td><td>${wants(groups.new)}</td><td>${wants(groups.regular)}</td></tr></table></div>`;
   html += `<p class="muted">Ratings are 1–5. New players are asked after their first day; regulars after their 4th day.${surveyTotal > 500 ? ` Counted from the newest 500 of ${surveyTotal} saved answers.` : ""}</p>`;
-  html += `<h2>Survival</h2><p>Enjoyed it: <b>${avg(groups.survival, "fun")}</b> · ${groups.survival.length} answers (asked once, after a player's first run)</p>` +
+  const taps = ["tapyes", "tapmaybe", "tapno"].map(k => c("survival", k)), tapped = taps[0] + taps[1] + taps[2];
+  html += `<h2>Survival</h2><p class="muted">"Did you enjoy Survival?", asked once per player, after their first run.</p>
+<div class="wrap"><table><tr><th>Yes</th><th>It was OK</th><th>Not really</th><th>Answers</th></tr><tr>${taps.map(n => `<td><b>${n}</b>${tapped ? ` <span class="muted">${Math.round((n / tapped) * 100)}%</span>` : ""}</td>`).join("")}<td>${tapped}</td></tr></table></div>
+<p>From "More questions", rated 1–5: <b>${avg(groups.survival, "fun")}</b></p>` +
     (groups.survival.filter(r => r.data.wish).map(r => `<div class="q"><div class="muted">${esc(r.day)} · ${r.played} days played<span class="tag">${esc(r.device)}</span></div>${esc(r.data.wish)}</div>`).join("") || "");
   // Every answer, with how much that player has played (now, not just when they answered).
   const since = d => d ? Math.round((Date.parse(r0day) - Date.parse(d)) / 86400000) + 1 : "–";
