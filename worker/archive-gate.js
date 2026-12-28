@@ -276,7 +276,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:6px;borde
   if (!loggedIn) return new Response(head + `<p>Players' answers are only shown when you're logged in.</p></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
   // Answers with nothing filled in (sent before empty ones were dropped) aren't shown.
   const rows = (await stub.adminSurveys()).filter(r => Object.keys(r.data).some(k => k !== "days" && k !== "first"));
-  const groups = { new: rows.filter(r => r.kind === "new"), regular: rows.filter(r => r.kind === "regular"), survival: rows.filter(r => r.kind === "survival") };
+  const groups = { new: rows.filter(r => r.kind === "new"), regular: rows.filter(r => r.kind === "regular"), survival: rows.filter(r => r.kind === "survival" && r.day < "2026-12-28"), survival2: rows.filter(r => r.kind === "survival2" || (r.kind === "survival" && r.day >= "2026-12-28")) };
   const avg = (list, k) => { const v = list.map(r => r.data[k]).filter(x => typeof x === "number" && x > 0); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) + ` <span class="muted">(${v.length})</span>` : "–"; };
   const count = (list, k, v) => list.filter(r => r.data[k] === v).length;
   const wants = list => { const c = {}; list.forEach(r => (r.data.want || []).forEach(w => { c[w] = (c[w] || 0) + 1; })); return Object.entries(c).sort((a, b) => b[1] - a[1]).map(([w, n]) => `${esc(w)} <b>${n}</b>`).join(" · ") || "–"; };
@@ -284,7 +284,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:6px;borde
   const c = (k, f) => C[k]?.[f] || 0;
   // Who saw it, said no, said yes then left, or sent answers (browsers, all time).
   let html = `<h2>Who answered</h2><div class="wrap"><table><tr><th></th><th>Asked</th><th>Enjoyed it: yes / not really</th><th>One tap: yes / maybe / no</th><th>Said no</th><th>Said yes</th><th>Left it (Not now)</th><th>Sent answers</th></tr>` +
-    [["new", "New players"], ["regular", "Regulars"], ["survival", "Survival"]].map(([k, l]) => `<tr><td>${l}</td><td>${c(k, "shown")}</td><td>${k === "survival" ? "–" : `${c(k, "enjoyyes")} / ${c(k, "enjoyno")}`}</td><td>${c(k, "tapyes")} / ${c(k, "tapmaybe")} / ${c(k, "tapno")}</td><td>${c(k, "decline")}</td><td>${c(k, "accept")}</td><td>${c(k, "skip")}</td><td>${c(k, "sent")}</td></tr>`).join("") +
+    [["new", "New players"], ["regular", "Regulars"], ["survival2", "New Survival"], ["survival", "Old Survival"]].map(([k, l]) => `<tr><td>${l}</td><td>${c(k, "shown")}</td><td>${k.startsWith("survival") ? "–" : `${c(k, "enjoyyes")} / ${c(k, "enjoyno")}`}</td><td>${c(k, "tapyes")} / ${c(k, "tapmaybe")} / ${c(k, "tapno")}</td><td>${c(k, "decline")}</td><td>${c(k, "accept")}</td><td>${c(k, "skip")}</td><td>${c(k, "sent")}</td></tr>`).join("") +
     `</table></div><p class="muted">Counts browsers. "Asked" started counting with the survey; "Said no / yes" from the yes/no question onward. Empty sends count as "Not now". From Dec 10 the question is one tap: new players "Will you play again tomorrow?", regulars "Will you keep playing?" (yes = every day, maybe = sometimes), Survival "Did you enjoy it?". Then "Tell us more" (Said yes) opens the full questions.</p>`;
   html += `<h2>Answers</h2><div class="wrap"><table><tr><th></th><th>New players (day 1)</th><th>Regulars</th></tr><tr><td>Answers</td><td>${groups.new.length}</td><td>${groups.regular.length}</td></tr>`;
   for (const [k, l] of SURVEY_RATINGS) html += `<tr><td>${l}</td><td>${avg(groups.new, k)}</td><td>${avg(groups.regular, k)}</td></tr>`;
@@ -292,17 +292,19 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:6px;borde
   html += `<tr><td>Says they've played</td><td>–</td><td>${times(groups.regular)}</td></tr>`;
   html += `<tr><td>Picked (what would bring them back / make it better)</td><td>${wants(groups.new)}</td><td>${wants(groups.regular)}</td></tr></table></div>`;
   html += `<p class="muted">Ratings are 1–5. New players are asked after their first day; regulars after their 4th day.${surveyTotal > 500 ? ` Counted from the newest 500 of ${surveyTotal} saved answers.` : ""}</p>`;
-  const taps = ["tapyes", "tapmaybe", "tapno"].map(k => c("survival", k)), tapped = taps[0] + taps[1] + taps[2];
-  html += `<h2>Survival</h2><p class="muted">"Did you enjoy Survival?", asked once per player, after their first run.</p>
+  for (const [k, title, note] of [["survival2", "New Survival (1 life, from Dec 28)", "Asked once per player, also those who answered about the old one."], ["survival", "Old Survival (3 lives)", "Asked once per player, after their first run."]]) {
+    const taps = ["tapyes", "tapmaybe", "tapno"].map(x => c(k, x)), tapped = taps[0] + taps[1] + taps[2];
+    html += `<h2>${title}</h2><p class="muted">${note}</p>
 <div class="wrap"><table><tr><th>Yes</th><th>It was OK</th><th>Not really</th><th>Answers</th></tr><tr>${taps.map(n => `<td><b>${n}</b>${tapped ? ` <span class="muted">${Math.round((n / tapped) * 100)}%</span>` : ""}</td>`).join("")}<td>${tapped}</td></tr></table></div>
-<p>From "More questions", rated 1–5: <b>${avg(groups.survival, "fun")}</b></p>` +
-    (groups.survival.filter(r => r.data.wish).map(r => `<div class="q"><div class="muted">${esc(r.day)} · ${r.played} days played<span class="tag">${esc(r.device)}</span></div>${esc(r.data.wish)}</div>`).join("") || "");
+<p>From "More questions", rated 1–5: <b>${avg(groups[k], "fun")}</b></p>` +
+      groups[k].filter(r => r.data.wish).map(r => `<div class="q"><div class="muted">${esc(r.day)} · ${r.played} days played<span class="tag">${esc(r.device)}</span></div>${esc(r.data.wish)}</div>`).join("");
+  }
   // Every answer, with how much that player has played (now, not just when they answered).
   const since = d => d ? Math.round((Date.parse(r0day) - Date.parse(d)) / 86400000) + 1 : "–";
   const r0day = easternDate();
   const n = v => (typeof v === "number" ? v : "–");
   html += `<h2>Each answer</h2><div class="wrap"><table><tr><th>Answered</th><th>Who</th><th>Days played</th><th>Days since first seen</th><th>Enjoyed?</th><th>Back tomorrow?</th><th>Says played</th><th>Enjoy</th><th>Hard</th><th>Come back</th><th>Picked</th><th>Wish / why not</th></tr>` +
-    rows.filter(r => Object.keys(r.data).some(k => !["days", "first", "enjoyed", "next"].includes(k))).map(r => `<tr><td>${esc(r.day)}</td><td>${r.kind === "new" ? "New" : r.kind === "survival" ? "Survival" : "Regular"}<span class="tag">${esc(r.device)}</span></td><td>${r.played ?? r.data.days ?? "–"}${r.played != null && r.data.days != null && r.played !== r.data.days ? ` <span class="muted">(${r.data.days} then)</span>` : ""}</td><td>${since(r.data.first)}</td><td>${r.data.enjoyed === "yes" ? "Yes" : r.data.enjoyed === "no" ? "<b>Not really</b>" : "–"}</td><td>${{ yes: "Yes", maybe: "Maybe", no: "<b>No</b>" }[r.data.next] || "–"}</td><td>${esc(r.data.times || "–")}</td><td>${n(r.data.fun)}</td><td>${n(r.data.hard)}</td><td>${n(r.data.again)}</td><td>${esc((r.data.want || []).join(", ")) || "–"}</td><td>${esc(r.data.wish || "")}${r.data.whynot ? `${r.data.wish ? "<br>" : ""}<span class="muted">Why not:</span> ${esc(r.data.whynot)}` : ""}</td></tr>`).join("") + `</table></div>
+    rows.filter(r => Object.keys(r.data).some(k => !["days", "first", "enjoyed", "next"].includes(k))).map(r => `<tr><td>${esc(r.day)}</td><td>${r.kind === "new" ? "New" : r.kind.startsWith("survival") ? "Survival" : "Regular"}<span class="tag">${esc(r.device)}</span></td><td>${r.played ?? r.data.days ?? "–"}${r.played != null && r.data.days != null && r.played !== r.data.days ? ` <span class="muted">(${r.data.days} then)</span>` : ""}</td><td>${since(r.data.first)}</td><td>${r.data.enjoyed === "yes" ? "Yes" : r.data.enjoyed === "no" ? "<b>Not really</b>" : "–"}</td><td>${{ yes: "Yes", maybe: "Maybe", no: "<b>No</b>" }[r.data.next] || "–"}</td><td>${esc(r.data.times || "–")}</td><td>${n(r.data.fun)}</td><td>${n(r.data.hard)}</td><td>${n(r.data.again)}</td><td>${esc((r.data.want || []).join(", ")) || "–"}</td><td>${esc(r.data.wish || "")}${r.data.whynot ? `${r.data.wish ? "<br>" : ""}<span class="muted">Why not:</span> ${esc(r.data.whynot)}` : ""}</td></tr>`).join("") + `</table></div>
     <p class="muted">Only answers with more than the two quick taps (ratings, picks or something written). The quick taps alone are counted in "Who answered" at the top.</p>`;
   const texts = rows.filter(r => SURVEY_TEXTS.some(([k]) => k !== "wish" && r.data[k]));
   if (texts.length) {

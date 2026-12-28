@@ -2622,15 +2622,18 @@
     try { localStorage.setItem(SURVEY_KEY, JSON.stringify(seen)); } catch (e) { return; }
     surveyPop(kind);
   }
-  // Once per player: after their first finished Survival run.
+  // Once per player, after a finished Survival run; and once more for the new Survival (one life, from
+  // Dec 28), also for those who answered about the old one. Its answers are saved apart ("survival2").
+  const SURVIVAL_NEW = "2026-12-28";
   function surveySurvival() {
     if (DEMO || !survival() || !over() || !popFree()) return;
     let seen = {};
     try { seen = JSON.parse(localStorage.getItem(SURVEY_KEY) || "{}"); } catch (e) { return; }
-    if (seen.survival) return;
-    seen.survival = today();
+    const kind = state.date >= SURVIVAL_NEW ? "survival2" : "survival";
+    if (seen[kind] || (kind === "survival2" && seen.survival >= SURVIVAL_NEW)) return;
+    seen[kind] = today();
     try { localStorage.setItem(SURVEY_KEY, JSON.stringify(seen)); } catch (e) { return; }
-    surveyPop("survival");
+    surveyPop(kind);
   }
   // First one tap: did you enjoy it? (a smiling or a frowning face). Then:
   // ok to answer a few questions? A no just says thanks.
@@ -2642,7 +2645,7 @@
     el.id = "dpSurvey";
     el.className = "dp-survey";
     surveyCloses(el, kind);
-    if (kind !== "survival") {
+    if (!kind.startsWith("survival")) {
       el.innerHTML = `<div class="dp-sv-card dp-sv-ask" role="dialog" aria-label="Quick question">${SV_X}
         <div class="dp-sv-h">Did you enjoy playing Unstruck?</div>
         <div class="dp-sv-faces"><button type="button" data-face="yes" aria-label="Yes">${FACE("yes")}<span>Yes</span></button><button type="button" data-face="no" aria-label="No">${FACE("no")}<span>Not really</span></button></div></div>`;
@@ -2670,7 +2673,8 @@
   const SURVEY_TAP = {
     new: ["Will you play again tomorrow?", [["yes", "Yes"], ["maybe", "Maybe"], ["no", "No"]]],
     regular: ["Will you keep playing?", [["yes", "Every day"], ["maybe", "Sometimes"], ["no", "Probably not"]]],
-    survival: ["Did you enjoy Survival?", [["yes", "Yes"], ["maybe", "It was OK"], ["no", "Not really"]]]
+    survival: ["Did you enjoy Survival?", [["yes", "Yes"], ["maybe", "It was OK"], ["no", "Not really"]]],
+    survival2: ["Did you enjoy the new Survival?", [["yes", "Yes"], ["maybe", "It was OK"], ["no", "Not really"]]]
   };
   function surveyAsk(el, kind, enjoyed) {
     const [q, opts] = SURVEY_TAP[kind] || SURVEY_TAP.regular;
@@ -2717,13 +2721,13 @@
       `${chips}${text("wish", "Explain more")}`
     ];
     // After a Survival run: one question and room for ideas.
-    if (kind === "survival") steps.splice(0, steps.length, `${scale("fun", "Did you enjoy Survival?", "Not really", "Loved it")}${text("wish", "Ideas to make it better?")}`);
+    if (kind.startsWith("survival")) steps.splice(0, steps.length, `${scale("fun", "Did you enjoy Survival?", "Not really", "Loved it")}${text("wish", "Ideas to make it better?")}`);
     const el = document.createElement("div");
     el.id = "dpSurvey";
     el.className = "dp-survey";
     surveyCloses(el, kind);
     el.innerHTML = `<div class="dp-sv-card" role="dialog" aria-label="Quick survey">${SV_X}
-      <div class="dp-sv-h">${kind === "new" ? "How was your first day?" : kind === "survival" ? "How was Survival?" : "Quick check-in"}</div>
+      <div class="dp-sv-h">${kind === "new" ? "How was your first day?" : kind.startsWith("survival") ? "How was Survival?" : "Quick check-in"}</div>
       ${steps.map((h, i) => `<div class="dp-sv-step" data-step="${i}"${i ? " hidden" : ""}>${h}</div>`).join("")}
       <div class="dp-sv-foot"><button type="button" class="dp-link" data-sv="back">Not now</button><span class="dp-sv-dots">${steps.map((_, i) => `<i class="${i ? "" : "is-on"}"></i>`).join("")}</span><button type="button" class="dp-next" data-sv="next">Next</button></div>
     </div>`;
