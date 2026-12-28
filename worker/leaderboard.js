@@ -605,6 +605,12 @@ export class Leaderboard extends DurableObject {
     const rows = this.sql.exec(`SELECT name, COUNT(DISTINCT device) AS n FROM events WHERE name IN (${names.map(() => "?").join(",")}) GROUP BY name`, ...names).toArray();
     const out = {};
     for (const r of rows) { const m = r.name.match(/survey-(shown|enjoyyes|enjoyno|tapyes|tapmaybe|tapno|why|whyskip|accept|decline|skip|sent)-(new|regular|survival)$/); if (m) (out[m[2]] ||= {})[m[1]] = (out[m[2]]?.[m[1]] || 0) + r.n; }
+    // Survival's one tap: from the saved answers (its taps weren't counted as events before Dec 28).
+    try {
+      const s = out.survival ||= {};
+      s.tapyes = s.tapmaybe = s.tapno = 0;
+      for (const r of this.sql.exec(`SELECT json_extract(data, '$.next') AS tap, COUNT(*) AS n FROM surveys WHERE kind = 'survival' GROUP BY tap`).toArray()) if (["yes", "maybe", "no"].includes(r.tap)) s[`tap${r.tap}`] = r.n;
+    } catch (e) { /* no answers yet */ }
     return out;
   }
 

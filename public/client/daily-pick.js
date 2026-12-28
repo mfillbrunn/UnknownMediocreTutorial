@@ -1289,7 +1289,7 @@
   const eventsSent = new Set();
   function track(name, title) {
     if (DEMO) return;
-    const path = `${game === "daily" ? "" : `${game}-`}${name}`;
+    const path = `${game === "daily" || name.startsWith("survey-") ? "" : `${game}-`}${name}`; // (Survival's survey: counted under its own name)
     try {
       if (KEY_EVENTS.has(name)) window.goatcounter?.count?.({ path: `unstruck-${path}`, title: title || name, event: true });
       const ev = path.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 48);
