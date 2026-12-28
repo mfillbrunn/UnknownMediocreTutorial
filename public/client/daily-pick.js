@@ -5053,7 +5053,6 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
       ${tourneyNow() ? ""
         : row(!sped && !eventPaused() && store.get(EVENT_SEEN_KEY) !== speedWeek(today()) ? " is-fresh" : "", "Weekly event:", eventPaused() ? `<span>${weekName()} <span class="dp-evt-soon">(tomorrow)</span></span>` : `${weekName()}${sped ? play("speed", isClimb(speedWeek(today())) ? `${sped.guesses} guesses` : isNeg(speedWeek(today())) ? `${sped.score} ${sped.score === 1 ? "pick" : "picks"}` : `${sped.score} ${sped.score === 1 ? "grid" : "grids"}`, "dp-evt-done") : play("speed", "Play")}`)}
       ${specialRow(row)}
-      ${!tourneyNow() && TOURNEY_WEEKS[addDays(speedWeek(today()), 7)] ? row("", "Starting Monday:", `Tournament ${play("", "About").replace('data-game=""', "data-tourney-open")}`) : ""}
       ${themes ? row(" is-today", "Sunday theme:", themesLine(themes)) : ""}
       ${!bonus ? "" : row(fri === t ? " is-today" : "", "Friday special 4th grid", fri !== t ? kind
         : done ? play("sunday", `${name}: ${done.score} ${done.score === 1 ? "guess" : "guesses"}`, "dp-evt-done") : `${kind}${play("sunday", "Play")}`)}
