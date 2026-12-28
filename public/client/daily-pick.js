@@ -6000,11 +6000,11 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   // with two small tips on grid 1 (shortTip); grids 2 and 3 are explained once, on their first guess.
   const shortTut = () => store.get(ONB_KEY) === "short";
   const solveParts = () => (shortTut() ? 1 : 3);
-  // A brand-new player (nothing played yet): they get the tutorial.
-  // Test for visitors from a Reddit ad: one of three at random, kept for this browser, and counted
-  // as tut-... (admin, Tutorial test): "solve" (Tutorial 2), "old" (tips on today's grid 1),
-  // or "easy" (the same, and the first day's three grids all show grid 1's feedback). "short" is over (Dec 26);
-  // a player who was in it goes on with it.
+  // A brand-new player (nothing played yet): "old", the tips on today's grid 1.
+  // Test for visitors from a Reddit ad: one of two at random, kept for this browser, and counted
+  // as tut-... (admin, Tutorial test): "old", or "easy" (the same, and the first day's three grids all
+  // show grid 1's feedback). "short" (Dec 26) and "solve" (Tutorial 2, Dec 29) are over: fewer finished;
+  // a player who was in one goes on with it.
   const fromAd = () => { try { const ad = JSON.parse(localStorage.getItem(AD_KEY) || "null"); return !!ad && ad.src === "reddit" && ad.day === today(); } catch (e) { return false; } };
   const easyGrids = list => list.map(p => ({ ...p, ...LEVELS[0] }));
   function easyDay() {
@@ -6019,7 +6019,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     const had = store.get(ONB_KEY);
     if (had === "solve" || had === "short") return true;
     if (had === "old" || had === "easy" || DEMO || Object.keys(loadHistory()).length) return false;
-    const ad = fromAd(), pick = ad ? ["solve", "old", "easy"][Math.floor(Math.random() * 3)] : "solve";
+    const ad = fromAd(), pick = ad ? ["old", "easy"][Math.floor(Math.random() * 2)] : "old";
     store.set(ONB_KEY, pick);
     if (ad && store.get(ONB_KEY) === pick) {
       track(`tut-${pick}`);
