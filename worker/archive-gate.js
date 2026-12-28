@@ -14,6 +14,7 @@
 import { EmailMessage } from "cloudflare:email";
 import archivePage from "../dist/archive.html";
 import { handleApi, Leaderboard, netTag, easternDate, easternWeek } from "./leaderboard.js";
+import { TOURNEY_WEEKS } from "./events.js";
 
 // The leaderboard's Durable Object class has to be exported from here.
 export { Leaderboard };
@@ -106,12 +107,13 @@ async function adminLoggedIn(request, password) {
   const got = (request.headers.get("Cookie") || "").split(/;\s*/).find(c => c.startsWith(ADMIN_COOKIE + "="));
   return !!got && sameText(got.slice(ADMIN_COOKIE.length + 1), await adminToken(password));
 }
+// (Tournament: only in a tournament week; /admin?view=tourney always works.)
 // The admin tabs: "" (scores), "key" and "stats"; anything else is the scores.
 const adminView = v => (v === "key" || v === "eval" || v === "survey" || v === "notify" || v === "bugs" || v === "tourney" ? v : v === "stats" ? "key" : "");
 const adminHref = v => (adminView(v) ? `/admin?view=${adminView(v)}` : "/admin");
 function adminTabs(on, loggedIn) {
   const tab = (v, label) => `<a href="${adminHref(v)}" style="text-decoration:none;padding:6px 12px;border-radius:999px;${v === on ? "background:#f1ece2;color:#1b1a18" : "color:#f1ece2;border:1px solid #34312d"}">${label}</a>`;
-  return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px">${tab("key", "Key stats")}${tab("eval", "Evaluation")}${tab("", "Scores")}${tab("survey", "Survey")}${tab("notify", "Notifications")}${tab("bugs", "Bugs")}${tab("tourney", "Tournament")}${adminLoginBar(loggedIn, on)}</div>`;
+  return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px">${tab("key", "Key stats")}${tab("eval", "Evaluation")}${tab("", "Scores")}${tab("survey", "Survey")}${tab("notify", "Notifications")}${tab("bugs", "Bugs")}${TOURNEY_WEEKS[easternWeek()] || on === "tourney" ? tab("tourney", "Tournament") : ""}${adminLoginBar(loggedIn, on)}</div>`;
 }
 function adminLogin(status, message, back = "") {
   return page(status, "Admin log in", `${message ? `<p>${message}</p>` : ""}
