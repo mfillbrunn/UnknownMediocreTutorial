@@ -612,15 +612,15 @@ export class Leaderboard extends DurableObject {
   adminSurveyCounts() {
     // Only the survey's own names (found by the name index, not a full read).
     const names = [];
-    for (const step of ["shown", "enjoyyes", "enjoyno", "tapyes", "tapmaybe", "tapno", "why", "whyskip", "accept", "decline", "skip", "sent"]) for (const k of ["new", "regular", "survival"]) names.push(`survey-${step}-${k}`);
+    for (const step of ["shown", "enjoyyes", "enjoyno", "tapyes", "tapmaybe", "tapno", "why", "whyskip", "accept", "decline", "skip", "sent"]) for (const k of ["new", "regular", "survival", "survival2"]) names.push(`survey-${step}-${k}`);
     const rows = this.sql.exec(`SELECT name, COUNT(DISTINCT device) AS n FROM events WHERE name IN (${names.map(() => "?").join(",")}) GROUP BY name`, ...names).toArray();
     const out = {};
-    for (const r of rows) { const m = r.name.match(/survey-(shown|enjoyyes|enjoyno|tapyes|tapmaybe|tapno|why|whyskip|accept|decline|skip|sent)-(new|regular|survival)$/); if (m) (out[m[2]] ||= {})[m[1]] = (out[m[2]]?.[m[1]] || 0) + r.n; }
+    for (const r of rows) { const m = r.name.match(/survey-(shown|enjoyyes|enjoyno|tapyes|tapmaybe|tapno|why|whyskip|accept|decline|skip|sent)-(new|regular|survival2?)$/); if (m) (out[m[2]] ||= {})[m[1]] = (out[m[2]]?.[m[1]] || 0) + r.n; }
     // Survival's one tap: from the saved answers (its taps weren't counted as events before Dec 28).
     try {
-      const s = out.survival ||= {};
-      s.tapyes = s.tapmaybe = s.tapno = 0;
-      for (const r of this.sql.exec(`SELECT json_extract(data, '$.next') AS tap, COUNT(*) AS n FROM surveys WHERE kind = 'survival' GROUP BY tap`).toArray()) if (["yes", "maybe", "no"].includes(r.tap)) s[`tap${r.tap}`] = r.n;
+      // "survival2": the new Survival (one life), and the first answers of its week.
+      for (const k of ["survival", "survival2"]) Object.assign(out[k] ||= {}, { tapyes: 0, tapmaybe: 0, tapno: 0 });
+      for (const r of this.sql.exec(`SELECT CASE WHEN kind = 'survival' AND day < '2026-12-28' THEN 'survival' ELSE 'survival2' END AS k, json_extract(data, '$.next') AS tap, COUNT(DISTINCT device) AS n FROM surveys WHERE kind IN ('survival', 'survival2') GROUP BY k, tap`).toArray()) if (["yes", "maybe", "no"].includes(r.tap)) out[r.k][`tap${r.tap}`] = r.n;
     } catch (e) { /* no answers yet */ }
     return out;
   }
@@ -1145,7 +1145,7 @@ export async function handleApi(request, env) {
       return json(res, res.error ? 429 : 200);
     }
     if (url.pathname === "/api/survey") {
-      const kind = ["new", "regular", "survival"].includes(body.kind) ? body.kind : "";
+      const kind = ["new", "regular", "survival", "survival2"].includes(body.kind) ? body.kind : "";
       const answers = body.answers && typeof body.answers === "object" ? body.answers : null;
       if (!kind || !answers) return json({ error: "Bad request." }, 400);
       return json(await stub.survey(body.device, kind, answers));
