@@ -3538,6 +3538,12 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-end-card { padding: 10px 6px 9px; }
 .dp-end-card b { font-size: 28px; }
 .dp-end-remind { margin-top: 6px; }
+.dp-end-remind .dp-remind-h { font-size: 18px; }
+.dp-end-remind .dp-remind-next { font-size: 15px; opacity: 1; }
+.dp-end-remind .dp-remind-fine { font-size: 11.5px; margin-top: 7px; }
+.dp-end-remind .dp-remind-msg:empty { display: none; }
+.dp-end-remind.is-first { margin: -14px 0 -4px; padding: 11px 14px; border-color: rgba(217,166,58,.55); }
+#dailyPickScreen.dp-light .dp-end-remind.is-first { border-color: #d9a63a; }
 
 /* Tournament badges: no blinking, no outline (ready or picked). */
 .dp-ach-badge.is-ready[data-badge^="300"] .dp-ach-art { animation: none; box-shadow: none; }

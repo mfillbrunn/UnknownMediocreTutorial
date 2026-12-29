@@ -3331,6 +3331,11 @@
   }
   // A player's first day, over par, every grid solved: that's what counts, not the par.
   const firstSolved = diff => game === "daily" && diff > 0 && !state.rounds.some(r => r.lost) && Object.keys(loadHistory()).length <= 1;
+  // When the next puzzle comes (midnight in New York), in the player's own time: "midnight", "6 AM", "10:30 AM".
+  function nextPuzzleAt() {
+    const at = new Date(Math.round((Date.now() + msUntilNextDay()) / 60000) * 60000), min = at.getMinutes();
+    return !at.getHours() && !min ? "midnight" : at.toLocaleTimeString("en-US", { hour: "numeric", ...(min ? { minute: "2-digit" } : {}) });
+  }
   function endScreen() {
     const par = G().par, total = totalGuesses(), diff = total - par, first = firstSolved(diff);
     const term = first ? "ALL SOLVED" : golfTerm(diff).toUpperCase();
@@ -3354,6 +3359,10 @@
         <span class="dp-end-cnote">${leftTrail(puzzles[i], r)}</span></div>`).join("")
       + (bz ? `<div class="dp-end-card is-bonus es-rise" style="animation-delay:${t0 + 1160}ms"><span class="dp-end-cname">${bz.special ? "SPECIAL" : "BONUS"}</span><b>${bz.n}</b>
         <span class="dp-end-cnote">${bz.special ? "Christmas" : bz.kind ? bonusLabel(bz.kind) : "Grid 4"}</span></div>` : "");
+    // The reminder: on a player's first day right under their score, later at the bottom.
+    const dayOne = Object.keys(loadHistory()).length <= 1;
+    const remind = REMIND_ON && !IN_APP && !pushIsOn() && !emailIsOn() && store.get(PUSH_ASK_KEY) !== "no" ? `<div class="dp-remind dp-end-remind${dayOne ? " is-first" : ""} es-rise" id="dpEndRemind" style="animation-delay:${t0 + 1300}ms"><div class="dp-remind-h">You finished in ${total}.</div>
+      <p class="dp-remind-next">${state.date === today() ? `Tomorrow's puzzle is ready at ${nextPuzzleAt()}.` : "Today's puzzle is ready."} <b>Want a reminder?</b></p>${EMAIL_FORM}<p class="dp-remind-fine">${EMAIL_BLURB}</p><p class="dp-remind-msg" aria-live="polite"></p></div>` : "";
     const el = document.createElement("div");
     el.id = "dpEnd";
     el.className = "dp-end";
@@ -3370,10 +3379,11 @@
         <div><b class="es-pop" style="animation-delay:${t0 + 500}ms">${total}</b><span>guesses</span></div></div>
       <div class="dp-end-cards${bz ? " is-four" : ""}">${cards}</div>
       <div id="dpEndTn"></div>
+      ${dayOne ? remind : ""}
       ${tomorrowTease().replace('class="dp-next-theme"', `class="dp-next-theme es-rise" style="animation-delay:${t0 + 1200}ms"`)}
       <div class="dp-end-btns es-rise" style="animation-delay:${t0 + 1400}ms"><button type="button" class="dp-next dp-brag" data-end="share">${SHARE_LABEL}</button><button type="button" class="dp-next dp-end-close" data-end="close">See stats &amp; leaderboard</button></div>
       ${endWeekly(t0)}
-      ${REMIND_ON && !IN_APP && !pushIsOn() && !emailIsOn() && store.get(PUSH_ASK_KEY) !== "no" ? `<div class="dp-remind dp-end-remind es-rise" id="dpEndRemind" style="animation-delay:${t0 + 1300}ms"><div class="dp-remind-h">Want a reminder to come back?</div><p>${EMAIL_BLURB}</p>${EMAIL_FORM}<p class="dp-remind-msg" aria-live="polite"></p></div>` : ""}
+      ${dayOne ? "" : remind}
     </div>`;
     el.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) { track("end-remind-submit"); remindSubmit(event); } });
     el.addEventListener("click", event => {
