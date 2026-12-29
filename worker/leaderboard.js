@@ -720,25 +720,29 @@ export class Leaderboard extends DurableObject {
     if (this.tt && Date.now() - this.tt.at < 10 * 60 * 1000) return this.tt.data;
     const over = easternDate(-1);
     const STEPS = FIRST_STEPS;
-    const empty = source => ({ source, ...Object.fromEntries(["solve", "old", "easy"].map(k => [k, { started: 0, ...Object.fromEntries(STEPS.map(x => [x, 0])), backOf: 0, back: 0 }])) });
+    const empty = source => ({ source, ...Object.fromEntries(["solve", "old", "easy"].map(k => [k, { started: 0, ...Object.fromEntries(STEPS.map(x => [x, 0])), backOf: 0, back: 0, finOf: 0, finBack: 0, remind: 0, remindOn: 0 }])) });
     const all = empty("*"), ads = {};
     const inside = Object.fromEntries(Object.keys(TUT_PATHS).map(k => [k, { n: 0, steps: TUT_PATHS[k].map(([label, key = "", opt = ""]) => ({ label, key, opt, n: 0, left: 0 })), skips: TUT_SKIPS[k].map(([label, at]) => ({ label, at, n: 0 })) }]));
     try {
       const did = (name, as) => `EXISTS (SELECT 1 FROM events x WHERE x.day = e.day AND x.name = '${name}' AND x.device = e.device) AS ${as}`;
       const rows = this.sql.exec(`SELECT e.day, e.name, e.device,
           COALESCE((SELECT v.ad FROM visits v WHERE v.day = e.day AND v.device = e.device), '') AS ad,
-          ${["first-open", "first-start", "first-tap", "first-guess", "tutorial-done", "own-guess", "solved-grid-1", "solved-grid-2"].map(n => did(n, n.replaceAll("-", "_"))).join(", ")},
+          ${["first-open", "first-start", "first-tap", "first-guess", "tutorial-done", "own-guess", "solved-grid-1", "solved-grid-2", "remind-signup", "push-on"].map(n => did(n, n.replaceAll("-", "_"))).join(", ")},
           EXISTS (SELECT 1 FROM events x WHERE x.day = e.day AND x.name >= 'tutorial-skip-' AND x.name < 'tutorial-skip.' AND x.device = e.device) AS tutorial_skip,
           EXISTS (SELECT 1 FROM scores s WHERE s.day = e.day AND s.device = e.device) AS finished,
           (EXISTS (SELECT 1 FROM visits v WHERE v.day = date(e.day, '+1 day') AND v.device = e.device)
             OR EXISTS (SELECT 1 FROM scores s WHERE s.day = date(e.day, '+1 day') AND s.device = e.device)) AS back
         FROM events e WHERE e.day >= '2026-12-26' AND e.name IN ('tut-solve', 'tut-old', 'tut-easy')`).toArray();
+      // Reminders asked for that day: an email (on once its link is tapped) or notifications.
+      let mailOn = new Set();
+      try { mailOn = new Set(this.sql.exec(`SELECT device FROM reminders WHERE confirmed_at > 0`).toArray().map(x => x.device)); } catch (e) { /* none yet */ }
       for (const r of rows) for (const group of [all, ads[r.ad] ||= empty(r.ad)]) {
         const t = group[r.name.slice(4)];
         t.started++;
         const s = firstSteps(name => !!r[name.replaceAll("-", "_")], r.finished);
         for (const k of STEPS) t[k] += s[k];
-        if (r.day < over) { t.backOf++; t.back += r.back; }
+        if (r.day < over) { t.backOf++; t.back += r.back; if (r.finished) { t.finOf++; t.finBack += r.back; } }
+        if (r.finished && (r.remind_signup || r.push_on)) { t.remind++; t.remindOn += !!r.push_on || mailOn.has(r.device); }
       }
       // The steps inside each tutorial (from Dec 27 on), read by day and name (the table's own order).
       const days = [...new Set(rows.map(r => r.day))].sort().slice(-60), marks = days.map(() => "?").join(", ");

@@ -427,9 +427,15 @@ ${TT.map(g => {
   const cell = (v, of, note = pct(v, of)) => `<td>${v}<br><span class="muted" style="white-space:nowrap">${note}</span></td>`;
   const steps = [["Opened the game", "started"], ...FIRST_ROWS];
   return `<details${g.source === "*" ? " open" : ""}><summary style="font-weight:700;margin:14px 0 6px;cursor:pointer">${g.source === "*" ? "All ads together" : g.source ? `Ad: ${esc(g.source)}` : "Ad without a name"} <span class="muted" style="font-weight:400">(${n} ${n === 1 ? "player" : "players"})</span></summary>
+${(() => {
+    const t = Object.fromEntries(["back", "backOf", "finBack", "finOf", "remind", "remindOn", "finished"].map(k => [k, kinds.reduce((a, [x]) => a + g[x][k], 0)]));
+    const say = (v, of) => `<b>${pct(v, of)}</b> (${v} of ${of})`;
+    return `<p>All three tutorials together, back the next day: ${say(t.finBack, t.finOf)} of those who finished, ${say(t.back - t.finBack, t.backOf - t.finOf)} of those who didn't. Asked for a reminder: ${say(t.remind, t.finished)} of those who finished; ${t.remindOn} turned it on.</p>`;
+  })()}
 <div class="wrap"><table><tr><th>Step</th>${kinds.map(([, l]) => `<th>${l}</th>`).join("")}</tr>
 ${steps.map(([l, k, c]) => `<tr${c ? ` class="${c}"` : ""}><td>${l}</td>${kinds.map(([t]) => cell(g[t][k], ...firstOf(g[t], k, g[t].started))).join("")}</tr>`).join("")}
 <tr><td>Back the next day</td>${kinds.map(([t]) => cell(g[t].back, g[t].backOf, `${pct(g[t].back, g[t].backOf)} of ${g[t].backOf}`)).join("")}</tr>
+${[["Back, if they finished", x => [x.finBack, x.finOf]], ["Back, if they didn't finish", x => [x.back - x.finBack, x.backOf - x.finOf]], ["Asked for a reminder (of those who finished)", x => [x.remind, x.finished]], ["Turned it on (email link tapped, or notifications)", x => [x.remindOn, x.remind]]].map(([l, f]) => `<tr><td>${l}</td>${kinds.map(([t]) => { const [v, of] = f(g[t]); return cell(v, of, `${pct(v, of)} of ${of}`); }).join("")}</tr>`).join("")}
 </table></div></details>`;
 }).join("")}
 <h2>Inside each tutorial, step by step</h2>
