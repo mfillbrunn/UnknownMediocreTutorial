@@ -3342,6 +3342,9 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-end-card.is-bonus { border-color: rgba(242,198,77,.45); }
 .dp-end-card.is-bonus .dp-end-cname { color: #f2c64d; }
 .dp-end-btns { margin-top: 4px; }
+.dp-end-btns.is-past { margin-top: 0; }
+#dailyPickScreen .dp-choice[data-past-day] { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; padding: 10px 14px; }
+#dailyPickScreen .dp-choice[data-past-day] em { flex-basis: 100%; }
 /* (the buttons right under the grid boxes; the optional email box below them) */
 .dp-end-in { gap: 12px; }
 .dp-end-ring, .dp-end-ring svg { width: 104px; height: 104px; }
@@ -3349,6 +3352,12 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-end-card { padding: 10px 6px 9px; }
 .dp-end-card b { font-size: 28px; }
 .dp-end-remind { margin-top: 6px; }
+.dp-end-remind .dp-remind-h { font-size: 18px; }
+.dp-end-remind .dp-remind-next { font-size: 15px; opacity: 1; }
+.dp-end-remind .dp-remind-fine { font-size: 11.5px; margin-top: 7px; }
+.dp-end-remind .dp-remind-msg:empty { display: none; }
+.dp-end-remind.is-first { margin: -14px 0 -4px; padding: 11px 14px; border-color: rgba(217,166,58,.55); }
+#dailyPickScreen.dp-light .dp-end-remind.is-first { border-color: #d9a63a; }
 /* Tournament badges: no blinking, no outline (ready or picked). */
 .dp-ach-badge.is-ready[data-badge^="300"] .dp-ach-art { animation: none; box-shadow: none; }
 .dp-ach-badge.is-ready[data-badge^="300"] .dp-ach-art svg { filter: none; }
