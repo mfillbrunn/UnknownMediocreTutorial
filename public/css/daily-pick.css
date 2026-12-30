@@ -3531,6 +3531,9 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-end-card.is-bonus { border-color: rgba(242,198,77,.45); }
 .dp-end-card.is-bonus .dp-end-cname { color: #f2c64d; }
 .dp-end-btns { margin-top: 4px; }
+.dp-end-btns.is-past { margin-top: 0; }
+#dailyPickScreen .dp-choice[data-past-day] { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; padding: 10px 14px; }
+#dailyPickScreen .dp-choice[data-past-day] em { flex-basis: 100%; }
 /* (the buttons right under the grid boxes; the optional email box below them) */
 .dp-end-in { gap: 12px; }
 .dp-end-ring, .dp-end-ring svg { width: 104px; height: 104px; }

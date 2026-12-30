@@ -92,11 +92,8 @@
   const EXPERIMENTAL_BUTTON = false;
   // "Past games" on the Daily's results: replay any of the last few days
   // (they count apart, like the archive: no streak, no stats).
-  // Just yesterday, so it's a treat, not a binge; a new player's first week
-  // (from the first Daily they played) gets the last three, to get hooked.
-  const PAST_DAYS = 1;
-  const PAST_DAYS_NEW = 3;
-  const NEW_PLAYER_DAYS = 7;
+  // The last ten days, for everyone.
+  const PAST_DAYS = 10;
   // Experimental's third set: the Daily's three rules on smaller grids of 12 words.
   const MINI_ENABLED = false;
   const MINI_WORDS = 12;
@@ -3383,6 +3380,7 @@
       ${tomorrowTease().replace('class="dp-next-theme"', `class="dp-next-theme es-rise" style="animation-delay:${t0 + 1200}ms"`)}
       <div class="dp-end-btns es-rise" style="animation-delay:${t0 + 1400}ms"><button type="button" class="dp-next dp-brag" data-end="share">${SHARE_LABEL}</button><button type="button" class="dp-next dp-end-close" data-end="close">See stats &amp; leaderboard</button></div>
       ${endWeekly(t0)}
+      ${pastDays().length ? `<div class="dp-end-btns is-past es-rise" style="animation-delay:${t0 + 1500}ms"><button type="button" class="dp-next dp-end-close" data-end="past">Play past games</button></div>` : ""}
       ${dayOne ? "" : remind}
     </div>`;
     el.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) { track("end-remind-submit"); remindSubmit(event); } });
@@ -3413,6 +3411,7 @@
       if (tour?.onEnd) { tour = null; ["dpTourDim", "dpTourSay", "dpTourHand", "dpTourPointer"].forEach(id => $(id)?.remove()); }
       el.remove();
       $("dailyPickScreen")?.classList.remove("has-end");
+      if (b.dataset.end === "past") { track("end-past"); return openPast(); } // (over the results)
       if (game === "daily" && playMode === "daily" && !DEMO) setTimeout(maybeWinnerNews, 900); // (held while the end screen was up)
       maybeStartTour();
       if (!tour) setTimeout(afterResults, 900);
@@ -6734,15 +6733,9 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   }
 
   // ---- Past games: the last few days, from the results --------------------
-  function pastCount() {
-    let first = null;
-    try { first = Object.keys(JSON.parse(localStorage.getItem(HISTORY_KEY)) || {}).sort()[0] || null; } catch (e) { /* none */ }
-    const isNew = !first || dayIndex(today()) - dayIndex(first) < NEW_PLAYER_DAYS;
-    return isNew ? PAST_DAYS_NEW : PAST_DAYS;
-  }
   function pastDays() {
     const days = [];
-    for (let d = addDays(today(), -1); d >= LAUNCH_DATE && days.length < pastCount(); d = addDays(d, -1)) days.push(d);
+    for (let d = addDays(today(), -1); d >= LAUNCH_DATE && days.length < PAST_DAYS; d = addDays(d, -1)) days.push(d);
     return days;
   }
   function openPast() {
@@ -6757,9 +6750,9 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
       return "";
     };
     $("dpChooseCard").innerHTML = `<div class="dp-rule-grid">Past games</div>
-      <p class="dp-past-note">${pastDays().length === 1 ? "Missed yesterday? Play it here. It doesn't" : `New here? Catch up on the last ${pastDays().length} days. They don't`} count toward your streak or stats.</p>
+      <p class="dp-past-note">The last ${pastDays().length} days. They don't count toward your streak or stats.</p>
       ${pastDays().map(date => `<button type="button" class="dp-choice" data-past-day="${date}">
-        <b>Unstruck #${puzzleNumber(date)}</b><span>${prettyDay(date)}</span>${status(date)}</button>`).join("")}
+        <b>Unstruck #${puzzleNumber(date)}</b><span>${prettyDay(date).replace(/, \d{4}$/, "")}</span>${status(date)}</button>`).join("")}
       <button type="button" class="dp-link" id="dpChooseClose">Not now</button>`;
     $("dpChoose").hidden = false;
   }
