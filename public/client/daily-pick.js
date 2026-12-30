@@ -1282,7 +1282,7 @@
   // show: the survey and the daily reminder's yes / no.
   // (The first-day steps too, for the admin's funnel by source: Play, the tutorial, the first
   // guess of their own, grids 1 and 2. Once per browser a day.)
-  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|first-(open|start|tap|guess)$|solved-grid-[12]$|tut-(solve|short|old|easy)$|step-)/;
+  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|first-(open|start|tap|guess)$|solved-grid-[12]$|tut-(solve|short|old|easy|direct)$|step-)/;
   const eventsSent = new Set();
   function track(name, title) {
     if (DEMO) return;
@@ -5693,7 +5693,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   function beginPlay() {
     if (capsNewsDue()) return capsNews();
     if (game === "daily" && playMode === "daily" && !introSeen() && !state.rounds?.some(r => r.guesses.length) && isNewcomer()) return startSolveTut();
-    if (game === "daily" && playMode === "daily" && store.get(ONB_KEY) === "easy") {
+    if (game === "daily" && playMode === "daily" && easyStart()) {
       const before = Object.values(loadHistory());
       if (!before.length && !introSeen()) easyDay();
       // The day after an easy first day: grids 2 and 3 are new, so they come with their tips.
@@ -6003,11 +6003,12 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   // with two small tips on grid 1 (shortTip); grids 2 and 3 are explained once, on their first guess.
   const shortTut = () => store.get(ONB_KEY) === "short";
   const solveParts = () => (shortTut() ? 1 : 3);
-  // A brand-new player (nothing played yet): "old", the tips on today's grid 1.
-  // Test for visitors from a Reddit ad: one of two at random, kept for this browser, and counted
-  // as tut-... (admin, Tutorial test): "old", or "easy" (the same, and the first day's three grids all
-  // show grid 1's feedback). "short" (Dec 26) and "solve" (Tutorial 2, Dec 29) are over: fewer finished;
-  // a player who was in one goes on with it.
+  // A brand-new player (nothing played yet): the tips on today's grid 1, and the first day's three
+  // grids all show grid 1's feedback. "easy": with the welcome card first. "direct", every visitor
+  // from a Reddit ad since Dec 30: no welcome card, straight onto the grid (counted as tut-direct:
+  // admin, Evaluation). "old" (the usual three grids from the first day), "solve" (Tutorial 2) and
+  // "short" are over: a player who was in one goes on with it.
+  const easyStart = () => ["easy", "direct"].includes(store.get(ONB_KEY));
   const fromAd = () => { try { const ad = JSON.parse(localStorage.getItem(AD_KEY) || "null"); return !!ad && ad.src === "reddit" && ad.day === today(); } catch (e) { return false; } };
   const easyGrids = list => list.map(p => ({ ...p, ...LEVELS[0] }));
   function easyDay() {
@@ -6021,15 +6022,15 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   function isNewcomer() {
     const had = store.get(ONB_KEY);
     if (had === "solve" || had === "short") return true;
-    if (had === "old" || had === "easy" || DEMO || Object.keys(loadHistory()).length) return false;
-    const ad = fromAd(), pick = ad ? ["old", "easy"][Math.floor(Math.random() * 2)] : "old";
+    if (["old", "easy", "direct"].includes(had) || DEMO || Object.keys(loadHistory()).length) return false;
+    const ad = fromAd(), pick = ad ? "direct" : "easy";
     store.set(ONB_KEY, pick);
     if (ad && store.get(ONB_KEY) === pick) {
       track(`tut-${pick}`);
       try { localStorage.setItem(STEPS_KEY, slots.daily?.state?.date || today()); } catch (e) { /* storage blocked */ }
       tutStep("on");
     }
-    return pick === "solve";
+    return false;
   }
   // (The ad's grid, with SPILT for SHILL: one L, so gray simply means "not in the word".)
   const SOLVE_START = { ...AD_PUZZLES.shill_slake, guess: "spilt", words: AD_PUZZLES.shill_slake.words.map(w => w === "shill" ? "spilt" : w) };
@@ -6431,7 +6432,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     $("dailyPickScreen").classList.add("is-coaching", "is-live");
     render();
     // The welcome is for brand-new players only (not someone who's played before).
-    if (Object.keys(loadHistory()).length) coachShow();
+    if (Object.keys(loadHistory()).length || store.get(ONB_KEY) === "direct") coachShow();
     else welcomeCard(() => { if (coach?.live) coachShow(); });
   }
   // A new player's first moment: one card in the middle, then the tips.
@@ -6865,7 +6866,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
         return { text: `<b>Yes!</b> I'll cross out the rest that can't be it.`, avoid: [lit, ...p.words.map(wordEl)] };
       case "free": {
         if (coach.quiet) return { hide: true };
-        if (coach.live && coach.msg === "own") return { text: `<b>You've got this!</b> Finish it from here.<small>This is grid 1 of 3, and grid 3 is the hardest.</small>`, avoid: [lit, $("dpGuess"), ...unstruck.map(wordEl)] };
+        if (coach.live && coach.msg === "own") return { text: `<b>You've got this!</b> Finish it from here.<small>This is grid 1 of 3${state.easy ? "" : ", and grid 3 is the hardest"}.</small>`, avoid: [lit, $("dpGuess"), ...unstruck.map(wordEl)] };
         if (coach.live && selected) return { text: `Now press <b>Guess</b>.`, target: $("dpGuess") };
         if (coach.live) return { text: `${coach.msg === "yes" ? "<b>Yes!</b> " : ""}Cross out the rest that can't be it,<br>then tap your next guess <b>twice</b> to pick it.`,
           avoid: [lit, $("dpGuess"), ...unstruck.map(wordEl)] };

@@ -420,9 +420,9 @@ ${loggedIn ? `<form method="post" action="/admin" style="margin:18px 0 0"><input
   const firstOf = (x, k, all) => (!["welcome", "tap", "guess"].includes(k) || x.timed === all ? [all] : [x.timed, x.timed ? `${pct(x[k], x.timed)} of ${x.timed}` : "–"]);
   const evalBody = () => `<h1>Evaluation</h1>
 <h2>Tutorial test (Reddit ads)</h2>
-<p class="muted">New players from a Reddit ad get "Old" or "Old, 3× grid 1" at random. Tutorial 2 was turned off on Dec 29 (fewer finished); its numbers stay here to compare. Everyone else gets "Old". "Old, 3× grid 1" is the old tutorial with grid 1's colors on all three grids that day, and the usual grids from the next day (it replaced the short tutorial on Dec 26). Each step: how many got that far, and the share of everyone who got that tutorial. Compare "Finished all three grids". The welcome card, the first tap and the first guess (tutorial guesses count) are recorded from Dec 27: "of" says how many players that is. Under about 200 players each, a difference can be luck. Today is included. Back the next day counts once that day is over. Updated every 10 minutes.</p>
+<p class="muted">Since Dec 30 every new player from a Reddit ad gets "No welcome card": straight onto grid 1 with its tips, and grid 1's colors on all three grids that day (the usual grids from the next day). The other three were given out at random before and are over; their numbers stay here to compare (other days, so other players: small differences mean little). New players who don't come from an ad get "3× grid 1", with the welcome card; they aren't counted here. Each step: how many got that far, and the share of everyone who got that tutorial. Compare "Finished all three grids". The welcome card, the first tap and the first guess (tutorial guesses count) are recorded from Dec 27: "of" says how many players that is. Under about 200 players each, a difference can be luck. Today is included. Back the next day counts once that day is over. Updated every 10 minutes.</p>
 ${TT.map(g => {
-  const kinds = [["solve", "Tutorial 2"], ["old", "Old"], ["easy", "Old, 3× grid 1"]];
+  const kinds = [["direct", "No welcome card"], ["easy", "3× grid 1"], ["old", "Old"], ["solve", "Tutorial 2"]];
   const n = kinds.reduce((a, [k]) => a + g[k].started, 0);
   const cell = (v, of, note = pct(v, of)) => `<td>${v}<br><span class="muted" style="white-space:nowrap">${note}</span></td>`;
   const steps = [["Opened the game", "started"], ...FIRST_ROWS];
@@ -430,17 +430,17 @@ ${TT.map(g => {
 ${(() => {
     const t = Object.fromEntries(["back", "backOf", "finBack", "finOf", "remind", "remindOn", "finished"].map(k => [k, kinds.reduce((a, [x]) => a + g[x][k], 0)]));
     const say = (v, of) => `<b>${pct(v, of)}</b> (${v} of ${of})`;
-    return `<p>All three tutorials together, back the next day: ${say(t.finBack, t.finOf)} of those who finished, ${say(t.back - t.finBack, t.backOf - t.finOf)} of those who didn't. Asked for a reminder: ${say(t.remind, t.finished)} of those who finished; ${t.remindOn} turned it on.</p>`;
+    return `<p>All tutorials together, back the next day: ${say(t.finBack, t.finOf)} of those who finished, ${say(t.back - t.finBack, t.backOf - t.finOf)} of those who didn't. Asked for a reminder: ${say(t.remind, t.finished)} of those who finished; ${t.remindOn} turned it on.</p>`;
   })()}
 <div class="wrap"><table><tr><th>Step</th>${kinds.map(([, l]) => `<th>${l}</th>`).join("")}</tr>
-${steps.map(([l, k, c]) => `<tr${c ? ` class="${c}"` : ""}><td>${l}</td>${kinds.map(([t]) => cell(g[t][k], ...firstOf(g[t], k, g[t].started))).join("")}</tr>`).join("")}
+${steps.map(([l, k, c]) => `<tr${c ? ` class="${c}"` : ""}><td>${l}</td>${kinds.map(([t]) => (t === "direct" && k === "welcome" ? `<td class="muted">none</td>` : cell(g[t][k], ...firstOf(g[t], k, g[t].started)))).join("")}</tr>`).join("")}
 <tr><td>Back the next day</td>${kinds.map(([t]) => cell(g[t].back, g[t].backOf, `${pct(g[t].back, g[t].backOf)} of ${g[t].backOf}`)).join("")}</tr>
 ${[["Back, if they finished", x => [x.finBack, x.finOf]], ["Back, if they didn't finish", x => [x.back - x.finBack, x.backOf - x.finOf]], ["Asked for a reminder (of those who finished)", x => [x.remind, x.finished]], ["Turned it on (email link tapped, or notifications)", x => [x.remindOn, x.remind]]].map(([l, f]) => `<tr><td>${l}</td>${kinds.map(([t]) => { const [v, of] = f(g[t]); return cell(v, of, `${pct(v, of)} of ${of}`); }).join("")}</tr>`).join("")}
 </table></div></details>`;
 }).join("")}
 <h2>Inside each tutorial, step by step</h2>
 <p class="muted">The same ad players, one tutorial at a time, from Dec 27 (afternoon) on. "Got here": how many, and the share of all who opened it. "Left here": this was the last thing they did (or are doing right now). A step in <i>italics</i> is optional.</p>
-${[["solve", "Tutorial 2", "Skipped the tutorial"], ["old", "Old", "Hid the tips"], ["easy", "Old, 3× grid 1", "Hid the tips"]].map(([k, name, skip]) => {
+${[["direct", "No welcome card", "Hid the tips"], ["easy", "3× grid 1", "Hid the tips"], ["old", "Old", "Hid the tips"], ["solve", "Tutorial 2", "Skipped the tutorial"]].map(([k, name, skip]) => {
   const t = TT[0].inside[k], most = Math.max(...t.steps.map(x => (x.key === "g3-solved" ? 0 : x.left)));
   const of = v => `<td>${v}<br><span class="muted">${pct(v, t.n)}</span></td>`;
   const head = l => `<tr class="part"><td colspan="3">${l}</td></tr>`;
