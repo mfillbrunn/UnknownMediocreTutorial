@@ -13,7 +13,9 @@
   // added as plain text) when a new version is deployed.
   "keep_vars": true,
   "assets": {
-    "directory": "./dist/unstruck"
+    "directory": "./dist/unstruck",
+    // (the Worker reads the current game file through this: see currentFile)
+    "binding": "ASSETS"
   },
   // Today's leaderboard (worker/leaderboard.js): one Durable Object with its
   // own SQLite database. The migration below creates it on the first deploy.
