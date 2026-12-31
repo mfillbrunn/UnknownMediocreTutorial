@@ -7431,7 +7431,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
       <div class="dp-ws-list">
         <div><i>1</i><p><b>Guess a word</b>One of the 16 is the secret.</p>${wsWord("CRANE", "is-picked")}</div>
         <div><i>2</i><p><b>Read the colors</b>${wsChip("hit", "right spot")}${wsChip("near", "other spot")}${wsChip("miss", "not in it")}</p>${wsTiles("CRANE", WS_FB)}</div>
-        <div><i>3</i><p><b>Cross out</b>The last word left is the secret.</p><span class="dp-ws-stack">${wsWord("SLOTH", "is-struck")}${wsWord("TRACE", "is-solved")}</span></div>
+        <div><i>3</i><p><b>Cross out</b>Then guess again until you find it.</p><span class="dp-ws-stack">${wsWord("SLOTH", "is-struck")}${wsWord("TRACE", "is-solved")}</span></div>
       </div>`, go: "Play" },
     // B2: side by side, the same four words three times; what changes in a step stands out
     b2: { cls: "is-b2", html: () => {
