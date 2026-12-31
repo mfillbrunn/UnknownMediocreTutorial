@@ -434,11 +434,18 @@ ${loggedIn ? `<form method="post" action="/admin" style="margin:18px 0 0"><input
   const firstOf = (x, k, all) => (!["welcome", "tap", "guess"].includes(k) || x.timed === all ? [all] : [x.timed, x.timed ? `${pct(x[k], x.timed)} of ${x.timed}` : "–"]);
   const evalBody = () => `<h1>Evaluation</h1>
 <h2>Tutorial test (Reddit ads)</h2>
-<p class="muted">Since Dec 31 every new player gets "3× grid 1": the welcome card, then grid 1 with its tips, and grid 1's colors on all three grids that day (the usual grids from the next day). Only those from a Reddit ad are counted here. "No welcome card" (Dec 30 and 31), "Old" and Tutorial 2 are over; their numbers stay here to compare. Each step: how many got that far, and the share of everyone who got that tutorial. Compare "Finished all three grids". The welcome card, the first tap and the first guess (tutorial guesses count) are recorded from Dec 27: "of" says how many players that is. Under about 200 players each, a difference can be luck. Today is included. Back the next day counts once that day is over. Updated every 10 minutes.</p>
+<p class="muted">Every new player now gets "New card": the welcome card with three steps and no animation, then grid 1 with its tips, and grid 1's colors on all three grids that day (then one new type of grid a day). Only those from a Reddit ad are counted here. "Old card" (the same, with the animated welcome card), "No welcome card", "Old" and Tutorial 2 are over; their numbers stay here to compare. Each step: how many got that far, and the share of everyone who got that tutorial. Compare "Finished all three grids". The welcome card, the first tap and the first guess (tutorial guesses count) are recorded from Dec 27: "of" says how many players that is. Under about 200 players each, a difference can be luck. Today is included. Back the next day counts once that day is over. Updated every 10 minutes.</p>
 ${TT.map(g => {
-  const kinds = [["easy", "3× grid 1"], ["direct", "No welcome card"], ["old", "Old"], ["solve", "Tutorial 2"]];
+  const kinds = [["card", "New card"], ["easy", "Old card"], ["direct", "No welcome card"], ["old", "Old"], ["solve", "Tutorial 2"]];
   const n = kinds.reduce((a, [k]) => a + g[k].started, 0);
   const cell = (v, of, note = pct(v, of)) => `<td>${v}<br><span class="muted" style="white-space:nowrap">${note}</span></td>`;
+  // The new card against the old one: the difference, the range it's likely in (95%), and what that says.
+  const versus = (l, a, an, b, bn) => {
+    const share = (v, of) => `<td>${pct(v, of)}<br><span class="muted" style="white-space:nowrap">${v} of ${of}</span></td>`;
+    const p = a / an, q = b / bn, d = p - q, r = 1.96 * Math.sqrt(p * (1 - p) / an + q * (1 - q) / bn), pts = x => `${x > 0 ? "+" : ""}${Math.round(100 * x)}`;
+    const early = an < 50 || bn < 50;
+    return `<tr><td>${l}</td>${share(a, an)}${share(b, bn)}<td>${early ? `<span class="muted">Too early (from 50 players each)</span>` : `<b>${d - r > 0 ? "Better" : d + r < 0 ? "Worse" : "No clear difference"}</b><br><span class="muted">${pts(d)} points (likely ${pts(d - r)} to ${pts(d + r)})</span>`}</td></tr>`;
+  };
   const steps = [["Opened the game", "started"], ...FIRST_ROWS];
   return `<details${g.source === "*" ? " open" : ""}><summary style="font-weight:700;margin:14px 0 6px;cursor:pointer">${g.source === "*" ? "All ads together" : g.source ? `Ad: ${esc(g.source)}` : "Ad without a name"} <span class="muted" style="font-weight:400">(${n} ${n === 1 ? "player" : "players"})</span></summary>
 ${(() => {
@@ -446,6 +453,15 @@ ${(() => {
     const say = (v, of) => `<b>${pct(v, of)}</b> (${v} of ${of})`;
     return `<p>All tutorials together, back the next day: ${say(t.finBack, t.finOf)} of those who finished, ${say(t.back - t.finBack, t.backOf - t.finOf)} of those who didn't. Asked for a reminder: ${say(t.remind, t.finished)} of those who finished; ${t.remindOn} turned it on.</p>`;
   })()}
+${g.source === "*" ? `<h3 style="font-size:14px;margin:14px 0 6px">Is the new welcome card better?</h3>
+<div class="wrap"><table><tr><th></th><th>New card</th><th>Old card</th><th>Result</th></tr>
+${versus("Went past the card", g.card.welcome, g.card.timed, g.easy.welcome, g.easy.timed)}
+${versus("Tapped a word", g.card.tap, g.card.timed, g.easy.tap, g.easy.timed)}
+${versus("Finished all three grids", g.card.finished, g.card.started, g.easy.finished, g.easy.started)}
+${versus("Back the next day", g.card.back, g.card.backOf, g.easy.back, g.easy.backOf)}
+</table></div>
+<p class="muted">The two ran one after the other, not side by side. The new font and the new end screens came on the same day as the new card, so "Back the next day" shows all of that together.</p>
+<h3 style="font-size:14px;margin:18px 0 6px">Every step</h3>` : ""}
 <div class="wrap"><table><tr><th>Step</th>${kinds.map(([, l]) => `<th>${l}</th>`).join("")}</tr>
 ${steps.map(([l, k, c]) => `<tr${c ? ` class="${c}"` : ""}><td>${l}</td>${kinds.map(([t]) => (t === "direct" && k === "welcome" ? `<td class="muted">none</td>` : cell(g[t][k], ...firstOf(g[t], k, g[t].started)))).join("")}</tr>`).join("")}
 <tr><td>Back the next day</td>${kinds.map(([t]) => cell(g[t].back, g[t].backOf, `${pct(g[t].back, g[t].backOf)} of ${g[t].backOf}`)).join("")}</tr>
@@ -455,16 +471,16 @@ ${[["Back, if they finished", x => [x.finBack, x.finOf]], ["Back, if they didn't
 ${(() => {
     const s = g.stay, left = s.n - s.tapped, add = a => a.reduce((x, y) => x + y, 0);
     if (!s.n) return `<p class="muted">Measured from Dec 31: nobody yet.</p>`;
-    const row = (l, a, b, c = "") => `<tr${c}><td>${l}</td>${cell(a, left)}${cell(b, left)}${cell(a + b, left)}</tr>`;
+    const row = (l, a, b, d, c = "") => `<tr${c}><td>${l}</td>${cell(a, left)}${cell(b, left)}${cell(d, left)}${cell(a + b + d, left)}</tr>`;
     return `<p class="muted">Measured from Dec 31: ${s.n} players, ${s.tapped} tapped a word, ${left} didn't. Only time with the page in view. Shares are of those who didn't tap.</p>
-<div class="wrap"><table><tr><th>Stayed</th><th>Left at the welcome card</th><th>Left at the grid</th><th>Together</th></tr>
-${["Under 3 seconds", "3 to 10 seconds", "10 to 30 seconds", "Over 30 seconds"].map((l, i) => row(l, s.card[i], s.grid[i])).join("")}
-${row("All", add(s.card), add(s.grid), ' class="sum"')}</table></div>`;
+<div class="wrap"><table><tr><th>Stayed</th><th>Left at the new card</th><th>Left at the old card</th><th>Left at the grid</th><th>Together</th></tr>
+${["Under 3 seconds", "3 to 10 seconds", "10 to 30 seconds", "Over 30 seconds"].map((l, i) => row(l, s.fresh[i], s.card[i], s.grid[i])).join("")}
+${row("All", add(s.fresh), add(s.card), add(s.grid), ' class="sum"')}</table></div>`;
   })()}</details>`;
 }).join("")}
 <h2>Inside each tutorial, step by step</h2>
 <p class="muted">The same ad players, one tutorial at a time, from Dec 27 (afternoon) on. "Got here": how many, and the share of all who opened it. "Left here": this was the last thing they did (or are doing right now). A step in <i>italics</i> is optional.</p>
-${[["easy", "3× grid 1", "Hid the tips"], ["direct", "No welcome card", "Hid the tips"], ["old", "Old", "Hid the tips"], ["solve", "Tutorial 2", "Skipped the tutorial"]].map(([k, name, skip]) => {
+${[["card", "New card", "Hid the tips"], ["easy", "Old card", "Hid the tips"], ["direct", "No welcome card", "Hid the tips"], ["old", "Old", "Hid the tips"], ["solve", "Tutorial 2", "Skipped the tutorial"]].map(([k, name, skip]) => {
   const t = TT[0].inside[k], most = Math.max(...t.steps.map(x => (x.key === "g3-solved" ? 0 : x.left)));
   const of = v => `<td>${v}<br><span class="muted">${pct(v, t.n)}</span></td>`;
   const head = l => `<tr class="part"><td colspan="3">${l}</td></tr>`;

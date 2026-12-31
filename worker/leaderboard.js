@@ -63,13 +63,14 @@ const TUT_PATHS = {
     ["Practice game 3 (on their own)"], ["Started it", "t3-start"], ...gameSteps("t3", [crossStep("t3")]),
     ["Today's grid 1"], ["Got to it (tutorial finished or skipped)", "day"], ["Made a guess", "g1-guess"], crossStep("g1"), ["Solved it", "g1-solved"], ...dayGrids],
   old: oldSteps, easy: oldSteps,
+  card: oldSteps.filter(x => x[1] !== "demo").map(x => (x[1] === "start" ? ["Tapped Play", "start"] : x)),
   direct: [["Grid 1, with the tips"], ["Opened the game", "on"], ...oldSteps.slice(oldSteps.findIndex(x => x[1] === "g1-tap"))]
 };
 const TUT_SKIPS = {
   solve: [["On the welcome card", ["hello"]], ["During practice game 1", ["part1"]], ["After practice game 1", ["after1"]], ["During practice game 2", ["part2"]], ["After practice game 2", ["after2"]], ["During practice game 3", ["part3", "after3"]]],
   old: [["Before picking a word", ["pick"]], ["With a word picked", ["guess"]], ["After the first guess", ["wait", "cross"]], ["Later in grid 1", ["free"]]]
 };
-TUT_SKIPS.easy = TUT_SKIPS.direct = TUT_SKIPS.old;
+TUT_SKIPS.card = TUT_SKIPS.easy = TUT_SKIPS.direct = TUT_SKIPS.old;
 // Which of its steps one player reached (a later step counts the ones before it; the day's grids
 // count Tutorial 2's only if it wasn't skipped), and the last one they got to.
 function tutSteps(kind, names, r) {
@@ -724,7 +725,7 @@ export class Leaderboard extends DurableObject {
     this.fn = { at: Date.now(), data };
     return data;
   }
-  // The tutorial test: visitors from a Reddit ad get a tutorial (at random until Dec 30, then all "direct") when they
+  // The tutorial test: visitors from a Reddit ad get a tutorial (at random until Dec 30, then all the same: "direct", "easy", now "card") when they
   // first open the game (events tut-...). Each step of that day, as in the funnel, and whether they
   // came back the next (only days whose next day is over): for all ads together ("*") and for each
   // ad (the utm_content of that visit). Kept for 10 minutes.
@@ -732,7 +733,7 @@ export class Leaderboard extends DurableObject {
     if (this.tt && Date.now() - this.tt.at < 10 * 60 * 1000) return this.tt.data;
     const over = easternDate(-1);
     const STEPS = FIRST_STEPS;
-    const empty = source => ({ source, stay: { n: 0, tapped: 0, card: [0, 0, 0, 0], grid: [0, 0, 0, 0] }, ...Object.fromEntries(["solve", "old", "easy", "direct"].map(k => [k, { started: 0, ...Object.fromEntries(STEPS.map(x => [x, 0])), backOf: 0, back: 0, finOf: 0, finBack: 0, remind: 0, remindOn: 0 }])) });
+    const empty = source => ({ source, stay: { n: 0, tapped: 0, fresh: [0, 0, 0, 0], card: [0, 0, 0, 0], grid: [0, 0, 0, 0] }, ...Object.fromEntries(["solve", "old", "easy", "direct", "card"].map(k => [k, { started: 0, ...Object.fromEntries(STEPS.map(x => [x, 0])), backOf: 0, back: 0, finOf: 0, finBack: 0, remind: 0, remindOn: 0 }])) });
     const all = empty("*"), ads = {};
     const inside = Object.fromEntries(Object.keys(TUT_PATHS).map(k => [k, { n: 0, steps: TUT_PATHS[k].map(([label, key = "", opt = ""]) => ({ label, key, opt, n: 0, left: 0 })), skips: TUT_SKIPS[k].map(([label, at]) => ({ label, at, n: 0 })) }]));
     try {
@@ -744,7 +745,7 @@ export class Leaderboard extends DurableObject {
           EXISTS (SELECT 1 FROM scores s WHERE s.day = e.day AND s.device = e.device) AS finished,
           (EXISTS (SELECT 1 FROM visits v WHERE v.day = date(e.day, '+1 day') AND v.device = e.device)
             OR EXISTS (SELECT 1 FROM scores s WHERE s.day = date(e.day, '+1 day') AND s.device = e.device)) AS back
-        FROM events e WHERE e.day >= '2026-12-26' AND e.name IN ('tut-solve', 'tut-old', 'tut-easy', 'tut-direct')`).toArray();
+        FROM events e WHERE e.day >= '2026-12-26' AND e.name IN ('tut-solve', 'tut-old', 'tut-easy', 'tut-direct', 'tut-card')`).toArray();
       // Reminders asked for that day: an email (on once its link is tapped) or notifications.
       let mailOn = new Set();
       try { mailOn = new Set(this.sql.exec(`SELECT device FROM reminders WHERE confirmed_at > 0`).toArray().map(x => x.device)); } catch (e) { /* none yet */ }
@@ -765,12 +766,12 @@ export class Leaderboard extends DurableObject {
       for (const r of rows) {
         const names = mine[`${r.day} ${r.device}`] || [], kind = r.name.slice(4), t = inside[kind];
         // How long those who never tapped a word looked (stay0: measured; then 3, 10, 30 seconds in view),
-        // by where they left: the welcome card, or the grid.
+        // by where they left: the welcome card (fresh: the one since Dec 31), or the grid.
         if (names.includes("stay0")) for (const g of [all, ads[r.ad]]) {
           const s = firstSteps(name => !!r[name.replaceAll("-", "_")], r.finished);
           g.stay.n++;
           if (s.tap || s.guess || s.tutDone) g.stay.tapped++;
-          else g.stay[s.welcome || kind === "direct" ? "grid" : "card"][names.includes("stay30") ? 3 : names.includes("stay10") ? 2 : names.includes("stay3") ? 1 : 0]++;
+          else g.stay[s.welcome || kind === "direct" ? "grid" : kind === "card" ? "fresh" : "card"][names.includes("stay30") ? 3 : names.includes("stay10") ? 2 : names.includes("stay3") ? 1 : 0]++;
         }
         if (!names.includes("on")) continue; // (their steps weren't recorded)
         const { has, last } = tutSteps(kind, names, r);
@@ -779,7 +780,7 @@ export class Leaderboard extends DurableObject {
         for (const x of t.skips) x.n += x.at.some(k => names.includes(`skip-${k}`));
       }
     } catch (e) { /* no events yet */ }
-    const size = g => g.solve.started + g.old.started + g.easy.started + g.direct.started;
+    const size = g => g.solve.started + g.old.started + g.easy.started + g.direct.started + g.card.started;
     all.inside = inside;
     const data = [all, ...Object.values(ads).sort((a, b) => size(b) - size(a))];
     this.tt = { at: Date.now(), data };
