@@ -1,8 +1,9 @@
 # Builds the Unstruck iPhone app (app/) and opens it on a simulated iPhone.
-# Runs when app/ changes, or by hand (Actions > iPhone app > Run workflow).
-# The screenshots are on the run's page under "Artifacts". This test build opens
-# the test site. To put the app on a real iPhone or in the App Store, it has to be
-# signed with an Apple Developer account (app/README.md).
+# Runs when app/ changes, or by hand (Actions > iPhone app > Run workflow). On the
+# run's page, under "Artifacts":
+# - unstruck-app-store: the app for real iPhones (playunstruck.com), still to be signed
+#   with an Apple Developer account (app/README.md); it can't be installed before that
+# - iphone-screenshots (of a build that opens the test site)
 name: iPhone app
 on:
   push:
@@ -43,6 +44,27 @@ jobs:
           # A small copy in the log, for where the artifacts can't be downloaded
           sips -Z 1040 -s format jpeg -s formatOptions 70 shots/iphone-open.png --out s.jpg > /dev/null; base64 -i s.jpg | fold -w 1000 | sed 's|^|SHOT iphone-open |'; echo
           xcrun simctl spawn "$ID" launchctl list | grep -i playunstruck
+          # Again as a player on their third day: the start screen
+          xcrun simctl terminate "$ID" com.playunstruck.app
+          sed -i '' 's|https://play-staging.unstruck.workers.dev"|https://play-staging.unstruck.workers.dev/?new=day3"|' build/Build/Products/Debug-iphonesimulator/App.app/capacitor.config.json
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$ID" com.playunstruck.app; sleep 15
+          xcrun simctl io "$ID" screenshot shots/iphone-start.png
+          sips -Z 1040 -s format jpeg -s formatOptions 70 shots/iphone-start.png --out s.jpg > /dev/null; base64 -i s.jpg | fold -w 1000 | sed 's|^|SHOT iphone-start |'; echo
+      - name: Build the app for real iPhones (playunstruck.com, not signed yet)
+        run: |
+          git checkout -- capacitor.config.json www/index.html
+          npx cap sync ios
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath out/Unstruck.xcarchive CODE_SIGNING_ALLOWED=NO archive | tail -15
+          APP=out/Unstruck.xcarchive/Products/Applications/App.app
+          grep -q '"https://playunstruck.com"' $APP/capacitor.config.json
+          plutil -p $APP/Info.plist | grep -E 'CFBundle(Identifier|ShortVersionString|Version)|MinimumOS|DTSDKName'
+          tar -czf out/Unstruck.xcarchive.tar.gz -C out Unstruck.xcarchive; ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unstruck-app-store
+          path: app/out/Unstruck.xcarchive.tar.gz
       - uses: actions/upload-artifact@v4
         if: always()
         with:

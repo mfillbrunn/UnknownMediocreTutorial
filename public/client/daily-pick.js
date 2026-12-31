@@ -2978,7 +2978,23 @@
       track("app-remind-on");
       say("You're set! A reminder comes each morning at 9.");
       setTimeout(() => $("dpRemind")?.remove(), 2200);
+      return true;
     } catch (e) { say("Couldn't turn them on. Try again in a moment."); }
+  }
+  // Its buttons, wherever they are (the results, the end screen, Settings): was it one of them?
+  async function appRemindClick(event) {
+    const btn = IN_APP && event.target.closest?.("[data-app-remind], [data-app-remind-off]");
+    if (!btn) return false;
+    const box = btn.closest(".dp-remind, #dpRemindSet"), off = btn.hasAttribute("data-app-remind-off");
+    const ok = off ? (await appRemindOff(), true) : await appRemindOn(t => { const m = box?.querySelector(".dp-remind-msg"); if (m) m.textContent = t; });
+    if (ok && box?.id === "dpRemindSet") remindSettings();
+    else if (ok) btn.parentElement.remove();
+    return true;
+  }
+  async function appRemindOff() {
+    store.set(APP_REMIND_KEY, JSON.stringify({ ...appRemind(), on: false }));
+    track("app-remind-off");
+    await appRemindSchedule();
   }
   // First time in the app, with games on the website: the code from Settings brings them over.
   // (On the welcome card, or under the game where there's none.)
@@ -3008,7 +3024,7 @@
   const pushCan = () => { try { return PUSH_ON && !DEMO && !IN_APP && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && (!isIOS() || IN_HOME_APP); } catch (e) { return false; } };
   const pushIsOn = () => store.get(PUSH_KEY) === "on";
   // An iPhone in Safari: notifications come from the Home Screen icon, so the steps to get it.
-  const pushIosSteps = () => PUSH_ON && !DEMO && isIOS() && !IN_HOME_APP && standalonePage() && !inAppBrowser();
+  const pushIosSteps = () => PUSH_ON && !DEMO && !IN_APP && isIOS() && !IN_HOME_APP && standalonePage() && !inAppBrowser();
   const pushOffer = () => !pushIsOn() && (pushCan() || pushIosSteps());
   const iosSteps = () => `<ol class="dp-push-steps"><li>Tap <b>Share</b> ${SHARE_GLYPH}${shareSpot().where}</li><li>Tap <b>Add to Home Screen</b></li><li>Open Unstruck from the new icon (your streak comes with it)</li><li>Tap <b>Turn on notifications</b> there</li></ol>`;
   // For the admin Notifications table: yes (notifications on), email, or no
@@ -3196,6 +3212,13 @@
   function remindSettings() {
     const box = $("dpRemindSet");
     if (!box) return;
+    // In the app: its own reminder, on or off.
+    if (IN_APP) {
+      box.innerHTML = `<p class="dp-setting-note">A notification each morning at 9, on days you haven't played yet.</p>${appRemind()?.on
+        ? `<p class="dp-setting-note dp-push-row">Reminders are on. <button type="button" class="dp-link" data-app-remind-off>Turn off</button></p>`
+        : `<div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-app-remind>Turn on reminders</button></div>`}<p class="dp-setting-note dp-remind-msg" aria-live="polite"></p>`;
+      return;
+    }
     const intro = `<p class="dp-setting-note">${PUSH_BLURB}</p>`;
     if (pushIsOn()) box.innerHTML = `${intro}<p class="dp-setting-note dp-push-row">Notifications are on. <button type="button" class="dp-link" data-push-off>Turn off</button> · <button type="button" class="dp-link" data-push-test>Send a test notification</button></p><p class="dp-setting-note">Not seeing them? ${notSeenSteps()}</p><p class="dp-setting-note dp-remind-msg" aria-live="polite"></p>`;
     else if (pushCan() && pushDenied()) box.innerHTML = `${intro}<p class="dp-setting-note">Notifications are off for Unstruck. To allow them: ${allowSteps()}</p>`;
@@ -3385,8 +3408,11 @@
     // Those days also say how to find the game again, and leave out the stats and the leaderboard.
     const early = earlyDays(), newKind = kindsMet() < 3;
     const ask = REMIND_ON && !IN_APP && !pushIsOn() && !emailIsOn() && store.get(PUSH_ASK_KEY) !== "no", ready = state.date !== today();
-    const remind = ask || newKind ? `<div class="dp-remind dp-end-remind${early ? " is-first" : ""} es-rise" id="dpEndRemind" style="animation-delay:${early ? t0 + 500 : t0 + 1300}ms"><div class="dp-remind-h">${ready ? "Today's puzzle is ready!" : newKind ? "Tomorrow: a new type of grid!" : "Tomorrow: 3 new secret words"}</div>
-      <p class="dp-remind-next">${ready ? "" : `Ready at ${nextPuzzleAt()}. `}${ask ? "<b>Want a reminder?</b>" : ""}</p>${ask ? `${EMAIL_FORM}<p class="dp-remind-fine">${EMAIL_BLURB}</p><p class="dp-remind-msg" aria-live="polite"></p>` : ""}</div>` : "";
+    // (In the app: one tap for its own reminder, no email.)
+    const askApp = REMIND_ON && IN_APP && !appRemind()?.on && store.get(PUSH_ASK_KEY) !== "no";
+    if (askApp) track("app-remind-shown");
+    const remind = ask || askApp || newKind ? `<div class="dp-remind dp-end-remind${early ? " is-first" : ""} es-rise" id="dpEndRemind" style="animation-delay:${early ? t0 + 500 : t0 + 1300}ms"><div class="dp-remind-h">${ready ? "Today's puzzle is ready!" : newKind ? "Tomorrow: a new type of grid!" : "Tomorrow: 3 new secret words"}</div>
+      <p class="dp-remind-next">${ready ? "" : `Ready at ${nextPuzzleAt()}. `}${ask || askApp ? "<b>Want a reminder?</b>" : ""}</p>${ask ? `${EMAIL_FORM}<p class="dp-remind-fine">${EMAIL_BLURB}</p><p class="dp-remind-msg" aria-live="polite"></p>` : askApp ? `<div class="dp-xfer-row"><button type="button" class="dp-next dp-xfer-btn dp-push-big" data-app-remind>Remind me each morning</button></div><p class="dp-remind-msg" aria-live="polite"></p>` : ""}</div>` : "";
     const late = early ? 700 : 1400; // (the first days' buttons come in with the score)
     const el = document.createElement("div");
     el.id = "dpEnd";
@@ -3421,6 +3447,7 @@
         setTimeout(() => $("dpRule") && back.observe($("dpRule"), { attributes: true, attributeFilter: ["hidden"] }), 0);
         return; // (the game screen's own handler opens the rules)
       }
+      if (event.target.closest("[data-app-remind]")) return appRemindClick(event);
       const b = event.target.closest("[data-end]");
       if (!b) return;
       if (b.dataset.end === "share") { track("end-share"); share(b); return; }
@@ -8961,7 +8988,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
           <div id="dpAcctBody"></div>
         </div>
         </details>
-        ${REMIND_ON ? `<details class="dp-sec"><summary class="dp-sec-title">Daily reminder <small>notification or email</small></summary><div class="dp-setting-group" id="dpRemindSet"></div></details>` : ""}
+        ${REMIND_ON ? `<details class="dp-sec"><summary class="dp-sec-title">Daily reminder <small>${IN_APP ? "a notification" : "notification or email"}</small></summary><div class="dp-setting-group" id="dpRemindSet"></div></details>` : ""}
         <details class="dp-sec" id="dpOtherDevices"><summary class="dp-sec-title">Other devices <small>move your streak</small></summary>
         <div class="dp-setting-group dp-xfer" id="dpXfer">
           <p class="dp-setting-note">Streak, stats and leaderboard name, to another browser, phone or Home Screen icon.</p>
@@ -9190,10 +9217,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
         return;
       }
       if (event.target.closest?.("[data-app-get]")) { track(`app-get-${isIOS() ? "iphone" : "android"}`); return; }
-      if (IN_APP && event.target.closest?.("[data-app-remind]")) {
-        const box = event.target.closest(".dp-remind");
-        return appRemindOn(t => { const m = box?.querySelector(".dp-remind-msg"); if (m) m.textContent = t; });
-      }
+      if (await appRemindClick(event)) return;
       const on = event.target.closest?.("[data-push-on]"), off = event.target.closest?.("[data-push-off]");
       if (!on && !off) return;
       const box = event.target.closest(".dp-remind, #dpRemindSet");

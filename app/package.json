@@ -1,7 +1,7 @@
 {
   "name": "unstruck-app",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Unstruck for Android and iPhone: the website in an app, with its own daily reminder.",
   "scripts": {
     "sync": "cap sync"

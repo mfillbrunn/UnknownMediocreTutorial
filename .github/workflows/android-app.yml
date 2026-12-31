@@ -1,7 +1,10 @@
-# Builds the Unstruck Android app (app/) into an installable test APK, and opens
-# it on an emulator to check it. Runs when app/ changes, or by hand (Actions >
-# Android app > Run workflow). The APK and the screenshots are on the run's page
-# under "Artifacts". The test build opens the test site.
+# Builds the Unstruck Android app (app/) and opens it on an emulator to check it.
+# Runs when app/ changes, or by hand (Actions > Android app > Run workflow). On the
+# run's page, under "Artifacts":
+# - unstruck-test-app: opens the test site, to install on a phone
+# - unstruck-app: opens playunstruck.com, to install on a phone
+# - unstruck-google-play: the file for Google Play (playunstruck.com), still to be signed
+# - android-screenshots
 name: Android app
 on:
   push:
@@ -31,11 +34,36 @@ jobs:
         run: npx cap sync android
       - name: Build the APK
         working-directory: app/android
-        run: ./gradlew assembleDebug --no-daemon
+        run: |
+          ./gradlew assembleDebug assembleRelease --no-daemon
+          cd app/build/outputs/apk; mkdir -p ../../../../../out
+          cp debug/app-debug.apk ../../../../../out/unstruck-test.apk
+          # The store build is made smaller (parts it thinks are unused are cut): checked too, with a throwaway signature.
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          keytool -genkeypair -keystore /tmp/t.jks -storepass throwaway -alias t -keyalg RSA -validity 2 -dname CN=test 2> /dev/null
+          "$BT/zipalign" -f 4 release/app-release-unsigned.apk /tmp/r.apk
+          "$BT/apksigner" sign --ks /tmp/t.jks --ks-pass pass:throwaway --out /tmp/release-test.apk /tmp/r.apk
       - uses: actions/upload-artifact@v4
         with:
           name: unstruck-test-app
-          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          path: app/out/unstruck-test.apk
+      - name: Build the app for playunstruck.com
+        run: |
+          git checkout -- capacitor.config.json www/index.html
+          npx cap sync android
+          cd android && ./gradlew assembleDebug bundleRelease --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../out/unstruck.apk
+          cp app/build/outputs/bundle/release/app-release.aab ../out/unstruck-google-play-unsigned.aab
+          cd ..; for f in out/unstruck.apk out/unstruck-google-play-unsigned.aab; do unzip -p "$f" '*capacitor.config.json' | grep -q '"https://playunstruck.com"'; done
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unstruck-app
+          path: app/out/unstruck.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unstruck-google-play
+          path: app/out/unstruck-google-play-unsigned.aab
       - name: Open it on an emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -52,11 +80,13 @@ jobs:
             if [ $i = 80 ] || { [ $i -gt 3 ] && ! pgrep -f 'emulator|qemu' > /dev/null; }; then cat emulator.log; echo "The simulated phone did not start"; exit 1; fi
             sleep 5
           done
-          adb install android/app/build/outputs/apk/debug/app-debug.apk
+          adb install out/unstruck-test.apk
           mkdir -p shots
           adb shell am start -W -n com.playunstruck.app/.MainActivity
-          STATUS=0; node scripts/check-android.mjs || STATUS=1
-          adb exec-out screencap -p > shots/android-open.png
+          STATUS=0; node scripts/check-android.mjs android || STATUS=1
+          adb uninstall com.playunstruck.app; adb install /tmp/release-test.apk
+          adb shell am start -W -n com.playunstruck.app/.MainActivity
+          node scripts/check-android.mjs store || STATUS=1
           adb shell am force-stop com.playunstruck.app
           adb shell cmd connectivity airplane-mode enable; sleep 3
           adb shell am start -W -n com.playunstruck.app/.MainActivity; sleep 12

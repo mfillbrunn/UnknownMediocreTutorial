@@ -32,4 +32,21 @@ const got = JSON.parse(await run(`(async () => { const P = window.Capacitor?.Plu
 console.log(got);
 const missing = ["LocalNotifications", "Haptics", "Share"].filter(p => !got.plugins.includes(p));
 if (!got.native || missing.length || got.buzz !== "ok" || !got.inApp || !got.words) { console.error("Not right:", missing); process.exit(1); }
+// Past the welcome card: is the grid clear of the clock and the home line, and do reminders really get planned?
+const { default: fs } = await import("node:fs");
+const shot = name => { fs.mkdirSync("shots", { recursive: true }); execSync(`adb exec-out screencap -p > shots/${name}.png`); };
+const tag = process.argv[2] || "android";
+shot(`${tag}-open`);
+await run(`document.querySelector(".dp-welcome .dp-start-play")?.click()`);
+await wait(1500);
+const grid = JSON.parse(await run(`(() => { const css = getComputedStyle(document.body), card = document.querySelector("#dailyPickScreen .dp-card")?.getBoundingClientRect(), go = document.querySelector("#dpGuess")?.getBoundingClientRect();
+  return JSON.stringify({ welcome: !!document.querySelector(".dp-welcome"), top: Math.round(card?.top), clear: parseFloat(css.paddingTop), guess: Math.round(go?.bottom), end: innerHeight - parseFloat(css.paddingBottom) }); })()`));
+console.log(grid);
+shot(`${tag}-grid`);
+sh("adb shell pm grant com.playunstruck.app android.permission.POST_NOTIFICATIONS");
+await run(`localStorage.setItem("umt.unstruck.appRemind", JSON.stringify({ on: true, hour: 9, minute: 0 })); document.dispatchEvent(new Event("visibilitychange"))`);
+await wait(2500);
+const planned = JSON.parse(await run(`(async () => { const n = (await window.Capacitor.Plugins.LocalNotifications.getPending()).notifications; return JSON.stringify({ n: n.length, first: n.map(x => x.title).sort()[0] || "" }); })()`));
+console.log("reminders planned:", planned);
+if (grid.welcome || grid.top < grid.clear || grid.guess > grid.end || planned.n < 12) { console.error("Not right"); process.exit(1); }
 process.exit(0);

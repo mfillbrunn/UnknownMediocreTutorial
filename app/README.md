@@ -13,7 +13,8 @@ The game notices it's inside the app (`IN_APP` in public/client/daily-pick.js).
 
 - Android: `android/`, built and opened on an emulator by .github/workflows/android-app.yml.
 - iPhone: `ios/`, built and opened on a simulated iPhone by .github/workflows/ios-app.yml.
-- Both test builds open the test site (scripts/test-build.mjs).
+- Each run makes a test build that opens the test site (scripts/test-build.mjs), and the
+  app that opens playunstruck.com, ready to be signed for the stores ("Artifacts" on the run's page).
 - Icon: icon-1024.png (the store listings use it too).
 - Working on it needs Node 24; the iPhone project needs Xcode 27.
 
