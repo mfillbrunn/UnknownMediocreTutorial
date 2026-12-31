@@ -1942,7 +1942,7 @@
   // No earlier Daily on this device: today is the player's first.
   // A player's first 3 days: the guess limits don't bite yet (they play on).
   // A first-time player (no day played before today): only the Daily, no weekly events or special grids yet.
-  const rookie = () => !Object.keys(loadHistory()).some(d => d !== (state?.date || today()));
+  const rookie = () => Object.keys(loadHistory()).filter(d => d !== (state?.date || today())).length < 2; // (their first two days: the Daily only)
   const firstDay = () => game === "daily" && Object.keys(loadHistory()).filter(d => d < state.date).length < 3;
   const capLine = (i = current) => (capOf(i) && !(game === "daily" && firstDay()) ? `Max guesses: ${capOf(i)}` : "");
   // (Climb's first grid, 2 words, is a warm-up: its guesses don't count.)
@@ -3336,13 +3336,6 @@
     // (The same row as on the results: "Weekly event: Climb  Rules  Play".)
     return `<div class="dp-evt dp-end-evt es-rise" style="animation-delay:${t0 + 1200}ms"><div class="dp-evt-row"><span class="dp-evt-k">Weekly event:</span><span class="dp-evt-v">${weekName()}<button type="button" class="dp-evt-go" data-end="weekly">Play</button></span></div></div>`;
   }
-  // The words that were still possible after each guess: 16 → 3 → a check (solved), or a red X if lost.
-  function leftTrail(p, r) {
-    const left = r.guesses.map((g, k) => p.words.filter(w => r.guesses.slice(0, k + 1).every(x => modeKey(p, x, w) === modeKey(p, x, p.answer)) && (w === p.answer || !r.guesses.slice(0, k + 1).includes(w))).length);
-    const steps = [p.words.length, ...left].map(n => `<i>${n}</i>`);
-    if (r.lost) steps.push(`<i class="is-x">&#10005;</i>`); else steps[steps.length - 1] = `<i class="is-hit">&#10003;</i>`;
-    return `<span class="dp-trail" role="img" aria-label="Words left after each guess: ${[p.words.length, ...left].join(", ")}${r.lost ? ", out of guesses" : ", solved"}">${steps.join("<em>→</em>")}</span>`;
-  }
   // A player's first day, over par, every grid solved: that's what counts, not the par.
   const firstSolved = diff => game === "daily" && diff > 0 && !state.rounds.some(r => r.lost) && Object.keys(loadHistory()).length <= 1;
   // When the next puzzle comes (midnight in New York), in the player's own time: "midnight", "6 AM", "10:30 AM".
@@ -3350,9 +3343,9 @@
     const at = new Date(Math.round((Date.now() + msUntilNextDay()) / 60000) * 60000), min = at.getMinutes();
     return !at.getHours() && !min ? "midnight" : at.toLocaleTimeString("en-US", { hour: "numeric", ...(min ? { minute: "2-digit" } : {}) });
   }
-  // A player who has finished one day so far (today's): the end screen is all they get. Their results
-  // page, with the stats and the leaderboard, comes from the second day on.
-  const firstDayOnly = () => Object.keys(loadHistory()).length <= 1;
+  // A player's first two finished days: the end screen is all they get. Their results page, with the
+  // stats and the leaderboard, comes with the third.
+  const earlyDays = () => Object.keys(loadHistory()).length < 3;
   // How to find the game again: in an app's browser (Reddit) the address, to copy; else the Home Screen.
   function wayBack(at) {
     if (DEMO || IN_HOME_APP || !standalonePage() || IN_APP) return "";
@@ -3396,20 +3389,18 @@
     try { fri = (JSON.parse(store.get(GAMES.sunday.historyKey) || "{}"))[state.date] || null; } catch (e) { /* none */ }
     const bz = bonusResult(state.date) || (fri ? { kind: fridaySpecial(state.date)?.kind || "", n: fri.score } : null);
     const cards = state.rounds.map((r, i) => `<div class="dp-end-card es-rise${r.lost ? " is-lost" : ""}" style="animation-delay:${t0 + 800 + 120 * i}ms">
-        <span class="dp-end-cname">${gridLabel(i).toUpperCase()}</span><b>${gridScore(r)}</b>
-        <span class="dp-end-cnote">${leftTrail(puzzles[i], r)}</span></div>`).join("")
-      + (bz ? `<div class="dp-end-card is-bonus es-rise" style="animation-delay:${t0 + 1160}ms"><span class="dp-end-cname">${bz.special ? "SPECIAL" : "BONUS"}</span><b>${bz.n}</b>
-        <span class="dp-end-cnote">${bz.special ? "Christmas" : bz.kind ? bonusLabel(bz.kind) : "Grid 4"}</span></div>` : "");
-    // Tomorrow, and the reminder: on a player's first day right under their score, later at the bottom.
-    // The first day also says how to find the game again, and leaves out the stats and the leaderboard.
-    const dayOne = firstDayOnly(), newKind = kindsMet() < 3;
+        <span class="dp-end-cname">${gridLabel(i).toUpperCase()}</span><b>${gridScore(r)}</b></div>`).join("")
+      + (bz ? `<div class="dp-end-card is-bonus es-rise" style="animation-delay:${t0 + 1160}ms"><span class="dp-end-cname">${bz.special ? "SPECIAL" : "BONUS"}</span><b>${bz.n}</b></div>` : "");
+    // Tomorrow, and the reminder: on a player's first two days right under their score, later at the bottom.
+    // Those days also say how to find the game again, and leave out the stats and the leaderboard.
+    const early = earlyDays(), newKind = kindsMet() < 3;
     const ask = REMIND_ON && !IN_APP && !pushIsOn() && !emailIsOn() && store.get(PUSH_ASK_KEY) !== "no", ready = state.date !== today();
-    const remind = ask || newKind ? `<div class="dp-remind dp-end-remind${dayOne ? " is-first" : ""} es-rise" id="dpEndRemind" style="animation-delay:${dayOne ? t0 + 500 : t0 + 1300}ms"><div class="dp-remind-h">${ready ? "Today's puzzle is ready!" : newKind ? "Tomorrow: a new type of grid!" : "Tomorrow: 3 new secret words"}</div>
+    const remind = ask || newKind ? `<div class="dp-remind dp-end-remind${early ? " is-first" : ""} es-rise" id="dpEndRemind" style="animation-delay:${early ? t0 + 500 : t0 + 1300}ms"><div class="dp-remind-h">${ready ? "Today's puzzle is ready!" : newKind ? "Tomorrow: a new type of grid!" : "Tomorrow: 3 new secret words"}</div>
       <p class="dp-remind-next">${ready ? "" : `Ready at ${nextPuzzleAt()}. `}${ask ? "<b>Want a reminder?</b>" : ""}</p>${ask ? `${EMAIL_FORM}<p class="dp-remind-fine">${EMAIL_BLURB}</p><p class="dp-remind-msg" aria-live="polite"></p>` : ""}</div>` : "";
-    const late = dayOne ? 700 : 1400; // (the first day's buttons come in with the score)
+    const late = early ? 700 : 1400; // (the first days' buttons come in with the score)
     const el = document.createElement("div");
     el.id = "dpEnd";
-    el.className = `dp-end${dayOne ? " is-day1" : ""}`;
+    el.className = `dp-end${early ? " is-early" : ""}`;
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-label", `${first ? "All 3 grids solved" : golfTerm(diff)}: ${total} guesses`);
     el.innerHTML = `<div class="dp-end-in">
@@ -3423,12 +3414,12 @@
         <div><b class="es-pop" style="animation-delay:${t0 + 500}ms">${total}</b><span>guesses</span></div></div>
       <div class="dp-end-cards${bz ? " is-four" : ""}">${cards}</div>
       <div id="dpEndTn"></div>
-      ${dayOne ? remind + wayBack(t0 + 600) : ""}
-      ${(dayOne && newKind ? "" : tomorrowTease()).replace('class="dp-next-theme"', `class="dp-next-theme es-rise" style="animation-delay:${t0 + 1200}ms"`)}
-      <div class="dp-end-btns es-rise" style="animation-delay:${t0 + late}ms"><button type="button" class="dp-next dp-brag" data-end="share">${SHARE_LABEL}</button>${dayOne ? "" : `<button type="button" class="dp-next dp-end-close" data-end="close">See stats &amp; leaderboard</button>`}</div>
+      ${early ? remind + wayBack(t0 + 600) : ""}
+      ${(early && newKind ? "" : tomorrowTease()).replace('class="dp-next-theme"', `class="dp-next-theme es-rise" style="animation-delay:${t0 + 1200}ms"`)}
+      <div class="dp-end-btns es-rise" style="animation-delay:${t0 + late}ms"><button type="button" class="dp-next dp-brag" data-end="share">${SHARE_LABEL}</button>${early ? "" : `<div class="dp-end-pair"><button type="button" class="dp-next dp-end-close" data-end="close">Stats &amp; leaderboard</button>${pastDays().length ? `<button type="button" class="dp-next dp-end-close" data-end="past">Past games</button>` : ""}</div>`}</div>
       ${endWeekly(t0)}
-      ${pastDays().length ? `<div class="dp-end-btns is-past es-rise" style="animation-delay:${t0 + late + 100}ms"><button type="button" class="dp-next dp-end-close" data-end="past">Play past games</button></div>` : ""}
-      ${dayOne ? (surveyNewDue() ? `<button type="button" class="dp-link dp-end-ask es-rise" data-end="survey" style="animation-delay:${t0 + 900}ms">How did you like it? Tell us</button>` : "") : remind}
+      ${early && pastDays().length ? `<div class="dp-end-btns is-past es-rise" style="animation-delay:${t0 + late + 100}ms"><button type="button" class="dp-next dp-end-close" data-end="past">Play past games</button></div>` : ""}
+      ${early ? (surveyNewDue() ? `<button type="button" class="dp-link dp-end-ask es-rise" data-end="survey" style="animation-delay:${t0 + 900}ms">How did you like it? Tell us</button>` : "") : remind}
     </div>`;
     el.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) { track("end-remind-submit"); remindSubmit(event); } });
     el.addEventListener("click", event => {
@@ -3445,8 +3436,8 @@
       if (b.dataset.end === "share") { track("end-share"); share(b); return; }
       if (b.dataset.end === "copy") { track("remind-copy"); copyLink(b); return; }
       if (b.dataset.end === "survey") { b.remove(); return surveyNew(); }
-      // The first day: the list of past games comes over the end screen, which is back when it's closed.
-      if (b.dataset.end === "past" && dayOne) {
+      // The first days: the list of past games comes over the end screen, which is back when it's closed.
+      if (b.dataset.end === "past" && early) {
         track("end-past");
         openPast();
         el.hidden = true;
@@ -3489,7 +3480,7 @@
     track("end-shown");
     // From a player's second day: the daily reminder pop-up, on the end screen
     // once it's had a few seconds to be seen (only if they haven't seen it yet).
-    const badge = !dayOne && luckyDue() && popFree() && !winnerNewsDue();
+    const badge = !early && luckyDue() && popFree() && !winnerNewsDue();
     if (badge) setTimeout(() => { if ($("dpEnd") && !tour && popFree()) luckyPop(); }, t0 + 1900);
     const afterIn = () => { if (Object.keys(loadHistory()).length >= 2) setTimeout(() => { if ($("dpEnd") && !tour && popFree() && !winnerNewsDue()) pushPop(); }, t0 + 4500); };
     // A great day (day 2 on): the trophy first, before the score; the end
@@ -3572,7 +3563,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     if (game === "daily") dayAvgLoad();
     // Test site: the surprise bonus grid 4 comes first (once a day), then the end screen.
     if (justDone && bonusDue()) setTimeout(bonusIntro, 350);
-    else if (justDone || (endAfterBonus && game === "daily") || (END_SCREEN_ON && game === "daily" && playMode === "daily" && !DEMO && firstDayOnly() && !$("dpEnd"))) { endAfterBonus = false; endScreen(); } // the tour and pop-ups wait until it's closed
+    else if (justDone || (endAfterBonus && game === "daily") || (END_SCREEN_ON && game === "daily" && playMode === "daily" && !DEMO && earlyDays() && !$("dpEnd"))) { endAfterBonus = false; endScreen(); } // the tour and pop-ups wait until it's closed
     else if (game === "daily" && !simpleFirst()) { maybeStartTour(); if (!tour) setTimeout(afterResults, 1800); } // (the simple start's first day: no tour, no pop-ups)
     if (game === "daily" && playMode === "daily") setMoveHash(); else clearMoveHash();
     // Finished before the leaderboard existed (or offline then): send it now.
@@ -6881,7 +6872,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
       <button type="button" class="dp-next dp-start-play" id="dpStartPlay">${label}</button>
       ${sub ? `<div class="dp-start-sub">${sub}</div>` : ""}
       ${isNew ? `<button type="button" class="dp-link dp-start-rules" id="dpStartHelp">Rules</button>` : `<button type="button" class="dp-link" id="dpStartHelp">How to play</button>
-      ${Object.keys(loadHistory()).some(d => d !== state.date) ? `<button type="button" class="dp-link" id="dpStartStats">Stats &amp; leaderboard</button>` : ""}`}`;
+      ${!earlyDays() ? `<button type="button" class="dp-link" id="dpStartStats">Stats &amp; leaderboard</button>` : ""}`}`;
     $("dailyPickScreen").classList.add("is-splash");
     $("dpStart").hidden = false;
     setTitle(0);
@@ -8205,6 +8196,17 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   // feedback. Any tap sends it off, and a tap on a word still counts.
   let tip = null; // { mode, grid, stage: "start" | "wait" | "after" }
   // Now a small card instead of a bubble: a tap anywhere sends it off.
+  // A new kind of grid, the first time: a star pops up in a little burst of confetti.
+  const NEW_CHALLENGE = (() => {
+    const colors = ["#f2c64d", "#4f9b5c", "#e5484d", "#5b8fd6", "#c46ad8", "#ffe58a"];
+    const bits = Array.from({ length: 18 }, (_, i) => {
+      const a = (i * 20 + 9) * Math.PI / 180, far = 1 + (i * 7 % 5) / 9;
+      const x = Math.round(Math.cos(a) * 52 * far), y = Math.round(Math.sin(a) * 21 * far), c = colors[i % colors.length];
+      const at = `style="--x:${x}px;--y:${y}px;--r:${i * 67 % 360}deg;animation-delay:${180 + i * 37 % 120}ms"`;
+      return i % 3 ? `<rect class="dp-nc-bit" x="78" y="29" width="4" height="7" rx="1" fill="${c}" ${at}/>` : `<circle class="dp-nc-bit" cx="80" cy="32" r="2.6" fill="${c}" ${at}/>`;
+    }).join("");
+    return `<div class="dp-newch"><svg viewBox="0 0 160 64" aria-hidden="true">${bits}<path class="dp-nc-star" d="M80 11l6.3 13.2 14.5 1.9-10.6 10 2.7 14.4L80 43.4l-12.9 7.1 2.7-14.4-10.6-10 14.5-1.9z" fill="#f2c64d" stroke="#d9a63a" stroke-width="1.5" stroke-linejoin="round"/></svg><b>New challenge!</b></div>`;
+  })();
   function tipStart(mode) {
     tipClear();
     stopClock();
@@ -8216,7 +8218,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
       : mode === "split"
       ? `You see which letters are in the word ${splitTile("a")}, not whether they're in the right spot.`
       : `You see how many letters are in the ${countChip("X", "correct")} right spot and ${countChip("Y", "present")} wrong spot, not which ones.`;
-    card.innerHTML = `<div class="dp-rule-grid">Grid ${current + 1} of ${puzzles.length}${themeSuffix()}</div>
+    card.innerHTML = `<div class="dp-rule-grid">Grid ${current + 1} of ${puzzles.length}${themeSuffix()}</div>${solver ? "" : NEW_CHALLENGE}
       ${solver ? `<p class="dp-tip-new">${mode === "split" ? "Now the feedback is different" : "The feedback changes again"}</p>` : ""}<p class="dp-tip-card">${text}</p>
       <div class="dp-wd is-one" aria-hidden="true">
         <div class="dp-wd-grid">${["crane", "sloth", "trace"].map(w => `<span class="dp-wd-word" data-w="${w}">${w.toUpperCase()}</span>`).join("")}</div>
