@@ -3532,6 +3532,21 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-end-card.is-bonus .dp-end-cname { color: #f2c64d; }
 .dp-end-btns { margin-top: 4px; }
 .dp-end-btns.is-past { margin-top: 0; }
+.dp-end-back { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 10px; margin: -2px 0 -2px; font-size: 14px; }
+.dp-end-back b { font-weight: 800; }
+.dp-end-back button { font: inherit; font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 999px; border: 1.5px solid rgba(236,228,214,.35); background: transparent; color: inherit; cursor: pointer; }
+#dailyPickScreen.dp-light .dp-end-back button { border-color: #cfc6b6; }
+.dp-end.is-day1 .dp-end-btns { margin-top: 0; }
+.dp-end-ask { align-self: center; }
+.dp-end.is-day1 .dp-end-in { gap: 10px; }
+.dp-end.is-day1 .dp-end-ring, .dp-end.is-day1 .dp-end-ring svg { width: 88px; height: 88px; }
+.dp-end.is-day1 .dp-end-ring b { font-size: 34px; }
+@media (max-width: 360px) {
+  .dp-end .dp-end-remind .dp-remind-h { font-size: 16.5px; }
+  .dp-end .dp-end-remind .dp-remind-next { font-size: 13.5px; }
+  .dp-end-back { font-size: 13px; gap: 4px 8px; }
+  .dp-end-back button { font-size: 12px; padding: 4px 9px; }
+}
 #dailyPickScreen .dp-choice[data-past-day] { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; padding: 10px 14px; }
 #dailyPickScreen .dp-choice[data-past-day] em { flex-basis: 100%; }
 /* (the buttons right under the grid boxes; the optional email box below them) */
