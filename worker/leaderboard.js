@@ -721,7 +721,7 @@ export class Leaderboard extends DurableObject {
     if (this.tt && Date.now() - this.tt.at < 10 * 60 * 1000) return this.tt.data;
     const over = easternDate(-1);
     const STEPS = FIRST_STEPS;
-    const empty = source => ({ source, ...Object.fromEntries(["solve", "old", "easy", "direct"].map(k => [k, { started: 0, ...Object.fromEntries(STEPS.map(x => [x, 0])), backOf: 0, back: 0, finOf: 0, finBack: 0, remind: 0, remindOn: 0 }])) });
+    const empty = source => ({ source, stay: { n: 0, tapped: 0, card: [0, 0, 0, 0], grid: [0, 0, 0, 0] }, ...Object.fromEntries(["solve", "old", "easy", "direct"].map(k => [k, { started: 0, ...Object.fromEntries(STEPS.map(x => [x, 0])), backOf: 0, back: 0, finOf: 0, finBack: 0, remind: 0, remindOn: 0 }])) });
     const all = empty("*"), ads = {};
     const inside = Object.fromEntries(Object.keys(TUT_PATHS).map(k => [k, { n: 0, steps: TUT_PATHS[k].map(([label, key = "", opt = ""]) => ({ label, key, opt, n: 0, left: 0 })), skips: TUT_SKIPS[k].map(([label, at]) => ({ label, at, n: 0 })) }]));
     try {
@@ -753,6 +753,14 @@ export class Leaderboard extends DurableObject {
       }
       for (const r of rows) {
         const names = mine[`${r.day} ${r.device}`] || [], kind = r.name.slice(4), t = inside[kind];
+        // How long those who never tapped a word looked (stay0: measured; then 3, 10, 30 seconds in view),
+        // by where they left: the welcome card, or the grid.
+        if (names.includes("stay0")) for (const g of [all, ads[r.ad]]) {
+          const s = firstSteps(name => !!r[name.replaceAll("-", "_")], r.finished);
+          g.stay.n++;
+          if (s.tap || s.guess || s.tutDone) g.stay.tapped++;
+          else g.stay[s.welcome || kind === "direct" ? "grid" : "card"][names.includes("stay30") ? 3 : names.includes("stay10") ? 2 : names.includes("stay3") ? 1 : 0]++;
+        }
         if (!names.includes("on")) continue; // (their steps weren't recorded)
         const { has, last } = tutSteps(kind, names, r);
         t.n++;

@@ -6004,10 +6004,9 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   const shortTut = () => store.get(ONB_KEY) === "short";
   const solveParts = () => (shortTut() ? 1 : 3);
   // A brand-new player (nothing played yet): the tips on today's grid 1, and the first day's three
-  // grids all show grid 1's feedback. "easy": with the welcome card first. "direct", every visitor
-  // from a Reddit ad since Dec 30: no welcome card, straight onto the grid (counted as tut-direct:
-  // admin, Evaluation). "old" (the usual three grids from the first day), "solve" (Tutorial 2) and
-  // "short" are over: a player who was in one goes on with it.
+  // grids all show grid 1's feedback ("easy"; from a Reddit ad, counted as tut-easy: admin,
+  // Evaluation). "direct" (the same without the welcome card, Dec 30 and 31), "old" (the usual three
+  // grids from the first day), "solve" (Tutorial 2) and "short" are over: a player who was in one goes on with it.
   const easyStart = () => ["easy", "direct"].includes(store.get(ONB_KEY));
   const fromAd = () => { try { const ad = JSON.parse(localStorage.getItem(AD_KEY) || "null"); return !!ad && ad.src === "reddit" && ad.day === today(); } catch (e) { return false; } };
   const easyGrids = list => list.map(p => ({ ...p, ...LEVELS[0] }));
@@ -6019,16 +6018,30 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     save();
     render();
   }
+  // How long a visitor from an ad looks before their first tap (seconds with the page in view):
+  // step-stay0 at the start, then at 3, 10 and 30 seconds; it stops once they tap a word (admin, Evaluation).
+  function stayClock() {
+    let seen = 0;
+    tutStep("stay0");
+    const timer = setInterval(() => {
+      if (eventsSent.has("first-tap")) return clearInterval(timer);
+      if (document.hidden) return;
+      seen++;
+      if ([3, 10, 30].includes(seen)) tutStep(`stay${seen}`);
+      if (seen >= 30) clearInterval(timer);
+    }, 1000);
+  }
   function isNewcomer() {
     const had = store.get(ONB_KEY);
     if (had === "solve" || had === "short") return true;
     if (["old", "easy", "direct"].includes(had) || DEMO || Object.keys(loadHistory()).length) return false;
-    const ad = fromAd(), pick = ad ? "direct" : "easy";
+    const ad = fromAd(), pick = "easy";
     store.set(ONB_KEY, pick);
     if (ad && store.get(ONB_KEY) === pick) {
       track(`tut-${pick}`);
       try { localStorage.setItem(STEPS_KEY, slots.daily?.state?.date || today()); } catch (e) { /* storage blocked */ }
       tutStep("on");
+      stayClock();
     }
     return false;
   }
