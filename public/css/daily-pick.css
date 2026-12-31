@@ -3343,6 +3343,31 @@ body:has(.dp-welcome) .dp-coach-say, body:has(.dp-welcome) #dpTipHand { visibili
 .dp-end-card.is-bonus .dp-end-cname { color: #f2c64d; }
 .dp-end-btns { margin-top: 4px; }
 .dp-end-btns.is-past { margin-top: 0; }
+.dp-end-back { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 10px; margin: -2px 0 -2px; font-size: 14px; }
+.dp-end-back b { font-weight: 800; }
+.dp-end-back button { font: inherit; font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 999px; border: 1.5px solid rgba(236,228,214,.35); background: transparent; color: inherit; cursor: pointer; }
+#dailyPickScreen.dp-light .dp-end-back button { border-color: #cfc6b6; }
+.dp-end.is-early .dp-end-btns { margin-top: 0; }
+.dp-end.is-early .dp-end-in { gap: 10px; }
+.dp-end.is-early .dp-end-ring, .dp-end.is-early .dp-end-ring svg { width: 88px; height: 88px; }
+.dp-end.is-early .dp-end-ring b { font-size: 34px; }
+@media (max-width: 360px) {
+  .dp-end .dp-end-remind .dp-remind-h { font-size: 16.5px; }
+  .dp-end .dp-end-remind .dp-remind-next { font-size: 13.5px; }
+  .dp-end-back { font-size: 13px; gap: 4px 8px; }
+  .dp-end-back button { font-size: 12px; padding: 4px 9px; }
+}
+#dailyPickScreen .dp-end-pair { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+#dailyPickScreen .dp-end-pair .dp-next { font-size: 15px; padding-left: 6px; padding-right: 6px; }
+@media (max-width: 360px) { #dailyPickScreen .dp-end-pair .dp-next { font-size: 13px; padding-left: 2px; padding-right: 2px; } }
+.dp-newch { text-align: center; margin: 2px 0 8px; }
+.dp-newch svg { display: block; width: 160px; height: 64px; margin: 0 auto -2px; overflow: visible; }
+.dp-newch b { font-size: 23px; font-weight: 900; letter-spacing: -.01em; }
+.dp-nc-star { transform-box: fill-box; transform-origin: center; animation: dp-nc-star .5s cubic-bezier(.3,1.6,.5,1) both; }
+.dp-nc-bit { transform-box: fill-box; transform-origin: center; animation: dp-nc-bit .8s cubic-bezier(.15,.75,.35,1) both; }
+@keyframes dp-nc-star { from { transform: scale(0) rotate(-50deg); } to { transform: none; } }
+@keyframes dp-nc-bit { from { transform: scale(0); } to { transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
+@media (prefers-reduced-motion: reduce) { .dp-nc-star { animation: none; } .dp-nc-bit { animation-duration: 1ms; animation-delay: 0s !important; } }
 #dailyPickScreen .dp-choice[data-past-day] { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; padding: 10px 14px; }
 #dailyPickScreen .dp-choice[data-past-day] em { flex-basis: 100%; }
 /* (the buttons right under the grid boxes; the optional email box below them) */
@@ -3755,12 +3780,6 @@ body:has(.dp-welcome) .dp-know, body:has(.dp-welcome) .dp-ask, body:has(.dp-hell
 .dp-hello .dp-hello-skip { display: block; margin: 6px auto -8px; min-height: 44px; }
 
 /* ---- Words left after each guess (end screen), the results' order, the reminder row ---- */
-.dp-trail { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 1px 3px; font-variant-numeric: tabular-nums; }
-.dp-trail i { font-style: normal; font-weight: 700; }
-.dp-trail em { font-style: normal; opacity: .55; font-size: .85em; }
-.dp-trail .is-hit { color: var(--dp-hit); font-weight: 900; }
-.dp-trail .is-x { color: #ff6b6f; font-weight: 900; }
-.dp-end-cnote:has(.dp-trail) { opacity: 1; }
 .dp-end .dp-next-theme { margin: 2px 0 0; text-align: center; font-size: 15px; opacity: 1; }
 #dailyPickScreen .dp-summary .dp-view { min-height: 44px; }
 #dailyPickScreen .dp-summary .dp-evt-go { min-height: 40px; padding: 8px 20px; }
