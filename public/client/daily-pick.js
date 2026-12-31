@@ -1645,8 +1645,7 @@
       const text = el.querySelector("textarea").value.trim();
       if (!text) return say("Say what happened first.");
       say("Sending…");
-      const ver = (document.querySelector('script[src*="daily-pick.js"], script[src*="game.js"]')?.src.match(/v=(\d+)/) || [])[1] || "";
-      const info = [`v${ver}`, `${game}/${playMode}`, state?.date || "", `grid ${current + 1}`, `${innerWidth}x${innerHeight}`, IN_HOME_APP ? "home app" : "", navigator.userAgent].filter(Boolean).join(" · ");
+      const info = [`v${MY_BUILD}`, `${game}/${playMode}`, state?.date || "", `grid ${current + 1}`, `${innerWidth}x${innerHeight}`, IN_HOME_APP ? "home app" : "", navigator.userAgent].filter(Boolean).join(" · ");
       try {
         const res = await boardPost("bug", { device: boardDevice(), kind: el.querySelector("[data-bug-kind].is-on")?.dataset.bugKind || "other", text, contact: el.querySelector(".dp-bug-contact").value.trim(), info });
         if (res.error) return say(res.error);
@@ -7514,7 +7513,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   // whether the site has been updated, and reloads onto the new version at a
   // safe moment: on coming back to the tab (progress is saved when it's left)
   // or while the start screen or the results are showing. Never mid-tutorial.
-  const MY_BUILD = (() => { try { return (document.currentScript?.src || "").match(/game\.js\?v=([0-9a-f]+)/)?.[1] || ""; } catch (e) { return ""; } })();
+  const MY_BUILD = (() => { try { return (document.currentScript?.src || "").match(/game\.([0-9a-f]{8})\.js/)?.[1] || ""; } catch (e) { return ""; } })();
   let newBuild = false, lastBuildCheck = 0;
   async function checkBuild() {
     if (!MY_BUILD || newBuild || Date.now() - lastBuildCheck < 60000) return newBuild;

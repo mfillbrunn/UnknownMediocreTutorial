@@ -47,6 +47,17 @@ for (const [from, to] of files) {
   version[to] = crypto.createHash("sha1").update(data).digest("hex").slice(0, 8);
 }
 
+// The game's own files also carry their version in the name, so a browser can't
+// keep an old file for a new version. (The plain names stay as well: the Worker
+// hands them out when a version isn't there, see currentFile in archive-gate.js.)
+const named = file => {
+  const [base, ext] = file.split(".");
+  const name = `${base}.${version[file]}.${ext}`;
+  fs.copyFileSync(path.join(out, file), path.join(out, name));
+  return name;
+};
+const GAME_JS = named("game.js"), GAME_CSS = named("game.css"), PAGE_CSS = named("unstruck.css");
+
 // The Weekly's pictures (only the flags are played) and their color data.
 // (Only while the Weekly is switched on in client/daily-pick.js.)
 const WEEKLY = true;
@@ -61,9 +72,9 @@ if (WEEKLY) {
 let html = fs.readFileSync(path.join(pub, "unstruck/index.html"), "utf8");
 const swaps = [
   [/href="\.\.\/assets\/unstruck\/unstruck-logo\.svg"/, `href="logo.svg?v=${version["logo.svg"]}"`],
-  [/href="unstruck\.css\?v=[^"]*"/, `href="unstruck.css?v=${version["unstruck.css"]}"`],
-  [/href="\.\.\/css\/daily-pick\.css\?v=[^"]*"/, `href="game.css?v=${version["game.css"]}"`],
-  [/src="\.\.\/client\/daily-pick\.js\?v=[^"]*" data-words="[^"]*" data-media="[^"]*"/, `src="game.js?v=${version["game.js"]}" data-words="words.txt?v=${version["words.txt"]}" data-media="media/"`],
+  [/href="unstruck\.css\?v=[^"]*"/, `href="${PAGE_CSS}"`],
+  [/href="\.\.\/css\/daily-pick\.css\?v=[^"]*"/, `href="${GAME_CSS}"`],
+  [/src="\.\.\/client\/daily-pick\.js\?v=[^"]*" data-words="[^"]*" data-media="[^"]*"/, `src="${GAME_JS}" data-words="words.txt?v=${version["words.txt"]}" data-media="media/"`],
   // The preview image is versioned too, so apps that cache it pick up a new one.
   [/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${site}/og-image.png?v=${version["og-image.png"]}">\n  <meta property="og:url" content="${site}/">`],
   [/<meta name="twitter:image" content="[^"]*">/, `<meta name="twitter:image" content="${site}/og-image.png?v=${version["og-image.png"]}">`]
@@ -82,7 +93,7 @@ let archive = html
   .replace(/(href|src)="(?!https?:|\/|#|data:)([^"]+)"/g, '$1="/$2"')
   .replace(/data-media="\/?media\/"/, 'data-media="/media/"')
   .replace(/data-words="(?!\/)([^"]+)"/, 'data-words="/$1"')
-  .replace(/<script src="(\/game\.js[^"]*)"/, '<script src="$1" data-archive')
+  .replace(/<script src="(\/game\.[^"]*)"/, '<script src="$1" data-archive')
   .replace(/<title>[^<]*<\/title>/, "<title>Unstruck – archive</title>")
   .replace("<head>", '<head>\n  <meta name="robots" content="noindex">');
 if (!archive.includes("data-archive")) throw new Error("build-unstruck: couldn't make the archive page");
@@ -102,11 +113,9 @@ fs.writeFileSync(path.join(out, "_headers"), [
   "  Cache-Control: no-store",
   "/*.js",
   "  Cache-Control: public, max-age=31536000",
-  "/sw.js",
-  "  ! Cache-Control",
-  "  Cache-Control: no-cache",
   "/*.css",
   "  Cache-Control: public, max-age=31536000",
+  ...["/sw.js", "/game.js", "/game.css", "/unstruck.css"].flatMap(f => [f, "  ! Cache-Control", "  Cache-Control: no-cache"]),
   ""
 ].join("\n"));
 
