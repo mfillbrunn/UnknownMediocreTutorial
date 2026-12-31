@@ -129,7 +129,6 @@
       if (!localStorage.getItem(TEST_BACKUP_KEY)) localStorage.setItem(TEST_BACKUP_KEY, JSON.stringify(Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)]))));
       keys.forEach(k => localStorage.removeItem(k));
       localStorage.removeItem("unstruck-lab.speed");
-      if (/^([a-d]|b[1-4])$/i.test(as)) localStorage.setItem("umt.unstruck.still", as.toLowerCase()); // (the welcome cards without animation)
       if (as === "day2" || as === "day3") {
         const ago = n => new Date(Date.now() - n * 864e5).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
         const day = easy => ({ score: 7, time: 200, grids: [3, 2, 2], gridTimes: [80, 60, 60], easy });
@@ -1286,7 +1285,7 @@
   // show: the survey and the daily reminder's yes / no.
   // (The first-day steps too, for the admin's funnel by source: Play, the tutorial, the first
   // guess of their own, grids 1 and 2. Once per browser a day.)
-  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|first-(open|start|tap|guess)$|solved-grid-[12]$|onb-|clue-|simple-|tut-(solve|short|old|easy|direct)$|step-)/;
+  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|first-(open|start|tap|guess)$|solved-grid-[12]$|onb-|clue-|simple-|tut-(solve|short|old|easy|direct|card)$|step-)/;
   const eventsSent = new Set();
   function track(name, title) {
     if (DEMO) return;
@@ -7357,127 +7356,28 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     if (Object.keys(loadHistory()).length || ["tips", "direct"].includes(store.get(ONB_KEY))) coachShow();
     else welcomeCard(() => { if (coach?.live) coachShow(); });
   }
-  // A new player's first moment: one card in the middle, then the tips.
-  // A new player's first moment: the rules in four short steps, with a small
-  // demo that plays itself on a loop (pick, guess, read the colors, cross
-  // out, guess again), then the tips on the real grid.
-  const DEMO_WORDS = ["crane", "sloth", "trace", "piano", "mouse", "brave"];
+  // A new player's first moment: one still card, the game in three steps, then the tips on the
+  // real grid. (The example's secret is TRACE: CRANE's colors are right, and rule SLOTH out.)
   function welcomeCard(then, label) {
-    const still = !label && STILL_CARDS[store.get("umt.unstruck.still")];
-    if (still) return stillCard(still, then);
-    if (TEST_SITE && !asLive()) return welcomeList(then, label); // test: one card, a small picture per step
+    if (TEST_SITE && !asLive()) return welcomeList(then, label); // (the test site's older tutorials)
     const el = document.createElement("div");
-    el.className = "dp-welcome";
-    const tile = w => `<span class="dp-wd-word" data-w="${w}">${w.toUpperCase()}</span>`;
-    el.innerHTML = `<div class="dp-intro-card dp-start-card dp-welcome-card is-demo" role="dialog" aria-label="Welcome">
-      <div class="dp-welcome-hi">Welcome to</div>
-      <div class="dp-start-title">Unstruck</div>
-      <div class="dp-start-pitch"><b>16 words. One is the secret.</b> Find it!</div>
-      <div class="dp-wd" aria-hidden="true">
-        <div class="dp-wd-grid">${DEMO_WORDS.map(tile).join("")}</div>
-        <div class="dp-wd-bar"><span class="dp-wd-row">${"<i></i>".repeat(5)}</span><span class="dp-wd-go">Guess</span></div>
-        <span class="dp-wd-hand">${HAND_HTML}</span>
-        <div class="dp-wd-note"><span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>How to play</span></div>
-      </div>
-      <ol class="dp-welcome-steps">
-        <li data-s="1">Tap a word <b>twice</b>, then press <b>Guess</b>.</li>
-        <li data-s="2">The colors compare it to the secret:<br><span class="dp-help-chip" style="background:var(--dp-hit)"></span> right spot <span class="dp-help-chip" style="background:var(--dp-near)"></span> other spot <span class="dp-help-chip" style="background:var(--dp-miss)"></span> not in it</li>
-        <li data-s="3">Tap once to <b>cross out</b> words that can't be it.</li>
-        <li data-s="4"><b>Keep guessing</b> until you find it.</li>
-      </ol>
-      <button type="button" class="dp-next dp-start-play">Let's go</button></div>`;
-    let done = false;
-    const timers = [];
-    const close = () => { if (done) return; done = true; timers.forEach(clearTimeout); track("welcome-closed"); firstStep("start"); logStep("start"); el.remove(); then(); };
-    let demo = null;
-    // A tap on the picture ("How to play") plays it; anywhere else closes the card.
-    el.addEventListener("click", event => {
-      event.stopPropagation();
-      if (event.target.closest(".dp-wd")) { if (demo?.play()) { track("welcome-demo-play"); logStep("demo"); } return; }
-      close();
-    });
-    ($("dailyPickScreen") || document.body).appendChild(el);
-    demo = welcomeDemo(el, timers, () => done);
-  }
-  // The welcome without any animation, in four versions to choose from (test site: ?new=a to d).
-  // The example's secret is TRACE; every word crossed out really is ruled out by CRANE's colors.
-  const wsTiles = (w, kinds) => `<span class="dp-ws-tiles">${[...w].map((l, i) => `<i class="is-${kinds[i]}">${l}</i>`).join("")}</span>`;
-  const wsWord = (w, cls = "", style = "") => `<span class="dp-wd-word ${cls}"${style ? ` style="${style}"` : ""}>${w}</span>`;
-  const wsChip = (c, text) => `<span><span class="dp-help-chip" style="background:var(--dp-${c})"></span>${text}</span>`;
-  const WS_FB = ["present", "correct", "correct", "absent", "correct"];
-  const WS_KEY = () => `<div class="dp-ws-key">${wsChip("hit", "right spot")}${wsChip("near", "other spot")}${wsChip("miss", "not in it")}</div>`;
-  const STILL_CARDS = {
-    // A: a whole game in one picture
-    a: { html: () => `<div class="dp-ws-name">Unstruck</div>
-      <h3>16 words. One is the secret.</h3>
-      <div class="dp-ws-box">
-        <div class="dp-ws-say">You guess <b>CRANE</b>:</div>
-        ${wsTiles("CRANE", WS_FB)}${WS_KEY()}
-        <div class="dp-ws-say">Cross out what can't be it:</div>
-        <div class="dp-ws-grid">${["SLOTH", "BRAVE", "PIANO", "TRACE", "MOUSE", "GRAPE", "TRAIN", "BEACH"].map(w => (w === "TRACE" ? wsWord(w, "is-solved") : wsWord(w, "is-struck"))).join("")}</div>
-        <div class="dp-ws-say">Only <b>TRACE</b> is left. That's it!</div>
-      </div>`, go: "Play" },
-    // B: three pictures, three short lines
-    b: { html: () => `<div class="dp-ws-name">Unstruck</div>
-      <h3>Find the secret word</h3>
-      <div class="dp-ws-rows">
-        <div>${wsWord("CRANE", "is-picked")}<p><b>Guess</b> one of the 16 words.</p></div>
-        <div>${wsTiles("CRANE", WS_FB)}<p><b>Read the colors.</b> Green: right spot. Yellow: other spot.</p></div>
-        <div>${wsWord("SLOTH", "is-struck")}<p><b>Cross out</b> what can't be it.</p></div>
-      </div>`, go: "Play" },
-    // More of B. B1: three steps, a headline and one line each; the last picture ends on the secret
-    b1: { cls: "is-b1", html: () => `<div class="dp-ws-name">Unstruck</div>
+    el.className = "dp-welcome dp-ws";
+    const word = (w, cls) => `<span class="dp-wd-word ${cls}">${w}</span>`;
+    const key = (c, text) => `<span><span class="dp-help-chip" style="background:var(--dp-${c})"></span>${text}</span>`;
+    const colors = ["present", "correct", "correct", "absent", "correct"];
+    el.innerHTML = `<div class="dp-intro-card dp-start-card dp-welcome-card" role="dialog" aria-label="Welcome to Unstruck">
+      <div class="dp-ws-name">Unstruck</div>
       <h3>Find the secret word</h3>
       <div class="dp-ws-list">
-        <div><i>1</i><p><b>Guess a word</b>One of the 16 is the secret.</p>${wsWord("CRANE", "is-picked")}</div>
-        <div><i>2</i><p><b>Read the colors</b>${wsChip("hit", "right spot")}${wsChip("near", "other spot")}${wsChip("miss", "not in it")}</p>${wsTiles("CRANE", WS_FB)}</div>
-        <div><i>3</i><p><b>Cross out</b>Then guess again until you find it.</p><span class="dp-ws-stack">${wsWord("SLOTH", "is-struck")}${wsWord("TRACE", "is-solved")}</span></div>
-      </div>`, go: "Play" },
-    // B2: side by side, the same four words three times; what changes in a step stands out
-    b2: { cls: "is-b2", html: () => {
-      const col = (n, name, ...rows) => `<div><b><i>${n}</i>${name}</b>${rows.join("")}</div>`;
-      const next = `<svg viewBox="0 0 10 18" width="11" height="20" aria-hidden="true"><path d="M2 2l6 7-6 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-      return `<div class="dp-ws-name">Unstruck</div>
-      <h3>Find the secret word</h3>
-      <div class="dp-ws-strip">
-        ${col(1, "Guess", wsWord("CRANE", "is-picked"), wsWord("SLOTH"), wsWord("TRACE"), wsWord("PIANO"))}${next}
-        ${col(2, "Colors", wsTiles("CRANE", WS_FB), wsWord("SLOTH"), wsWord("TRACE"), wsWord("PIANO"))}${next}
-        ${col(3, "Cross out", wsTiles("CRANE", WS_FB), wsWord("SLOTH", "is-struck"), wsWord("TRACE", "is-solved"), wsWord("PIANO", "is-struck"))}
-      </div>${WS_KEY()}`; }, go: "Play" },
-    // B3: four numbered steps down to the solution, all pictures in one column
-    b3: { cls: "is-b3", html: () => `<div class="dp-ws-name">Unstruck</div>
-      <h3>16 words. One is the secret.</h3>
-      <div class="dp-ws-line">
-        <div><i>1</i><b>Guess a word</b>${wsWord("CRANE", "is-picked")}</div>
-        <div><i>2</i><b>Read the colors</b>${wsTiles("CRANE", WS_FB)}${WS_KEY()}</div>
-        <div><i>3</i><b>Cross out</b>${wsWord("SLOTH", "is-struck")}</div>
-        <div class="is-end"><i>4</i><b>One left? Solved!</b>${wsWord("TRACE", "is-solved")}</div>
-      </div>`, go: "Play" },
-    // B4: big pictures on the ad's cream
-    b4: { cls: "is-b4", html: () => `<div class="dp-ws-name">Unstruck</div>
-      <h3>Find the secret word</h3>
-      <div class="dp-ws-big">
-        <div>${wsWord("CRANE")}<p><b>Guess</b> one of 16 words.</p></div>
-        <div>${wsTiles("CRANE", WS_FB)}<p><b>Green:</b> right spot. <b>Yellow:</b> other spot.</p></div>
-        <div><span class="dp-ws-pair">${wsWord("SLOTH", "is-struck", "rotate:-4deg")}${wsWord("PIANO", "is-struck", "rotate:3deg")}</span><p><b>Cross out</b> what can't be it.</p></div>
-      </div>`, go: "Play" },
-    // C: like the ad, almost no text
-    c: { cls: "is-poster", html: () => `<div class="dp-ws-name">Unstruck</div>
-      <h3>Find the <em>one</em> word.<br><s>Strike out</s> the rest.</h3>
-      <div class="dp-ws-pile" aria-hidden="true">
-        ${[["TRAIL", 2, 6, -13], ["NOISE", 66, 2, 9], ["PLANT", -2, 62, 14], ["STORM", 70, 60, -12], ["CHAIR", 34, 78, -4]].map(([w, x, y, r]) => wsWord(w, "is-struck", `left:${x}%;top:${y}%;rotate:${r}deg`)).join("")}
-        <span class="dp-ws-win">SHAPE<i><svg viewBox="0 0 24 24" width="13" height="13"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span>
+        <div><i>1</i><p><b>Guess a word</b>One of the 16 is the secret.</p>${word("CRANE", "is-picked")}</div>
+        <div><i>2</i><p><b>Read the colors</b>${key("hit", "right spot")}${key("near", "other spot")}${key("miss", "not in it")}</p>
+          <span class="dp-ws-tiles">${[..."CRANE"].map((l, i) => `<i class="is-${colors[i]}">${l}</i>`).join("")}</span></div>
+        <div><i>3</i><p><b>Cross out</b>Then guess again until you find it.</p>
+          <span class="dp-ws-stack">${word("SLOTH", "is-struck")}${word("TRACE", "is-solved")}</span></div>
       </div>
-      <p class="dp-ws-foot">We'll show you how on your first grid.</p>`, go: "Play" },
-    // D: no card over the game, only a strip at the bottom: the real grid stays in view
-    d: { cls: "is-sheet", html: () => `<h3>One of these words is the secret.</h3>
-      <p>Tap a word <b>twice</b>, then press <b>Guess</b>. The colors show you how close you are.</p>`, go: "Start" }
-  };
-  function stillCard({ cls = "", html, go }, then) {
-    const el = document.createElement("div");
-    el.className = `dp-welcome dp-ws ${cls}`;
-    el.innerHTML = `<div class="dp-intro-card dp-start-card dp-welcome-card" role="dialog" aria-label="Welcome to Unstruck">${html()}<button type="button" class="dp-next dp-start-play">${go}</button></div>`;
+      <button type="button" class="dp-next dp-start-play">Play</button></div>`;
     let done = false;
+    // (A tap anywhere closes it.)
     el.addEventListener("click", event => { event.stopPropagation(); if (done) return; done = true; track("welcome-closed"); firstStep("start"); logStep("start"); el.remove(); then(); });
     ($("dailyPickScreen") || document.body).appendChild(el);
   }
@@ -7508,45 +7408,6 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     el.addEventListener("click", event => { event.stopPropagation(); if (event.target === el || event.target.closest(".dp-start-play")) close(); });
     ($("dailyPickScreen") || document.body).appendChild(el);
   }
-  // The demo: it waits under a "How to play" note, plays once when that's
-  // tapped, then waits again (tap to watch again). The secret is TRACE.
-  function welcomeDemo(el, timers, stopped) {
-    const box = el.querySelector(".dp-wd"), hand = el.querySelector(".dp-wd-hand"), row = el.querySelector(".dp-wd-row"), go = el.querySelector(".dp-wd-go");
-    const word = w => el.querySelector(`.dp-wd-word[data-w="${w}"]`);
-    const fb = { crane: ["present", "correct", "correct", "absent", "correct"], trace: ["correct", "correct", "correct", "correct", "correct"] };
-    const show = (w) => { row.innerHTML = [...w].map((l, i) => `<i class="is-${fb[w][i]}" style="--i:${i}">${l.toUpperCase()}</i>`).join(""); };
-    const step = n => el.querySelectorAll(".dp-welcome-steps li").forEach(li => li.classList.toggle("is-now", +li.dataset.s === n));
-    const at = target => { const b = box.getBoundingClientRect(), t = target.getBoundingClientRect(); hand.style.transform = `translate(${t.left - b.left + t.width / 2 - 4}px, ${t.top - b.top + t.height / 2 + 4}px)`; };
-    const tap = () => { hand.classList.remove("is-tap"); void hand.offsetWidth; hand.classList.add("is-tap"); };
-    const waiting = () => { el.querySelectorAll(".dp-wd-word").forEach(w => w.className = "dp-wd-word"); row.innerHTML = "<i></i>".repeat(5); go.classList.remove("is-on"); hand.classList.add("is-rest"); box.classList.add("is-intro"); step(0); };
-    waiting();
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      hand.hidden = true;
-      return { play() { box.classList.remove("is-intro"); show("crane"); word("crane").classList.add("is-guessed"); word("sloth").classList.add("is-struck"); return true; } };
-    }
-    const plan = [
-      [0, () => { box.classList.remove("is-intro"); step(1); }],
-      [500, () => { hand.classList.remove("is-rest"); at(word("crane")); }],
-      [900, tap], [1150, () => { tap(); word("crane").classList.add("is-picked"); go.classList.add("is-on"); }],
-      [1600, () => at(go)], [2000, () => { tap(); word("crane").className = "dp-wd-word is-guessed"; go.classList.remove("is-on"); show("crane"); step(2); }],
-      [3500, () => { step(3); at(word("sloth")); }], [3900, () => { tap(); word("sloth").classList.add("is-struck"); }],
-      [4300, () => at(word("mouse"))], [4700, () => { tap(); word("mouse").classList.add("is-struck"); }],
-      [5300, () => { step(4); at(word("trace")); }], [5700, tap], [5950, () => { tap(); word("trace").classList.add("is-picked"); go.classList.add("is-on"); }],
-      [6400, () => at(go)], [6800, () => { tap(); word("trace").className = "dp-wd-word is-solved"; go.classList.remove("is-on"); show("trace"); }],
-      [7300, () => hand.classList.add("is-rest")],
-      [9000, () => { running = false; waiting(); }]
-    ];
-    let running = false;
-    return {
-      play() {
-        if (running || stopped()) return false;
-        running = true;
-        plan.forEach(([ms, fn]) => timers.push(setTimeout(() => { if (!stopped()) fn(); }, ms)));
-        return true;
-      }
-    };
-  }
-
   // A new player's first day: on grids 2 and 3, one bubble once they've
   // picked their first word there, on what's different.
   const NEW_TIPS_KEY = "umt.unstruck.newTipsDay";
@@ -7558,7 +7419,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     if (document.querySelector(".dp-test-bar")) return;
     const bar = document.createElement("div");
     bar.className = "dp-test-bar";
-    bar.innerHTML = `<small>See it as a new player</small><button type="button" data-as="b1">B1</button><button type="button" data-as="b2">B2</button><button type="button" data-as="b3">B3</button><button type="button" data-as="live">Day 1</button><button type="button" data-as="day2">Day 2</button><button type="button" data-as="day3">Day 3</button><button type="button" data-as="1">Old: usual 3 grids</button><button type="button" data-as="2">Old: Tutorial 2</button>${testBackup() ? `<button type="button" data-as="">Back to my own game</button>` : ""}`;
+    bar.innerHTML = `<small>See it as a new player</small><button type="button" data-as="live">Day 1</button><button type="button" data-as="day2">Day 2</button><button type="button" data-as="day3">Day 3</button><button type="button" data-as="1">Old: usual 3 grids</button><button type="button" data-as="2">Old: Tutorial 2</button>${testBackup() ? `<button type="button" data-as="">Back to my own game</button>` : ""}`;
     bar.addEventListener("click", event => { const b = event.target.closest("button"); if (b) b.dataset.as ? testAsNewPlayer(b.dataset.as) : testRestore(); });
     document.body.appendChild(bar);
   }, 0);
@@ -7605,7 +7466,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     g = (TEST_SITE && ONB_PARAM) || "easy";
     store.set(ONB_KEY, g);
     if (ad && store.get(ONB_KEY) === g) {
-      track(`tut-${g === "live" ? "old" : g}`); // (admin, Tutorial test)
+      track(`tut-${g === "live" ? "old" : g === "easy" ? "card" : g}`); // (admin, Tutorial test)
       try { localStorage.setItem(STEPS_KEY, slots.daily?.state?.date || today()); } catch (e) { /* storage blocked */ }
       logStep("on");
       stayClock();
