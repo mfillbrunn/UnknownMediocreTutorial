@@ -2962,7 +2962,7 @@
         const at = new Date(); at.setDate(at.getDate() + i); at.setHours(r.hour ?? 9, r.minute ?? 0, 0, 0);
         if (at <= new Date() || (i === 0 && playedToday)) continue;
         const day = addDays(today(), i);
-        list.push({ id: 100 + i, title: `Unstruck #${puzzleNumber(day)} is ready`, body: "Three new grids. Keep your streak going!", schedule: { at, allowWhileIdle: true }, smallIcon: "ic_stat_unstruck" });
+        list.push({ id: 100 + i, title: `Unstruck #${puzzleNumber(day)} is ready`, body: "Three new grids. Keep your streak going!", schedule: { at, allowWhileIdle: true }, isExactNotification: false, smallIcon: "ic_stat_unstruck" }); // (exact: Android would open its alarm settings)
       }
       if (list.length) await N.schedule({ notifications: list });
     } catch (e) { /* plugin missing or not allowed: nothing to do */ }

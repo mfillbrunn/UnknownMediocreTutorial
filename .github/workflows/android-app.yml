@@ -83,10 +83,13 @@ jobs:
           adb install out/unstruck-test.apk
           mkdir -p shots
           adb shell am start -W -n com.playunstruck.app/.MainActivity
-          STATUS=0; node scripts/check-android.mjs android || STATUS=1
+          # Planning reminders must leave the game on screen, not open a page of the phone's settings.
+          front() { adb shell dumpsys activity activities | grep -m1 ResumedActivity | tee /dev/stderr | grep -q com.playunstruck.app; }
+          STATUS=0; node scripts/check-android.mjs android || STATUS=1; front || STATUS=1
+          echo "alarms set: $(adb shell dumpsys alarm | grep -c 'com.playunstruck.app.*TimedNotificationPublisher\|tag=.*playunstruck')"
           adb uninstall com.playunstruck.app; adb install /tmp/release-test.apk
           adb shell am start -W -n com.playunstruck.app/.MainActivity
-          node scripts/check-android.mjs store || STATUS=1
+          node scripts/check-android.mjs store || STATUS=1; front || STATUS=1
           adb shell am force-stop com.playunstruck.app
           adb shell cmd connectivity airplane-mode enable; sleep 3
           adb shell am start -W -n com.playunstruck.app/.MainActivity; sleep 12
