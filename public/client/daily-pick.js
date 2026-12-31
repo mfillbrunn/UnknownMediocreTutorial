@@ -1677,8 +1677,7 @@
       const text = el.querySelector("textarea").value.trim();
       if (!text) return say("Say what happened first.");
       say("Sending…");
-      const ver = (document.querySelector('script[src*="daily-pick.js"], script[src*="game.js"]')?.src.match(/v=(\d+)/) || [])[1] || "";
-      const info = [`v${ver}`, `${game}/${playMode}`, state?.date || "", `grid ${current + 1}`, `${innerWidth}x${innerHeight}`, IN_HOME_APP ? "home app" : "", navigator.userAgent].filter(Boolean).join(" · ");
+      const info = [`v${MY_BUILD}`, `${game}/${playMode}`, state?.date || "", `grid ${current + 1}`, `${innerWidth}x${innerHeight}`, IN_HOME_APP ? "home app" : "", navigator.userAgent].filter(Boolean).join(" · ");
       try {
         const res = await boardPost("bug", { device: boardDevice(), kind: el.querySelector("[data-bug-kind].is-on")?.dataset.bugKind || "other", text, contact: el.querySelector(".dp-bug-contact").value.trim(), info });
         if (res.error) return say(res.error);
@@ -5066,6 +5065,9 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     // Guessed words' colored letters use the same size as the other words.
     document.querySelector("#dailyPickRoot .dp-board")?.style.setProperty("--dp-word-size", `${size}px`);
   }
+
+  // (measured again once the words' font is in)
+  document.fonts?.load('800 20px "Unstruck Mono"').then(fitWords, () => {});
 
   // The square button beside Guess: brings back every word you crossed off and unpicks the
   // picked one. Guesses, and what they told you, stay.
@@ -8850,7 +8852,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   // whether the site has been updated, and reloads onto the new version at a
   // safe moment: on coming back to the tab (progress is saved when it's left)
   // or while the start screen or the results are showing. Never mid-tutorial.
-  const MY_BUILD = (() => { try { return (document.currentScript?.src || "").match(/game\.js\?v=([0-9a-f]+)/)?.[1] || ""; } catch (e) { return ""; } })();
+  const MY_BUILD = (() => { try { return (document.currentScript?.src || "").match(/game\.([0-9a-f]{8})\.js/)?.[1] || ""; } catch (e) { return ""; } })();
   let newBuild = false, lastBuildCheck = 0;
   async function checkBuild() {
     if (!MY_BUILD || newBuild || Date.now() - lastBuildCheck < 60000) return newBuild;
