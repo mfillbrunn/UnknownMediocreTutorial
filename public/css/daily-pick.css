@@ -4051,3 +4051,54 @@ body:has(.dp-welcome) .dp-know, body:has(.dp-welcome) .dp-ask, body:has(.dp-hell
 #dailyPickScreen .dp-board:not(.is-pics):not(.is-colors) .dp-word .dp-card-word { font-size: clamp(16px, 5.35vw, 28px) !important; }
 /* (a guessed word's letters stand exactly where they did) */
 #dailyPickScreen .dp-board .dp-word .dp-card-fb i { font-family: "Unstruck Mono", ui-monospace, Menlo, monospace; padding: 0; letter-spacing: 0; font-size: var(--dp-word-size, 16px) !important; }
+
+/* The welcome cards without animation (?new=a to d). */
+.dp-ws, .dp-ws * { animation: none !important; transition: none !important; }
+.dp-ws .dp-welcome-card { max-width: 340px; padding: 20px 20px 18px !important; }
+.dp-ws-name { font-size: 13px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; opacity: .6; }
+#dailyPickScreen .dp-ws h3 { margin: 5px 0 14px; font-size: 21px; line-height: 1.25; font-weight: 900; text-align: center; }
+.dp-ws-box { margin-bottom: 16px; padding: 12px 10px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+.dp-ws-say { font-size: 14.5px; line-height: 1.3; }
+.dp-ws-tiles { display: flex; justify-content: center; gap: 4px; }
+.dp-ws-tiles i { width: 34px; height: 34px; border-radius: 7px; display: grid; place-items: center; font-style: normal; font-size: 18px; font-weight: 800; color: #fff; }
+.dp-ws-tiles .is-correct { background: var(--dp-hit); } .dp-ws-tiles .is-present { background: var(--dp-near); } .dp-ws-tiles .is-absent { background: var(--dp-miss); }
+.dp-ws-box .dp-ws-tiles { margin: 7px 0 8px; }
+.dp-ws-key { display: flex; justify-content: center; gap: 12px; margin-bottom: 13px; font-size: 12.5px; opacity: .85; }
+.dp-ws-key > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.dp-ws-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 8px 0 9px; }
+#dailyPickScreen .dp-ws .dp-ws-grid .dp-wd-word { font-size: 14px; padding: 9px 0; letter-spacing: 0; }
+#dailyPickScreen .dp-ws .dp-wd-word.is-solved { background: var(--dp-hit); color: #fff; border-color: transparent; }
+.dp-ws-rows { display: flex; flex-direction: column; gap: 9px; margin-bottom: 16px; }
+.dp-ws-rows > div { display: grid; grid-template-columns: 122px minmax(0, 1fr); align-items: center; gap: 13px; min-height: 60px; padding: 9px 11px; border-radius: 13px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+#dailyPickScreen .dp-ws-rows p { margin: 0; font-size: 14.5px; line-height: 1.32; text-align: left; }
+.dp-ws-rows .dp-wd-word { justify-self: center; width: 92px; font-size: 18px; padding: 10px 0; letter-spacing: 0; }
+.dp-ws-rows .dp-ws-tiles { gap: 2px; }
+.dp-ws-rows .dp-ws-tiles i { width: 22px; height: 26px; border-radius: 5px; font-size: 14px; }
+#dailyPickScreen .dp-ws.is-poster h3 { margin: 12px 0 18px; font-size: 27px; line-height: 1.22; }
+.dp-ws.is-poster h3 em { font-style: normal; color: var(--dp-hit-light); }
+.dp-ws.is-poster h3 s { text-decoration-color: #e5484d; text-decoration-thickness: 3px; }
+.dp-ws-pile { position: relative; height: 176px; margin: 0 6px 12px; }
+.dp-ws-pile .dp-wd-word { position: absolute; width: 84px; padding: 11px 0; font-size: 17px; letter-spacing: 0; border-radius: 9px; opacity: .6; }
+.dp-ws-win { position: absolute; left: 50%; top: 50%; translate: -50% -58%; padding: 18px 26px; border-radius: 13px; background: var(--dp-hit); color: #fff; font: 800 30px/1 "Unstruck Mono", ui-monospace, monospace; box-shadow: 0 10px 26px rgba(0,0,0,.45); }
+.dp-ws-win i { position: absolute; right: -11px; top: -11px; width: 27px; height: 27px; display: grid; place-items: center; border-radius: 50%; background: var(--dp-hit); border: 3px solid #262421; }
+#dailyPickScreen.dp-light .dp-ws-win i { border-color: #fff; }
+#dailyPickScreen .dp-ws-foot { margin: 0 0 14px; font-size: 14.5px; opacity: .8; text-align: center; }
+.dp-ws.is-sheet { place-items: end center; padding: 0; background: linear-gradient(rgba(0,0,0,0) 45%, rgba(0,0,0,.55)); }
+.dp-ws.is-sheet .dp-welcome-card { max-width: 560px; padding: 20px 22px calc(20px + env(safe-area-inset-bottom)) !important; border-radius: 20px 20px 0 0; border-width: 1px 0 0; }
+#dailyPickScreen .dp-ws.is-sheet h3 { margin: 0 0 6px; font-size: 20px; }
+#dailyPickScreen .dp-ws.is-sheet p { margin: 0 0 14px; font-size: 15.5px; line-height: 1.4; text-align: center; text-wrap: balance; }
+#dailyPickScreen.dp-light .dp-ws-box, #dailyPickScreen.dp-light .dp-ws-rows > div { background: #f4efe6; border-color: #e2d9c6; }
+#dailyPickScreen.dp-light .dp-ws.is-poster h3 em { color: #2f8a45; }
+@media (max-width: 350px) {
+  #dailyPickScreen .dp-ws h3 { font-size: 18.5px; margin-bottom: 10px; }
+  .dp-ws .dp-welcome-card { padding: 14px 13px 13px !important; }
+  #dailyPickScreen .dp-ws .dp-ws-grid .dp-wd-word { font-size: 12.5px; padding: 8px 0; }
+  .dp-ws-key { gap: 8px; font-size: 11.5px; }
+  .dp-ws-rows > div { grid-template-columns: 108px minmax(0, 1fr); gap: 9px; padding: 8px; }
+  .dp-ws-rows .dp-ws-tiles i { width: 20px; }
+  #dailyPickScreen .dp-ws-rows p { font-size: 13.5px; }
+  #dailyPickScreen .dp-ws.is-poster h3 { font-size: 23px; }
+  .dp-ws-pile .dp-wd-word { width: 72px; font-size: 14.5px; }
+  .dp-ws-win { font-size: 26px; padding: 16px 20px; }
+  #dailyPickScreen .dp-ws.is-sheet h3 { font-size: 17px; } #dailyPickScreen .dp-ws.is-sheet p { font-size: 14.5px; margin-bottom: 11px; }
+}

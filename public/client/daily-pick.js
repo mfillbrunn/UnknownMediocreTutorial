@@ -129,6 +129,7 @@
       if (!localStorage.getItem(TEST_BACKUP_KEY)) localStorage.setItem(TEST_BACKUP_KEY, JSON.stringify(Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)]))));
       keys.forEach(k => localStorage.removeItem(k));
       localStorage.removeItem("unstruck-lab.speed");
+      if (/^[a-d]$/i.test(as)) localStorage.setItem("umt.unstruck.still", as.toLowerCase()); // (the welcome cards without animation)
       if (as === "day2" || as === "day3") {
         const ago = n => new Date(Date.now() - n * 864e5).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
         const day = easy => ({ score: 7, time: 200, grids: [3, 2, 2], gridTimes: [80, 60, 60], easy });
@@ -7362,6 +7363,8 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   // out, guess again), then the tips on the real grid.
   const DEMO_WORDS = ["crane", "sloth", "trace", "piano", "mouse", "brave"];
   function welcomeCard(then, label) {
+    const still = !label && STILL_CARDS[store.get("umt.unstruck.still")];
+    if (still) return stillCard(still, then);
     if (TEST_SITE && !asLive()) return welcomeList(then, label); // test: one card, a small picture per step
     const el = document.createElement("div");
     el.className = "dp-welcome";
@@ -7395,6 +7398,52 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     });
     ($("dailyPickScreen") || document.body).appendChild(el);
     demo = welcomeDemo(el, timers, () => done);
+  }
+  // The welcome without any animation, in four versions to choose from (test site: ?new=a to d).
+  // The example's secret is TRACE; every word crossed out really is ruled out by CRANE's colors.
+  const wsTiles = (w, kinds) => `<span class="dp-ws-tiles">${[...w].map((l, i) => `<i class="is-${kinds[i]}">${l}</i>`).join("")}</span>`;
+  const wsWord = (w, cls = "", style = "") => `<span class="dp-wd-word ${cls}"${style ? ` style="${style}"` : ""}>${w}</span>`;
+  const wsChip = (c, text) => `<span><span class="dp-help-chip" style="background:var(--dp-${c})"></span>${text}</span>`;
+  const WS_FB = ["present", "correct", "correct", "absent", "correct"];
+  const WS_KEY = () => `<div class="dp-ws-key">${wsChip("hit", "right spot")}${wsChip("near", "other spot")}${wsChip("miss", "not in it")}</div>`;
+  const STILL_CARDS = {
+    // A: a whole game in one picture
+    a: { html: () => `<div class="dp-ws-name">Unstruck</div>
+      <h3>16 words. One is the secret.</h3>
+      <div class="dp-ws-box">
+        <div class="dp-ws-say">You guess <b>CRANE</b>:</div>
+        ${wsTiles("CRANE", WS_FB)}${WS_KEY()}
+        <div class="dp-ws-say">Cross out what can't be it:</div>
+        <div class="dp-ws-grid">${["SLOTH", "BRAVE", "PIANO", "TRACE", "MOUSE", "GRAPE", "TRAIN", "BEACH"].map(w => (w === "TRACE" ? wsWord(w, "is-solved") : wsWord(w, "is-struck"))).join("")}</div>
+        <div class="dp-ws-say">Only <b>TRACE</b> is left. That's it!</div>
+      </div>`, go: "Play" },
+    // B: three pictures, three short lines
+    b: { html: () => `<div class="dp-ws-name">Unstruck</div>
+      <h3>Find the secret word</h3>
+      <div class="dp-ws-rows">
+        <div>${wsWord("CRANE", "is-picked")}<p><b>Guess</b> one of the 16 words.</p></div>
+        <div>${wsTiles("CRANE", WS_FB)}<p><b>Read the colors.</b> Green: right spot. Yellow: other spot.</p></div>
+        <div>${wsWord("SLOTH", "is-struck")}<p><b>Cross out</b> what can't be it.</p></div>
+      </div>`, go: "Play" },
+    // C: like the ad, almost no text
+    c: { cls: "is-poster", html: () => `<div class="dp-ws-name">Unstruck</div>
+      <h3>Find the <em>one</em> word.<br><s>Strike out</s> the rest.</h3>
+      <div class="dp-ws-pile" aria-hidden="true">
+        ${[["TRAIL", 2, 6, -13], ["NOISE", 66, 2, 9], ["PLANT", -2, 62, 14], ["STORM", 70, 60, -12], ["CHAIR", 34, 78, -4]].map(([w, x, y, r]) => wsWord(w, "is-struck", `left:${x}%;top:${y}%;rotate:${r}deg`)).join("")}
+        <span class="dp-ws-win">SHAPE<i><svg viewBox="0 0 24 24" width="13" height="13"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span>
+      </div>
+      <p class="dp-ws-foot">We'll show you how on your first grid.</p>`, go: "Play" },
+    // D: no card over the game, only a strip at the bottom: the real grid stays in view
+    d: { cls: "is-sheet", html: () => `<h3>One of these words is the secret.</h3>
+      <p>Tap a word <b>twice</b>, then press <b>Guess</b>. The colors show you how close you are.</p>`, go: "Start" }
+  };
+  function stillCard({ cls = "", html, go }, then) {
+    const el = document.createElement("div");
+    el.className = `dp-welcome dp-ws ${cls}`;
+    el.innerHTML = `<div class="dp-intro-card dp-start-card dp-welcome-card" role="dialog" aria-label="Welcome to Unstruck">${html()}<button type="button" class="dp-next dp-start-play">${go}</button></div>`;
+    let done = false;
+    el.addEventListener("click", event => { event.stopPropagation(); if (done) return; done = true; track("welcome-closed"); firstStep("start"); logStep("start"); el.remove(); then(); });
+    ($("dailyPickScreen") || document.body).appendChild(el);
   }
   // Test site: the welcome as one card with the four steps, each with a small
   // picture that plays once (no looping demo).
@@ -7473,7 +7522,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     if (document.querySelector(".dp-test-bar")) return;
     const bar = document.createElement("div");
     bar.className = "dp-test-bar";
-    bar.innerHTML = `<small>See it as a new player</small><button type="button" data-as="live">Day 1</button><button type="button" data-as="day2">Day 2</button><button type="button" data-as="day3">Day 3</button><button type="button" data-as="1">Old: usual 3 grids</button><button type="button" data-as="2">Old: Tutorial 2</button>${testBackup() ? `<button type="button" data-as="">Back to my own game</button>` : ""}`;
+    bar.innerHTML = `<small>See it as a new player</small><button type="button" data-as="a">Card A</button><button type="button" data-as="b">Card B</button><button type="button" data-as="c">Card C</button><button type="button" data-as="d">Card D</button><button type="button" data-as="live">Day 1</button><button type="button" data-as="day2">Day 2</button><button type="button" data-as="day3">Day 3</button><button type="button" data-as="1">Old: usual 3 grids</button><button type="button" data-as="2">Old: Tutorial 2</button>${testBackup() ? `<button type="button" data-as="">Back to my own game</button>` : ""}`;
     bar.addEventListener("click", event => { const b = event.target.closest("button"); if (b) b.dataset.as ? testAsNewPlayer(b.dataset.as) : testRestore(); });
     document.body.appendChild(bar);
   }, 0);
