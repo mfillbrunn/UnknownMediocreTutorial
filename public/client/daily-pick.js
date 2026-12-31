@@ -7460,18 +7460,32 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   const ONB_GROUPS = ["card", "tips", "new"];
   const ONB_PARAM = (() => { try { const v = new URLSearchParams(location.search).get("onboard"); return ONB_GROUPS.includes(v) || (TEST_SITE && ["live", "solve", "short", "easy", "direct"].includes(v)) ? v : ""; } catch (e) { return ""; } })();
   const fromAd = () => { try { const ad = JSON.parse(localStorage.getItem(AD_KEY) || "null"); return !!ad && ad.src === "reddit" && ad.day === today(); } catch (e) { return false; } };
+  // How long a visitor from an ad looks before their first tap (seconds with the page in view):
+  // step-stay0 at the start, then at 3, 10 and 30 seconds; it stops once they tap a word (admin, Evaluation).
+  function stayClock() {
+    let seen = 0;
+    logStep("stay0");
+    const timer = setInterval(() => {
+      if (eventsSent.has("first-tap")) return clearInterval(timer);
+      if (document.hidden) return;
+      seen++;
+      if ([3, 10, 30].includes(seen)) logStep(`stay${seen}`);
+      if (seen >= 30) clearInterval(timer);
+    }, 1000);
+  }
   function onboardGroup() {
     let g = store.get(ONB_KEY);
     if (ONB_GROUPS.includes(g) || ["live", "solve", "short", "easy", "direct"].includes(g)) return g;
     if (DEMO || Object.keys(loadHistory()).length || introSeen()) return ""; // (not a brand-new player: unchanged, not counted)
-    // (As on the live site: grid 1's feedback on all three grids; from a Reddit ad, without the welcome card.)
+    // (As on the live site: grid 1's feedback on all three grids.)
     const ad = !ONB_PARAM && fromAd();
-    g = (TEST_SITE && ONB_PARAM) || (ad ? "direct" : "easy");
+    g = (TEST_SITE && ONB_PARAM) || "easy";
     store.set(ONB_KEY, g);
     if (ad && store.get(ONB_KEY) === g) {
       track(`tut-${g === "live" ? "old" : g}`); // (admin, Tutorial test)
       try { localStorage.setItem(STEPS_KEY, slots.daily?.state?.date || today()); } catch (e) { /* storage blocked */ }
       logStep("on");
+      stayClock();
     }
     track(`onb-${g}`);
     if (g === "new") { settings.firstPick = "single"; saveSettings(); } // (a grid's first word: one tap picks it)
