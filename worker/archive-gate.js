@@ -33,6 +33,8 @@ export default {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith("/api/")) return handleApi(request, env);
     if (pathname === "/admin" || pathname === "/admin/") return admin(request, env);
+    const file = pathname.match(/^\/(game|unstruck)\.[0-9a-f]{8}\.(js|css)$/);
+    if (file && env.ASSETS) return currentFile(request, env, `/${file[1]}.${file[2]}`);
     if (pathname !== "/archive" && pathname !== "/archive/") {
       return page(404, "Page not found", `<p>There's nothing here.</p>`);
     }
@@ -51,6 +53,18 @@ export default {
     });
   }
 };
+
+// The game's files carry their version in the name (game.1a2b3c4d.js). While an
+// update is going out, the page and its files can come from different versions
+// for a few seconds, and then the named file isn't there: hand out the current
+// one instead, which the browser mustn't keep under that name.
+async function currentFile(request, env, name) {
+  const res = await env.ASSETS.fetch(new Request(new URL(name, request.url)));
+  const headers = new Headers(res.headers);
+  headers.delete("ETag");
+  headers.set("Cache-Control", "no-store");
+  return new Response(res.body, { status: res.status, headers });
+}
 
 // A small web page (not plain text, which some phone browsers download
 // instead of showing).
