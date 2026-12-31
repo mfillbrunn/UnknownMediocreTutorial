@@ -1282,7 +1282,7 @@
   // show: the survey and the daily reminder's yes / no.
   // (The first-day steps too, for the admin's funnel by source: Play, the tutorial, the first
   // guess of their own, grids 1 and 2. Once per browser a day.)
-  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|first-(open|start|tap|guess)$|solved-grid-[12]$|tut-(solve|short|old|easy|direct)$|step-)/;
+  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|first-(open|start|tap|guess)$|solved-grid-[12]$|tut-(solve|short|old|easy|direct|card)$|step-)/;
   const eventsSent = new Set();
   function track(name, title) {
     if (DEMO) return;
@@ -6034,7 +6034,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   const shortTut = () => store.get(ONB_KEY) === "short";
   const solveParts = () => (shortTut() ? 1 : 3);
   // A brand-new player (nothing played yet): the tips on today's grid 1, and the first day's three
-  // grids all show grid 1's feedback ("easy"; from a Reddit ad, counted as tut-easy: admin,
+  // grids all show grid 1's feedback ("easy"; from a Reddit ad, counted as tut-card: admin,
   // Evaluation). "direct" (the same without the welcome card, Dec 30 and 31), "old" (the usual three
   // grids from the first day), "solve" (Tutorial 2) and "short" are over: a player who was in one goes on with it.
   const easyStart = () => ["easy", "direct"].includes(store.get(ONB_KEY));
@@ -6082,7 +6082,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     const ad = fromAd(), pick = "easy";
     store.set(ONB_KEY, pick);
     if (ad && store.get(ONB_KEY) === pick) {
-      track(`tut-${pick}`);
+      track("tut-card"); // (with the welcome card since Dec 31; "tut-easy" had the animated one)
       try { localStorage.setItem(STEPS_KEY, slots.daily?.state?.date || today()); } catch (e) { /* storage blocked */ }
       tutStep("on");
       stayClock();
@@ -6492,84 +6492,30 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     if (Object.keys(loadHistory()).length || store.get(ONB_KEY) === "direct") coachShow();
     else welcomeCard(() => { if (coach?.live) coachShow(); });
   }
-  // A new player's first moment: one card in the middle, then the tips.
-  // A new player's first moment: the rules in four short steps, with a small
-  // demo that plays itself on a loop (pick, guess, read the colors, cross
-  // out, guess again), then the tips on the real grid.
-  const DEMO_WORDS = ["crane", "sloth", "trace", "piano", "mouse", "brave"];
+  // A new player's first moment: one still card, the game in three steps, then the tips on the
+  // real grid. (The example's secret is TRACE: CRANE's colors are right, and rule SLOTH out.)
   function welcomeCard(then) {
     const el = document.createElement("div");
-    el.className = "dp-welcome";
-    const tile = w => `<span class="dp-wd-word" data-w="${w}">${w.toUpperCase()}</span>`;
-    el.innerHTML = `<div class="dp-intro-card dp-start-card dp-welcome-card is-demo" role="dialog" aria-label="Welcome">
-      <div class="dp-welcome-hi">Welcome to</div>
-      <div class="dp-start-title">Unstruck</div>
-      <div class="dp-start-pitch"><b>16 words. One is the secret.</b> Find it!</div>
-      <div class="dp-wd" aria-hidden="true">
-        <div class="dp-wd-grid">${DEMO_WORDS.map(tile).join("")}</div>
-        <div class="dp-wd-bar"><span class="dp-wd-row">${"<i></i>".repeat(5)}</span><span class="dp-wd-go">Guess</span></div>
-        <span class="dp-wd-hand">${HAND_HTML}</span>
-        <div class="dp-wd-note"><span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>How to play</span></div>
+    el.className = "dp-welcome dp-ws";
+    const word = (w, cls) => `<span class="dp-wd-word ${cls}">${w}</span>`;
+    const key = (c, text) => `<span><span class="dp-help-chip" style="background:var(--dp-${c})"></span>${text}</span>`;
+    const colors = ["present", "correct", "correct", "absent", "correct"];
+    el.innerHTML = `<div class="dp-intro-card dp-start-card dp-welcome-card" role="dialog" aria-label="Welcome to Unstruck">
+      <div class="dp-ws-name">Unstruck</div>
+      <h3>Find the secret word</h3>
+      <div class="dp-ws-list">
+        <div><i>1</i><p><b>Guess a word</b>One of the 16 is the secret.</p>${word("CRANE", "is-picked")}</div>
+        <div><i>2</i><p><b>Read the colors</b>${key("hit", "right spot")}${key("near", "other spot")}${key("miss", "not in it")}</p>
+          <span class="dp-ws-tiles">${[..."CRANE"].map((l, i) => `<i class="is-${colors[i]}">${l}</i>`).join("")}</span></div>
+        <div><i>3</i><p><b>Cross out</b>Then guess again until you find it.</p>
+          <span class="dp-ws-stack">${word("SLOTH", "is-struck")}${word("TRACE", "is-solved")}</span></div>
       </div>
-      <ol class="dp-welcome-steps">
-        <li data-s="1">Tap a word <b>twice</b>, then press <b>Guess</b>.</li>
-        <li data-s="2">The colors compare it to the secret:<br><span class="dp-help-chip" style="background:var(--dp-hit)"></span> right spot <span class="dp-help-chip" style="background:var(--dp-near)"></span> other spot <span class="dp-help-chip" style="background:var(--dp-miss)"></span> not in it</li>
-        <li data-s="3">Tap once to <b>cross out</b> words that can't be it.</li>
-        <li data-s="4"><b>Keep guessing</b> until you find it.</li>
-      </ol>
-      <button type="button" class="dp-next dp-start-play">Let's go</button></div>`;
+      <button type="button" class="dp-next dp-start-play">Play</button></div>`;
     let done = false;
-    const timers = [];
-    const close = () => { if (done) return; done = true; timers.forEach(clearTimeout); track("welcome-closed"); firstStep("start"); tutStep("start"); el.remove(); then(); };
-    let demo = null;
-    // A tap on the picture ("How to play") plays it; anywhere else closes the card.
-    el.addEventListener("click", event => {
-      event.stopPropagation();
-      if (event.target.closest(".dp-wd")) { if (demo?.play()) { track("welcome-demo-play"); tutStep("demo"); } return; }
-      close();
-    });
+    // (A tap anywhere closes it.)
+    el.addEventListener("click", event => { event.stopPropagation(); if (done) return; done = true; track("welcome-closed"); firstStep("start"); tutStep("start"); el.remove(); then(); });
     ($("dailyPickScreen") || document.body).appendChild(el);
-    demo = welcomeDemo(el, timers, () => done);
   }
-  // The demo: it waits under a "How to play" note, plays once when that's
-  // tapped, then waits again (tap to watch again). The secret is TRACE.
-  function welcomeDemo(el, timers, stopped) {
-    const box = el.querySelector(".dp-wd"), hand = el.querySelector(".dp-wd-hand"), row = el.querySelector(".dp-wd-row"), go = el.querySelector(".dp-wd-go");
-    const word = w => el.querySelector(`.dp-wd-word[data-w="${w}"]`);
-    const fb = { crane: ["present", "correct", "correct", "absent", "correct"], trace: ["correct", "correct", "correct", "correct", "correct"] };
-    const show = (w) => { row.innerHTML = [...w].map((l, i) => `<i class="is-${fb[w][i]}" style="--i:${i}">${l.toUpperCase()}</i>`).join(""); };
-    const step = n => el.querySelectorAll(".dp-welcome-steps li").forEach(li => li.classList.toggle("is-now", +li.dataset.s === n));
-    const at = target => { const b = box.getBoundingClientRect(), t = target.getBoundingClientRect(); hand.style.transform = `translate(${t.left - b.left + t.width / 2 - 4}px, ${t.top - b.top + t.height / 2 + 4}px)`; };
-    const tap = () => { hand.classList.remove("is-tap"); void hand.offsetWidth; hand.classList.add("is-tap"); };
-    const waiting = () => { el.querySelectorAll(".dp-wd-word").forEach(w => w.className = "dp-wd-word"); row.innerHTML = "<i></i>".repeat(5); go.classList.remove("is-on"); hand.classList.add("is-rest"); box.classList.add("is-intro"); step(0); };
-    waiting();
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      hand.hidden = true;
-      return { play() { box.classList.remove("is-intro"); show("crane"); word("crane").classList.add("is-guessed"); word("sloth").classList.add("is-struck"); return true; } };
-    }
-    const plan = [
-      [0, () => { box.classList.remove("is-intro"); step(1); }],
-      [500, () => { hand.classList.remove("is-rest"); at(word("crane")); }],
-      [900, tap], [1150, () => { tap(); word("crane").classList.add("is-picked"); go.classList.add("is-on"); }],
-      [1600, () => at(go)], [2000, () => { tap(); word("crane").className = "dp-wd-word is-guessed"; go.classList.remove("is-on"); show("crane"); step(2); }],
-      [3500, () => { step(3); at(word("sloth")); }], [3900, () => { tap(); word("sloth").classList.add("is-struck"); }],
-      [4300, () => at(word("mouse"))], [4700, () => { tap(); word("mouse").classList.add("is-struck"); }],
-      [5300, () => { step(4); at(word("trace")); }], [5700, tap], [5950, () => { tap(); word("trace").classList.add("is-picked"); go.classList.add("is-on"); }],
-      [6400, () => at(go)], [6800, () => { tap(); word("trace").className = "dp-wd-word is-solved"; go.classList.remove("is-on"); show("trace"); }],
-      [7300, () => hand.classList.add("is-rest")],
-      [9000, () => { running = false; waiting(); }]
-    ];
-    let running = false;
-    return {
-      play() {
-        if (running || stopped()) return false;
-        running = true;
-        plan.forEach(([ms, fn]) => timers.push(setTimeout(() => { if (!stopped()) fn(); }, ms)));
-        return true;
-      }
-    };
-  }
-
   // A new player's first day: on grids 2 and 3, one bubble once they've
   // picked their first word there, on what's different.
   const NEW_TIPS_KEY = "umt.unstruck.newTipsDay";
