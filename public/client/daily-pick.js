@@ -129,7 +129,7 @@
       if (!localStorage.getItem(TEST_BACKUP_KEY)) localStorage.setItem(TEST_BACKUP_KEY, JSON.stringify(Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)]))));
       keys.forEach(k => localStorage.removeItem(k));
       localStorage.removeItem("unstruck-lab.speed");
-      if (/^[a-d]$/i.test(as)) localStorage.setItem("umt.unstruck.still", as.toLowerCase()); // (the welcome cards without animation)
+      if (/^([a-d]|b[1-4])$/i.test(as)) localStorage.setItem("umt.unstruck.still", as.toLowerCase()); // (the welcome cards without animation)
       if (as === "day2" || as === "day3") {
         const ago = n => new Date(Date.now() - n * 864e5).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
         const day = easy => ({ score: 7, time: 200, grids: [3, 2, 2], gridTimes: [80, 60, 60], easy });
@@ -7425,6 +7425,39 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
         <div>${wsTiles("CRANE", WS_FB)}<p><b>Read the colors.</b> Green: right spot. Yellow: other spot.</p></div>
         <div>${wsWord("SLOTH", "is-struck")}<p><b>Cross out</b> what can't be it.</p></div>
       </div>`, go: "Play" },
+    // More of B. B1: numbered, no boxes, a clear headline per step
+    b1: { cls: "is-b1", html: () => `<div class="dp-ws-name">Unstruck</div>
+      <h3>Find the secret word</h3>
+      <div class="dp-ws-list">
+        <div><i>1</i><p><b>Guess a word</b>One of the 16 is the secret.</p>${wsWord("CRANE", "is-picked")}</div>
+        <div><i>2</i><p><b>Read the colors</b>${wsChip("hit", "right spot")}${wsChip("near", "other spot")}${wsChip("miss", "not in it")}</p>${wsTiles("CRANE", WS_FB)}</div>
+        <div><i>3</i><p><b>Cross out</b>Strike what can't be it, then guess again.</p>${wsWord("SLOTH", "is-struck")}</div>
+      </div>`, go: "Play" },
+    // B2: side by side, the same four words three times
+    b2: { cls: "is-b2", html: () => { const four = (a, b, c, d) => `<div class="dp-ws-col">${a}${b}${c}${d}</div>`; return `<div class="dp-ws-name">Unstruck</div>
+      <h3>Find the secret word</h3>
+      <div class="dp-ws-strip">
+        <div>${four(wsWord("CRANE", "is-picked"), wsWord("SLOTH"), wsWord("TRACE"), wsWord("PIANO"))}<b>1. Guess</b></div>
+        <div>${four(wsTiles("CRANE", WS_FB), wsWord("SLOTH"), wsWord("TRACE"), wsWord("PIANO"))}<b>2. Get colors</b></div>
+        <div>${four(wsTiles("CRANE", WS_FB), wsWord("SLOTH", "is-struck"), wsWord("TRACE", "is-solved"), wsWord("PIANO", "is-struck"))}<b>3. Cross out</b></div>
+      </div>${WS_KEY()}`; }, go: "Play" },
+    // B3: one line down to the solution
+    b3: { cls: "is-b3", html: () => `<div class="dp-ws-name">Unstruck</div>
+      <h3>16 words. One is the secret.</h3>
+      <div class="dp-ws-line">
+        <div class="is-row"><p><b>Guess</b> a word</p>${wsWord("CRANE", "is-picked")}</div>
+        <div><p>Its <b>colors</b> are your clues</p>${wsTiles("CRANE", WS_FB)}${WS_KEY()}</div>
+        <div><p><b>Cross out</b> what can't be it</p><span class="dp-ws-pair">${wsWord("SLOTH", "is-struck")}${wsWord("PIANO", "is-struck")}</span></div>
+        <div class="is-end is-row"><p>One left? <b>Found it!</b></p>${wsWord("TRACE", "is-solved")}</div>
+      </div>`, go: "Play" },
+    // B4: big pictures on the ad's cream
+    b4: { cls: "is-b4", html: () => `<div class="dp-ws-name">Unstruck</div>
+      <h3>Find the secret word</h3>
+      <div class="dp-ws-big">
+        <div>${wsWord("CRANE")}<p><b>Guess</b> one of 16 words.</p></div>
+        <div>${wsTiles("CRANE", WS_FB)}<p><b>Green:</b> right spot. <b>Yellow:</b> other spot.</p></div>
+        <div><span class="dp-ws-pair">${wsWord("SLOTH", "is-struck", "rotate:-4deg")}${wsWord("PIANO", "is-struck", "rotate:3deg")}</span><p><b>Cross out</b> what can't be it.</p></div>
+      </div>`, go: "Play" },
     // C: like the ad, almost no text
     c: { cls: "is-poster", html: () => `<div class="dp-ws-name">Unstruck</div>
       <h3>Find the <em>one</em> word.<br><s>Strike out</s> the rest.</h3>
@@ -7522,7 +7555,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     if (document.querySelector(".dp-test-bar")) return;
     const bar = document.createElement("div");
     bar.className = "dp-test-bar";
-    bar.innerHTML = `<small>See it as a new player</small><button type="button" data-as="a">Card A</button><button type="button" data-as="b">Card B</button><button type="button" data-as="c">Card C</button><button type="button" data-as="d">Card D</button><button type="button" data-as="live">Day 1</button><button type="button" data-as="day2">Day 2</button><button type="button" data-as="day3">Day 3</button><button type="button" data-as="1">Old: usual 3 grids</button><button type="button" data-as="2">Old: Tutorial 2</button>${testBackup() ? `<button type="button" data-as="">Back to my own game</button>` : ""}`;
+    bar.innerHTML = `<small>See it as a new player</small><button type="button" data-as="b">Card B</button><button type="button" data-as="b1">B1</button><button type="button" data-as="b2">B2</button><button type="button" data-as="b3">B3</button><button type="button" data-as="b4">B4</button><button type="button" data-as="live">Day 1</button><button type="button" data-as="day2">Day 2</button><button type="button" data-as="day3">Day 3</button><button type="button" data-as="1">Old: usual 3 grids</button><button type="button" data-as="2">Old: Tutorial 2</button>${testBackup() ? `<button type="button" data-as="">Back to my own game</button>` : ""}`;
     bar.addEventListener("click", event => { const b = event.target.closest("button"); if (b) b.dataset.as ? testAsNewPlayer(b.dataset.as) : testRestore(); });
     document.body.appendChild(bar);
   }, 0);
