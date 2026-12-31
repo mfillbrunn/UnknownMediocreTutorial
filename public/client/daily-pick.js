@@ -4413,6 +4413,9 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     document.querySelector("#dailyPickRoot .dp-board")?.style.setProperty("--dp-word-size", `${size}px`);
   }
 
+  // (measured again once the words' font is in)
+  document.fonts?.load('800 20px "Unstruck Mono"').then(fitWords, () => {});
+
   // The square button beside Guess: brings back every word you crossed off and unpicks the
   // picked one. Guesses, and what they told you, stay.
   const crossedByHand = r => r.struck.filter(w => !r.guesses.includes(w));
