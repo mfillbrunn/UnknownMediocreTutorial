@@ -3537,7 +3537,6 @@ details.dp-more[open] > summary { margin-bottom: 4px; }
 .dp-end-back button { font: inherit; font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 999px; border: 1.5px solid rgba(236,228,214,.35); background: transparent; color: inherit; cursor: pointer; }
 #dailyPickScreen.dp-light .dp-end-back button { border-color: #cfc6b6; }
 .dp-end.is-early .dp-end-btns { margin-top: 0; }
-.dp-end-ask { align-self: center; }
 #dailyPickScreen .dp-end-pair { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
 #dailyPickScreen .dp-end-pair .dp-next { font-size: 15px; padding-left: 6px; padding-right: 6px; }
 @media (max-width: 360px) { #dailyPickScreen .dp-end-pair .dp-next { font-size: 13px; padding-left: 2px; padding-right: 2px; } }

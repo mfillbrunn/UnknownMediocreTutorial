@@ -2673,15 +2673,6 @@
   const SURVEY_LATER_KEY = "umt.unstruck.surveyLater";
   // What might stop them coming back (they can pick several).
   const SURVEY_WANTS = ["Make it harder", "Make it easier", "More variety", "More themes", "More community", "More competition", "Less competition", "Shorter games", "Reminders to come back", "Hints"];
-  // The first day has no pop-ups: the survey is a line at the bottom of the end screen.
-  function surveyNewDue() {
-    if (DEMO || game !== "daily" || playMode !== "daily") return false;
-    try { const seen = JSON.parse(localStorage.getItem(SURVEY_KEY) || "{}"); return !seen.new && !seen.regular && !seen.survival; } catch (e) { return false; }
-  }
-  function surveyNew() {
-    try { localStorage.setItem(SURVEY_KEY, JSON.stringify({ ...JSON.parse(localStorage.getItem(SURVEY_KEY) || "{}"), new: today() })); } catch (e) { return; }
-    surveyPop("new");
-  }
   function surveyMaybe() {
     if (DEMO || game !== "daily" || playMode !== "daily" || !over() || $("dpSurvey") || $("dpReward") || tour) return;
     let seen = {};
@@ -3419,7 +3410,7 @@
       <div class="dp-end-btns es-rise" style="animation-delay:${t0 + late}ms"><button type="button" class="dp-next dp-brag" data-end="share">${SHARE_LABEL}</button>${early ? "" : `<div class="dp-end-pair"><button type="button" class="dp-next dp-end-close" data-end="close">Stats &amp; leaderboard</button>${pastDays().length ? `<button type="button" class="dp-next dp-end-close" data-end="past">Past games</button>` : ""}</div>`}</div>
       ${endWeekly(t0)}
       ${early && pastDays().length ? `<div class="dp-end-btns is-past es-rise" style="animation-delay:${t0 + late + 100}ms"><button type="button" class="dp-next dp-end-close" data-end="past">Play past games</button></div>` : ""}
-      ${early ? (surveyNewDue() ? `<button type="button" class="dp-link dp-end-ask es-rise" data-end="survey" style="animation-delay:${t0 + 900}ms">How did you like it? Tell us</button>` : "") : remind}
+      ${early ? "" : remind}
     </div>`;
     el.addEventListener("submit", event => { if (event.target.classList?.contains("dp-remind-form")) { track("end-remind-submit"); remindSubmit(event); } });
     el.addEventListener("click", event => {
@@ -3435,7 +3426,6 @@
       if (!b) return;
       if (b.dataset.end === "share") { track("end-share"); share(b); return; }
       if (b.dataset.end === "copy") { track("remind-copy"); copyLink(b); return; }
-      if (b.dataset.end === "survey") { b.remove(); return surveyNew(); }
       // The first days: the list of past games comes over the end screen, which is back when it's closed.
       if (b.dataset.end === "past" && early) {
         track("end-past");
