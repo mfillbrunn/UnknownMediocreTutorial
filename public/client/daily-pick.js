@@ -1307,7 +1307,7 @@
   // show: the survey and the daily reminder's yes / no.
   // (The first-day steps too, for the admin's funnel by source: Play, the tutorial, the first
   // guess of their own, grids 1 and 2. Once per browser a day.)
-  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|first-(open|start|tap|guess)$|solved-grid-[12]$|tut-(solve|short|old|easy|direct|card)$|step-)/;
+  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|first-(open|start|tap|guess)$|solved-grid-[12]$|tut-(solve|short|old|easy|direct|card|four)$|step-)/;
   const eventsSent = new Set();
   function track(name, title) {
     if (DEMO) return;
@@ -6100,7 +6100,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   const shortTut = () => store.get(ONB_KEY) === "short";
   const solveParts = () => (shortTut() ? 1 : 3);
   // A brand-new player (nothing played yet): the tips on today's grid 1, and the first day's three
-  // grids all show grid 1's feedback ("easy"; from a Reddit ad, counted as tut-card: admin,
+  // grids all show grid 1's feedback ("easy"; from a Reddit ad, counted as tut-four: admin,
   // Evaluation). "direct" (the same without the welcome card, Dec 30 and 31), "old" (the usual three
   // grids from the first day), "solve" (Tutorial 2) and "short" are over: a player who was in one goes on with it.
   const easyStart = () => ["easy", "direct"].includes(store.get(ONB_KEY));
@@ -6148,7 +6148,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     const ad = fromAd(), pick = "easy";
     store.set(ONB_KEY, pick);
     if (ad && store.get(ONB_KEY) === pick) {
-      track("tut-card"); // (with the welcome card since Dec 31; "tut-easy" had the animated one)
+      track("tut-four"); // (the welcome card with four steps since Jan 1; "tut-card" had three, "tut-easy" the animated one)
       try { localStorage.setItem(STEPS_KEY, slots.daily?.state?.date || today()); } catch (e) { /* storage blocked */ }
       tutStep("on");
       stayClock();
@@ -6558,7 +6558,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     if (Object.keys(loadHistory()).length || store.get(ONB_KEY) === "direct") coachShow();
     else welcomeCard(() => { if (coach?.live) coachShow(); });
   }
-  // A new player's first moment: one still card, the game in three steps, then the tips on the
+  // A new player's first moment: one still card, the game in four steps, then the tips on the
   // real grid. (The example's secret is TRACE: CRANE's colors are right, and rule SLOTH out.)
   function welcomeCard(then) {
     const el = document.createElement("div");
@@ -6568,13 +6568,13 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     const colors = ["present", "correct", "correct", "absent", "correct"];
     el.innerHTML = `<div class="dp-intro-card dp-start-card dp-welcome-card" role="dialog" aria-label="Welcome to Unstruck">
       <div class="dp-ws-name">Unstruck</div>
-      <h3>Find the secret word</h3>
-      <div class="dp-ws-list">
-        <div><i>1</i><p><b>Guess a word</b>One of the 16 is the secret.</p>${word("CRANE", "is-picked")}</div>
-        <div><i>2</i><p><b>Read the colors</b>${key("hit", "right spot")}${key("near", "other spot")}${key("miss", "not in it")}</p>
-          <span class="dp-ws-tiles">${[..."CRANE"].map((l, i) => `<i class="is-${colors[i]}">${l}</i>`).join("")}</span></div>
-        <div><i>3</i><p><b>Cross out</b>Then guess again until you find it.</p>
-          <span class="dp-ws-stack">${word("SLOTH", "is-struck")}${word("TRACE", "is-solved")}</span></div>
+      <h3>16 words. One is the secret.</h3>
+      <div class="dp-ws-line">
+        <div><i>1</i><b>Guess a word</b>${word("CRANE", "is-picked")}</div>
+        <div><i>2</i><b>Read the colors</b><span class="dp-ws-tiles">${[..."CRANE"].map((l, i) => `<i class="is-${colors[i]}">${l}</i>`).join("")}</span>
+          <div class="dp-ws-key">${key("hit", "right spot")}${key("near", "other spot")}${key("miss", "not in it")}</div></div>
+        <div><i>3</i><b>Cross out,<br>guess again</b>${word("SLOTH", "is-struck")}</div>
+        <div class="is-end"><i>4</i><b>One left? Solved!</b>${word("TRACE", "is-solved")}</div>
       </div>
       <button type="button" class="dp-next dp-start-play">Play</button></div>`;
     let done = false;
