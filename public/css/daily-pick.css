@@ -4085,3 +4085,28 @@ body:has(.dp-welcome) .dp-know, body:has(.dp-welcome) .dp-ask, body:has(.dp-hell
   #dailyPickScreen .dp-ws-list p { font-size: 13px; } .dp-ws-list p b { font-size: 15px; }
   #dailyPickScreen .dp-ws-list .dp-wd-word { font-size: 16.5px; } .dp-ws-tiles i { height: 28px; font-size: 14px; }
 }
+
+/* New Year: a midnight sky with small fireworks (fireworks() in daily-pick.js). Nothing moves for
+   players who asked for less motion: three still bursts. */
+#dailyPickScreen[data-bg="newyear"]:not(.dp-light) .dp-card.menu-center { border-color: rgba(240,200,105,.26) !important; background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='211' height='251'><circle cx='136' cy='175' r='0.9' fill='%23ffffff' opacity='0.24'/><circle cx='16' cy='205' r='0.9' fill='%23ffffff' opacity='0.26'/><circle cx='174' cy='102' r='0.7' fill='%23ffffff' opacity='0.47'/><circle cx='104' cy='20' r='0.6' fill='%23ffffff' opacity='0.38'/><circle cx='90' cy='105' r='0.6' fill='%23ffffff' opacity='0.39'/><circle cx='207' cy='6' r='1.1' fill='%23ffffff' opacity='0.26'/><circle cx='129' cy='86' r='0.7' fill='%23ffffff' opacity='0.41'/><circle cx='110' cy='27' r='1.1' fill='%23ffffff' opacity='0.42'/><circle cx='190' cy='198' r='0.6' fill='%23ffffff' opacity='0.43'/><circle cx='112' cy='45' r='0.7' fill='%23ffffff' opacity='0.26'/><circle cx='207' cy='45' r='0.6' fill='%23ffffff' opacity='0.32'/><circle cx='34' cy='221' r='1.1' fill='%23ffffff' opacity='0.20'/><circle cx='207' cy='217' r='1.1' fill='%23ffffff' opacity='0.29'/><circle cx='77' cy='194' r='0.7' fill='%23ffffff' opacity='0.33'/><circle cx='183' cy='18' r='0.7' fill='%23ffffff' opacity='0.23'/></svg>"), radial-gradient(ellipse 120% 70% at 50% 0%, #2a3361 0%, #171c38 55%, #0c0f1e 100%) !important; }
+#dailyPickScreen[data-bg="newyear"]:not(.dp-light) .dp-end { background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='211' height='251'><circle cx='136' cy='175' r='0.9' fill='%23ffffff' opacity='0.24'/><circle cx='16' cy='205' r='0.9' fill='%23ffffff' opacity='0.26'/><circle cx='174' cy='102' r='0.7' fill='%23ffffff' opacity='0.47'/><circle cx='104' cy='20' r='0.6' fill='%23ffffff' opacity='0.38'/><circle cx='90' cy='105' r='0.6' fill='%23ffffff' opacity='0.39'/><circle cx='207' cy='6' r='1.1' fill='%23ffffff' opacity='0.26'/><circle cx='129' cy='86' r='0.7' fill='%23ffffff' opacity='0.41'/><circle cx='110' cy='27' r='1.1' fill='%23ffffff' opacity='0.42'/><circle cx='190' cy='198' r='0.6' fill='%23ffffff' opacity='0.43'/><circle cx='112' cy='45' r='0.7' fill='%23ffffff' opacity='0.26'/><circle cx='207' cy='45' r='0.6' fill='%23ffffff' opacity='0.32'/><circle cx='34' cy='221' r='1.1' fill='%23ffffff' opacity='0.20'/><circle cx='207' cy='217' r='1.1' fill='%23ffffff' opacity='0.29'/><circle cx='77' cy='194' r='0.7' fill='%23ffffff' opacity='0.33'/><circle cx='183' cy='18' r='0.7' fill='%23ffffff' opacity='0.23'/></svg>"), radial-gradient(ellipse 120% 70% at 50% 0%, #2a3361 0%, #171c38 55%, #0c0f1e 100%); }
+#dailyPickScreen[data-bg="newyear"] .dp-card.menu-center { isolation: isolate; }
+.dp-fw { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.dp-fw[data-where="results"] { opacity: .6; }
+.dp-end > .dp-fw { z-index: 0; border-radius: 0; }
+.dp-fw ~ .dp-end-in { position: relative; z-index: 1; }
+.dp-fw i { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); }
+.dp-fw svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.dp-fw-tips { fill: #fff1d0; stroke: none; } .dp-fw-in { stroke: #fff1d0; stroke-width: 1.2; }
+.dp-fw-up, .dp-fw-rays, .dp-fw-in, .dp-fw-tips { animation: dp-fw-rays var(--t) linear var(--w) infinite backwards; }
+.dp-fw-up { animation-name: dp-fw-up; } .dp-fw-in { animation-name: dp-fw-in; } .dp-fw-tips { animation-name: dp-fw-tips; }
+@keyframes dp-fw-up { 0% { opacity: 0; transform: translateY(75px); animation-timing-function: cubic-bezier(.2,.7,.4,1); } 2% { opacity: .8; } 11% { opacity: .5; transform: none; } 12%, 100% { opacity: 0; transform: none; } }
+@keyframes dp-fw-rays { 0%, 11% { opacity: 0; stroke-dasharray: 0 200; stroke-dashoffset: 0; } 12% { opacity: 1; stroke-dasharray: 2 200; stroke-dashoffset: 0; animation-timing-function: cubic-bezier(.1,.7,.3,1); }
+  22% { opacity: .95; stroke-dasharray: 52 200; stroke-dashoffset: -40; animation-timing-function: ease-out; } 34% { opacity: 0; stroke-dasharray: 4 200; stroke-dashoffset: -95; } 100% { opacity: 0; stroke-dasharray: 4 200; stroke-dashoffset: -95; } }
+@keyframes dp-fw-in { 0%, 12% { opacity: 0; stroke-dasharray: 0 200; stroke-dashoffset: 0; } 13% { opacity: .8; stroke-dasharray: 4 200; animation-timing-function: ease-out; } 21% { opacity: .6; stroke-dasharray: 50 200; stroke-dashoffset: -35; } 28%, 100% { opacity: 0; stroke-dasharray: 4 200; stroke-dashoffset: -95; } }
+@keyframes dp-fw-tips { 0%, 19% { opacity: 0; transform: none; } 24% { opacity: .95; } 27% { opacity: .45; } 30% { opacity: .9; } 34% { opacity: .4; } 42%, 100% { opacity: 0; transform: translateY(7px); } }
+#dailyPickScreen.dp-light .dp-fw { filter: saturate(1.5) brightness(.8); }
+@media (prefers-reduced-motion: reduce) {
+  .dp-fw { opacity: .45; } .dp-fw i:nth-child(n+4) { display: none; }
+  .dp-fw-up, .dp-fw-rays, .dp-fw-in, .dp-fw-tips { animation: none; } .dp-fw-up { display: none; }
+}
