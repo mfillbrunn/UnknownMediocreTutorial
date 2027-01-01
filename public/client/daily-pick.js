@@ -1196,11 +1196,12 @@
   function bonusSolverHtml(r, p = puzzles[0]) {
     const { solver, answer } = p;
     if (!solver) return "";
-    const found = r.guesses.includes(solver);
-    const boxes = feedback(solver, answer).map((f, i) => `<span class="dp-solver-tile is-${f}" style="animation-delay:${200 + i * 110}ms">${solver[i].toUpperCase()}</span>`).join("");
-    return `<div class="dp-bonus-solver"><div class="dp-bonus-solver-h">${found ? "You found the perfect word!" : "The perfect word"}</div>
+    // (Rarer words can do it too: a player's own one gets the credit, and the everyday one is a PS.)
+    const own = r.guesses.find(g => p.words.every(w => w === answer || fbCode(g, w) !== fbCode(g, answer))), word = own || solver;
+    const boxes = feedback(word, answer).map((f, i) => `<span class="dp-solver-tile is-${f}" style="animation-delay:${200 + i * 110}ms">${word[i].toUpperCase()}</span>`).join("");
+    return `<div class="dp-bonus-solver"><div class="dp-bonus-solver-h">${own ? "You found a perfect word!" : "A perfect word"}</div>
       <div class="dp-solver-row">${boxes}</div>
-      <p>Typing <b>${solver.toUpperCase()}</b> first rules out every card except the secret: solved in one go.</p></div>`;
+      <p>${own ? `<b>${own.toUpperCase()}</b> alone rules out every card except the secret.${own === solver ? "" : ` <b>${solver.toUpperCase()}</b> does too.`}` : `Typing <b>${solver.toUpperCase()}</b> first rules out every card except the secret: solved in one go.`}</p></div>`;
   }
   // A special's results: points in all, each grid's (or the one grid's word), and its leaderboard.
   function renderSpecialSummary(root) {
