@@ -24,7 +24,7 @@ const SAME_NETWORK_GAP_MS = 30 * 60 * 1000;
 const EXEMPT_NETS = ["697daa"];
 const netExempt = tag => EXEMPT_NETS.some(n => String(tag || "").startsWith(n));
 const TOP = 20;
-const SPECIAL_DAYS = ["2026-12-25"]; // the Christmas special
+const SPECIAL_DAYS = { "2026-12-25": 3, "2027-01-01": 1 }; // the specials (Christmas, New Year's), with how many grids count
 const MIN_MS_PER_GRID = 4000; // nobody reads 16 words, guesses and confirms in under 4s
 const MAX_MS = 6 * 60 * 60 * 1000;
 
@@ -234,12 +234,13 @@ export class Leaderboard extends DurableObject {
     this.sql.exec(`CREATE INDEX IF NOT EXISTS specials_ip ON specials (day, ip)`);
   }
 
-  // The Christmas special: one run per device, 3 grids, ranked on points
+  // A special: one run per device, its grids, ranked on points
   // alone (fewer is better); equal scores share a place.
   submitSpecial({ day, device, grids }, ip, testSite = false) {
-    if (!SPECIAL_DAYS.includes(day) && !testSite) return { error: "No special that day." };
+    const count = SPECIAL_DAYS[day] || (testSite ? 3 : 0);
+    if (!count) return { error: "No special that day." };
     if (day !== easternDate() && day !== easternDate(-1)) return { error: "That day isn't open." };
-    if (!Array.isArray(grids) || grids.length !== 3 || !grids.every(n => Number.isInteger(n) && n >= 1 && n <= 20)) return { error: "Bad score." };
+    if (!Array.isArray(grids) || grids.length !== count || !grids.every(n => Number.isInteger(n) && n >= 1 && n <= (count === 1 ? 40 : 20))) return { error: "Bad score." };
     const have = this.sql.exec(`SELECT 1 FROM specials WHERE day = ? AND device = ?`, day, device).toArray();
     if (have.length) return { ok: true, already: true };
     const fromIp = this.sql.exec(`SELECT COUNT(*) AS n FROM specials WHERE day = ? AND ip = ?`, day, ip).one().n;
