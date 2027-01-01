@@ -1103,7 +1103,7 @@
   const bonusTotal = b => bonusRounds(b).reduce((sum, r) => sum + bonusScore(r), 0);
   const bonusSeen = () => { try { return JSON.parse(store.get(BONUS_SEEN_KEY) || "[]"); } catch (e) { return []; } };
   // Live: only on the days listed here (a surprise, not every day); the test site every day.
-  const BONUS_DAYS = ["2026-12-10", ...Object.keys(BONUS_SCHEDULE)];
+  const BONUS_DAYS = ["2026-12-10", ...Object.keys(BONUS_SCHEDULE), ...Object.keys(SPECIALS)];
   const bonusDue = () => BONUS4_ON && game === "daily" && playMode === "daily" && !DEMO && !rookie() && !bonusSeen().includes(state.date) && ((TEST_SITE && !asLive()) || BONUS_DAYS.includes(state.date));
   // Yesterday's word that solved it all, for those who saw yesterday's bonus.
   const bonusYesterday = () => ""; // (the perfect word now shows right after solving)
