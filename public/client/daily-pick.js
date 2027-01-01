@@ -991,13 +991,13 @@
   };
   const specialOf = date => SPECIALS[TEST_SITE && (date === "2026-12-23" || date === "2026-12-24") ? "2026-12-25" : date] || null;
   const isSpecial = date => !!specialOf(date);
-  // Hand-picked Typing grids: [secret, the one everyday word that leaves only it, the cards].
+  // Hand-picked Typing grids: [secret, some of the best first words (each leaves only it, and tells the cards apart well), the cards].
   const TYPED_SPECIALS = {
     "2027-01-01": TEST_SITE
       ? [["plant", "print", "slant plumb point plait pleat plunk count flout plant chant plink prank spent cline paint plank"],
-        ["shore", "horse", "shove phone swore these shire shore prone scary shelf snare spork chore shoal shorn biome stony"]]
+        ["shore", "horse ochre", "shove phone swore these shire shore prone scary shelf snare spork chore shoal shorn biome stony"]]
       : [["cheer", "clear", "sheer cyber cared chore cheer piper queer cheek cagey chart inner cream choir rheum chair cheep"],
-        ["clock", "coach", "flown clock chunk clomp aloft snuck cline block bleak blood thick elect cluck frock flock creak"]],
+        ["clock", "cloak clunk", "flown clock chunk clomp aloft snuck cline block bleak blood thick elect cluck frock flock creak"]],
   };
   const bonusKindOf = date => specialOf(date)?.kind || BONUS_SCHEDULE[date] || (Math.abs(dayIndex(date) - dayIndex("2026-12-10")) % 2 === 0 ? "arrows" : "typed");
   const BONUS_SOLVERS = ("about above actor acute adult after again agent agree ahead alarm album alert alive allow alone along alter angel anger angle angry apart apple apply arena argue arise array aside asset audio avoid award aware badly baker basic beach began begin being below bench birth black blade blame blank blast blend blind block blood board boost brain brand brave bread break brick brief bring broad brown brush build built bunch burst buyer cabin cable candy cargo carry catch cause chain chair chalk charm chart chase cheap check chest chief child china chose civil claim class clean clear climb clock close cloud coach coast could count court cover craft crane crash crazy cream crime crisp crowd crown crust curve cycle daily dance death delay depth dirty doubt dough dozen draft drain drama drawn dream dress drink drive drove early earth eight empty enjoy enter entry equal error event every exact exist extra faith false fancy fault feast field fifth fifty fight final first flame flash fleet float floor flour fluid focus force forth forty forum found frame frank fraud fresh front frost fruit fully funny ghost giant given glass globe glory grace grade grain grand grant grape grass great green gross group grown guard guess guest guide habit happy heart heavy hello honey horse hotel house human humor ideal image index inner input issue joint judge juice knife knock known label large laser later laugh layer learn least leave legal lemon level light limit local lodge logic loose lucky lunch magic major maker march match maybe mayor medal metal meter might minor minus mixed model money month moral motor mount mouse mouth movie music nerve never night noise north novel nurse ocean offer often olive onion order other ought outer owner paint panel paper party pasta patch pause peace pearl phase phone photo piano piece pilot pitch pizza place plain plane plant plate plaza point pound power press price pride prime print prior prize proof proud prove punch pupil queen quick quiet quite quote radio raise range rapid ratio reach ready realm relax reply rider ridge right river roast robot rough round route royal rural salad sauce scale scare scene scope score sense serve seven shade shake shall shape share sharp sheep sheet shelf shell shift shine shirt shock shore short shout sight silly since sixty skill sleep slice slide small smart smell smile smoke snake solar solid solve sorry sound south space spare speak speed spend spice spine split spoon sport staff stage stair stake stand start state steam steel stick still stock stone stood store storm story stove strip stuck study stuff style sugar suite sunny super sweet swing table taste teach teeth thank theme there thick thing think third those three threw throw thumb tiger tight timer title toast today topic total touch tough tower toxic trace track trade trail train treat trend trial tribe trick truck truly trust truth twice under union unite until upper upset urban usual valid value video visit vital vocal voice waste watch water wheel where which while white whole whose woman world worry worth would write wrong yield young youth").split(" ");
@@ -1042,7 +1042,7 @@
       const { answer, words } = buildArrowsHard(list, `unstruck-bonus-arrows-2:${date}`);
       return (bonusCache[date] = [{ kind: "arrows", bonus: true, abc: true, mode: "full", arrowMode: "full", answer, words, solver: "" }]);
     }
-    if (TYPED_SPECIALS[date]) return (bonusCache[date] = TYPED_SPECIALS[date].map(([answer, solver, words]) => ({ kind: "typed", bonus: true, mode: "full", answer, solver, words: words.split(" ") })));
+    if (TYPED_SPECIALS[date]) return (bonusCache[date] = TYPED_SPECIALS[date].map(([answer, best, words]) => ({ kind: "typed", bonus: true, mode: "full", answer, best: best.split(" "), solver: best.split(" ")[0], words: words.split(" ") })));
     const keep = `umt.unstruck.bonusGrid.${date}`;
     try {
       const c = JSON.parse(store.get(keep) || "null");
@@ -1200,16 +1200,21 @@
     const open_ = !isSpecial(state.date) && bonusSeen().includes(state.date) && !(b && b.date === state.date && bonusFinished(b));
     return `${open_ ? `<button type="button" class="dp-next dp-side-btn dp-bonus-again" data-bonus-open>${specialOf(state.date)?.name || "Bonus grid 4"}</button>` : ""}${y ? `<div class="dp-next-theme">Yesterday's bonus: <b>${y.toUpperCase()}</b> solved it in one word.</div>` : ""}`;
   }
-  // The one everyday word that leaves only the secret, in its colors.
+  // One of the day's best words, in its colors: alone it leaves only the secret, and it tells the
+  // cards apart well. A typed word that does either as well is "one of the best", with another one.
   function bonusSolverHtml(r, p = puzzles[0]) {
     const { solver, answer } = p;
     if (!solver) return "";
-    // (Rarer words can do it too: a player's own one gets the credit, and the everyday one is a PS.)
-    const own = r.guesses.find(g => p.words.every(w => w === answer || fbCode(g, w) !== fbCode(g, answer))), word = own || solver;
+    const leaves = g => p.words.every(w => w === answer || fbCode(g, w) !== fbCode(g, answer));
+    const split = g => new Set(p.words.map(w => fbCode(g, w))).size;
+    const best = p.best || [solver, ...wordList.filter(g => g !== solver && !p.words.includes(g) && leaves(g))].map(g => [split(g), g]).sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]);
+    const own = r.guesses.find(leaves) || r.guesses.find(g => split(g) >= split(best[0]));
+    const word = own || best[0], other = own && best.find(g => g !== own);
     const boxes = feedback(word, answer).map((f, i) => `<span class="dp-solver-tile is-${f}" style="animation-delay:${200 + i * 110}ms">${word[i].toUpperCase()}</span>`).join("");
-    return `<div class="dp-bonus-solver"><div class="dp-bonus-solver-h">${own ? "You found a perfect word!" : "A perfect word"}</div>
+    return `<div class="dp-bonus-solver"><div class="dp-bonus-solver-h">${own ? "Yours was one of the best!" : "One of today's best words:"}</div>
       <div class="dp-solver-row">${boxes}</div>
-      <p>${own ? `<b>${own.toUpperCase()}</b> alone rules out every card except the secret.${own === solver ? "" : ` <b>${solver.toUpperCase()}</b> does too.`}` : `Typing <b>${solver.toUpperCase()}</b> first rules out every card except the secret: solved in one go.`}</p></div>`;
+      <p>${!own ? `Typed first, <b>${word.toUpperCase()}</b> rules out every card except the secret.`
+        : `${leaves(own) ? `<b>${own.toUpperCase()}</b> rules out every card except the secret.` : `<b>${own.toUpperCase()}</b> tells the cards apart better than almost any other word.`}${other ? ` Here's another: <b>${other.toUpperCase()}</b>.` : ""}`}</p></div>`;
   }
   // A special's results: points in all, each grid's (or the one grid's word), and its leaderboard.
   function renderSpecialSummary(root) {
