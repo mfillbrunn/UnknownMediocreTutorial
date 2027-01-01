@@ -4055,35 +4055,37 @@ body:has(.dp-welcome) .dp-know, body:has(.dp-welcome) .dp-ask, body:has(.dp-hell
 
 /* A new player's welcome card: three steps, nothing moves. */
 .dp-ws, .dp-ws * { animation: none !important; transition: none !important; }
-.dp-ws .dp-welcome-card { max-width: 352px; padding: 20px 14px 18px !important; }
+.dp-ws .dp-welcome-card { max-width: 340px; padding: 20px 20px 18px !important; }
 .dp-ws-name { font-size: 13px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; opacity: .6; }
-#dailyPickScreen .dp-ws h3 { margin: 5px 0 18px; font-size: 22px; line-height: 1.25; font-weight: 900; text-align: center; }
-.dp-ws-list { display: grid; gap: 9px; margin: 0 0 16px; }
-.dp-ws-list > div { display: grid; grid-template-columns: 27px minmax(0, 1fr) 116px; align-items: center; gap: 11px; min-height: 84px; padding: 9px 11px; border-radius: 14px; background: rgba(255,255,255,.055); }
-.dp-ws-list > div > i { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; background: #f1ece2; color: #262421; font-style: normal; font-size: 14.5px; font-weight: 900; }
-#dailyPickScreen .dp-ws-list p { margin: 0; text-align: left; font-size: 13.5px; line-height: 1.35; text-wrap: balance; }
-.dp-ws-list p b { display: block; margin-bottom: 2px; font-size: 16px; white-space: nowrap; }
-.dp-ws-list p > span { display: flex; align-items: center; gap: 6px; }
-#dailyPickScreen .dp-ws-list .dp-wd-word { height: 40px; padding: 0; line-height: 38px; font-size: 19px; letter-spacing: 0; }
+#dailyPickScreen .dp-ws h3 { margin: 5px 0 18px; font-size: 20.5px; line-height: 1.25; font-weight: 900; text-align: center; white-space: nowrap; }
+.dp-ws-line { position: relative; display: grid; margin: 0 0 18px; }
+.dp-ws-line > div { position: relative; display: grid; grid-template-columns: 27px minmax(0, 1fr) 116px; align-items: center; column-gap: 11px; padding: 8px 0; }
+.dp-ws-line > div > i { position: relative; z-index: 1; display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; background: #f1ece2; color: #262421; font-style: normal; font-size: 14.5px; font-weight: 900; }
+.dp-ws-line > div::before { content: ""; position: absolute; left: 12.5px; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.22); } /* the line from step to step */
+.dp-ws-line > div:first-child::before { top: 50%; } .dp-ws-line > div:last-child::before { bottom: 50%; }
+.dp-ws-line b { text-align: left; font-size: 16px; line-height: 1.25; white-space: nowrap; }
+#dailyPickScreen .dp-ws-line .dp-wd-word { height: 40px; padding: 0; line-height: 38px; font-size: 19px; letter-spacing: 0; }
 .dp-ws-tiles { display: flex; gap: 2px; }
 .dp-ws-tiles i { flex: 1 1 0; display: grid; place-items: center; height: 32px; border-radius: 6px; font-style: normal; font-size: 16.5px; font-weight: 800; color: #fff; }
 .dp-ws-tiles .is-correct { background: var(--dp-hit); } .dp-ws-tiles .is-present { background: var(--dp-near); } .dp-ws-tiles .is-absent { background: var(--dp-miss); }
-.dp-ws-stack { display: grid; gap: 5px; }
-#dailyPickScreen .dp-ws-stack .dp-wd-word { height: 32px; line-height: 30px; font-size: 17px; }
+.dp-ws-key { grid-column: 2 / 4; display: flex; justify-content: space-between; gap: 6px; margin: 9px 0 3px; font-size: 13px; opacity: .85; }
+.dp-ws-key > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.dp-ws .dp-ws-line .is-end > i { background: var(--dp-hit); color: #fff; }
 #dailyPickScreen .dp-ws .dp-wd-word.is-solved { background: var(--dp-hit); color: #fff; border-color: transparent; }
 #dailyPickScreen .dp-ws .dp-wd-word.is-struck { opacity: 1; color: #97918a; background: #2b2926; }
 .dp-ws .dp-wd-word.is-struck::after { left: 12%; right: 12%; height: 2.5px; margin-top: -1px; }
-#dailyPickScreen.dp-light .dp-ws-list > div { background: #f4efe6; }
-#dailyPickScreen.dp-light .dp-ws-list > div > i, #dailyPickScreen.dp-light .dp-ws .dp-wd-word.is-picked { background: #262421; color: #fff; }
+#dailyPickScreen.dp-light .dp-ws-line > div:not(.is-end) > i, #dailyPickScreen.dp-light .dp-ws .dp-wd-word.is-picked { background: #262421; color: #fff; }
+#dailyPickScreen.dp-light .dp-ws-line > div::before { background: #ddd3c0; }
 #dailyPickScreen.dp-light .dp-ws .dp-wd-word.is-struck { background: #ebe4d6; color: #8b867c; }
 @media (max-width: 350px) {
-  .dp-ws .dp-welcome-card { padding: 14px 10px 13px !important; }
+  .dp-ws .dp-welcome-card { padding: 14px 13px 13px !important; }
   #dailyPickScreen .dp-ws h3 { margin-bottom: 12px; font-size: 18.5px; }
-  .dp-ws-list { gap: 7px; margin-bottom: 12px; }
-  .dp-ws-list > div { grid-template-columns: 23px minmax(0, 1fr) 94px; gap: 8px; min-height: 76px; padding: 7px 9px; }
-  .dp-ws-list > div > i { width: 23px; height: 23px; font-size: 13px; }
-  #dailyPickScreen .dp-ws-list p { font-size: 13px; } .dp-ws-list p b { font-size: 15px; }
-  #dailyPickScreen .dp-ws-list .dp-wd-word { font-size: 16.5px; } .dp-ws-tiles i { height: 28px; font-size: 14px; }
+  .dp-ws-line { margin-bottom: 13px; }
+  .dp-ws-line > div { grid-template-columns: 23px minmax(0, 1fr) 94px; column-gap: 9px; padding: 6px 0; }
+  .dp-ws-line > div > i { width: 23px; height: 23px; font-size: 13px; }
+  .dp-ws-line > div::before { left: 10.5px; }
+  .dp-ws-line b { font-size: 15px; } .dp-ws-key { font-size: 12px; margin: 7px 0 2px; }
+  #dailyPickScreen .dp-ws-line .dp-wd-word { font-size: 16.5px; } .dp-ws-tiles i { height: 28px; font-size: 14px; }
 }
 
 /* New Year: a midnight sky with small fireworks (fireworks() in daily-pick.js). Nothing moves for

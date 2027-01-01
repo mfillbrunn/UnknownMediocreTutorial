@@ -1096,7 +1096,7 @@
     bonusCache[date] = grids;
   }
   // A bonus score: guesses (or words typed), plus wrong "Solve!" presses, plus extra hints.
-  const bonusScore = r => r.guesses.length + (r.misses || 0) + Math.max(0, (r.themesShown || 1) - 1);
+  const bonusScore = r => Math.max(1, r.guesses.length + (r.misses || 0) + Math.max(0, (r.themesShown || 1) - 1)); // (never 0: solved by crossing off alone is 1)
   // The whole bonus game: finished or not, and its score (the special's practice grid doesn't count).
   const bonusFinished = b => !!b?.rounds?.length && b.rounds.length === (isSpecial(b.date) ? specialOf(b.date).grids + 1 : 1) && b.rounds.every(r => r.solved);
   const bonusRounds = b => (isSpecial(b.date) ? b.rounds.slice(1) : b.rounds);
@@ -1225,12 +1225,13 @@
       <div class="dp-bonus-badge">${name}</div>
       <div class="dp-score"><div class="dp-score-main"><div><div class="dp-score-num">${n}</div><div class="dp-score-label">${n === 1 ? "point" : "points"}</div></div></div>
         ${grids === 1 ? `<div class="dp-score-verdict is-good">${n === 1 ? "One word. Wow!" : "Solved!"} The secret was <b>${labelOf(puzzles[1], puzzles[1].answer)}</b>.${state.rounds[1].misses ? ` <span class="dp-bonus-miss">Includes ${state.rounds[1].misses} for wrong guesses.</span>` : ""}</div>` : ""}</div>
+      <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" id="dpBrag">${SHARE_LABEL}</button></div>
       ${typed ? bonusSolverHtml(state.rounds[1], puzzles[1]) : ""}
       ${grids === 1 ? "" : `<div class="dp-end-cards">${bonusRounds(state).map((r, i) => `<div class="dp-end-card"><span class="dp-end-cname">GRID ${i + 1}</span><b>${bonusScore(r)}</b><span class="dp-end-cnote">${labelOf(puzzles[i + 1], puzzles[i + 1].answer)}</span></div>`).join("")}</div>`}
       <div class="dp-speed-note">The practice grid doesn't count.</div>
       ${boardOn() ? `<div class="dp-pane dp-pane-board dp-speed-board" data-pane="board"></div>` : ""}
       ${bonusLikeHtml(bonusKindOf(state.date))}
-      <div class="dp-brag-row"><button type="button" class="dp-next dp-brag" data-bonus-back>See today's results</button></div>
+      <div class="dp-brag-row"><button type="button" class="dp-next dp-side-btn" data-bonus-back>See today's results</button></div>
       <div class="dp-copyright">&copy; 2026 Unstruck. All rights reserved.<br>${CONTACT_HTML}</div></div>`;
     if (boardOn()) { boardRender(); boardLoad(); }
   }
@@ -1315,7 +1316,7 @@
   // show: the survey and the daily reminder's yes / no.
   // (The first-day steps too, for the admin's funnel by source: Play, the tutorial, the first
   // guess of their own, grids 1 and 2. Once per browser a day.)
-  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|first-(open|start|tap|guess)$|solved-grid-[12]$|onb-|clue-|simple-|tut-(solve|short|old|easy|direct|card)$|step-)/;
+  const DB_EVENTS = /^(survey-|nt-|push-|pushpop-|remind-|splash-play$|tutorial-(start|done|skip-)|own-guess$|first-(open|start|tap|guess)$|solved-grid-[12]$|onb-|clue-|simple-|tut-(solve|short|old|easy|direct|card|four)$|step-)/;
   const eventsSent = new Set();
   function track(name, title) {
     if (DEMO) return;
@@ -5557,6 +5558,16 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
   const dayThemes_ = () => ((game === "daily" || game === "archive") && playMode !== "practice" && state ? dayThemes(state.date) : null);
   function shareText() {
     const link = ARCHIVE ? `${location.origin}/` : location.origin + location.pathname.replace(/index\.html$/, "");
+    // A special: Typing shows each typed word's colors (no letters: no spoilers), the others each grid's points.
+    if (game === "bonus" && isSpecial(state.date)) {
+      const box = settings.colorblind ? { correct: "🟧", present: "🟦", absent: "⬜" } : { correct: "🟩", present: "🟨", absent: "⬜" };
+      const p = puzzles[1], r = state.rounds[1], n = r.guesses.length, points = k => `${k} ${k === 1 ? "point" : "points"}`;
+      return [`Unstruck ${specialOf(state.date).name}`,
+        ...(p.kind === "typed"
+          ? [n ? `Solved in ${n} ${n === 1 ? "word" : "words"}${r.misses ? ` and ${r.misses} wrong ${r.misses === 1 ? "guess" : "guesses"}` : n === 1 ? "!" : ""}` : `Solved with ${points(bonusScore(r))}`, ...r.guesses.map(g => feedback(g, p.answer).map(f => box[f]).join(""))]
+          : [...bonusRounds(state).map((x, i) => `Grid ${i + 1}: ${points(bonusScore(x))}`), `Total: ${points(bonusTotal(state))}`]),
+        `${link}?ref=share`].join("\n");
+    }
     if (negative()) {
       const n = totalGuesses();
       return [`Unstruck Negative #${G().number(state.date)}`, `Lasted ${n} ${n === 1 ? "pick" : "picks"}`,
@@ -7454,7 +7465,7 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     if (Object.keys(loadHistory()).length || ["tips", "direct"].includes(store.get(ONB_KEY))) coachShow();
     else welcomeCard(() => { if (coach?.live) coachShow(); });
   }
-  // A new player's first moment: one still card, the game in three steps, then the tips on the
+  // A new player's first moment: one still card, the game in four steps, then the tips on the
   // real grid. (The example's secret is TRACE: CRANE's colors are right, and rule SLOTH out.)
   function welcomeCard(then, label) {
     if (TEST_SITE && !asLive()) return welcomeList(then, label); // (the test site's older tutorials)
@@ -7465,13 +7476,13 @@ ${game === "daily" ? `<div id="dpBonusSlot">${eventsCard()}</div>` : ""}
     const colors = ["present", "correct", "correct", "absent", "correct"];
     el.innerHTML = `<div class="dp-intro-card dp-start-card dp-welcome-card" role="dialog" aria-label="Welcome to Unstruck">
       <div class="dp-ws-name">Unstruck</div>
-      <h3>Find the secret word</h3>
-      <div class="dp-ws-list">
-        <div><i>1</i><p><b>Guess a word</b>One of the 16 is the secret.</p>${word("CRANE", "is-picked")}</div>
-        <div><i>2</i><p><b>Read the colors</b>${key("hit", "right spot")}${key("near", "other spot")}${key("miss", "not in it")}</p>
-          <span class="dp-ws-tiles">${[..."CRANE"].map((l, i) => `<i class="is-${colors[i]}">${l}</i>`).join("")}</span></div>
-        <div><i>3</i><p><b>Cross out</b>Then guess again until you find it.</p>
-          <span class="dp-ws-stack">${word("SLOTH", "is-struck")}${word("TRACE", "is-solved")}</span></div>
+      <h3>16 words. One is the secret.</h3>
+      <div class="dp-ws-line">
+        <div><i>1</i><b>Guess a word</b>${word("CRANE", "is-picked")}</div>
+        <div><i>2</i><b>Read the colors</b><span class="dp-ws-tiles">${[..."CRANE"].map((l, i) => `<i class="is-${colors[i]}">${l}</i>`).join("")}</span>
+          <div class="dp-ws-key">${key("hit", "right spot")}${key("near", "other spot")}${key("miss", "not in it")}</div></div>
+        <div><i>3</i><b>Cross out,<br>guess again</b>${word("SLOTH", "is-struck")}</div>
+        <div class="is-end"><i>4</i><b>One left? Solved!</b>${word("TRACE", "is-solved")}</div>
       </div>
       <button type="button" class="dp-next dp-start-play">Play</button></div>`;
     let done = false;
